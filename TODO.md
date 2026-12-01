@@ -29,7 +29,7 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 ## 2026-12-01 — format 0.18.0: named media types (D-0116)
 
 Taken from a comparison with lws-contrib/LWS.net's `abstract-dsl` branch, whose step templates hold a media type
-in one place. On branch `format/0.18.0-media-variables`.
+in one place. Merged into master at Erich's request (2026-12-01).
 
 - [x] **Format:** `${media.lws}`, `${media.storageDescription}`, `${media.typeQuery}`; `accept`, `contentType` and
   `rdfIsomorphicWith` are templates; schema `0-18-0`; lint rule 15. → **Done (D-0116).**

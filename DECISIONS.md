@@ -5378,4 +5378,5 @@ Verified:
 3. The CI lint making a written-out media type an error (the bare essence a warning), while the engine runs it.
 4. Leaving client rules, drives, `connegEquivalent` and the engine's fallbacks out.
 
-Drafted by an agent on branch `format/0.18.0-media-variables`; not merged.
+Drafted by an agent on branch `format/0.18.0-media-variables`; merged into master at Erich's request (2026-12-01),
+the review points above still open.
