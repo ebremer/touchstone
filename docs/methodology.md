@@ -209,7 +209,8 @@ A client that follows the specification must cope with everything the drafts all
 not only with what most servers do. The session's storage therefore sets **traps**, legal behaviour
 that a client relying on unspecified behaviour trips over: opaque page and linkset URLs, resource
 URLs that do not nest under their container's, binary resources that refuse PUT, a PUT that never
-makes a combined update, a decoy that links its challenge to a storage on another origin, moves of
+makes a combined update, two decoys, one that links its challenge to a storage on another origin and one whose metadata
+names another resource, moves of
 data resources only, and an index that lags behind writes. A conformant client never notices them.
 
 Some behaviour is legal but rare: a refused method, a lost response, an expired page, an expired

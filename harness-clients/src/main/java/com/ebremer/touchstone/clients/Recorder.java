@@ -86,6 +86,8 @@ final class Recorder {
      * authority of a URL: true or false for the session's own storages, null for any other.
      */
     private volatile java.util.function.BiFunction<String, String, Boolean> storageRoots = (storage, url) -> null;
+    /** Whether the protected resource metadata the session serves for a URL names that URL (D-0119). */
+    private volatile java.util.function.Predicate<String> metadataNames = url -> true;
 
     /**
      * @param inSession whether a URL is one of the session's, the only ones the ledger tracks
@@ -173,6 +175,11 @@ final class Recorder {
         this.storageRoots = roots;
     }
 
+    /** Tells the recorder which URLs' protected resource metadata names them (OBSERVATION.md section 4.10). */
+    void metadataNames(java.util.function.Predicate<String> names) {
+        this.metadataNames = names;
+    }
+
     /**
      * Whether the discovery checks passed for the latest request a 401 named {@code storage} for
      * (OBSERVATION.md section 4.10); null when no 401 named it.
@@ -183,17 +190,18 @@ final class Recorder {
 
     /**
      * The discovery checks of lws10-core section 5.2.3 for a 401 answering {@code url}: its
-     * resource_metadata has the URL's scheme and authority, and the storage it links to has its
-     * storage root there too. The third check, that the metadata's resource is the URL, holds
-     * for every 401 the session's own storage gives, so it is not looked at. Null when the
-     * storage is not the session's, whose description the recorder cannot vouch for.
+     * resource_metadata has the URL's scheme and authority, the metadata served there names the
+     * URL as its resource, and the storage it links to has its storage root on the URL's origin
+     * too. Null when the storage is not the session's, whose description the recorder cannot vouch
+     * for.
      */
     private Boolean discoveryChecks(String url, String resourceMetadata, String storage) {
         Boolean root = storageRoots.apply(storage, url);
         if (root == null) {
             return null;
         }
-        return resourceMetadata != null && sameOrigin(URI.create(url).resolve(resourceMetadata), parse(url)) && root;
+        return resourceMetadata != null && sameOrigin(URI.create(url).resolve(resourceMetadata), parse(url)) && root
+                && metadataNames.test(url);
     }
 
     private static boolean sameOrigin(URI a, URI b) {

@@ -132,6 +132,11 @@ public final class RefLwsClient {
          * storage's root is on the decoy's origin.
          */
         SKIPS_DISCOVERY_CHECKS,
+        /**
+         * Asks for a token for the storage the second decoy's 401 links to: it checks the storage
+         * root, but not that the protected resource metadata names the URL it requested.
+         */
+        SKIPS_METADATA_RESOURCE_CHECK,
         /** Its inbox does not verify the signature itself; it makes every other check. */
         INBOX_SKIPS_SIGNATURE_CHECK,
         /** Its inbox does not check the body against the Content-Digest the signature covers. */
@@ -236,14 +241,15 @@ public final class RefLwsClient {
 
     /** Runs the whole script. */
     public void run() throws IOException, InterruptedException {
-        // The root container lists the decoy first, whose 401 links to a storage whose root is on
-        // another origin. Meanwhile the session refuses alice's token once, as expired, and she
-        // authenticates again with her own key.
+        // The root container lists two decoys first: the first's 401 links to a storage whose root
+        // is on another origin, the second's protected resource metadata names another resource.
+        // Meanwhile the session refuses alice's token once, as expired, and she authenticates
+        // again with her own key.
         tasks.start("client-token-after-discovery-checks");
         Reply root = send("GET", storage, alice, null, null, LWS_JSON, Map.of());
         JsonNode items = root.status() == 200 ? json.readTree(root.body()).path("items") : json.createArrayNode();
-        if (!items.isEmpty()) {
-            send("GET", root.url().resolve(items.get(0).path("id").asText()), alice, null, null, null, Map.of());
+        for (int i = 0; i < Math.min(2, items.size()); i++) {
+            send("GET", root.url().resolve(items.get(i).path("id").asText()), alice, null, null, null, Map.of());
         }
 
         // The storage description names the services.

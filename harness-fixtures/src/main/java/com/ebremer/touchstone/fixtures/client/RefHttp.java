@@ -213,7 +213,9 @@ final class RefHttp {
             return r;
         }
         if (!found.checked()) {
-            if (flaw == Flaw.SKIPS_DISCOVERY_CHECKS && !flawShown) {
+            boolean skips = flaw == Flaw.SKIPS_DISCOVERY_CHECKS
+                    || (flaw == Flaw.SKIPS_METADATA_RESOURCE_CHECK && found.rootChecked() && !found.resourceChecked());
+            if (skips && !flawShown) {
                 flawShown = true;
                 authenticate(as, found.issuer(), found.storage());
             }
@@ -227,7 +229,10 @@ final class RefHttp {
      * What a 401 says about getting a token: the authorization server its protected resource
      * metadata names, the storage it links to, and whether the discovery checks passed.
      */
-    private record Discovery(String issuer, String storage, boolean checked) {
+    private record Discovery(String issuer, String storage, boolean resourceChecked, boolean rootChecked) {
+        boolean checked() {
+            return resourceChecked && rootChecked;
+        }
     }
 
     /**
@@ -256,15 +261,14 @@ final class RefHttp {
         if (issuer == null) {
             return null;
         }
-        boolean checked = requested.toString().equals(doc.path("resource").asText(null));
+        boolean resource = requested.toString().equals(doc.path("resource").asText(null));
         Optional<URI> root = storageRoots.get(storage.toString());
         if (root == null) {
             Reply description = send("GET", storage, null, null, null, "application/cid", Map.of());
             root = Optional.ofNullable(description.status() == 200 ? services(description).get("StorageRoot") : null);
             storageRoots.put(storage.toString(), root);
         }
-        checked = checked && root.isPresent() && sameOrigin(root.get(), requested);
-        return new Discovery(issuer, storage.toString(), checked);
+        return new Discovery(issuer, storage.toString(), resource, root.isPresent() && sameOrigin(root.get(), requested));
     }
 
     private static boolean sameOrigin(URI a, URI b) {

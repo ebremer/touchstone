@@ -8,7 +8,7 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 ## Summary
 
 - **231 tests**: 188 MUST, 30 SHOULD, 13 MAY; 149 validation tests, 82 negative tests.
-- **53 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 41 MUST, 10 SHOULD, 2 MAY. They cite 66 of the 87 requirements that bind a client or a receiver; the other 21 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 2 checks the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
+- **53 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 41 MUST, 10 SHOULD, 2 MAY. They cite 67 of the 87 requirements that bind a client or a receiver; the other 20 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **295 catalog requirements** cited, 256 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
 - **manifests/ (retired, D-0055):** 30 of its 33 tests have a successor; the other 3 were dropped because the specification no longer says what they tested (table 2).
@@ -427,9 +427,9 @@ client sessions ([CLIENT-TESTING.md](../CLIENT-TESTING.md)) answer for the Clien
 
 | Role | Requirements | MUST | SHOULD | MAY | Cited by a test | Cited by a client rule |
 |---|---:|---:|---:|---:|---:|---:|
-| Server | 251 | 195 | 23 | 33 | 232 | 32 |
+| Server | 251 | 195 | 23 | 33 | 232 | 33 |
 | AuthorizationServer | 27 | 23 | 2 | 2 | 24 | 2 |
-| Client | 83 | 64 | 6 | 13 | 69 | 62 |
+| Client | 83 | 64 | 6 | 13 | 69 | 63 |
 | IdentityProvider | 16 | 15 | 1 | 0 | 16 | 6 |
 | Receiver | 4 | 4 | 0 | 0 | 4 | 4 |
 | Specification | 2 | 2 | 0 | 0 | 2 | 0 |
@@ -444,7 +444,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 
 | Level | Requirements | Judged by a client rule | Not judged: a permission | Not judged: unobservable | Not judged: the conformance class |
 |---|---:|---:|---:|---:|---:|
-| MUST | 68 | 58 | 0 | 5 | 3 |
+| MUST | 68 | 59 | 0 | 5 | 3 |
 | SHOULD | 6 | 6 | 0 | 0 | 0 |
 | MAY | 13 | 2 | 11 | 0 | 0 |
 
@@ -531,7 +531,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-oauth/authn-subject-claim-uri` | MUST | IdentityProvider | The subject claim is required and its value is a URI. | `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
 | `lws10-oauth/authz-bearer-presentation-rfc6750` | MUST |  | Clients present access tokens via the Authorization header per RFC 6750. | `getContainer-authenticated-owner` | `client-token-in-authorization-header` |
 | `lws10-oauth/authz-client-discovery-validation` | MUST |  | Before requesting an access token a client performs the discovery checks against the requested URI, and does not use the discovered values if any check fails. |  | `client-token-after-discovery-checks` |
-| `lws10-oauth/authz-client-prm-resource-matches` | MUST | Server | The resource value of the protected resource metadata document is identical to the requested URI (RFC 9728 section 3.3). | `notification-service-challenge`, `protected-resource-metadata`, `protected-resource-metadata-data-resource` | *Not judged: untried here.* The session's protected resource metadata always names the URL requested, so no 401 tries the check. Servers are judged on it by `protected-resource-metadata`. |
+| `lws10-oauth/authz-client-prm-resource-matches` | MUST | Server | The resource value of the protected resource metadata document is identical to the requested URI (RFC 9728 section 3.3). | `notification-service-challenge`, `protected-resource-metadata`, `protected-resource-metadata-data-resource` | `client-token-after-discovery-checks` |
 | `lws10-oauth/authz-client-resource-metadata-same-origin` | MUST | Server | The resource_metadata URL has the same scheme and authority as the requested URI. | `getContainer-private-unauthorized` | *Not judged: untried here.* The session serves everything from one origin, so none of its 401s names protected resource metadata elsewhere for a client to refuse. Servers are judged on it by `getContainer-private-unauthorized`. |
 | `lws10-oauth/authz-client-storage-root-same-origin` | MUST | Server | The client obtains the storage description of the storage the Link header names, whose StorageRoot serviceEndpoint has the same scheme and authority as the requested URI. | `storage-root-same-origin` | `client-token-after-discovery-checks` |
 | `lws10-oauth/authz-token-exchange-resource-param` | MUST | AuthorizationServer | The resource parameter is a required URI that populates aud, and is the URI of the storage that contains the requested resource, as the 401's Link header gave it; requests naming unknown or untrusted storages are rejected. | `authz-token-exchange-invalid-resource`, `authz-token-exchange-missing-resource`, `authz-token-exchange-valid` | `client-token-exchange-resource` |
@@ -549,7 +549,7 @@ Each rule judges the exchanges an LWS client sends to a client session (definiti
 |---|---|---|---|
 | `client-token-exchange-resource` | MUST | authentication | `authz-token-exchange-resource-param` |
 | `client-token-exchange-subject-token` | MUST | authentication | `authz-token-exchange-subject-token-param` |
-| `client-token-after-discovery-checks` | MUST | authentication | `authz-client-discovery-validation`, `authz-client-storage-root-same-origin` |
+| `client-token-after-discovery-checks` | MUST | authentication | `authz-client-discovery-validation`, `authz-client-storage-root-same-origin`, `authz-client-prm-resource-matches` |
 | `client-cid-token-type-jwt` | MUST | authentication | `token-type-jwt` |
 | `client-cid-credential-signed` | MUST | authentication | `alg-not-none`, `authn-credential-signed` |
 | `client-cid-subject-claim` | MUST | authentication | `sub-claim`, `authn-subject-claim-uri`, `authn-credential-tamper-evident-claims` |

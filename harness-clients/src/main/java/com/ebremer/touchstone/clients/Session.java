@@ -143,6 +143,7 @@ final class Session {
                 || (proxied != null && (url.startsWith(proxied) || url.startsWith(proxiedMetadata)
                         || url.startsWith(proxiedResourceMetadata))), config.maxExchanges());
         recorder.storageRoots(storage::storageRootOnOriginOf);
+        recorder.metadataNames(storage::metadataNamesRequest);
         this.proxy = proxyTarget == null ? null : new ProxySession(proxyTarget, wellKnown, recorder);
         this.bucket = new TokenBucket(config.requestBurst(), config.requestsPerSecond());
         this.clientId = base + "/client";

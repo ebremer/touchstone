@@ -310,7 +310,10 @@ without noticing; clients relying on unspecified behaviour trip over them.
   client neither requests nor presents a token for it. Since the drafts of 19 October 2026 the
   decoy's `401` names its own protected resource metadata, as any `401` does, but links to a
   storage whose description puts the storage root on another origin
-  (`authz-client-storage-root-same-origin`, D-0100).
+  (`authz-client-storage-root-same-origin`, D-0100). A second decoy, listed next, links to a
+  storage whose root is in order, but the protected resource metadata its `401` names gives the
+  storage root as its `resource`, not the decoy's URL (`authz-client-prm-resource-matches`,
+  D-0119).
 - **A lagging index.** Search and type-index results trail writes by a few seconds, as
   `client-no-read-your-writes` allows.
 - **No combined updates.** A PUT changes only the content, even when it asks for a combined
@@ -506,7 +509,7 @@ clients; only the client half is judged here.
 | `lws10-core/create-post-not-idempotent` | SHOULD | fault `lostCreateResponse`: no identical blind retry | C3 |
 | `lws10-index/client-restart` | SHOULD | fault `pageGone` | C3 |
 | `lws10-index/client-415-accept-query` | MAY | no rule: indistinguishable from `client-query-baseline-after-415` while the session accepts only the baseline (D-0078) | — |
-| `lws10-core/authz-challenge-realm-param` (half); since D-0100 `authz-client-discovery-validation` and `authz-client-storage-root-same-origin` | MUST | trap: the decoy's foreign realm, since D-0100 its storage on another origin; fault `tokenExpired` | C4 |
+| `lws10-core/authz-challenge-realm-param` (half); since D-0100 `authz-client-discovery-validation` and `authz-client-storage-root-same-origin`, since D-0119 `authz-client-prm-resource-matches` | MUST | trap: the decoy's foreign realm, since D-0100 its storage on another origin, since D-0119 a second decoy whose metadata names another resource; fault `tokenExpired` | C4 |
 | `lws10-oauth/authn-client-claim`, `lws10-authn-ssi-cid/client-id-claim`, and the CID suite's other credential MUSTs | MUST | passive: the self-issued credentials the client presents at the token endpoint | C4 |
 | `lws10-oauth/authz-token-exchange-resource-param`, `authz-token-exchange-subject-token-param` (half); the suites' token types `id-token-token-type-uri`, `token-type-jwt` | MUST | passive: token requests | C4 |
 | `lws10-authn-saml/token-type-saml2` | MUST | passive: token requests presenting an assertion of the session's SAML identity provider, which the session API hands out (D-0087; D-0082 had none) | D-0087 |

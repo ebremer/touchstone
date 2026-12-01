@@ -123,8 +123,8 @@ What the request addressed, as the session's server found it:
 | `subscription` | storage | a subscription it created |
 | `typeIndex`, `typeSearch` | storage | the Type Index Service, the Type Search Service |
 | `searchPage` | storage | a page of index or search results |
-| `decoy` | storage | the decoy (CLIENT-TESTING.md section 6.1) |
-| `decoyStorage` | storage | the description of the storage the decoy's 401 links to, whose storage root is on another origin (since 0.14.0) |
+| `decoy` | storage | either decoy (CLIENT-TESTING.md section 6.1) |
+| `decoyStorage` | storage | the description of the storage a decoy's 401 links to: the first decoy's, whose storage root is on another origin (since 0.14.0), or the second's, whose root is on the session's origin |
 | `protectedResourceMetadata` | storage | a resource's protected resource metadata, at the RFC 9728 well-known URL (since 0.14.0) |
 | `asMetadata`, `asJwks`, `asToken` | authorizationServer | its metadata, JWKS and token endpoint |
 | `opDiscovery`, `opJwks`, `opAuthorize`, `opToken` | openidProvider | its OpenID Connect Discovery document, JWKS, authorization endpoint (with its sign-in form) and token endpoint |
@@ -262,10 +262,11 @@ told.
 
 The recorder keeps, for each storage a 401 from the session's storage linked to, whether the
 checks passed for the latest request it was linked for. It knows the session's own storages: the
-storage itself, whose root is on the session's origin, and the storage the decoy's 401 links to,
-whose root is not. The session's protected resource metadata always names the URL requested, so
-that check is not looked at. `discoveryValid` is true when the checks passed, false when they did
-not, and absent when no 401 linked to the storage.
+storage itself, whose root is on the session's origin; the storage the first decoy's 401 links to,
+whose root is not; and the storage the second decoy's 401 links to, whose root is. It also knows
+the protected resource metadata the session serves, which names the URL requested for every URL
+but the second decoy's, whose names the storage root (D-0119). `discoveryValid` is true when the
+checks passed, false when they did not, and absent when no 401 linked to the storage.
 
 `realmContainsRequest` (0.10.0 to 0.13.0) judged the check the drafts before 19 October 2026
 asked for instead: that the URL was logically contained within the challenge's realm.
@@ -555,8 +556,9 @@ must be a URI:
 ```
 
 The discovery checks. Each 401 from the storage opens a trigger, and the client's next token
-request naming a resource is the trial. The decoy's 401 links to a storage whose root is on
-another origin, so a client that does not check asks for a token for that storage:
+request naming a resource is the trial. The first decoy's 401 links to a storage whose root is on
+another origin, and the second's names protected resource metadata whose resource is not the URL
+requested, so a client that does not check asks for a token for the storage one of them links to:
 
 ```yaml
     task:

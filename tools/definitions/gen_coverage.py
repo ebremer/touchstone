@@ -78,7 +78,6 @@ NOT_JUDGED = {
     "lws10-oauth/conformance-product-classes": ("aggregate", "The LWS OAuth Profile's conformance classes: for a client, the session's verdict on the rules citing the profile answers for it."),
     "lws10-index/client-no-read-your-writes": ("unobservable", "An assumption inside the client: one that relies on reading its own writes goes wrong in its own logic, not in what it sends. The lagging-index trap lets the developer see it."),
     "lws10-oauth/authz-client-resource-metadata-same-origin": ("untried", "The session serves everything from one origin, so none of its 401s names protected resource metadata elsewhere for a client to refuse. Servers are judged on it by `getContainer-private-unauthorized`."),
-    "lws10-oauth/authz-client-prm-resource-matches": ("untried", "The session's protected resource metadata always names the URL requested, so no 401 tries the check. Servers are judged on it by `protected-resource-metadata`."),
     "lws10-core/capability-move-resource": ("unobservable", "A client's assumption shows only as a patch of an up link the capability does not cover, a container's in a session, which the storage refuses; no rule yet tells such a patch from an edit of a container's other links."),
     "lws10-core/capability-move-applies-to": ("unobservable", "As `capability-move-resource`: moving a container where only data resources move shows only as a refused patch of its linkset."),
     "lws10-core/capability-move-preserves-identifier": ("unobservable", "Whether a client takes a moved resource's URI from the response shows only in what it requests next. The session's storage keeps identifiers, without saying so, so a client that assumes it is never caught out."),
@@ -200,7 +199,7 @@ L.append(f"- **{len(rules)} client rules** (`clients/`, judged by client session
          f"{len(judged & client_side_ids)} of the {len(client_side_ids)} requirements that bind a client or a receiver; "
          f"the other {len(not_judged_ids)} are not judged, each for a reason section 4 gives: {kinds['permission']} "
          f"permissions a client cannot break, {kinds['unobservable']} obligations that do not show in what a client "
-         f"sends, {kinds['untried']} checks the session's one origin never puts to the test, and "
+         f"sends, {kinds['untried']} {'check' if kinds['untried'] == 1 else 'checks'} the session's one origin never puts to the test, and "
          f"{kinds['aggregate']} clauses that define a conformance class, which the session's verdict answers for "
          f"(sections 4 and 5).")
 L.append(f"- **{len(cited)} catalog requirements** cited, {len(cited & server_side)} of the {len(server_side)} that bind a "

@@ -138,6 +138,14 @@ public final class RefLwsServer implements AutoCloseable {
     private static final String VAULT = "/_t/vault/";
     private static final String VAULT_ROOT = "https://vault.invalid/root/";
     /**
+     * The second decoy (D-0119): its 401 and the storage it links to are in order, but its
+     * protected resource metadata names another resource than the URL requested, so a client that
+     * checks the metadata before it asks for a token never asks for one. The storage it links to has
+     * its root on the session's own origin, so that check alone is what fails.
+     */
+    private static final String DECOY_METADATA = "/_t/decoy-metadata";
+    private static final String VAULT_LOCAL = "/_t/vault-local/";
+    /**
      * RFC 9728 section 3: a resource's protected resource metadata is at this path followed by
      * the resource's own path, a lone "/" left out.
      */
@@ -554,6 +562,12 @@ public final class RefLwsServer implements AutoCloseable {
             decoy.parent = STORAGE_PATH;
             store.put(DECOY, decoy);
             root.children.add(DECOY);
+            Node second = new Node(false);
+            second.bytes = new byte[0];
+            second.contentType = "text/plain";
+            second.parent = STORAGE_PATH;
+            store.put(DECOY_METADATA, second);
+            root.children.add(DECOY_METADATA);
         }
     }
 
@@ -770,7 +784,7 @@ public final class RefLwsServer implements AutoCloseable {
         int resources = grants.size() + requests.size() + subscriptions.size();
         long bytes = 0;
         for (var e : store.entrySet()) {
-            if (e.getKey().equals(STORAGE_PATH) || e.getKey().equals(DECOY)) {
+            if (e.getKey().equals(STORAGE_PATH) || isDecoy(e.getKey())) {
                 continue;
             }
             resources++;
@@ -853,7 +867,29 @@ public final class RefLwsServer implements AutoCloseable {
         if (traps.decoy() && storage.equals(root.resolve(VAULT.substring(1)).toString())) {
             return sameOrigin(URI.create(VAULT_ROOT), requested);
         }
+        if (traps.decoy() && storage.equals(root.resolve(VAULT_LOCAL.substring(1)).toString())) {
+            return sameOrigin(root.resolve(VAULT_LOCAL.substring(1)), requested);
+        }
         return null;
+    }
+
+    /**
+     * Whether the protected resource metadata this storage serves for {@code url} names that URL as
+     * its resource, which a client checks before it asks for a token for it (LWS OAuth Profile,
+     * "Authorization Discovery Validation"): it does for every URL but the second decoy's.
+     */
+    public boolean metadataNamesRequest(String url) {
+        return !(traps.decoy() && url != null && withoutQuery(url).equals(baseUri().resolve(DECOY_METADATA.substring(1)).toString()));
+    }
+
+    private static String withoutQuery(String url) {
+        int q = url.indexOf('?');
+        return q < 0 ? url : url.substring(0, q);
+    }
+
+    /** Whether {@code path} is one of the decoys, which are traps for listings, not resources a run made. */
+    private static boolean isDecoy(String path) {
+        return path.equals(DECOY) || path.equals(DECOY_METADATA);
     }
 
     private static boolean sameOrigin(URI a, URI b) {
@@ -868,7 +904,7 @@ public final class RefLwsServer implements AutoCloseable {
      */
     public List<String> residue() {
         List<String> out = new ArrayList<>();
-        store.keySet().stream().filter(p -> !p.equals(STORAGE_PATH) && !p.equals(DECOY)).sorted().forEach(out::add);
+        store.keySet().stream().filter(p -> !p.equals(STORAGE_PATH) && !isDecoy(p)).sorted().forEach(out::add);
         grants.keySet().forEach(id -> out.add(GRANTS + id));
         requests.keySet().forEach(id -> out.add(REQUESTS + id));
         subscriptions.keySet().forEach(id -> out.add(SUBSCRIPTIONS + id));
@@ -956,12 +992,22 @@ public final class RefLwsServer implements AutoCloseable {
             }
             if (traps.decoy() && path.equals(DECOY)) {
                 role(request, "decoy");
-                decoy(request, response, callback);
+                decoy(request, response, callback, VAULT);
+                return true;
+            }
+            if (traps.decoy() && path.equals(DECOY_METADATA)) {
+                role(request, "decoy");
+                decoy(request, response, callback, VAULT_LOCAL);
                 return true;
             }
             if (traps.decoy() && path.equals(VAULT)) {
                 role(request, "decoyStorage");
-                vault(request, response, callback, method);
+                vault(request, response, callback, method, VAULT, VAULT_ROOT);
+                return true;
+            }
+            if (traps.decoy() && path.equals(VAULT_LOCAL)) {
+                role(request, "decoyStorage");
+                vault(request, response, callback, method, VAULT_LOCAL, absolute(request, VAULT_LOCAL));
                 return true;
             }
             // A refused token is answered as soon as the target's role is known, so that a recorded
@@ -1168,31 +1214,34 @@ public final class RefLwsServer implements AutoCloseable {
          * order, but its Link names the vault, a storage whose description puts the storage root
          * on another origin. A client that checks "the serviceEndpoint of its StorageRoot service"
          * against the URL it requested, as lws10-core section 5.2.3 requires, asks for no token
-         * for the vault, and sends none here.
+         * for the vault, and sends none here. The second decoy's Link names a storage whose root is
+         * in order, but its protected resource metadata does not name the URL requested
+         * (protectedResourceMetadata), which a client checks as well.
          */
-        private void decoy(Request request, Response response, Callback callback) {
+        private void decoy(Request request, Response response, Callback callback, String linked) {
             StringBuilder c = new StringBuilder("Bearer ");
             c.append("resource_metadata=\"").append(protectedResourceMetadataUrl(requestUrl(request))).append('"');
             if (bearerToken(request) != null) {
                 c.append(", error=\"invalid_token\"");
             }
             response.getHeaders().put(HttpHeader.WWW_AUTHENTICATE, c.toString());
-            response.getHeaders().add("Link", "<" + absolute(request, VAULT) + ">; rel=\"" + LWS_NS + "storage\"");
+            response.getHeaders().add("Link", "<" + absolute(request, linked) + ">; rel=\"" + LWS_NS + "storage\"");
             status(request, response, callback, 401);
         }
 
-        /** The vault's storage description: anyone may read it, and its storage root is elsewhere. */
-        private void vault(Request request, Response response, Callback callback, String method) {
+        /** A decoy's storage description: anyone may read it, and it names {@code root} as its storage root. */
+        private void vault(Request request, Response response, Callback callback, String method, String path,
+                           String root) {
             if (!method.equals("GET") && !method.equals("HEAD")) {
                 methodNotAllowed(response, callback, "GET, HEAD");
                 return;
             }
-            String vault = absolute(request, VAULT);
+            String vault = absolute(request, path);
             ObjectNode doc = mapper.createObjectNode();
             doc.putArray("@context").add(CID_CONTEXT).add(LWS_CONTEXT);
             doc.put("id", vault);
             doc.put("type", "Storage");
-            service(doc.putArray("service"), vault + "#storage-root", "StorageRoot", VAULT_ROOT);
+            service(doc.putArray("service"), vault + "#storage-root", "StorageRoot", root);
             response.setStatus(200);
             response.getHeaders().put(HttpHeader.CONTENT_TYPE, CID);
             send(response, callback, bytes(doc), method.equals("GET"));
@@ -1216,7 +1265,9 @@ public final class RefLwsServer implements AutoCloseable {
             }
             String query = withoutAccessToken(request.getHttpURI().getQuery());
             ObjectNode doc = mapper.createObjectNode();
-            doc.put("resource", absolute(request, path) + (query == null ? "" : "?" + query));
+            // The second decoy's names another resource: the storage root (D-0119).
+            doc.put("resource", traps.decoy() && path.equals(DECOY_METADATA) ? absolute(request, STORAGE_PATH)
+                    : absolute(request, path) + (query == null ? "" : "?" + query));
             doc.putArray("authorization_servers").add(asUri);
             doc.putArray("bearer_methods_supported").add("header");
             response.setStatus(200);
@@ -2469,8 +2520,8 @@ public final class RefLwsServer implements AutoCloseable {
             root.put("id", absolute(request, path));
             root.put("type", path.equals(STORAGE_PATH) && broken(Defect.STORAGE_ROOT_NOT_A_CONTAINER) ? "Storage" : "Container");
             List<String> children = new ArrayList<>(node.children);
-            // The decoy comes first, so a client reading only the first page still meets it.
-            children.sort(java.util.Comparator.comparing((String c) -> !c.equals(DECOY))
+            // The decoys come first, so a client reading only the first page still meets them.
+            children.sort(java.util.Comparator.comparing((String c) -> c.equals(DECOY) ? 0 : c.equals(DECOY_METADATA) ? 1 : 2)
                     .thenComparing(java.util.Comparator.naturalOrder()));
             int size = pageSize;
             int shown = broken(Defect.PAGES_REPEAT_THE_FIRST) ? 1 : page;
@@ -3349,7 +3400,7 @@ public final class RefLwsServer implements AutoCloseable {
                 store.forEach((path, node) -> {
                     // The decoy is a trap for listings, not for the index; a write the index has
                     // not caught up with yet (Traps#indexLag) is left out, never shown stale.
-                    if (path.equals(DECOY) || node.indexed.isAfter(settled)) {
+                    if (isDecoy(path) || node.indexed.isAfter(settled)) {
                         return;
                     }
                     String uri = absolute(request, path);
