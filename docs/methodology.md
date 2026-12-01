@@ -261,6 +261,11 @@ server and authorization server, and against their broken twins:
 - against each broken twin, such as an authorization server that accepts any credential or a
   storage that never refuses access, exactly the tests that exist to catch that defect fail.
 
+`BrokenTwinsSelfTest` gives every other server test a twin of its own: the reference with one
+defect the drafts forbid, such as ignoring a stale `If-Match` or answering a 405 without `Allow`,
+against which the tests aimed at it must fail. Every server test is aimed at by some twin, since a
+test that no twin fails could never fail.
+
 A new test must pass against the reference deployment. If nothing can pass it, the reference server
 is extended first, since a test that nothing passes proves nothing.
 

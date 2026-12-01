@@ -207,31 +207,49 @@ provides both.
   resources refuse PUT, a PUT never makes a combined update, a decoy in the root links its
   challenge to a storage on another origin, only data resources move, and the index lags
   behind writes. Client sessions set them all; the server self-test sets them once, to
-  prove they are legal.
+  prove they are legal. Other legal choices can be set one at a time: moves that give a
+  resource a new identifier and leave a 301 behind, longer pages, and a type search that also
+  takes SPARQL.
+
+  It can be broken on purpose, too. Each of its 138 defects (`Defect`) is one thing the drafts
+  forbid, such as ignoring a stale `If-Match`, never listing what was created, or deleting
+  half of a container when the agent may delete only half. With one defect injected, it is a
+  broken twin.
 - **`RefAuthorizationServer`** publishes RFC 8414 metadata and a JWKS, and exchanges
   CID (HTTPS and did:key subjects), OpenID Connect and SAML subject tokens for access
-  tokens (RFC 8693), validating each the way its suite says. Its broken twin exchanges anything.
+  tokens (RFC 8693), validating each the way its suite says. Its broken twin exchanges anything,
+  and seven more defects each break one thing, such as minting tokens for the wrong audience.
 - **`ReferenceScenario`** wires them together and says how the harness is configured for
   them.
 
 `./mvnw verify` runs the loop in `DefinitionsSelfTest`:
 
-- against the secured deployment, all 221 definitions run, and every one passes except three
+- against the secured deployment, all 229 definitions run, and every one passes except six
   that are inapplicable: the single-page pagination test, because the reference splits that
-  container into pages, and the two move tests for a storage that moves less than the
-  reference, which moves data resources and containers and keeps their URIs;
+  container into pages; the two move tests for a storage that moves less than the reference,
+  which moves data resources and containers and keeps their URIs; and the three for a storage
+  that gives moved resources new URIs;
 - against the same deployment with every trap set, the same holds, except that the test that
   needs a combined update, which one trap takes away, and the move tests that need containers
   to move or URIs to be kept are inapplicable: a definition that failed there would assume
   something the drafts leave open;
+- against a deployment that gives moved resources new URIs, every definition passes except the
+  ones that need URIs kept; against one with eight-member pages, the single-page pagination
+  test passes;
 - against an open storage, which moves nothing, exactly the tests that need authentication,
   the fixture host or a MoveResource capability are inapplicable, as is the single-page
   pagination test;
 - against the broken authorization server, the 26 negative tests of the three
   authentication suites fail, and so does the unknown-storage test;
-- against the broken storage, its 29 access-control tests fail;
+- against the broken storage, its 33 access-control tests fail;
 - against a storage that leaks notifications, the two delivery-authorization tests and the
   signature test fail.
+
+`BrokenTwinsSelfTest` covers the rest. Each of its 146 twins is the reference with one defect,
+and the definitions aimed at that defect must fail against it. They run 24 twins at a time, in
+about 70 seconds. The test also checks that every server definition is aimed at by some twin, here
+or above, so a new definition needs a twin that fails it. Why each twin failed each definition is
+written to `harness-fixtures/target/broken-twins.txt`.
 
 `ClientRulesSelfTest` does the same for the client rules. In client sessions of their own,
 `RefLwsClient`, a scripted client that does what the rules ask and starts every task, passes all

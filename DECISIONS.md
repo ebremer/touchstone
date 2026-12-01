@@ -5380,3 +5380,116 @@ Verified:
 
 Drafted by an agent on branch `format/0.18.0-media-variables`; merged into master at Erich's request (2026-12-01),
 the review points above still open.
+
+### D-0117 — a broken twin for every server definition, and tests for the testable uncited MUSTs (proposed)
+2026-12-01. Erich asked whether Touchstone has enough tests for full LWS conformance. The answer was no, for two
+reasons he then asked to fix. First, 161 of the 221 server definitions had only ever been seen to pass. The
+self-test loop had broken twins for the authorization server (27 definitions), access control (30) and notification
+delivery (3) only; the rest (CRUD, containers, conditional requests, linksets, moves, pagination, discovery,
+negotiation, the index services, webhooks) had never been shown able to fail (D-0017). Second, 11 MUSTs that bind a
+server were cited by no test: 3 define a conformance class, 7 had no test, and `containment-no-cycles` was tested
+but not cited.
+
+**Broken twins.**
+- `harness-fixtures` gets `lws.Defect`, 138 named behaviours the drafts forbid, and `RefAuthorizationServer.Defect`,
+  7 more. `RefLwsServer.inject` and `RefAuthorizationServer.inject` switch one on, and the server is then a broken
+  twin of the reference. A defect differs from a `RefLwsServer.Fault`, which is legal behaviour a client session
+  arms. Examples: a stale `If-Match` that never gets 412, a listing that never names what was created, a recursive
+  DELETE that removes what it may and refuses the rest (it half-succeeds), a 405 without `Allow`, a search that
+  ORs groups it should AND, an extension query format that ignores authorization, an authorization server that
+  mints tokens for itself. `TokenValidator` can leave out its `aud`, `iss`, `nbf` or `iat` check for those twins.
+- `BrokenTwinsSelfTest` lists 146 twins. Each is the compliant secured deployment, or a legal variant of it
+  (no MoveResource capability, data resources only, new identifiers on a move, eight-member pages), with one
+  defect. It names the definitions that must catch the defect. Against each twin only those run, and each must be
+  *failed*, not inapplicable or cantTell. The twins run 24 at a time, each with its own storage and authorization
+  server, and the whole test takes about 70 s. It also writes every failure to `target/broken-twins.txt`, so a
+  reviewer can check that each definition fails at the step aimed at the defect. On this run every one did (one
+  twin failed for the wrong reason, a 500 from an oversized page link, and its defect was changed).
+- Only the aimed definitions run against each twin. The three existing twins run every definition and expect an
+  exact failing set; running all 229 against 146 twins would take about 45 minutes. The guarantee is weaker:
+  nothing shows that a twin fails *only* its aimed definitions. Attribution still holds, because the same
+  definitions pass against the compliant deployment (`DefinitionsSelfTest`), so the defect is what fails them.
+- `everyServerDefinitionIsCaughtBySomeTwin` asserts that every server definition is aimed at by some twin, here
+  or among the three of `DefinitionsSelfTest`, whose expected sets are now constants both tests share. A new
+  definition needs a twin that fails it, as a new client rule already does (`ClientRulesSelfTest`).
+
+**The reference, where the compliant behaviour changed.**
+- A recursive DELETE is all or nothing. It checks that the agent may delete everything the container holds, and
+  otherwise refuses with 403 and deletes nothing (section 8.5: "the client has permissions for all contents";
+  section 8: no "partial side effects"). Before, it checked only the container. This was a reference bug, which
+  the new atomicity test exposed. Every existing recursive delete is alice's, so no other definition noticed.
+- `moveCapability(containers, preservesIdentifier)` makes the capability's two properties settable, which `Traps`
+  had fixed before. With `preservesIdentifier` false, a move renames the resource and everything inside it under
+  the destination. It answers 200 with the linkset anchored at the new identifier and a `Content-Location` for the
+  linkset. The old identifiers of the resource and its linkset answer 301 to whoever may read it, and 404 to
+  anyone else. Stored linksets, grants and subscriptions follow the new identifiers (sections 8.6 and 16.3).
+- `paging(size, linkSinglePage)` sets how listings are paged. The default is unchanged, so the compliant
+  deployment is too.
+- `sparqlExtension`: the type search also takes `application/sparql-query`, in one shape only
+  (`SELECT ?x WHERE { ?x a <type> }`, answered as the ContainerPage of the same baseline search, anything else
+  400), and lists it in `Accept-Query`. It is off by default, so client sessions do not change. `ReferenceScenario`
+  turns it on for the server self-test.
+- `subtree` no longer recurses forever on a containment cycle; only a broken twin can make one.
+
+**New definitions** (229 server definitions, from 221; format unchanged):
+- `core/containers#delete-container-recursive-needs-every-member` (MUST): bob may delete the container and one of
+  its two members. His recursive DELETE is refused, and nothing is deleted. Cites `operations-core-four-atomic` and
+  `delete-401-403-404-semantics`. Inapplicable where alice's own recursive DELETE is not accepted.
+- `core/moving#move-container-needs-delete-of-subtree` (MUST): bob may delete the container, but not the
+  resource it holds. His move is refused and nothing moves. Cites `move-container-subtree-authorization` and
+  `security-move-container-subtree`.
+- `core/moving#move-capability-keeps-type-link` (MUST): on a storage with a MoveResource capability, a patch of
+  the type link is refused or ignored. The resource and its linkset still say DataResource. Cites
+  `security-move-capability-restraint` and `linkset-restricted-links-preserved`.
+- `core/moving#move-new-identifier-response` (MUST): on a storage whose MoveResource says `preservesIdentifier`
+  false, the move is answered 200 with the linkset anchored at the new identifier and a `Content-Location`. The
+  new identifiers are then followed.
+- `core/moving#move-old-identifier-redirects` (SHOULD) and `core/moving#move-redirect-access-controlled`
+  (SHOULD): the 301s the same clause asks for, and `privacy-move-redirect-access-control` (a SHOULD no test cited
+  before). The renaming reference made both cheap to add.
+- `index/manifest#type-search-relations-not-enumerated` (MUST): once a search shows describedby is indexed, the
+  storage description does not name it.
+- `index/manifest#type-search-extension-format-filtered` (MUST): where `Accept-Query` names
+  `application/sparql-query`, bob's SPARQL search returns only what he may read.
+- `move-container-into-itself-refused` now also cites `containment-no-cycles`.
+
+**Self-test.** `DefinitionsSelfTest` gains two compliant deployments. Against a storage that renames moved
+resources, every definition passes except those of a storage that keeps identifiers. Against one that pages at
+eight members and links a single page, `pagination-single-page` passes; before, it was inapplicable everywhere.
+Against the secured deployment, 223 of 229 pass and 6 are inapplicable. The whole-run broken storage, which
+forbids nothing, now also fails three of the new definitions (the subtree move, the recursive delete and the
+SPARQL search), so its expected set has 33.
+
+**Coverage.** Server and authorization-server requirements cited: 254 of 276, from 245. The MUSTs no test cites
+are the three conformance classes (`conformance-server-class`, `oauth-profile-conformance`,
+`conformance-product-classes`), for which the verdict answers.
+
+**Needs Erich's review before merge:**
+1. Running only the aimed definitions against each twin, rather than all of them with an exact failing set. This
+   is faster, but it does not show that nothing else fails.
+2. The SPARQL extension. The reference understands one shape of SPARQL so that the extensions clause has a
+   passing implementation. The test applies only to servers whose `Accept-Query` names SPARQL, and assumes their
+   answer is a ContainerPage (section 7.1, the service "still uses" the LWS profile "for its responses"). A
+   server that answers SPARQL results JSON makes it inapplicable. Is one known format the right reach for "any
+   extension query mechanism"?
+3. `type-search-relations-not-enumerated` checks only the storage description. "Nor elsewhere" cannot be
+   searched, and Accept-Query has its own test.
+4. `move-new-identifier-response` applies only where `preservesIdentifier` is false. A server that leaves the
+   property out and renames is not tested, because a test cannot know which it will do before the move it judges.
+5. `operations-core-four-atomic` is tested through recursive delete only. Its SHOULD, error responses that do not
+   leak sensitive detail, is not tested.
+6. The recursive-delete fix in the reference, and the two SHOULD tests beyond the eight MUSTs asked for.
+
+Verified:
+- `tools/definitions/check.py` passes 10 of 10 (lint: 0 errors, the 14 standing warnings; `COVERAGE.md`
+  regenerated);
+- `BrokenTwinsSelfTest`: all 146 twins fail every definition aimed at them, and every server definition is aimed
+  at by some twin;
+- `DefinitionsSelfTest`: the secured, trapped, open, renaming and long-page deployments and the three whole-run
+  twins, as above;
+- `./mvnw -B verify` is green: core 129, fixtures 28, client sessions 114, driver 76, CLI 17 and MCP server 10
+  tests (core in one build, the rest in a build resumed from the fixtures after the CLI's and MCP server's
+  end-to-end tests were told there are now 229 definitions, 21 of them containers, and 223 pass);
+- `touchstone coverage`: 254 of 276, lws10-core MUST 130 of 132, lws10-index MUST 39 of 39.
+
+Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`.

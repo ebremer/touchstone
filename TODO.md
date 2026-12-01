@@ -26,6 +26,25 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-01 — a broken twin for every server definition; the uncited MUSTs (D-0117)
+
+Erich asked whether the suite is enough for full conformance, then for the two gaps found: 161 of 221 server
+definitions had never been shown able to fail, and 8 testable MUSTs had no test. On branch
+`tests/broken-twins-and-uncited-musts`.
+
+- [x] **Broken twins:** `Defect` (138) and `RefAuthorizationServer.Defect` (7); `BrokenTwinsSelfTest`, 146 twins,
+  every server definition aimed at by one. → **Done (D-0117).**
+- [x] **Definitions:** 8 new (6 MUST, 2 SHOULD), `containment-no-cycles` cited; 229 server tests; coverage 254 of
+  276. → **Done (D-0117).**
+- [x] **Reference:** all-or-nothing recursive DELETE (a bug), renaming moves with 301s, configurable paging, a
+  one-shape SPARQL extension. → **Done (D-0117).**
+- [ ] **Erich: review D-0117's six points** (aimed-only twin runs; the SPARQL extension test; relations checked in
+  the storage description only; renaming tested only where declared; atomicity through recursive delete only; the
+  reference fix and the two extra SHOULD tests).
+- [ ] **Target servers:** rerun them; the new definitions have not met a real server yet.
+
+---
+
 ## 2026-12-01 — format 0.18.0: named media types (D-0116)
 
 Taken from a comparison with lws-contrib/LWS.net's `abstract-dsl` branch, whose step templates hold a media type
