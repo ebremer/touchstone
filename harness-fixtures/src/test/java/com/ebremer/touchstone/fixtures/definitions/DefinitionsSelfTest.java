@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
@@ -59,7 +60,9 @@ class DefinitionsSelfTest {
     /** Every test that needs a MoveResource capability and nothing the open deployment lacks. */
     private static final List<String> ANY_MOVES = List.of("core/moving#discovery-move-capability",
             "core/moving#move-data-resource", "core/moving#move-updates-container-etags",
-            "core/moving#move-invalid-destination-refused", "core/moving#move-capability-keeps-type-link");
+            "core/moving#move-invalid-destination-refused", "core/moving#move-capability-keeps-type-link",
+            "core/moving#move-capability-declares-preserves-identifier", "core/moving#move-updates-container-totals",
+            "core/moving#move-preserves-identifier");
     /** For a storage that says a moved resource gets a new identifier: the renaming deployment (D-0117). */
     private static final List<String> RENAMING_MOVES = List.of("core/moving#move-new-identifier-response",
             "core/moving#move-old-identifier-redirects", "core/moving#move-redirect-access-controlled");
@@ -67,6 +70,10 @@ class DefinitionsSelfTest {
     private static final String BATCHES = "core/notifications#notification-batched-activities-well-formed";
     /** For a storage that says it keeps identifiers: every deployment but the renaming one. */
     private static final String KEEPS_IDENTIFIERS = "core/moving#move-keeps-identifier-content-and-links";
+    /** The SHOULD the renaming deployment does not do: a moved resource keeps its identifier (D-0121). */
+    private static final String PRESERVES_IDENTIFIERS = "core/moving#move-preserves-identifier";
+    /** The SHOULD the trapped deployment does not do: its MoveResource says whether identifiers are kept (D-0121). */
+    private static final String DECLARES_IDENTIFIERS = "core/moving#move-capability-declares-preserves-identifier";
     /** What the storage twin that never challenges and never forbids must fail. */
     static final List<String> BROKEN_STORAGE_CATCHES = List.of(
             "core/discovery#discovery-unauthorized-response-headers",
@@ -150,9 +157,11 @@ class DefinitionsSelfTest {
 
     /**
      * The traps a client session sets (CLIENT-TESTING.md section 6.1) are behaviour the drafts
-     * allow, so a definition that fails against them assumes what the drafts leave open. One trap
-     * takes away an optional feature, combined updates, so the test that needs them does not
-     * apply: it is inapplicable, never failed (D-0089).
+     * allow, so a MUST definition that fails against them assumes what the drafts leave open. One
+     * trap takes away an optional feature, combined updates, so the test that needs them does not
+     * apply: it is inapplicable, never failed (D-0089). Another does not do what a SHOULD asks:
+     * the storage that moves only data resources does not say whether it keeps their identifiers,
+     * so that SHOULD fails and the run is still conformant (D-0121).
      */
     @Test
     void everyDefinitionPassesAgainstATrappedReferenceDeployment() {
@@ -162,8 +171,7 @@ class DefinitionsSelfTest {
             Set<String> expected = new TreeSet<>(FULL_MOVES);
             expected.addAll(RENAMING_MOVES);
             expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, BATCHES, "index/manifest#type-search-reflects-update"));
-            assertThat(notPassed(run).keySet()).as(details(run)).isEqualTo(expected);
-            assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
+            assertNotPassed(run, expected, Set.of(DECLARES_IDENTIFIERS));
             assertThat(run.results()).filteredOn(r -> r.testId().endsWith("#type-search-reflects-update"))
                     .singleElement().extracting(TestResult::reason).asString().contains("Preference-Applied");
             assertThat(scenario.storage().residue()).as("left on the storage").isEmpty();
@@ -195,7 +203,7 @@ class DefinitionsSelfTest {
     /**
      * A storage that gives a moved resource a new identifier, and says so, is as compliant as one
      * that keeps it (lws10-core section 8.6): every definition passes against it, those of a
-     * storage that keeps identifiers aside (D-0117).
+     * storage that keeps identifiers aside (D-0117), but the SHOULD that it keep them (D-0121).
      */
     @Test
     void everyDefinitionPassesAgainstARenamingReferenceDeployment() {
@@ -203,9 +211,8 @@ class DefinitionsSelfTest {
             scenario.storage().moveCapability(true, false);
             RunResult run = run(scenario);
 
-            assertThat(notPassed(run).keySet()).as(details(run))
-                    .isEqualTo(new TreeSet<>(List.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES, KEEPS_IDENTIFIERS, BATCHES)));
-            assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
+            assertNotPassed(run, Set.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES, KEEPS_IDENTIFIERS, BATCHES),
+                    Set.of(PRESERVES_IDENTIFIERS));
             assertThat(scenario.storage().residue()).as("left on the storage").isEmpty();
         }
     }
@@ -295,6 +302,21 @@ class DefinitionsSelfTest {
         Target target = new Target("reference", scenario.storageBaseUri(), "env", scenario.properties(),
                 new LinkedHashSet<>(scenario.capabilities()));
         return Engine.run(target, definitions, definitions.tests(), Engine.ProgressListener.NONE);
+    }
+
+    /**
+     * Every definition passed but those {@code inapplicable}, which did not apply, and the
+     * {@code missedShoulds}, SHOULD definitions a legal deployment does not do and fails (D-0121);
+     * the run is conformant.
+     */
+    private static void assertNotPassed(RunResult run, Set<String> inapplicable, Set<String> missedShoulds) {
+        Map<String, Outcome> expected = new TreeMap<>();
+        inapplicable.forEach(id -> expected.put(id, Outcome.INAPPLICABLE));
+        missedShoulds.forEach(id -> expected.put(id, Outcome.FAILED));
+        assertThat(new TreeMap<>(notPassed(run))).as(details(run)).isEqualTo(expected);
+        assertThat(run.results()).filteredOn(r -> missedShoulds.contains(r.testId()))
+                .allSatisfy(r -> assertThat(r.decidesConformance()).isFalse());
+        assertThat(run.conformant()).isTrue();
     }
 
     private static Map<String, Outcome> notPassed(RunResult run) {

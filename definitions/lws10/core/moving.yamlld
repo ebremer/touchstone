@@ -76,6 +76,51 @@ entries:
                   optional: true
                   jsonType: boolean
 
+  - id: "#move-capability-declares-preserves-identifier"
+    type: ValidationTest
+    name: move-capability-declares-preserves-identifier
+    label: A MoveResource capability says whether a moved resource keeps its identifier
+    comment: >-
+      Servers "SHOULD declare whether they do so with the preservesIdentifier property of the
+      MoveResource capability." The property is OPTIONAL, and discovery-move-capability checks
+      only that it is a boolean where it is given; this checks that it is given.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-capabilities
+    traits: [Get, Discovery, StorageDescription]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/move-identifier-preserved
+    steps:
+      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+      - label: it says whether moved resources keep their identifiers
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  jsonType: boolean
+
   - id: "#move-data-resource"
     type: ValidationTest
     name: move-data-resource
@@ -307,6 +352,125 @@ entries:
             - headerName: ETag
               differsFrom: "${destinationTag}"
 
+  - id: "#move-updates-container-totals"
+    type: ValidationTest
+    name: move-updates-container-totals
+    label: A move updates the totalItems of the container left and of the container joined
+    comment: >-
+      On a successful move, "The totalItems count of both containers SHOULD be updated
+      accordingly." The container left holds two members and the destination none; once one
+      has moved, each counts one. A storage whose counts are already off before the move is
+      judged by container-total-items-accurate, and this test does not apply to it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#moving-resources
+    traits: [Patch, Get, Linkset, Container, Conditional]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/move-containment-atomic
+    prereqs:
+      hierarchy:
+        - container: source
+        - container: destination
+        - dataResource: moved
+          in: source
+          contentType: text/plain
+          body: a resource on the move
+        - dataResource: stays
+          in: source
+          contentType: text/plain
+          body: a resource that stays
+    steps:
+      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+      - label: the container it is in counts its two members (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${source}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /totalItems
+              equals: 2
+      - label: and the destination counts none (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${destination}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /totalItems
+              equals: 0
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the resource's link context comes first, and its up link first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${moved}"
+            - pointer: /linkset/0/up/0/href
+              equalsIri: "${source}"
+      - label: move it
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/up/0/href
+              value: "${destination}"
+        response:
+          statusCode: [200, 204]
+      - label: the container it left counts one member
+        request:
+          method: GET
+          url: "${source}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /totalItems
+              equals: 1
+      - label: and so does the container it joined
+        request:
+          method: GET
+          url: "${destination}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /totalItems
+              equals: 1
+
   - id: "#move-keeps-identifier-content-and-links"
     type: ValidationTest
     name: move-keeps-identifier-content-and-links
@@ -439,6 +603,103 @@ entries:
                   some:
                     - pointer: /href
                       equals: https://creativecommons.org/licenses/by/4.0/
+
+  - id: "#move-preserves-identifier"
+    type: ValidationTest
+    name: move-preserves-identifier
+    label: A moved resource keeps its identifier
+    comment: >-
+      "Servers SHOULD therefore preserve the identifier of a moved resource, so that existing
+      links to it remain valid". move-keeps-identifier-content-and-links holds a storage to
+      the identifiers it says it keeps; this asks it of every storage that moves data
+      resources, whatever its preservesIdentifier says. After the move the resource's URI still
+      answers, linked up to the destination, and the destination lists it by that URI. A
+      storage that gives a moved resource a new identifier, as it may, fails this SHOULD.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#moving-resources
+    traits: [Patch, Get, Linkset, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/move-identifier-preserved
+    prereqs:
+      hierarchy:
+        - container: source
+        - container: destination
+        - dataResource: moved
+          in: source
+          contentType: text/plain
+          body: a resource that keeps its name
+    steps:
+      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the resource's link context comes first, and its up link first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${moved}"
+            - pointer: /linkset/0/up/0/href
+              equalsIri: "${source}"
+      - label: move it
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/up/0/href
+              value: "${destination}"
+        response:
+          statusCode: [200, 204]
+      - label: its URI still answers, linked up to the destination
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: up
+              href: "${destination}"
+          bodyMatches: '^a resource that keeps its name$'
+      - label: the destination lists it by that URI
+        request:
+          method: GET
+          url: "${destination}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${moved}"
 
   - id: "#move-invalid-destination-refused"
     type: NegativeTest

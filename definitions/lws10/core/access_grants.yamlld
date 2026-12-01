@@ -479,6 +479,130 @@ entries:
             - pointer: /type
               hasValue: AccessRequest
 
+  - id: "#access-request-cancel"
+    type: ValidationTest
+    name: access-request-cancel
+    label: An agent cancels its access request with DELETE
+    comment: >-
+      The access endpoints "minimally require support for GET and POST operations. The DELETE
+      operation is RECOMMENDED", and the access request endpoint lists DELETE on a request to
+      "Cancel an access request". bob submits a request and cancels it, and the storage
+      controller then finds it gone. The draft does not say who may cancel a request; this
+      test asks the agent that submitted it. access-grant-revoke tests DELETE on a grant.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-protocol
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-request-endpoint
+    traits: [Post, Delete, Get, AccessGrants]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/access-endpoints-get-post-delete
+    steps:
+      - label: bob asks for read access to the test container (otherwise this test does not apply)
+        precondition: true
+        as: bob
+        request:
+          method: POST
+          url: "${service.AccessRequestService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            "@context": ["https://www.w3.org/ns/lws/v1"]
+            type: [AccessRequest]
+            storage: "${storage}"
+            access:
+              - type: [AccessPolicy]
+                action: [read]
+                assignee: "${identity.bob.cidUrl}"
+                target:
+                  type: StorageResource
+                  value: ["${test.container}"]
+        response:
+          statusCode: 201
+          location:
+            capture: accessRequest
+            cleanup: true
+      - label: bob cancels it
+        as: bob
+        request:
+          method: DELETE
+          url: "${accessRequest}"
+        response:
+          statusCode: [200, 204]
+      - label: the storage controller no longer finds it
+        request:
+          method: GET
+          url: "${accessRequest}"
+          accept: "${media.lws}"
+        response:
+          statusCode: [404, 410]
+
+  - id: "#access-service-conforms-to"
+    type: ValidationTest
+    name: access-service-conforms-to
+    label: Each access request and access grant service names the access profiles it supports
+    comment: >-
+      "A service object SHOULD include a conformsTo property whose value is a collection of
+      one or more URIs identifying the access profiles supported at that endpoint." Every
+      AccessRequestService and AccessGrantService in the storage description must have one,
+      as a URI or a non-empty array of URIs. Other tests read conformsTo only to decide
+      whether they apply.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-discovery
+    traits: [Get, Discovery, StorageDescription, AccessGrants]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/access-services-advertised
+    steps:
+      - label: the storage advertises an access request or access grant service (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              some:
+                - pointer: /type
+                  matches: '\bAccess(Request|Grant)Service\b'
+      - label: every such service has a conformsTo of one or more URIs
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              none:
+                - pointer: /type
+                  matches: '\bAccess(Request|Grant)Service\b'
+                - pointer: /conformsTo
+                  exists: false
+            - pointer: /service
+              none:
+                - pointer: /type
+                  matches: '\bAccess(Request|Grant)Service\b'
+                - pointer: /conformsTo
+                  matches: '^(?!\[|[A-Za-z][A-Za-z0-9+.-]*:\S)'
+            - pointer: /service
+              none:
+                - pointer: /type
+                  matches: '\bAccess(Request|Grant)Service\b'
+                - pointer: /conformsTo
+                  count: 0
+            - pointer: /service
+              none:
+                - pointer: /type
+                  matches: '\bAccess(Request|Grant)Service\b'
+                - pointer: /conformsTo
+                  some:
+                    - pointer: ""
+                      matches: '^(?![A-Za-z][A-Za-z0-9+.-]*:\S)'
+
   - id: "#access-grant-document-shape"
     type: ValidationTest
     name: access-grant-document-shape

@@ -223,7 +223,8 @@ entries:
     label: totalItems tracks the members as they are created and deleted
     comment: >-
       totalItems "SHOULD be accurate but MAY be approximate", so an exact count is a
-      SHOULD, kept apart from the MUST that the property exists.
+      SHOULD, kept apart from the MUST that the property exists. When a resource is deleted,
+      "The parent container's totalItems count SHOULD be updated accordingly."
     status: Proposed
     level: SHOULD
     source:
@@ -232,6 +233,7 @@ entries:
     traits: [Get, Post, Delete, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/container-totalitems-accuracy
+      - https://example.org/touchstone/req/lws10-core/delete-removes-from-parent-listing
     steps:
       - label: create a first member
         request:

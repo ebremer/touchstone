@@ -7,7 +7,7 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **231 tests**: 188 MUST, 30 SHOULD, 13 MAY; 149 validation tests, 82 negative tests.
+- **238 tests**: 188 MUST, 37 SHOULD, 13 MAY; 156 validation tests, 82 negative tests.
 - **54 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 42 MUST, 10 SHOULD, 2 MAY. They cite 67 of the 87 requirements that bind a client or a receiver; the other 20 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **295 catalog requirements** cited, 256 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
@@ -18,15 +18,15 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `auth/cid/manifest` | 22 | 22 | 0 | 0 |
 | `auth/oidc/manifest` | 6 | 6 | 0 | 0 |
 | `auth/saml/manifest` | 3 | 3 | 0 | 0 |
-| `core/access_grants` | 17 | 13 | 2 | 2 |
-| `core/authorization_server` | 9 | 7 | 2 | 0 |
+| `core/access_grants` | 19 | 13 | 4 | 2 |
+| `core/authorization_server` | 10 | 7 | 3 | 0 |
 | `core/conditional_requests` | 9 | 4 | 5 | 0 |
 | `core/containers` | 21 | 15 | 4 | 2 |
 | `core/data_resources` | 15 | 9 | 5 | 1 |
 | `core/discovery` | 7 | 7 | 0 | 0 |
 | `core/linksets` | 10 | 9 | 1 | 0 |
-| `core/moving` | 17 | 15 | 2 | 0 |
-| `core/notifications` | 16 | 14 | 1 | 1 |
+| `core/moving` | 20 | 15 | 5 | 0 |
+| `core/notifications` | 17 | 14 | 2 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
 | `core/storage_authorization` | 20 | 20 | 0 | 0 |
 | `index/manifest` | 43 | 32 | 6 | 5 |
@@ -167,6 +167,8 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `access-grant-extra-properties-accepted` | Validation | MAY | Authentication |  |
 | `access-grant-inbox-notified` | Validation | SHOULD | Authentication, ReachableFixtures |  |
 | `access-request-create` | Validation | MUST | Authentication |  |
+| `access-request-cancel` | Validation | SHOULD | Authentication |  |
+| `access-service-conforms-to` | Validation | SHOULD |  |  |
 | `access-grant-document-shape` | Validation | MUST | Authentication |  |
 | `access-grant-incomplete-refused` | Negative | MUST | Authentication |  |
 | `access-grant-constraints-all-satisfied` | Validation | MUST | Authentication |  |
@@ -185,6 +187,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `authz-metadata-subject-token-types-are-uris` | Validation | MUST | Authentication |  |
 | `authz-metadata-subject-identifier-types` | Validation | SHOULD | Authentication |  |
 | `authz-token-exchange-valid` | Validation | MUST | Authentication | authz-token-exchange-valid |
+| `authz-access-token-short-lived` | Validation | SHOULD | Authentication |  |
 | `authz-token-exchange-invalid-resource` | Negative | MUST | Authentication | authz-token-exchange-invalid-resource |
 | `authz-token-exchange-missing-resource` | Negative | MUST | Authentication |  |
 | `authz-token-exchange-missing-subject-token` | Negative | MUST | Authentication | authn-didkey-missing-credential |
@@ -282,9 +285,12 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | Test | Type | Level | Requires | Mirrors |
 |---|---|---|---|---|
 | `discovery-move-capability` | Validation | MUST |  |  |
+| `move-capability-declares-preserves-identifier` | Validation | SHOULD |  |  |
 | `move-data-resource` | Validation | MUST |  |  |
 | `move-updates-container-etags` | Validation | MUST |  |  |
+| `move-updates-container-totals` | Validation | SHOULD |  |  |
 | `move-keeps-identifier-content-and-links` | Validation | MUST |  |  |
+| `move-preserves-identifier` | Validation | SHOULD |  |  |
 | `move-invalid-destination-refused` | Negative | MUST |  |  |
 | `move-container` | Validation | MUST |  |  |
 | `move-container-into-itself-refused` | Negative | MUST |  |  |
@@ -315,6 +321,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `notification-delivered-delete` | Validation | MUST | ReachableFixtures |  |
 | `notification-not-delivered-for-unreadable-resource` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `notification-stops-after-revocation` | Negative | MUST | Authentication, ReachableFixtures |  |
+| `notification-subscription-survives-partial-revocation` | Validation | SHOULD | Authentication, ReachableFixtures |  |
 | `notification-actor-omitted` | Validation | SHOULD | ReachableFixtures |  |
 | `notification-delivered-in-subcontainer` | Validation | MUST | ReachableFixtures |  |
 | `notification-scope-data-resource-only` | Validation | MUST | ReachableFixtures |  |
@@ -483,7 +490,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/delete-non-empty-container-409-depth` | MUST | Server | Non-recursive DELETE of a non-empty container is rejected with 409; recursive deletion is requested via Depth: infinity. | `delete-container-recursive`, `delete-container-recursive-deep`, `delete-non-empty-container-409` | `client-delete-container-depth` |
 | `lws10-core/linkset-precondition-failed-412` | MUST | Server | A conditional PUT or PATCH on a linkset whose precondition fails is rejected with 412 Precondition Failed; servers and clients SHOULD use conditional requests there. | `linkset-conditional-412` | `client-linkset-write-conditional` |
 | `lws10-core/linkset-put-405-if-unsupported` | MUST | Server | PUT may replace the entire linkset if advertised; otherwise the server rejects it with 405 Method Not Allowed. | `linkset-put-405-when-unsupported` | `client-linkset-put-only-when-advertised` |
-| `lws10-core/move-identifier-preserved` | MUST | Server | Servers should preserve the identifier of a moved resource and should declare whether they do with preservesIdentifier; absent it, clients do not assume they do. | `move-keeps-identifier-content-and-links` | *Not judged: unobservable.* The clients' half restates `capability-move-preserves-identifier`, unobservable for the same reason. |
+| `lws10-core/move-identifier-preserved` | MUST | Server | Servers should preserve the identifier of a moved resource and should declare whether they do with preservesIdentifier; absent it, clients do not assume they do. | `move-capability-declares-preserves-identifier`, `move-keeps-identifier-content-and-links`, `move-preserves-identifier` | *Not judged: unobservable.* The clients' half restates `capability-move-preserves-identifier`, unobservable for the same reason. |
 | `lws10-core/move-request-json-patch` | MUST | Server | A move is a JSON Patch of the resource's linkset replacing the up target, which servers must accept; clients should send If-Match, and servers may answer an unconditional one with 428. | `move-data-resource` | `client-linkset-write-conditional` |
 | `lws10-core/oauth-profile-conformance` | MUST | Server | An LWS Server conforms to the requirements for a storage server, and an LWS Client to those for a client, in the LWS OAuth Profile. |  | *Not judged: the conformance class.* That a client conforms to the LWS OAuth Profile's client requirements: the session's verdict on the rules citing them answers for it, as for the conformance class. |
 | `lws10-core/pagination-first-page-flow` | MAY | Server | The composite resource URI yields the first page; servers may support direct access to specific pages. | `pagination-first-page` | *Not judged: a permission.* Its keyword lets servers offer direct access to pages. The flow it describes for clients, following the links given, is judged by `client-page-urls-issued`. |

@@ -436,6 +436,8 @@ public final class RefLwsServer implements AutoCloseable {
         volatile String firstContentType;
         /** Members deleted from it ({@link Defect#TOTAL_ITEMS_COUNTS_DELETED}). */
         final java.util.concurrent.atomic.AtomicInteger deletedMembers = new java.util.concurrent.atomic.AtomicInteger();
+        /** What its totalItems is off by, members moved out counted and members moved in not ({@link Defect#MOVE_LEAVES_TOTALS}). */
+        final java.util.concurrent.atomic.AtomicInteger movedMembers = new java.util.concurrent.atomic.AtomicInteger();
         /** Whether its linkset is served yet ({@link Defect#LINKSET_CREATED_LAZILY}). */
         volatile boolean linksetReady = true;
         /** The linkset link a client sent on create ({@link Defect#CLIENT_LINKSET_LINK_HONOURED}). */
@@ -2051,6 +2053,12 @@ public final class RefLwsServer implements AutoCloseable {
                 if (!broken(Defect.MOVE_KEEPS_CONTAINER_ETAGS)) {
                     to.etag = newEtag();
                 }
+                if (broken(Defect.MOVE_LEAVES_TOTALS)) {
+                    if (from != null) {
+                        from.movedMembers.incrementAndGet();
+                    }
+                    to.movedMembers.decrementAndGet();
+                }
                 to.modified = now();
                 node.parent = destination;
                 if (node.container && broken(Defect.MOVE_CONTAINER_LOSES_MEMBERS)) {
@@ -2567,7 +2575,8 @@ public final class RefLwsServer implements AutoCloseable {
                 }
             }
             root.put("totalItems", broken(Defect.TOTAL_ITEMS_PER_PAGE) ? items.size()
-                    : total + (broken(Defect.TOTAL_ITEMS_COUNTS_DELETED) ? node.deletedMembers.get() : 0));
+                    : total + (broken(Defect.TOTAL_ITEMS_COUNTS_DELETED) ? node.deletedMembers.get() : 0)
+                            + (broken(Defect.MOVE_LEAVES_TOTALS) ? node.movedMembers.get() : 0));
             root.set("items", items);
             return root;
         }
@@ -2610,8 +2619,11 @@ public final class RefLwsServer implements AutoCloseable {
             service(services, prefix + "storage-root", "StorageRoot", storage);
             service(services, prefix + "access-grants", "AccessGrantService", absolute(request, GRANTS))
                     .putArray("conformsTo").add(LWS_NS + "AccessProfile");
-            service(services, prefix + "access-requests", "AccessRequestService", absolute(request, REQUESTS))
-                    .putArray("conformsTo").add(LWS_NS + "AccessProfile");
+            ObjectNode requestService = service(services, prefix + "access-requests", "AccessRequestService",
+                    absolute(request, REQUESTS));
+            if (!broken(Defect.REQUEST_SERVICE_WITHOUT_CONFORMS_TO)) {
+                requestService.putArray("conformsTo").add(LWS_NS + "AccessProfile");
+            }
             ObjectNode notifications = service(services, prefix + "notifications", "NotificationService",
                     absolute(request, SUBSCRIPTIONS));
             if (!broken(Defect.NOTIFICATION_SERVICE_WITHOUT_TYPES)) {
@@ -3983,7 +3995,16 @@ public final class RefLwsServer implements AutoCloseable {
                         send(response, callback, bytes(document), method.equals("GET"));
                     }
                     case "DELETE" -> {
+                        if (!grantsService && broken(Defect.ACCESS_REQUESTS_NOT_CANCELLABLE)) {
+                            methodNotAllowed(response, callback, "GET, HEAD");
+                            return;
+                        }
                         records.remove(id);
+                        if (grantsService && broken(Defect.SUBSCRIPTION_ENDED_ON_REVOCATION)) {
+                            Set<String> covered = new java.util.HashSet<>();
+                            record.policies().forEach(p -> covered.addAll(p.targets()));
+                            subscriptions.values().removeIf(s -> s.topics().stream().anyMatch(covered::contains));
+                        }
                         bump();
                         status(request, response, callback, 204);
                     }

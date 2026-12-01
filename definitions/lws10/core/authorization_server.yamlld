@@ -241,6 +241,58 @@ entries:
               - pointer: /jti
                 jsonType: string
 
+  - id: "#authz-access-token-short-lived"
+    type: ValidationTest
+    name: authz-access-token-short-lived
+    label: Access tokens are issued for 300 seconds or less
+    comment: >-
+      "Authorization servers SHOULD issue tokens with short lifetimes (RECOMMENDED: 300 seconds
+      or less) to limit exposure from token theft." A definition cannot subtract an access
+      token's iat from its exp, so the lifetime is read from the token response's expires_in,
+      which RFC 6749 and RFC 8693 RECOMMEND: it must be a whole number of seconds from 1 to
+      300. A response without expires_in states no lifetime, and fails.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response
+      - https://www.rfc-editor.org/rfc/rfc6749#section-5.1
+      - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.1
+    traits: [Post, TokenExchange, Authn]
+    requires: [Authentication]
+    as: anonymous
+    requirements:
+      - https://example.org/touchstone/req/lws10-oauth/authz-access-token-exp-short-lived
+    steps:
+      - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${as.metadataUrl}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /subject_identifier_types_supported
+              hasValue: did:key
+            - pointer: /subject_token_types_supported
+              optional: true
+              hasValue: urn:ietf:params:oauth:token-type:jwt
+      - label: exchange a did:key credential; the token is given 300 seconds or less
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.didkey}"
+            subject_token_type: urn:ietf:params:oauth:token-type:jwt
+        response:
+          statusCode: 200
+          json:
+            - pointer: /expires_in
+              jsonType: number
+              matches: '^(?:[1-9][0-9]?|[12][0-9]{2}|300)$'
+
   - id: "#authz-token-exchange-invalid-resource"
     type: NegativeTest
     name: authz-token-exchange-invalid-resource

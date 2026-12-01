@@ -144,6 +144,8 @@ public enum Defect {
     MOVE_IGNORED,
     /** A move leaves the entity tags of both containers as they were. */
     MOVE_KEEPS_CONTAINER_ETAGS,
+    /** A move leaves the totalItems of both containers as they were: the container left still counts the resource, the container joined does not. */
+    MOVE_LEAVES_TOTALS,
     /** A moved resource loses the links its client gave it. */
     MOVE_DROPS_LINKS,
     /** A move to something that is no container, or away from every container, answers 204 and does nothing. */
@@ -208,6 +210,8 @@ public enum Defect {
     TOPICS_COVER_SIBLINGS,
     /** A grant with an inbox is never announced there. */
     GRANT_INBOX_IGNORED,
+    /** Revoking a grant ends every subscription whose topic names a resource the grant covered, though its subscriber still reads the others. */
+    SUBSCRIPTION_ENDED_ON_REVOCATION,
 
     // ---- access grants and requests ----
 
@@ -221,6 +225,10 @@ public enum Defect {
     UNKNOWN_GRANT_PROPERTIES_REFUSED,
     /** An access request from anyone but the storage owner is refused. */
     ACCESS_REQUESTS_REFUSED,
+    /** An access request cannot be cancelled: DELETE on one is refused with 405. */
+    ACCESS_REQUESTS_NOT_CANCELLABLE,
+    /** The access request service in the storage description has no {@code conformsTo}; the grant service keeps its own. */
+    REQUEST_SERVICE_WITHOUT_CONFORMS_TO,
     /** A grant constrained by {@code purpose} is refused. */
     PURPOSE_CONSTRAINTS_REFUSED,
     /** A listing read by anyone but the storage owner gives its data resource members no metadata. */

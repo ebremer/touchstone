@@ -1114,6 +1114,168 @@ entries:
         response:
           statusCode: ["2xx", "4xx"]
 
+  - id: "#notification-subscription-survives-partial-revocation"
+    type: ValidationTest
+    name: notification-subscription-survives-partial-revocation
+    label: Revoking access to one resource of a subscription does not end the subscription
+    comment: >-
+      When a subscriber's access to a resource in a subscription's scope is revoked, "The
+      server SHOULD NOT terminate the entire subscription unless the subscriber has lost
+      access to all resources in the topic array." bob subscribes to two resources he may
+      read, the first through a grant of its own. An Update to the first shows the
+      subscription delivers. alice revokes that grant and updates the second, which bob still
+      reads; its Update must arrive. notification-stops-after-revocation does not apply where
+      the subscription ends; this fails it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-authorization
+    traits: [Post, Put, Delete, Get, Notifications, AccessGrants, Authz]
+    requires: [Authentication, ReachableFixtures]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/subscription-authorization-revoked
+    prereqs:
+      hierarchy:
+        - dataResource: kept
+          contentType: text/plain
+          body: bob keeps reading this
+          authorization:
+            read: [bob]
+        - dataResource: revoked
+          contentType: text/plain
+          body: bob reads this until the grant goes
+    steps:
+      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              some:
+                - pointer: /type
+                  hasValue: NotificationService
+                - pointer: /subscriptionType
+                  hasValue: WebhookSubscription
+      - label: grant bob read on the resource whose access will be revoked
+        request:
+          method: POST
+          url: "${service.AccessGrantService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            "@context": ["https://www.w3.org/ns/lws/v1"]
+            type: [AccessGrant]
+            storage: "${storage}"
+            access:
+              - type: [AccessPolicy]
+                action: [read]
+                assignee: "${identity.bob.cidUrl}"
+                target:
+                  type: StorageResource
+                  value: ["${revoked}"]
+        response:
+          statusCode: 201
+          location:
+            capture: grant
+            cleanup: true
+      - label: bob subscribes to both (otherwise this test does not apply)
+        precondition: true
+        as: bob
+        request:
+          method: POST
+          url: "${service.NotificationService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            "@context": ["https://www.w3.org/ns/lws/v1"]
+            type: WebhookSubscription
+            topic: ["${revoked}", "${kept}"]
+            inbox: "${test.inbox}"
+        response:
+          statusCode: "2xx"
+          json:
+            - pointer: /subscription
+              jsonType: string
+              capture: subscription
+      - label: alice updates the resource bob may still read
+        request:
+          method: PUT
+          url: "${revoked}"
+          ifMatch: current
+          contentType: text/plain
+          body: bob reads this until the grant goes, updated
+        response:
+          statusCode: [200, 204]
+      - label: while bob holds the grant, the Update is delivered (otherwise this test does not apply)
+        precondition: true
+        as: anonymous
+        poll: {within: 30, every: 2}
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              some:
+                - pointer: /activities
+                  some:
+                    - pointer: /type
+                      hasValue: Update
+                    - pointer: /object/id
+                      equalsIri: "${revoked}"
+      - label: alice revokes the grant
+        request:
+          method: DELETE
+          url: "${grant}"
+        response:
+          statusCode: "2xx"
+      - label: bob can no longer read the resource (otherwise revocation did not take effect, and this test does not apply)
+        precondition: true
+        as: bob
+        request:
+          method: GET
+          url: "${revoked}"
+        response:
+          statusCode: [403, 404]
+      - label: alice updates the resource bob still reads
+        request:
+          method: PUT
+          url: "${kept}"
+          ifMatch: current
+          contentType: text/plain
+          body: bob keeps reading this, updated
+        response:
+          statusCode: [200, 204]
+      - label: its Update arrives, so the subscription goes on
+        as: anonymous
+        poll: {within: 30, every: 2}
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              some:
+                - pointer: /activities
+                  some:
+                    - pointer: /type
+                      hasValue: Update
+                    - pointer: /object/id
+                      equalsIri: "${kept}"
+      - label: cancel the subscription (tidying up, not judged)
+        as: bob
+        request:
+          method: DELETE
+          url: "${subscription}"
+        response:
+          statusCode: ["2xx", "4xx"]
+
   - id: "#notification-actor-omitted"
     type: ValidationTest
     name: notification-actor-omitted

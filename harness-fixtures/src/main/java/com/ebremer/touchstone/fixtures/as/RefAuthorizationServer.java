@@ -77,7 +77,9 @@ public final class RefAuthorizationServer implements AutoCloseable {
         /** Access tokens name a pairwise identifier of the server's own as their subject, not the subject the credential proved. */
         ACCESS_TOKEN_SUBJECT_REWRITTEN,
         /** A token request without a resource or a subject token is refused with invalid_grant, not invalid_request. */
-        MISSING_PARAMETERS_MISREPORTED
+        MISSING_PARAMETERS_MISREPORTED,
+        /** Access tokens live an hour, and the token response says so. */
+        ACCESS_TOKENS_LONG_LIVED
     }
 
     static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
@@ -264,14 +266,10 @@ public final class RefAuthorizationServer implements AutoCloseable {
         }
     }
 
-    /** An RFC 9068 access token for {@code subject} to {@code resource}, signed with the current key. */
-    String mint(String subject, String clientId, String resource) {
-        return issue(subject, clientId, resource, java.time.Duration.ofSeconds(300));
-    }
-
     /**
-     * An access token as the token endpoint would issue it, living {@code lifetime}: for a party
-     * that hands one out directly, as a client-testing session does to a client without
+     * An RFC 9068 access token for {@code subject} to {@code resource}, living {@code lifetime}
+     * and signed with the current key: what the token endpoint issues, and what a party that
+     * hands one out directly gives, as a client-testing session does to a client without
      * authentication yet.
      */
     public String issue(String subject, String clientId, String resource, java.time.Duration lifetime) {
@@ -401,11 +399,15 @@ public final class RefAuthorizationServer implements AutoCloseable {
             ObjectNode body = JSON.createObjectNode();
             String sub = defects.contains(Defect.ACCESS_TOKEN_SUBJECT_REWRITTEN)
                     ? "urn:uuid:" + UUID.nameUUIDFromBytes(subject.subject().getBytes(StandardCharsets.UTF_8)) : subject.subject();
-            body.put("access_token", mint(sub, subject.clientId(),
-                    defects.contains(Defect.ACCESS_TOKENS_FOR_WRONG_AUDIENCE) ? issuer() : resource));
+            // "Authorization servers SHOULD issue tokens with short lifetimes (RECOMMENDED: 300
+            // seconds or less)".
+            int lifetime = defects.contains(Defect.ACCESS_TOKENS_LONG_LIVED) ? 3600 : 300;
+            body.put("access_token", issue(sub, subject.clientId(),
+                    defects.contains(Defect.ACCESS_TOKENS_FOR_WRONG_AUDIENCE) ? issuer() : resource,
+                    java.time.Duration.ofSeconds(lifetime)));
             body.put("issued_token_type", ACCESS_TOKEN_TYPE);
             body.put("token_type", "Bearer");
-            body.put("expires_in", 300);
+            body.put("expires_in", lifetime);
             response.getHeaders().put(HttpHeader.CACHE_CONTROL, "no-store");
             response.getHeaders().put(HttpHeader.PRAGMA, "no-cache");
             write(response, callback, 200, body.toString());

@@ -70,9 +70,9 @@ entries:
     source:
       - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
     traits: [Get, Container, Conditional]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/conditional-requests-supported
     supersedes: [core/etag-on-head-and-container-listing]
-    note: >-
-      Same catalog drift as conditional-get-304.
     steps:
       - label: read the listing and keep its validator
         request:

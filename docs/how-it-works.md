@@ -224,17 +224,18 @@ provides both.
 
 `./mvnw verify` runs the loop in `DefinitionsSelfTest`:
 
-- against the secured deployment, all 231 definitions run, and every one passes except seven
+- against the secured deployment, all 238 definitions run, and every one passes except seven
   that are inapplicable: the single-page pagination test, because the reference splits that
   container into pages; the two move tests for a storage that moves less than the reference,
   which moves data resources and containers and keeps their URIs; the three for a storage
   that gives moved resources new URIs; and the one for a storage that batches notifications;
 - against the same deployment with every trap set, the same holds, except that the test that
   needs a combined update, which one trap takes away, and the move tests that need containers
-  to move or URIs to be kept are inapplicable: a definition that failed there would assume
-  something the drafts leave open;
+  to move or URIs to be kept are inapplicable: a MUST definition that failed there would assume
+  something the drafts leave open. One SHOULD fails, and the run is still conformant: the trap
+  that moves only data resources does not say whether it keeps their URIs;
 - against a deployment that gives moved resources new URIs, every definition passes except the
-  ones that need URIs kept; against one that batches notifications, every one passes that passes
+  ones that need URIs kept, and the SHOULD that they be kept fails; against one that batches notifications, every one passes that passes
   against the secured deployment, and the batching test too; against one with eight-member pages,
   the single-page pagination test passes;
 - against an open storage, which moves nothing, exactly the tests that need authentication,
@@ -246,8 +247,8 @@ provides both.
 - against a storage that leaks notifications, the two delivery-authorization tests and the
   signature test fail.
 
-`BrokenTwinsSelfTest` covers the rest. Each of its 148 twins is the reference with one defect,
-and the definitions aimed at that defect must fail against it. They run 24 twins at a time, in
+`BrokenTwinsSelfTest` covers the rest. Each of its 155 twins is the reference with one defect, or
+a legal variant of it that does not do what a SHOULD asks, and the definitions aimed at that defect must fail against it. They run 24 twins at a time, in
 about 70 seconds. The test also checks that every server definition is aimed at by some twin, here
 or above, so a new definition needs a twin that fails it. Why each twin failed each definition is
 written to `harness-fixtures/target/broken-twins.txt`.

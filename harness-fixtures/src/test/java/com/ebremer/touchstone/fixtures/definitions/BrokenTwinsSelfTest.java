@@ -37,8 +37,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The broken twins of the reference deployment (DESIGN.md section 8, D-0017, D-0117): each is the
- * compliant reference with one defect, and the definitions written to catch that defect must fail
- * against it. A definition that only ever passes has not shown it can catch anything, so every
+ * compliant reference with one defect, or a legal variant of it that does not do what a SHOULD asks
+ * (D-0121), and the definitions written to catch that defect must fail against it. A definition that only ever passes has not shown it can catch anything, so every
  * server definition must be caught here or by one of {@link DefinitionsSelfTest}'s whole-run twins.
  *
  * <p>Against a twin only the definitions aimed at its defect run, and each must be <em>failed</em>:
@@ -86,6 +86,11 @@ class BrokenTwinsSelfTest {
 
     private static Twin in(Deployment deployment, Defect defect, String... catches) {
         return new Twin(defect.name(), deployment, s -> s.storage().inject(defect), List.of(catches));
+    }
+
+    /** A legal deployment, nothing in it broken, that does not do what the definitions it catches ask (D-0121). */
+    private static Twin deployment(Deployment deployment, String... catches) {
+        return new Twin(deployment.name(), deployment, s -> { }, List.of(catches));
     }
 
     private static Twin as(RefAuthorizationServer.Defect defect, String... catches) {
@@ -183,6 +188,7 @@ class BrokenTwinsSelfTest {
             storage(Defect.MOVE_IGNORED, MOVING + "move-data-resource", MOVING + "move-container",
                     MOVING + "move-keeps-identifier-content-and-links"),
             storage(Defect.MOVE_KEEPS_CONTAINER_ETAGS, MOVING + "move-updates-container-etags"),
+            storage(Defect.MOVE_LEAVES_TOTALS, MOVING + "move-updates-container-totals"),
             storage(Defect.MOVE_DROPS_LINKS, MOVING + "move-keeps-identifier-content-and-links"),
             storage(Defect.MOVE_ACCEPTS_ANY_DESTINATION, MOVING + "move-invalid-destination-refused"),
             storage(Defect.MOVE_CONTAINER_LOSES_MEMBERS, MOVING + "move-container"),
@@ -196,6 +202,8 @@ class BrokenTwinsSelfTest {
             in(Deployment.RENAMING, Defect.RENAMING_MOVE_ANSWERS_204, MOVING + "move-new-identifier-response"),
             in(Deployment.RENAMING, Defect.OLD_IDENTIFIERS_FORGOTTEN, MOVING + "move-old-identifier-redirects"),
             in(Deployment.RENAMING, Defect.REDIRECTS_DISCLOSED, MOVING + "move-redirect-access-controlled"),
+            deployment(Deployment.RENAMING, MOVING + "move-preserves-identifier"),
+            deployment(Deployment.DATA_MOVES_ONLY, MOVING + "move-capability-declares-preserves-identifier"),
             // pagination
             storage(Defect.FIRST_PAGE_LINKS_BACK, PAGINATION + "pagination-first-page"),
             storage(Defect.PAGES_REPEAT_THE_FIRST, PAGINATION + "pagination-next-page"),
@@ -218,12 +226,16 @@ class BrokenTwinsSelfTest {
             storage(Defect.TOPICS_SHALLOW, NOTIFICATIONS + "notification-delivered-in-subcontainer"),
             storage(Defect.TOPICS_COVER_SIBLINGS, NOTIFICATIONS + "notification-scope-data-resource-only"),
             storage(Defect.GRANT_INBOX_IGNORED, GRANTS + "access-grant-inbox-notified"),
+            storage(Defect.SUBSCRIPTION_ENDED_ON_REVOCATION,
+                    NOTIFICATIONS + "notification-subscription-survives-partial-revocation"),
             // access grants and requests
             storage(Defect.GRANT_SERVICE_NOT_A_CONTAINER, GRANTS + "access-grant-endpoint-is-container"),
             storage(Defect.GRANT_READ_BACK_INCOMPLETE, GRANTS + "access-grant-create", GRANTS + "access-grant-document-shape"),
             storage(Defect.PUBLIC_GRANTS_IGNORED, GRANTS + "getContainer-public-read", GRANTS + "readDataResource-public-read"),
             storage(Defect.UNKNOWN_GRANT_PROPERTIES_REFUSED, GRANTS + "access-grant-extra-properties-accepted"),
             storage(Defect.ACCESS_REQUESTS_REFUSED, GRANTS + "access-request-create"),
+            storage(Defect.ACCESS_REQUESTS_NOT_CANCELLABLE, GRANTS + "access-request-cancel"),
+            storage(Defect.REQUEST_SERVICE_WITHOUT_CONFORMS_TO, GRANTS + "access-service-conforms-to"),
             storage(Defect.PURPOSE_CONSTRAINTS_REFUSED, GRANTS + "access-grant-left-operands-accepted"),
             storage(Defect.FILTERED_LISTING_WITHOUT_METADATA, GRANTS + "container-listing-filtered-metadata"),
             // access tokens
@@ -287,6 +299,7 @@ class BrokenTwinsSelfTest {
             as(RefAuthorizationServer.Defect.METADATA_WITHOUT_TOKEN_TYPES, AS + "authz-metadata-subject-token-types"),
             as(RefAuthorizationServer.Defect.METADATA_TOKEN_TYPES_NOT_URIS, AS + "authz-metadata-subject-token-types-are-uris"),
             as(RefAuthorizationServer.Defect.METADATA_WITHOUT_IDENTIFIER_TYPES, AS + "authz-metadata-subject-identifier-types"),
+            as(RefAuthorizationServer.Defect.ACCESS_TOKENS_LONG_LIVED, AS + "authz-access-token-short-lived"),
             as(RefAuthorizationServer.Defect.MISSING_PARAMETERS_MISREPORTED, AS + "authz-token-exchange-missing-resource",
                     AS + "authz-token-exchange-missing-subject-token"),
             as(RefAuthorizationServer.Defect.ACCESS_TOKENS_FOR_WRONG_AUDIENCE, AS + "authz-token-exchange-valid",
