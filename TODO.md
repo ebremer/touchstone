@@ -47,8 +47,8 @@ into `representations` (#277). Merged into master at Erich's request (2026-12-01
 - [ ] **Target servers and lws-client:** none speaks the 23 November drafts yet (lws+json, lws+cid, flat
   format/size), so their runs will fail the media-type and representation tests until they move. Update
   lws-server, lws-drupal, Halcyon and lws-client (Erich's), then re-pin `targetservers/`.
-- [ ] **Deployment:** the Touchstone instances (vulcan, ebremer.com) run D-0114's `3890870`; redeploy once
-  D-0115 is merged.
+- [x] **Deployment:** the Touchstone instances (vulcan, ebremer.com) run D-0114's `3890870`; redeploy once
+  D-0115 is merged. → **Done:** both run master `aeeff3c` (2026-12-01). The target servers were not rerun.
 
 ---
 

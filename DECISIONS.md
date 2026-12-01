@@ -5287,3 +5287,9 @@ runs meaningful. The deployed instances (vulcan, ebremer.com) still run D-0114's
 
 Drafted by an agent on branch `spec/2026-11-30`; merged into master at Erich's request (2026-12-01), the review
 points above still open.
+
+- *Deployed* (2026-12-01, at Erich's request): master `aeeff3c` on vulcan (`deploy-touchstone.sh`, lws-client runner
+  still `8ccc83b`'s; the live nginx site was copied into the deploy repository first, since it held a BeakGraph change
+  of 19 November the repository lacked) and ebremer.com (`/data/touchstone`, old jar kept as `touchstone.jar.3890870`);
+  both `VERSION` "master aeeff3c", jar sha256 `b41a0c69…`. No target was run: the seven target servers are still on
+  the drafts before 23 November (see "Not changed" above).
