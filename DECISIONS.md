@@ -5666,3 +5666,116 @@ storage URL answers a Container where a storage description is asked for). 682 o
 a server not yet on the new drafts. The other ten lws-client languages were not driven through a session.
 
 Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`; nothing deployed.
+
+### D-0121 — tests for the SHOULDs a test can check (proposed)
+2026-12-01. Erich asked for every SHOULD that can be coded as a test. Of the catalog's 29 SHOULD requirements, 26
+were cited by a test or a client rule; the gaps were mostly the SHOULD sentences inside 24 clauses the catalog files
+as MUST or MAY, which the tests citing them pass over or treat as not applying. Seven got tests, two tests got the
+citation they lacked, and the rest cannot be tested, for the reasons below.
+
+**Tested** (238 server definitions, from 231; 37 SHOULD, from 30; format unchanged):
+- `core/access_grants#access-request-cancel` (`access-endpoints-get-post-delete`). DELETE on the access endpoints is
+  RECOMMENDED, and the access request endpoint lists DELETE as cancelling a request; only DELETE on a grant was
+  tested (`access-grant-revoke`). bob submits a request and cancels it with DELETE (200 or 204), and alice then gets
+  404 or 410 for it. The draft does not say who may cancel; the test asks the agent that submitted it, as
+  lws-server, lws-drupal and the reference all allow.
+- `core/access_grants#access-service-conforms-to` (`access-services-advertised`). "A service object SHOULD include a
+  conformsTo property whose value is a collection of one or more URIs". Every AccessRequestService and
+  AccessGrantService in the storage description must have one, a URI or a non-empty array of URIs. Other tests
+  read `conformsTo` only to decide whether they apply.
+- `core/moving#move-capability-declares-preserves-identifier` (`move-identifier-preserved`). Servers "SHOULD declare
+  whether they do so with the preservesIdentifier property"; `discovery-move-capability` checks only that it is a
+  boolean where given.
+- `core/moving#move-preserves-identifier` (`move-identifier-preserved`). "Servers SHOULD therefore preserve the
+  identifier of a moved resource". `move-keeps-identifier-content-and-links` applies only where the storage says
+  `preservesIdentifier: true`; this asks it of every storage with a MoveResource capability: after the move the old
+  URI answers 200, linked up to the destination, and the destination lists it by that URI.
+- `core/moving#move-updates-container-totals` (`move-containment-atomic`). "The totalItems count of both containers
+  SHOULD be updated accordingly." Two members in the source and none in the destination; after one moves, each
+  counts one. Counts already off before the move make it inapplicable (`container-total-items-accurate` judges
+  those).
+- `core/notifications#notification-subscription-survives-partial-revocation` (`subscription-authorization-revoked`).
+  "The server SHOULD NOT terminate the entire subscription unless the subscriber has lost access to all resources
+  in the topic array." Where the server ends it, `notification-stops-after-revocation` does not apply, and nothing
+  failed. bob subscribes to two resources, one through a grant of its own; alice revokes that grant and updates the
+  other, and its Update must arrive.
+- `core/authorization_server#authz-access-token-short-lived` (`authz-access-token-exp-short-lived`). "Authorization
+  servers SHOULD issue tokens with short lifetimes (RECOMMENDED: 300 seconds or less)". The format cannot subtract
+  `iat` from `exp`, so the test reads the lifetime from the token response's `expires_in`, which RFC 6749 and
+  RFC 8693 RECOMMEND: a whole number from 1 to 300. A response without `expires_in` states no lifetime and fails.
+  lws-server, lws-drupal and the reference all send it. Checking `exp` itself needs a numeric comparison in the
+  format, a change for Gate D.
+
+**Citations only.**
+- `core/containers#container-total-items-accurate` already checks totalItems after a delete; it now also cites
+  `delete-removes-from-parent-listing` ("The parent container's totalItems count SHOULD be updated").
+- `core/conditional_requests#conditional-get-container-304` cited nothing. Its note ("Same catalog drift as
+  conditional-get-304") dated from the 21 August baseline, where conditional requests were a MUST; the
+  21 September re-baseline gave `conditional-get-304` its citation of `conditional-requests-supported` and left
+  this one behind. It now cites it too.
+
+**Not testable.**
+- `access-notify-request-created`: the storage controller "SHOULD be notified" of a new access request, but the
+  draft says neither where nor how.
+- `access-notify-grant-created`, and the access-request half of `access-inbox-notifications`: the notification goes
+  to the inbox of "the associated access request", and the draft gives a grant no way to name its request (the
+  open upstream question of D-0118).
+- `pagination-over-threshold`, and the webhook listing's "SHOULD support LWS Paging": the threshold is the
+  server's, so one that never pages can always claim a higher one. The pagination tests already do not apply to it.
+- `security-move-capability-restraint`'s SHOULDs (describe the capability only where needed; restrict
+  `appliesTo`): judgements about the deployment.
+- `authz-jwt-signature-jwks-rotation`'s "SHOULD cache these keys": inside the server.
+- The client SHOULDs are all judged by client rules, but `client-no-read-your-writes`'s "SHOULD tolerate transient
+  staleness", which does not show in what a client sends. The SHOULDs of the OpenID Connect `aud` claim and the
+  SAML `Audience` element bind an identity provider, which the harness plays itself, and the IANA token-type URI
+  binds the specifications.
+
+**The reference.** The compliant reference passes all seven. Five new twins: `ACCESS_REQUESTS_NOT_CANCELLABLE`
+(DELETE on a request gets 405), `REQUEST_SERVICE_WITHOUT_CONFORMS_TO` (the request service has none, the grant
+service keeps its own), `MOVE_LEAVES_TOTALS`, `SUBSCRIPTION_ENDED_ON_REVOCATION` (revoking a grant ends every
+subscription naming what it covered), and the authorization server's `ACCESS_TOKENS_LONG_LIVED` (an hour, and
+`expires_in` says so). The two identifier SHOULDs need no defect: the renaming deployment fails
+`move-preserves-identifier` and the data-moves-only deployment, which says nothing of identifiers, fails
+`move-capability-declares-preserves-identifier`. `BrokenTwinsSelfTest` takes a twin that is a legal deployment
+with nothing broken for them; 155 twins in all. The token endpoint now issues through `issue` with the lifetime it
+reports, and the unused `mint` is gone.
+
+**A SHOULD may fail against a legal deployment.** Until now every whole-run deployment of `DefinitionsSelfTest`
+other than the broken ones passed every definition that applied. Two legal deployments now fail one SHOULD each,
+and the run stays conformant: the renaming deployment fails `move-preserves-identifier`, and the trapped one
+(whose MoveResource covers data resources and says nothing of identifiers) fails
+`move-capability-declares-preserves-identifier`. Both assert the exact set of missed SHOULDs, that none decides
+conformance, and that the run is conformant. A trap stays legal behaviour; it does not have to be recommended
+behaviour.
+
+**Runs** (local, `run-all.sh --module core` on Erich's PC: the 153 core tests against the seven targets at the pins
+of D-0120):
+
+| Target | Passed | Failed | cantTell | Inapplicable | Verdict |
+|---|---:|---:|---:|---:|---|
+| halcyon | 140 | 1 | 0 | 12 | conformant |
+| lws-drupal | 141 | 1 | 0 | 11 | conformant |
+| lws-server | 139 | 1 | 0 | 13 | conformant |
+| factoidal | 121 | 22 | 0 | 10 | not conformant (17 MUST) |
+| sparq-lws | 95 | 9 | 0 | 49 | not conformant (7 MUST) |
+| lwsd | 84 | 16 | 0 | 53 | not conformant (13 MUST) |
+| css | 80 | 8 | 22 | 43 | not conformant (23 MUST) |
+
+Halcyon, lws-drupal and lws-server each fail one SHOULD, `move-preserves-identifier`, and Factoidal fails it too:
+every target that moves resources gives a moved resource a new URI, says so (`preservesIdentifier: false`) and
+answers 301 at the old one, which the drafts allow and advise against. That is the finding the test exists for, not
+a fault in it: `move-keeps-identifier-content-and-links` does not apply to any of them, and `move-new-identifier-response`
+and `move-old-identifier-redirects` pass on all four. The three conformant targets pass the other six new tests,
+and `authz-access-token-short-lived` passes on all seven. Elsewhere the new tests end as their neighbours do: on
+the Community Solid Server the two that read the storage description first are cantTell (it answers 501), Factoidal's
+subscription is refused with 415 (the media type before 23 November), and lwsd and sparq-lws-core describe no move
+capability, no access services or no webhook subscriptions, so most of the new tests do not apply to them;
+sparq-lws-core passes `access-request-cancel`.
+
+**A transport flake.** One run of `DefinitionsSelfTest` ended `authz-non-owner-delete-rejected` cantTell, against the
+trapped deployment, on the transport error of D-0120 ("HTTP/1.1 header parser received no bytes", on a
+prerequisite POST), and passed when run again. Twice in a day, both on a POST: likely the JDK client reusing a
+keep-alive connection that Jetty closed at its idle timeout, since the JDK retries only idempotent methods by
+itself. Not fixed here; recorded in TODO.md.
+
+Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`; nothing deployed.

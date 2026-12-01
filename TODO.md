@@ -26,6 +26,21 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-01 — tests for the SHOULDs a test can check (D-0121)
+
+- [x] **Seven SHOULD tests:** cancelling an access request, `conformsTo` on the access services, declaring and
+  keeping identifiers on a move, totalItems after a move, a subscription that survives a partial revocation, and
+  short-lived access tokens; a twin for each. Two citations fixed. 238 server tests. → **Done (D-0121).**
+- [ ] **Gate D, if wanted:** a numeric comparison in the format would let `authz-access-token-short-lived` check
+  `exp` − `iat` instead of `expires_in`.
+- [ ] **Waiting on upstream:** how a grant names its access request, before `access-notify-grant-created` can be
+  tested; where the storage controller is told of a new access request (`access-notify-request-created`).
+- [ ] **A flaky self-test:** twice on 1 December a prerequisite POST in `DefinitionsSelfTest` ended cantTell with
+  "HTTP/1.1 header parser received no bytes" and passed on a rerun. Likely a keep-alive race between the JDK client
+  and the reference server's Jetty idle timeout; worth fixing before it fails CI.
+
+---
+
 ## 2026-12-01 — the servers and clients tested, at their latest versions (D-0120)
 
 - [x] **Re-pin** every target and client to its newest version, rebuild, run them all and the interop matrix.
