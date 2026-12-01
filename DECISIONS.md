@@ -5493,3 +5493,65 @@ Verified:
 - `touchstone coverage`: 254 of 276, lws10-core MUST 130 of 132, lws10-index MUST 39 of 39.
 
 Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`.
+
+### D-0118 — tests for two server MAYs; four requirements that need more than a test (proposed)
+2026-12-01. After D-0117 Erich asked for tests for the requirements still without one that a test can check. Six
+were candidates. Two got tests; for the other four a test alone is not enough, and why is recorded here.
+
+**Tested** (231 server definitions, from 229; format unchanged):
+- `core/notifications#notification-batched-activities-well-formed` (MAY, `notification-batching`). Two resources
+  are created in a subscribed container. Once both Creates have arrived, the test applies if some delivery's
+  `activity` is an array, and then every activity delivered must carry an id, a type array, an object with an id
+  and a type array, and a published time. A server that never batches makes it inapplicable. The subscription is
+  cancelled before that is decided, so an inapplicable run leaves nothing behind.
+- `index/manifest#type-search-result-item-metadata` (MAY, `result-item-metadata`). Where the item for a data
+  resource carries `modified`, it is an ISO 8601 date-time, and `representations`, if given, is an array of
+  descriptions with a string `format` and a numeric `size` if any: the terms mean what they mean in a container
+  listing. A server that adds no metadata, or only representations, makes it inapplicable.
+
+**The reference.**
+- `batchNotifications(true)`: every activity of a subscription within 500 ms goes out in one envelope whose
+  `activity` is an array, even of one. It is off by default. `DefinitionsSelfTest` runs every definition against
+  a batching deployment, and all pass except those the secured deployment leaves inapplicable, so no definition
+  assumes notifications come one by one.
+- Search result items now carry `modified` and, for data resources, `representations`, as listings do. This is
+  on everywhere, client sessions included, since it is a MAY any client must tolerate.
+- Two twins: `BATCHED_ACTIVITIES_MALFORMED` (batched activities without id or published) and
+  `SEARCH_ITEM_METADATA_MALFORMED` (modified "yesterday", representations a string). 148 twins in all, and every
+  server definition is still aimed at by one.
+
+**Not tested, and why:**
+1. `access-notify-grant-created` (SHOULD): "the requesting agent SHOULD be notified at the inbox specified in the
+   associated access request". The draft gives a grant no way to name the request it answers, and says nothing
+   of how a server would associate them. A test would have to assume an association (a matching assignee and
+   target, say) that a conforming server need not make. This is a gap in the draft, worth raising upstream: a
+   grant property naming its request would make the clause testable.
+2. `move-cross-storage-may-reject` (MAY): refusing such a move is always allowed, so the test judges only a
+   server that accepts one, which must then complete it atomically. That needs a container in a second storage
+   on the same deployment, which the harness can name and read. Access tokens are minted for one storage (`aud`
+   is `${as.resource}`), so reading the second storage needs credentials for it too. That means a new target
+   property and capability, a new variable (a format change) and provisioning a second storage for every target.
+   That is a lot of machinery for a MAY whose refusal branch always passes; it waits for Erich to want it.
+3. `lws10-oauth/authz-client-prm-resource-matches` (client MUST): it can be tried within the session's one origin.
+   A second decoy whose protected resource metadata names another resource would do it, and the recorder already
+   computes `discoveryValid`. It adds a trap every client session sets, though, and changes OBSERVATION.md section
+   4.10, `client-token-after-discovery-checks`, `RefLwsClient` and its twins. That is a client-facing change for
+   Erich to approve first.
+4. `lws10-oauth/authz-client-resource-metadata-same-origin` (client MUST): a 401 must name protected resource
+   metadata on another origin, and the session must be able to see whether the client fetches it. That needs the
+   client session reachable at a second authority, a deployment change.
+
+**Needs Erich's review before merge:**
+1. Search result items carrying metadata in client sessions too.
+2. Whether to raise the grant-to-request association upstream (item 1), and whether to do items 3 and 4.
+
+Verified:
+- `tools/definitions/check.py` passes 10 of 10 (lint: 0 errors, the 14 standing warnings; `COVERAGE.md`
+  regenerated);
+- `BrokenTwinsSelfTest`: 148 twins, each failing what it is aimed at; `DefinitionsSelfTest`: 9 deployments and
+  whole-run twins, including the new batching deployment;
+- `./mvnw -B verify` is green in one build: core 129, fixtures 29, client sessions 114, driver 76, CLI 17 and MCP
+  server 10 tests (the CLI's end-to-end run: 224 passed, 7 inapplicable);
+- `touchstone coverage`: 256 of 276; lws10-core MAY 10 of 18, lws10-index MAY 7 of 10.
+
+Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`.

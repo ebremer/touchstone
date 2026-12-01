@@ -122,7 +122,7 @@ touchstone coverage [-c <catalogDir>] [--definitions <dir>]
 
 ```text
 $ touchstone coverage
-Requirements coverage: 254 of 276 covered by 229 test(s)
+Requirements coverage: 256 of 276 covered by 231 test(s)
 
 module                   level    covered/total
 lws10-authn-openid       MUST     2/2
@@ -130,10 +130,10 @@ lws10-authn-saml         MUST     1/1
 lws10-authn-ssi-cid      MUST     5/5
 lws10-core               MUST     130/132
 lws10-core               SHOULD   14/18
-lws10-core               MAY      9/18
+lws10-core               MAY      10/18
 lws10-index              MUST     39/39
 lws10-index              SHOULD   4/4
-lws10-index              MAY      6/10
+lws10-index              MAY      7/10
 lws10-notifications-webhook MUST     12/12
 lws10-notifications-webhook SHOULD   1/1
 lws10-notifications-webhook MAY      4/4

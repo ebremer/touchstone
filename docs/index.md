@@ -79,19 +79,19 @@ As of October 2026:
   current LWS 1.0 documents (the core protocol and the OpenID Connect, SAML 2.0 and
   Controlled Identifier authentication suites) and the editor's drafts of the LWS OAuth
   Profile, the webhook notification suite and the search and type index services.
-- **Tests:** 229 [YAML-LD definitions](definitions.md) (188 MUST, 30 SHOULD, 11 MAY),
+- **Tests:** 231 [YAML-LD definitions](definitions.md) (188 MUST, 30 SHOULD, 13 MAY),
   format 0.18.0. They follow the specifications as of 30 November 2026, the 23 November core
   Working Draft and the editor's drafts of the LWS OAuth Profile, the webhook notification suite
   and the search and type index services, cover all 27 tests
-  of the LWS test group's `lws-test-suite`, and cover 254 of the 276 catalogued requirements
+  of the LWS test group's `lws-test-suite`, and cover 256 of the 276 catalogued requirements
   that bind a server or an authorization server. Every one is shown to fail against a broken
   twin of the reference that gets wrong what it tests. Run `touchstone coverage` for the current figures.
 - **Authentication:** the access-token negative matrix, RFC 8693 token exchange, access
   grants, and the OpenID Connect, CID (HTTPS and did:key subjects) and SAML suites all
-  run end to end. Against the reference deployment, 223 of the 229 definitions pass; the other
-  six are inapplicable to it: the single-page pagination test, since the reference splits that
-  container into pages, two move tests for a storage that moves less than it does, and three for a
-  storage that gives moved resources new URIs.
+  run end to end. Against the reference deployment, 224 of the 231 definitions pass; the other
+  seven are inapplicable to it: the single-page pagination test, since the reference splits that
+  container into pages, two move tests for a storage that moves less than it does, three for a
+  storage that gives moved resources new URIs, and one for a storage that batches notifications.
 - **Target servers:** the seven LWS server implementations Touchstone is run against (Halcyon,
   lws-server, sparq-lws-core, the Community Solid Server, lws-drupal, lwsd and Factoidal), each built from
   source into a container. One script builds and tests them all on one machine with nothing but

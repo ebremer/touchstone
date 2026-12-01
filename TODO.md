@@ -26,6 +26,21 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-01 — tests for the testable remaining requirements (D-0118)
+
+Erich asked for tests for the requirements still untested that a test can check. On the same branch.
+
+- [x] **Definitions:** `notification-batched-activities-well-formed` and `type-search-result-item-metadata`
+  (both MAY); 231 server tests; coverage 256 of 276. → **Done (D-0118).**
+- [x] **Reference:** batched notifications (off by default, a compliant deployment of their own); search result
+  items carry modified and representations. Two more twins, 148. → **Done (D-0118).**
+- [ ] **Upstream:** the draft gives a grant no way to name the access request it answers, so
+  `access-notify-grant-created` cannot be tested; raise it with the WG?
+- [ ] **Erich: decide** on the cross-storage move test (needs a second storage and a format change) and the two
+  client discovery checks (a new trap in every client session; a second origin for one of them).
+
+---
+
 ## 2026-12-01 — a broken twin for every server definition; the uncited MUSTs (D-0117)
 
 Erich asked whether the suite is enough for full conformance, then for the two gaps found: 161 of 221 server

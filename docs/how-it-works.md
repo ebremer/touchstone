@@ -208,10 +208,10 @@ provides both.
   challenge to a storage on another origin, only data resources move, and the index lags
   behind writes. Client sessions set them all; the server self-test sets them once, to
   prove they are legal. Other legal choices can be set one at a time: moves that give a
-  resource a new identifier and leave a 301 behind, longer pages, and a type search that also
-  takes SPARQL.
+  resource a new identifier and leave a 301 behind, longer pages, batched notifications, and a
+  type search that also takes SPARQL.
 
-  It can be broken on purpose, too. Each of its 138 defects (`Defect`) is one thing the drafts
+  It can be broken on purpose, too. Each of its 140 defects (`Defect`) is one thing the drafts
   forbid, such as ignoring a stale `If-Match`, never listing what was created, or deleting
   half of a container when the agent may delete only half. With one defect injected, it is a
   broken twin.
@@ -224,18 +224,19 @@ provides both.
 
 `./mvnw verify` runs the loop in `DefinitionsSelfTest`:
 
-- against the secured deployment, all 229 definitions run, and every one passes except six
+- against the secured deployment, all 231 definitions run, and every one passes except seven
   that are inapplicable: the single-page pagination test, because the reference splits that
   container into pages; the two move tests for a storage that moves less than the reference,
-  which moves data resources and containers and keeps their URIs; and the three for a storage
-  that gives moved resources new URIs;
+  which moves data resources and containers and keeps their URIs; the three for a storage
+  that gives moved resources new URIs; and the one for a storage that batches notifications;
 - against the same deployment with every trap set, the same holds, except that the test that
   needs a combined update, which one trap takes away, and the move tests that need containers
   to move or URIs to be kept are inapplicable: a definition that failed there would assume
   something the drafts leave open;
 - against a deployment that gives moved resources new URIs, every definition passes except the
-  ones that need URIs kept; against one with eight-member pages, the single-page pagination
-  test passes;
+  ones that need URIs kept; against one that batches notifications, every one passes that passes
+  against the secured deployment, and the batching test too; against one with eight-member pages,
+  the single-page pagination test passes;
 - against an open storage, which moves nothing, exactly the tests that need authentication,
   the fixture host or a MoveResource capability are inapplicable, as is the single-page
   pagination test;
@@ -245,7 +246,7 @@ provides both.
 - against a storage that leaks notifications, the two delivery-authorization tests and the
   signature test fail.
 
-`BrokenTwinsSelfTest` covers the rest. Each of its 146 twins is the reference with one defect,
+`BrokenTwinsSelfTest` covers the rest. Each of its 148 twins is the reference with one defect,
 and the definitions aimed at that defect must fail against it. They run 24 twins at a time, in
 about 70 seconds. The test also checks that every server definition is aimed at by some twin, here
 or above, so a new definition needs a twin that fails it. Why each twin failed each definition is
