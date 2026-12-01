@@ -1403,3 +1403,143 @@ entries:
           url: "${subscription}"
         response:
           statusCode: ["2xx", "4xx"]
+
+  - id: "#notification-batched-activities-well-formed"
+    type: ValidationTest
+    name: notification-batched-activities-well-formed
+    label: Where a server batches notifications, every activity in the batch is well formed
+    comment: >-
+      "A server MAY combine multiple activities into a single notification envelope by providing
+      an array of activity objects as the value of the activity property." Batching is the
+      server's choice, so the test applies only once it has seen one: two resources are created in
+      a subscribed container, and a delivery whose activity is an array must have arrived by the
+      time both Creates have. Each activity in that array then carries what the data model
+      requires of any activity: an id, a type array, an object with an id and a type array, and a
+      published time. A server that sends each activity on its own makes the test inapplicable.
+    status: Proposed
+    level: MAY
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#batching
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#notification-data-model
+    traits: [Post, Get, Notifications]
+    requires: [ReachableFixtures]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/notification-batching
+    steps:
+      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              some:
+                - pointer: /type
+                  hasValue: NotificationService
+                - pointer: /subscriptionType
+                  hasValue: WebhookSubscription
+      - label: subscribe to the test container, delivering to this test's inbox
+        request:
+          method: POST
+          url: "${service.NotificationService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            "@context": ["https://www.w3.org/ns/lws/v1"]
+            type: WebhookSubscription
+            topic: ["${test.container}"]
+            inbox: "${test.inbox}"
+        response:
+          statusCode: "2xx"
+          json:
+            - pointer: /subscription
+              jsonType: string
+              capture: subscription
+      - label: create a first data resource in it
+        request:
+          method: POST
+          url: "${test.container}"
+          contentType: text/plain
+          body: the first of two
+        response:
+          statusCode: 201
+          location:
+            capture: first
+      - label: and a second
+        request:
+          method: POST
+          url: "${test.container}"
+          contentType: text/plain
+          body: the second of two
+        response:
+          statusCode: 201
+          location:
+            capture: second
+      - label: both Creates arrive (otherwise notifications are not delivered, and this test does not apply)
+        precondition: true
+        as: anonymous
+        poll: {within: 60, every: 3}
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              some:
+                - pointer: /activities
+                  some:
+                    - pointer: /object/id
+                      equalsIri: "${first}"
+            - pointer: /deliveries
+              some:
+                - pointer: /activities
+                  some:
+                    - pointer: /object/id
+                      equalsIri: "${second}"
+      - label: cancel the subscription now that both have arrived (tidying up, not judged)
+        request:
+          method: DELETE
+          url: "${subscription}"
+        response:
+          statusCode: ["2xx", "4xx"]
+      - label: at least one arrived in a batch, an envelope whose activity is an array (otherwise the server does not batch, and this test does not apply)
+        precondition: true
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              some:
+                - pointer: /body/activity
+                  jsonType: array
+      - label: every activity delivered, in a batch or not, is well formed
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              every:
+                - pointer: /activities
+                  every:
+                    - pointer: /id
+                      jsonType: string
+                    - pointer: /type
+                      jsonType: array
+                    - pointer: /object/id
+                      jsonType: string
+                    - pointer: /object/type
+                      jsonType: array
+                    - pointer: /published
+                      matches: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$'

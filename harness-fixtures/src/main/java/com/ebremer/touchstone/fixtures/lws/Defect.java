@@ -200,6 +200,8 @@ public enum Defect {
     ACTOR_DISCLOSED,
     /** A Notification envelope names no storage. */
     ENVELOPE_WITHOUT_STORAGE,
+    /** The activities of a batched notification carry no id and no published time. */
+    BATCHED_ACTIVITIES_MALFORMED,
     /** A container topic covers its members but nothing inside its subcontainers. */
     TOPICS_SHALLOW,
     /** A data resource topic covers every resource in the same container. */
@@ -303,6 +305,8 @@ public enum Defect {
     DESCRIPTION_ENUMERATES_RELATIONS,
     /** The search's SPARQL extension format answers with every resource, whoever may read it. */
     EXTENSION_FORMAT_UNFILTERED,
+    /** A result item's modified is no date-time, and its representations a string, not descriptions. */
+    SEARCH_ITEM_METADATA_MALFORMED,
 
     // ---- webhook subscriptions and deliveries ----
 

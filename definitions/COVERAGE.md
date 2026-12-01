@@ -7,9 +7,9 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **229 tests**: 188 MUST, 30 SHOULD, 11 MAY; 147 validation tests, 82 negative tests.
+- **231 tests**: 188 MUST, 30 SHOULD, 13 MAY; 149 validation tests, 82 negative tests.
 - **53 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 41 MUST, 10 SHOULD, 2 MAY. They cite 66 of the 87 requirements that bind a client or a receiver; the other 21 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 2 checks the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
-- **293 catalog requirements** cited, 254 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
+- **295 catalog requirements** cited, 256 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
 - **manifests/ (retired, D-0055):** 30 of its 33 tests have a successor; the other 3 were dropped because the specification no longer says what they tested (table 2).
 
@@ -26,10 +26,10 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `core/discovery` | 7 | 7 | 0 | 0 |
 | `core/linksets` | 10 | 9 | 1 | 0 |
 | `core/moving` | 17 | 15 | 2 | 0 |
-| `core/notifications` | 15 | 14 | 1 | 0 |
+| `core/notifications` | 16 | 14 | 1 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
 | `core/storage_authorization` | 20 | 20 | 0 | 0 |
-| `index/manifest` | 42 | 32 | 6 | 4 |
+| `index/manifest` | 43 | 32 | 6 | 5 |
 | `notifications/webhook/manifest` | 11 | 8 | 1 | 2 |
 
 ## 1. lws-test-suite → definitions
@@ -318,6 +318,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `notification-actor-omitted` | Validation | SHOULD | ReachableFixtures |  |
 | `notification-delivered-in-subcontainer` | Validation | MUST | ReachableFixtures |  |
 | `notification-scope-data-resource-only` | Validation | MUST | ReachableFixtures |  |
+| `notification-batched-activities-well-formed` | Validation | MAY | ReachableFixtures |  |
 
 ### `core/pagination`
 
@@ -400,6 +401,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `type-search-content-location-protected` | Validation | MUST | Authentication |  |
 | `type-search-relations-not-enumerated` | Validation | MUST | Authentication |  |
 | `type-search-extension-format-filtered` | Validation | MUST | Authentication |  |
+| `type-search-result-item-metadata` | Validation | MAY | Authentication |  |
 
 ### `notifications/webhook/manifest`
 
@@ -425,7 +427,7 @@ client sessions ([CLIENT-TESTING.md](../CLIENT-TESTING.md)) answer for the Clien
 
 | Role | Requirements | MUST | SHOULD | MAY | Cited by a test | Cited by a client rule |
 |---|---:|---:|---:|---:|---:|---:|
-| Server | 251 | 195 | 23 | 33 | 230 | 32 |
+| Server | 251 | 195 | 23 | 33 | 232 | 32 |
 | AuthorizationServer | 27 | 23 | 2 | 2 | 24 | 2 |
 | Client | 83 | 64 | 6 | 13 | 69 | 62 |
 | IdentityProvider | 16 | 15 | 1 | 0 | 16 | 6 |

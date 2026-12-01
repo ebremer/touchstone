@@ -3382,3 +3382,92 @@ entries:
                   equalsIri: "${hidden}"
             - pointer: /totalItems
               equals: 1
+
+  - id: "#type-search-result-item-metadata"
+    type: ValidationTest
+    name: type-search-result-item-metadata
+    label: Where a search result item carries a modified time, it is a date-time, and its representations are described
+    comment: >-
+      A result item names the resource and its types, and "a server MAY include additional
+      descriptive metadata (such as representations or modified) but is not required to." Those
+      are the terms a container listing describes its members with (LWS 1.0 core section 7.1),
+      so where a server gives them they mean what they mean there: modified is an ISO 8601
+      date-time, and representations an array of descriptions, each with its format and, if
+      given, its size in bytes. The test applies when the item for a data resource carries a
+      modified time; a server that adds no metadata, or only representations, makes it
+      inapplicable.
+    status: Proposed
+    level: MAY
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-index/#type-search-query
+    traits: [Discovery]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-index/result-item-metadata
+    prereqs:
+      hierarchy:
+        - dataResource: one
+          contentType: text/turtle
+          body: "<> a <${test.container}#Alpha> ."
+          linkHeaders:
+            - rel: type
+              href: "${test.container}#Alpha"
+    steps:
+      - label: the storage offers a Type Search Service (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              some:
+                - pointer: /type
+                  hasValue: TypeSearchService
+      - label: "[Alpha] finds the resource, and its item carries a modified time (otherwise the server adds none, and this test does not apply)"
+        precondition: true
+        poll: {within: 60, every: 3}
+        request:
+          method: QUERY
+          url: "${service.TypeSearchService}"
+          contentType: "${media.typeQuery}"
+          bodyJSON:
+            type: ["${test.container}#Alpha"]
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${one}"
+                - pointer: /modified
+                  exists: true
+      - label: its modified is a date-time, and its representations, if given, describe a format
+        request:
+          method: QUERY
+          url: "${service.TypeSearchService}"
+          contentType: "${media.typeQuery}"
+          bodyJSON:
+            type: ["${test.container}#Alpha"]
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${one}"
+                - pointer: /modified
+                  matches: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$'
+                - pointer: /representations
+                  optional: true
+                  jsonType: array
+                - pointer: /representations
+                  optional: true
+                  every:
+                    - pointer: /format
+                      jsonType: string
+                    - pointer: /size
+                      optional: true
+                      jsonType: number

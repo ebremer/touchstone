@@ -338,6 +338,11 @@ public final class RefLwsServer implements AutoCloseable {
     private volatile boolean linkSinglePages;
     /** Whether the type search also takes SPARQL queries of one shape, an extension query format (D-0117). */
     private volatile boolean sparqlExtension;
+    /** Whether a subscription's notifications go out in batches, and the batches still open, by subscription and inbox. */
+    private volatile boolean batching;
+    private final Map<String, ArrayNode> batches = new java.util.HashMap<>();
+    /** How long a batch stays open for further activities. */
+    static final java.time.Duration BATCH_WINDOW = java.time.Duration.ofMillis(500);
     /** The defects injected: what makes this storage a broken twin (Defect, D-0117). */
     private final Set<Defect> defects = ConcurrentHashMap.newKeySet();
     /** Old path to new, for each resource and linkset a storage that does not keep identifiers moved. */
@@ -665,6 +670,15 @@ public final class RefLwsServer implements AutoCloseable {
      */
     public void sparqlExtension(boolean supported) {
         this.sparqlExtension = supported;
+    }
+
+    /**
+     * Sends a subscription's notifications in batches: every activity within half a second goes
+     * out in one envelope whose activity is an array, even an array of one (lws10-core section
+     * 9.2.4, a MAY). Off by default (D-0118).
+     */
+    public void batchNotifications(boolean batched) {
+        this.batching = batched;
     }
 
     /**
@@ -3204,6 +3218,19 @@ public final class RefLwsServer implements AutoCloseable {
                             item.put("id", e.getKey());
                             ArrayNode t = item.putArray("type");
                             e.getValue().forEach(v -> t.add(v.startsWith(LWS_NS) ? v.substring(LWS_NS.length()) : v));
+                            // A result item "MAY include additional descriptive metadata (such as
+                            // representations or modified)": the reference gives what a listing does.
+                            if (node != null) {
+                                boolean malformed = broken(Defect.SEARCH_ITEM_METADATA_MALFORMED);
+                                item.put("modified", malformed ? "yesterday" : node.modified.toString());
+                                if (!node.container && malformed) {
+                                    item.put("representations", String.valueOf(node.contentType));
+                                } else if (!node.container) {
+                                    ObjectNode representation = item.putArray("representations").addObject();
+                                    representation.put("format", node.contentType);
+                                    representation.put("size", node.bytes == null ? 0 : node.bytes.length);
+                                }
+                            }
                             if (subject != null && broken(Defect.SEARCH_REMEMBERS_REVOKED)) {
                                 searched.computeIfAbsent(subject, k -> ConcurrentHashMap.newKeySet()).add(e.getKey());
                             }
@@ -3521,11 +3548,48 @@ public final class RefLwsServer implements AutoCloseable {
         private void deliver(Request request, String inbox, ObjectNode activity, String subscription) {
             activity.put("id", "urn:uuid:" + UUID.randomUUID());
             activity.put("published", DateTimeFormatter.ISO_INSTANT.format(Instant.now().truncatedTo(ChronoUnit.SECONDS)));
+            String storage = absolute(request, STORAGE_PATH);
+            String foreignKeys = absolute(request, FOREIGN_KEYS);
+            if (batching && subscription != null) {
+                // Every activity of a subscription within BATCH_WINDOW goes out in one envelope,
+                // its activity an array (section 9.2.4, a MAY).
+                if (broken(Defect.BATCHED_ACTIVITIES_MALFORMED)) {
+                    activity.remove("id");
+                    activity.remove("published");
+                }
+                String key = subscription + ' ' + inbox;
+                boolean opened;
+                synchronized (batches) {
+                    ArrayNode open = batches.get(key);
+                    opened = open == null;
+                    if (opened) {
+                        open = mapper.createArrayNode();
+                        batches.put(key, open);
+                    }
+                    open.add(activity);
+                }
+                if (opened) {
+                    java.util.concurrent.CompletableFuture.delayedExecutor(BATCH_WINDOW.toMillis(),
+                            java.util.concurrent.TimeUnit.MILLISECONDS).execute(() -> {
+                                ArrayNode batch;
+                                synchronized (batches) {
+                                    batch = batches.remove(key);
+                                }
+                                send(storage, foreignKeys, inbox, batch, subscription);
+                            });
+                }
+                return;
+            }
+            send(storage, foreignKeys, inbox, activity, subscription);
+        }
+
+        /** Sends one Notification envelope around {@code activity}, an activity or a batch of them, to {@code inbox}. */
+        private void send(String storage, String foreignKeys, String inbox, JsonNode activity, String subscription) {
             ObjectNode envelope = mapper.createObjectNode();
             envelope.putArray("@context").add(LWS_CONTEXT).add(AS_CONTEXT);
             envelope.put("type", "Notification");
             if (!broken(Defect.ENVELOPE_WITHOUT_STORAGE)) {
-                envelope.put("storage", absolute(request, STORAGE_PATH));
+                envelope.put("storage", storage);
             }
             envelope.set("activity", activity);
             try {
@@ -3535,9 +3599,8 @@ public final class RefLwsServer implements AutoCloseable {
                 }
                 byte[] body = bytes(envelope);
                 Fault forgery = nextForgery();
-                String storage = absolute(request, STORAGE_PATH);
                 String keyid = forgery == Fault.FORGED_KEYID_WITHOUT_FRAGMENT || broken(Defect.KEYID_WITHOUT_FRAGMENT) ? storage
-                        : forgery == Fault.FORGED_FOREIGN_KEY_DOCUMENT ? absolute(request, FOREIGN_KEYS) + "#notify-key"
+                        : forgery == Fault.FORGED_FOREIGN_KEY_DOCUMENT ? foreignKeys + "#notify-key"
                         : storage + "#notify-key";
                 attempt(target, body, keyid, subscription, 1, forgery);
             } catch (RuntimeException e) {

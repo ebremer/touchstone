@@ -63,6 +63,8 @@ class DefinitionsSelfTest {
     /** For a storage that says a moved resource gets a new identifier: the renaming deployment (D-0117). */
     private static final List<String> RENAMING_MOVES = List.of("core/moving#move-new-identifier-response",
             "core/moving#move-old-identifier-redirects", "core/moving#move-redirect-access-controlled");
+    /** For a storage that sends notifications in batches: the batching deployment (D-0118). */
+    private static final String BATCHES = "core/notifications#notification-batched-activities-well-formed";
     /** For a storage that says it keeps identifiers: every deployment but the renaming one. */
     private static final String KEEPS_IDENTIFIERS = "core/moving#move-keeps-identifier-content-and-links";
     /** What the storage twin that never challenges and never forbids must fail. */
@@ -139,7 +141,7 @@ class DefinitionsSelfTest {
 
             assertThat(run.results()).hasSize(definitions.tests().size());
             Set<String> expected = new TreeSet<>(RENAMING_MOVES);
-            expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES));
+            expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES, BATCHES));
             assertThat(notPassed(run).keySet()).as(details(run)).isEqualTo(expected);
             assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
             assertThat(run.conformant()).isTrue();
@@ -161,7 +163,7 @@ class DefinitionsSelfTest {
 
             Set<String> expected = new TreeSet<>(FULL_MOVES);
             expected.addAll(RENAMING_MOVES);
-            expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, "index/manifest#type-search-reflects-update"));
+            expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, BATCHES, "index/manifest#type-search-reflects-update"));
             assertThat(notPassed(run).keySet()).as(details(run)).isEqualTo(expected);
             assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
             assertThat(run.results()).filteredOn(r -> r.testId().endsWith("#type-search-reflects-update"))
@@ -204,7 +206,26 @@ class DefinitionsSelfTest {
             RunResult run = run(scenario);
 
             assertThat(notPassed(run).keySet()).as(details(run))
-                    .isEqualTo(new TreeSet<>(List.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES, KEEPS_IDENTIFIERS)));
+                    .isEqualTo(new TreeSet<>(List.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES, KEEPS_IDENTIFIERS, BATCHES)));
+            assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
+            assertThat(scenario.storage().residue()).as("left on the storage").isEmpty();
+        }
+    }
+
+    /**
+     * A storage that sends a subscription's notifications in batches is as compliant as one that
+     * sends them one by one (lws10-core section 9.2.4): every definition passes against it, those
+     * the secured deployment leaves inapplicable aside, and the batching definition applies (D-0118).
+     */
+    @Test
+    void everyDefinitionPassesAgainstABatchingReferenceDeployment() {
+        try (ReferenceScenario scenario = ReferenceScenario.start(Kind.SECURED)) {
+            scenario.storage().batchNotifications(true);
+            RunResult run = run(scenario);
+
+            Set<String> expected = new TreeSet<>(RENAMING_MOVES);
+            expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES));
+            assertThat(notPassed(run).keySet()).as(details(run)).isEqualTo(expected);
             assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
             assertThat(scenario.storage().residue()).as("left on the storage").isEmpty();
         }

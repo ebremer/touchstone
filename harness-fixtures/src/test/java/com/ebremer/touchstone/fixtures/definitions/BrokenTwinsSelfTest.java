@@ -59,7 +59,9 @@ class BrokenTwinsSelfTest {
         /** A storage that gives a moved resource a new identifier, and says so. */
         RENAMING,
         /** A storage that pages listings at eight members, and links the one page of a short listing. */
-        ONE_PAGE;
+        ONE_PAGE,
+        /** A storage that sends a subscription's notifications in batches. */
+        BATCHING;
 
         void apply(RefLwsServer storage) {
             switch (this) {
@@ -67,6 +69,7 @@ class BrokenTwinsSelfTest {
                 case DATA_MOVES_ONLY -> storage.moveCapability(false, null);
                 case RENAMING -> storage.moveCapability(true, false);
                 case ONE_PAGE -> storage.paging(8, true);
+                case BATCHING -> storage.batchNotifications(true);
                 default -> {
                 }
             }
@@ -210,6 +213,8 @@ class BrokenTwinsSelfTest {
             storage(Defect.DELETES_NOT_ANNOUNCED, NOTIFICATIONS + "notification-delivered-delete"),
             storage(Defect.ACTOR_DISCLOSED, NOTIFICATIONS + "notification-actor-omitted"),
             storage(Defect.ENVELOPE_WITHOUT_STORAGE, NOTIFICATIONS + "notification-delivered-create"),
+            in(Deployment.BATCHING, Defect.BATCHED_ACTIVITIES_MALFORMED,
+                    NOTIFICATIONS + "notification-batched-activities-well-formed"),
             storage(Defect.TOPICS_SHALLOW, NOTIFICATIONS + "notification-delivered-in-subcontainer"),
             storage(Defect.TOPICS_COVER_SIBLINGS, NOTIFICATIONS + "notification-scope-data-resource-only"),
             storage(Defect.GRANT_INBOX_IGNORED, GRANTS + "access-grant-inbox-notified"),
@@ -265,6 +270,7 @@ class BrokenTwinsSelfTest {
             storage(Defect.UNKNOWN_PAGE_LINKS_ANSWERED, INDEX + "type-search-unrecognized-page-link"),
             storage(Defect.DESCRIPTION_ENUMERATES_RELATIONS, INDEX + "type-search-relations-not-enumerated"),
             storage(Defect.EXTENSION_FORMAT_UNFILTERED, INDEX + "type-search-extension-format-filtered"),
+            storage(Defect.SEARCH_ITEM_METADATA_MALFORMED, INDEX + "type-search-result-item-metadata"),
             // webhook subscriptions and deliveries
             storage(Defect.SUBSCRIPTION_MISTYPED, WEBHOOK + "webhook-subscription-response"),
             storage(Defect.EXPIRES_REFUSED, WEBHOOK + "webhook-subscription-expires-supported"),
