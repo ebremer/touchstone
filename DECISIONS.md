@@ -5285,4 +5285,5 @@ runs meaningful. The deployed instances (vulcan, ebremer.com) still run D-0114's
 4. Repurposing `container-lws-profile-ld-json` (it checks the compacted form with the LWS context) rather than
    retiring it, and the reference server's answering `application/lws+json` with the profile's JSON-LD.
 
-Drafted by an agent; waits on branch `spec/2026-11-30`.
+Drafted by an agent on branch `spec/2026-11-30`; merged into master at Erich's request (2026-12-01), the review
+points above still open.

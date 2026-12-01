@@ -32,7 +32,7 @@ Nothing was published on 30 November: the latest are the core WD of 23 November 
 suites' of 16 November. The core draft moved Authentication and Authorization into a new editor's draft,
 the LWS OAuth Profile (#299); `application/lws+json` became `application/ld+json` in the LWS profile and
 `application/lws+cid` became `application/cid` (#306, #307); a data resource's media type and size moved
-into `representations` (#277). On branch `spec/2026-11-30`.
+into `representations` (#277). Merged into master at Erich's request (2026-12-01).
 
 - [x] **Re-baseline** the catalog: core 215 → 180 requirements, the new `lws10-oauth.ttl` 39 (38 moved
   entries and the profile's conformance classes), authentication suites and editor's drafts re-snapshotted;
