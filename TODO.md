@@ -26,6 +26,18 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-01 — the servers and clients tested, at their latest versions (D-0120)
+
+- [x] **Re-pin** every target and client to its newest version, rebuild, run them all and the interop matrix.
+  → **Done (D-0120):** Halcyon, lws-server and lws-drupal conformant on the 30 November drafts; lws-client works
+  with all three in every language.
+- [ ] **Waiting on upstream:** the Community Solid Server (PR #126), sparq-lws-core, lwsd and Factoidal are not on
+  the drafts of 23 and 30 November yet; re-pin when they move. Factoidal's recursive DELETE removes members the
+  agent may not delete (`delete-container-recursive-needs-every-member`): worth reporting.
+- [ ] **Deploy:** vulcan and ebremer.com still run master `aeeff3c` and the old target pins; nothing was deployed.
+
+---
+
 ## 2026-12-01 — tests for the testable remaining requirements (D-0118)
 
 Erich asked for tests for the requirements still untested that a test can check. On the same branch.

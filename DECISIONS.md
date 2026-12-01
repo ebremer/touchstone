@@ -5595,3 +5595,74 @@ Verified: `tools/definitions/check.py` 10 of 10; `./mvnw -B verify`: core 129, f
 driver 77, CLI 17 and MCP server 10 tests.
 
 Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`.
+
+### D-0120 — the servers and clients Touchstone tests, at their latest versions (1 December)
+2026-12-01. Erich asked again for every server and client Touchstone tests to be at its latest version. Each pin
+against its upstream that afternoon, from D-0114's:
+
+| Implementation | D-0114 | Now |
+|---|---|---|
+| Halcyon | `next` `40f74b6` | `master` `c9b24d7`: `next` is gone, merged into `master`, 25 commits on. Among them the drafts of 30 November (JSON-LD in the LWS profile, `application/cid`, representations; `c9f17a7`), Spring AI 2.0.2 and Jetty 12.1.14 |
+| lws-server (`master`) | `97e8ace` | `62ce47f`: the drafts of 30 November (`593003c`) |
+| sparq-lws-core (`main`) | `c5d9b03` | `290049f`: 66 commits, most for the zk-query crates; for sparq-lws-core, index writes fenced across journal recovery, a bounded wait for a container listing's fallback, an opt-in native base-path mount, an insert without Read stored as an append, and smaller ACL reads. No commit names the drafts of 23 or 30 November |
+| Community Solid Server | PR #126, `ed404e9` | unchanged: still the PR's head |
+| lws-drupal (`main`) | `41d3ff8` | `5a4b5a5`: the drafts of 30 November (R3), and a request without `Accept` gets JSON-LD in the LWS profile |
+| lws-client, in lws-drupal and the clients image | `4d4d562` | `d3202ec`: all eleven languages on the drafts of 30 November, and a `representations` member that is null counts as absent |
+| lwsd | `v0.0.7`, `c7fb260` | unchanged: still its newest tag and npm version. Its branch (`gh-pages`, `421aaf1`) has two fixes since, untagged: it accepts javascript-solid-server 0.0.222, and a symlinked directory lists as a container |
+| Factoidal, server and client | 0.35.1 | 0.40.0 (published 2026-12-01, now tagged `v0.40.0` in factoidal-core). For LWS only 0.36.0 changed: `lws-serve` refuses with 409 a request that would leave `/.acl` with no agent holding `acl:Control` on the root, and `--root-acl` now installs a root ACL into an existing storage that has none. 0.37 to 0.40 are Foafnaut, the engine and XML Encryption. It is not on the 23 November drafts yet |
+
+**Factoidal's client, driven** (`touchstone drive`, local session, the rules of D-0119): 52 passed, 1 failed, 1
+untested. It fails `client-subscription-media-type`: it still posts a subscription as `application/lws+json`, the
+media type before 23 November. `touchstone driver check` of the adapter: 34 of 34.
+
+**`run-all.sh` on Git Bash.** It passed `/tools/lws.mjs` and the `-v host:/tools:ro` mounts through Git Bash's
+path conversion, which mangled both (a stray `targetservers/tools;C` was left by an earlier attempt). It now does
+what `interop-all.sh` already did: on MINGW or MSYS it turns the conversion off and takes host paths in Windows form.
+
+**Runs** (local, `run-all.sh` and `interop-all.sh` on Erich's PC, the harness of this branch: 231 server tests):
+
+| Target | Passed | Failed | cantTell | Inapplicable | Verdict |
+|---|---:|---:|---:|---:|---|
+| halcyon | 212 | 0 | 0 | 19 | conformant |
+| lws-server | 212 | 0 | 0 | 19 | conformant |
+| lws-drupal | 215 | 0 | 0 | 16 | conformant |
+| factoidal | 183 | 33 | 0 | 15 | not conformant (26 MUST) |
+| sparq-lws | 124 | 9 | 0 | 98 | not conformant (7 MUST) |
+| lwsd | 111 | 16 | 0 | 104 | not conformant (13 MUST) |
+| css | 107 | 8 | 25 | 91 | not conformant (28 MUST) |
+
+lws-server, lws-drupal and factoidal are from a rerun after the test fixes below; halcyon, sparq-lws, lwsd and css
+from the run before them, whose fixes touch only the three tests named there (css's two cantTell subtree tests may
+read otherwise now).
+
+The four that are not conformant have not moved to the drafts of 23 and 30 November: they fail the storage
+description's media type and model, the representations of a listing's members and the subscription media type, and
+the engine finds less of what it reads with the new types, hence the inapplicable tests. Halcyon, lws-server and
+lws-drupal, which moved today, are conformant. One finding is new and is Factoidal's own:
+`delete-container-recursive-needs-every-member` fails. bob may not delete the member directly, yet his recursive
+DELETE of the container deletes it (the bug the reference had, D-0117).
+
+**Two of D-0117's tests were wrong, and are fixed.** Against the first run, lws-server and lws-drupal failed
+`delete-container-recursive-needs-every-member` and `move-container-needs-delete-of-subtree`. Both servers let a grant
+on a container reach its members, which the drafts leave open (definitions/README.md, "Grant scope"), so bob may
+delete what the container holds and the 204 is right. Each test now first tries, as bob, to delete the member he has
+no grant for, and does not apply where that succeeds; against both servers they are now inapplicable. And
+`move-old-identifier-redirects` asked a moved resource's linkset for a 301 too, and compared Location with the new
+identifier as written: lws-drupal's opaque linkset URL does not change in a move, so it is still the linkset's own,
+and Factoidal answered a relative Content-Location with an absolute Location. The test now asks only the resource's
+old identifier, and only that its 301 has a Location. The broken-storage whole-run twin no longer counts the two
+subtree tests (they are inapplicable there now, since it lets bob delete anything); their own twins still fail
+them. A rerun of `DefinitionsSelfTest` once ended `createDataResource-unauthorized` cantTell on a transport error
+("header parser received no bytes") against the renaming deployment, and passed when run again.
+
+**Clients.** `touchstone drive`, local session, the 54 rules: lws-client's JavaScript client at `d3202ec`, 53
+passed, none failed, one untested (`client-query-baseline-after-415`); it refuses both decoys, the first for its
+storage root's origin and the second for its metadata's resource. Factoidal 0.40.0: 52 passed, 1 failed
+(`client-subscription-media-type`), 1 untested. `interop-all.sh`, the eleven lws-client languages against the seven
+targets: every language works with Halcyon, lws-drupal and lws-server (11 of 11 each); against Factoidal and
+sparq-lws-core 10 of 11 (each refuses the new subscription media type with 415), against lwsd 9 of 11 (an unsupported
+subscription type and an access request refused with 400), and against the Community Solid Server 0 of 11 (its
+storage URL answers a Container where a storage description is asked for). 682 of 847 in all; every failing cell is
+a server not yet on the new drafts. The other ten lws-client languages were not driven through a session.
+
+Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`; nothing deployed.
