@@ -131,7 +131,7 @@ final class TestExecution {
             return created.uri();
         }
         List<Map.Entry<String, String>> headers = new ArrayList<>();
-        headers.add(Http.header("Content-Type", entry.path("contentType").asText()));
+        headers.add(Http.header("Content-Type", Templates.expand(entry.path("contentType").asText(), scope)));
         if (entry.has("linkHeaders")) {
             List<String[]> links = new ArrayList<>();
             for (JsonNode l : entry.get("linkHeaders")) {
@@ -310,7 +310,8 @@ final class TestExecution {
             Paging.Read paged = null;
             if (step.readsPages()) {
                 try {
-                    paged = Paging.read(run, scope.authorization(identity), step.request().path("accept").asText(null),
+                    paged = Paging.read(run, scope.authorization(identity),
+                            Templates.expand(step.request().path("accept").asText(null), scope),
                             req, resp, step.pages());
                 } catch (IOException e) {
                     record(label, sent);

@@ -41,7 +41,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -131,10 +131,10 @@ entries:
     request:
       method: GET
       url: "${storage}"
-      accept: application/cid
+      accept: "${media.storageDescription}"
     response:
       statusCode: 200
-      contentType: application/cid
+      contentType: "${media.storageDescription}"
       json:
         - pointer: /@context
           jsonType: array
@@ -186,7 +186,7 @@ entries:
       url: "${storage}"
     response:
       statusCode: 200
-      contentType: application/cid
+      contentType: "${media.storageDescription}"
 
   - id: "#discovery-unauthorized-response-headers"
     type: NegativeTest
@@ -255,14 +255,14 @@ entries:
         request:
           method: GET
           url: "${service.StorageRoot}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
       - label: the storage root is typed and represented as a container
         request:
           method: GET
           url: "${service.StorageRoot}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -292,7 +292,7 @@ entries:
     request:
       method: GET
       url: "${storage}"
-      accept: application/cid
+      accept: "${media.storageDescription}"
     response:
       statusCode: 200
       json:

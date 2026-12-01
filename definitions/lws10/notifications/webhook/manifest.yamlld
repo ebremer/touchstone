@@ -42,7 +42,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -56,7 +56,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -101,7 +101,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -115,7 +115,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -171,7 +171,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -186,7 +186,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -204,7 +204,7 @@ entries:
         request:
           method: GET
           url: "${service.NotificationService}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -215,7 +215,7 @@ entries:
         request:
           method: GET
           url: "${service.NotificationService}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -256,7 +256,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -270,7 +270,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -286,7 +286,7 @@ entries:
         request:
           method: GET
           url: "${subscription}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
       - label: DELETE cancels it
@@ -299,14 +299,14 @@ entries:
         request:
           method: GET
           url: "${subscription}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: [404, 410]
       - label: and no longer listed
         request:
           method: GET
           url: "${service.NotificationService}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -342,7 +342,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -356,7 +356,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -443,7 +443,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -457,7 +457,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -538,7 +538,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -552,7 +552,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -666,7 +666,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -680,7 +680,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -787,7 +787,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -801,7 +801,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -903,7 +903,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -927,7 +927,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -1015,7 +1015,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -1039,7 +1039,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -1115,7 +1115,7 @@ entries:
         request:
           method: GET
           url: "${subscription}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: [200, 404, 410]
           bodyMatches: '"active"\s*:\s*false|"status"\s*:\s*(404|410)'

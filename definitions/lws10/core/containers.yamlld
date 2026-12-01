@@ -43,10 +43,10 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 200
-      contentType: application/ld+json
+      contentType: "${media.lws}"
       otherHeaders:
         - headerName: ETag
           present: true
@@ -111,10 +111,10 @@ entries:
         request:
           method: GET
           url: "${sub}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
-          contentType: application/ld+json
+          contentType: "${media.lws}"
           json:
             - pointer: /type
               hasValue: Container
@@ -180,7 +180,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -200,7 +200,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -255,7 +255,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -272,7 +272,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -311,7 +311,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -335,7 +335,7 @@ entries:
         request:
           method: GET
           url: "${sub}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -387,7 +387,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -447,7 +447,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -493,7 +493,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -534,10 +534,10 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 200
-      contentType: application/ld+json
+      contentType: "${media.lws}"
       otherHeaders:
         - headerName: Content-Type
           matches: '(?i);\s*profile\s*=\s*"?([^";]*\s)?https://www\.w3\.org/ns/lws/v1(\s[^";]*)?"?\s*(;|$)'
@@ -578,10 +578,10 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
-          contentType: application/ld+json
+          contentType: "${media.lws}"
           otherHeaders:
             - headerName: Vary
               matches: '(?i)(^|[\s,])accept($|[\s,])'
@@ -608,10 +608,10 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/x-touchstone-unservable;q=0.9, application/ld+json;profile="https://www.w3.org/ns/lws/v1";q=0.5'
+      accept: "application/x-touchstone-unservable;q=0.9, ${media.lws};q=0.5"
     response:
       statusCode: 200
-      contentType: application/ld+json
+      contentType: "${media.lws}"
       json:
         - pointer: /type
           hasValue: Container
@@ -636,7 +636,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           otherHeaders:
@@ -647,10 +647,10 @@ entries:
         request:
           method: HEAD
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
-          contentType: application/ld+json
+          contentType: "${media.lws}"
           otherHeaders:
             - headerName: ETag
               headerValue: "${etag}"
@@ -707,7 +707,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -771,7 +771,7 @@ entries:
         request:
           method: GET
           url: "${sub}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
 
@@ -912,7 +912,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -963,7 +963,7 @@ entries:
         request:
           method: GET
           url: "${inner}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -978,7 +978,7 @@ entries:
         request:
           method: GET
           url: "${outer}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -993,7 +993,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -1035,18 +1035,18 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
-          contentType: application/ld+json
+          contentType: "${media.lws}"
       - label: its @context names the LWS context, and its members are that context's terms
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
-          contentType: application/ld+json
+          contentType: "${media.lws}"
           json:
             - pointer: /@context
               hasValue: https://www.w3.org/ns/lws/v1
@@ -1119,4 +1119,4 @@ entries:
           otherHeaders:
             - headerName: Content-Type
               matches: '(?i);\s*profile\s*=\s*"?([^";]*\s)?https://www\.w3\.org/ns/lws/v1(\s[^";]*)?"?\s*(;|$)'
-          rdfIsomorphicWith: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          rdfIsomorphicWith: "${media.lws}"

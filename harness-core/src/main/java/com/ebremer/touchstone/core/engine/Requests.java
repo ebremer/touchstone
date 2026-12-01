@@ -34,14 +34,15 @@ final class Requests {
         URI url = url(Templates.expand(request.path("url").asText(), scope), scope);
         List<Map.Entry<String, String>> headers = new ArrayList<>();
 
-        String accept = acceptOverride != null ? acceptOverride : text(request, "accept");
+        // accept and contentType are templates since 0.18.0, so they can name ${media.<name>}.
+        String accept = acceptOverride != null ? acceptOverride : Templates.expand(text(request, "accept"), scope);
         if (accept != null) {
             headers.add(Http.header("Accept", accept));
         }
 
         byte[] body = null;
         String bodyText = null;
-        String contentType = text(request, "contentType");
+        String contentType = Templates.expand(text(request, "contentType"), scope);
         if (request.has("body")) {
             bodyText = Templates.expand(request.get("body").asText(), scope);
             body = bodyText.getBytes(StandardCharsets.UTF_8);

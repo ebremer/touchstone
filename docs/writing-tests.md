@@ -10,7 +10,7 @@ description: "How to write a Touchstone test definition in YAML-LD: structure, p
 A Touchstone test is a **definition**: an entry in a YAML-LD manifest under
 `definitions/lws10/`. It describes one request and its response, or a flow of steps, with
 declarative expectations. Definitions are data, so a new test needs no Java code. The format
-is version 0.17.0: [`definitions/EXECUTION.md`]({% include src.html path="definitions/EXECUTION.md" %})
+is version 0.18.0: [`definitions/EXECUTION.md`]({% include src.html path="definitions/EXECUTION.md" %})
 says exactly what every key means, and an engine that does anything else is wrong.
 
 Before a run sends a single request, every definition is parsed as YAML 1.2, validated
@@ -82,7 +82,7 @@ This is `core/data_resources#deleteDataResource`, with its comment and some cita
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -198,8 +198,8 @@ now with 429 or 503 and a `Retry-After`, which is waited out (EXECUTION.md secti
 
 ## Variables
 
-Strings in URLs, header values, bodies and expectations are templates: `${name}` is
-replaced by a value, with no escaping. Inside a JSON value, a string that is exactly one
+Strings in URLs, header values, media types, bodies and expectations are templates: `${name}`
+is replaced by a value, with no escaping. Inside a JSON value, a string that is exactly one
 expression takes its JSON value, so `"${now+300}"` becomes a number.
 
 | Variable | Value |
@@ -208,6 +208,7 @@ expression takes its JSON value, so `"${now+300}"` becomes a number.
 | `run.root`, `target.baseUrl` | The run's root container; the container it was created in (the target's `baseUrl`, or the storage root its storage description names). |
 | `run.id` | The run's identifier, unique to the run and safe in a URL as it is. |
 | `uuid`, `now`, `now+N`, `now-N` | A fresh UUID; the time in seconds since the epoch. |
+| `media.lws`, `media.storageDescription`, `media.typeQuery` | The media types the LWS drafts define: JSON-LD in the LWS profile, a storage description's, and the Type Search Service's query format. Since 0.18.0; see below. |
 | `storage` | The storage, from the `lws#storage` link on the test container. |
 | `as.resource`, `as.uri`, `as.metadataUrl` | From the 401 an anonymous request draws: the storage its `Link` names, which a token is requested for; the authorization server its protected resource metadata names (RFC 9728); and that server's metadata URL. |
 | `as.issuer`, `as.tokenEndpoint`, `as.jwksUri` | From the authorization server's metadata. |
@@ -219,6 +220,16 @@ A variable that cannot be resolved ends the test. If the reason is an optional f
 service, an identity or a fixture host the target lacks, the test is inapplicable;
 otherwise it ends `cantTell`, naming the variable.
 
+**Media types.** Name the media types the LWS drafts define by their variables, as in
+`accept: "${media.lws}"`, and never write them out: the drafts rename them (the 23 November
+2026 core draft renamed two), and a renamed type should change one row of EXECUTION.md
+section 3, not hundreds of tests. The lint rejects them written out. A value may build on a
+variable, as `accept: "image/png, ${media.lws};q=0.1"` does. On a response, `contentType`
+compares the media type without parameters, so `"${media.lws}"` there expects
+`application/ld+json`; a test about the `profile` parameter checks the `Content-Type` header.
+Media types other specifications define, such as `application/json` or `text/turtle`, are
+written as they are.
+
 ## Expectations
 
 Expectations are checked in a fixed order, and the first that fails ends the test:
@@ -226,7 +237,7 @@ Expectations are checked in a fixed order, and the first that fails ends the tes
 | Key | Passes when |
 |---|---|
 | `statusCode` | The status equals one listed, or falls in a listed class such as `"4xx"`. |
-| `contentType` | The response's media type essence equals it. |
+| `contentType` | The response's media type essence equals it (or, for a media variable, its essence). |
 | `location` | `Location` is present. Its resolved value is captured, and with `cleanup: true` deleted at test end. |
 | `linkHeaders` | A link has the `rel`, and the `href` and `mediaType` if given; `absent: true` inverts it. Parsed per RFC 8288. |
 | `otherHeaders` | The header has `headerValue`, is `present`, `differsFrom` a value, or `matches` a pattern. |
@@ -285,6 +296,7 @@ The full list is in [`definitions/README.md`]({% include src.html path="definiti
   `${service.*}` variable or `requires`.
 - **No example hosts.** `storage.example` can never match a live server, and the lint
   rejects it in anything the engine sends or compares.
+- **Name the LWS media types.** `${media.lws}`, never the media type written out.
 - **Write for YAML 1.1 readers too.** Quote templates, `"@context"`, ids starting with `#`,
   and anything that looks like a number, boolean or date.
 
@@ -315,6 +327,6 @@ committed directly.
 - [`definitions/EXECUTION.md`]({% include src.html path="definitions/EXECUTION.md" %}): the
   contract, key by key
 - [The JSON Schema]({% include src.html path="definitions/schema/definitions.schema.json" %}),
-  format 0.17.0
+  format 0.18.0
 - [`definitions/COVERAGE.md`]({% include src.html path="definitions/COVERAGE.md" %}): every
   test, and what it replaced

@@ -119,6 +119,13 @@ const controls = {
   'drive capture with a dotted name': [rule, t => { t.drive = [{ op: 'create_container', args: { parent: '${storage}' }, capture: { 'drive.container': '/location' } }]; }],
   'drive capture that is not a JSON Pointer': [rule, t => { t.drive = [{ op: 'create_container', args: { parent: '${storage}' }, capture: { box: 'location' } }]; }],
   'allowStatus with a reason phrase': [rule, t => { t.drive = [{ op: 'read', args: { url: '${storage}' }, allowStatus: ['Not Found'] }]; }],
+  // Media variables (format 0.18.0, EXECUTION.md section 3).
+  'malformed template in accept': [flow, t => { t.steps[0].request.accept = '${media.lws'; }],
+  'malformed template in a request contentType': [flow, t => { t.steps[0].request.contentType = '${media.lws'; }],
+  'response contentType naming a capture': [flow, t => { t.steps[0].response.contentType = '${created}'; }],
+  'response contentType with parameters': [flow, t => { t.steps[0].response.contentType = 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'; }],
+  'rdfIsomorphicWith naming a capture': [flow, t => { t.steps[0].response.rdfIsomorphicWith = '${created}'; }],
+  'client rule expecting a media variable': [rule, t => { t.expect.contentType = '${media.lws}'; }],
 };
 let accepted = 0;
 for (const [label, [pred, mutate]] of Object.entries(controls)) {

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/touchstone/schema/definitions/0-17-0",
-  "title": "Touchstone LWS test definitions (YAML-LD), format 0.17.0",
-  "description": "Validates the JSON form of a definitions/lws10 document (a test manifest or the identity registry) after YAML 1.2 Core Schema parsing. Strict everywhere: an unknown key is an error, never a silently ignored assertion. FROZEN on 2026-09-23 (DECISIONS.md D-0053): any change bumps $id and needs a DECISIONS.md entry. 0.8.0 adds client rules (observationTest, definitions/OBSERVATION.md); FROZEN on 2026-10-05 after Gate C (D-0079). 0.9.0 adds a rule's task and the conditions repeat and containerEmpty (D-0081). 0.10.0 adds the conditions on token requests, form, credential, credentialSource, audienceIncludesAs, identifiersAgree and realmContainsRequest, the servers openidProvider and identityHost, their roles, and the fault tokenExpired (D-0082). 0.11.0 adds deliveries, the session's requests to a client's inbox: the roles delivery and keyDocument, the conditions deliverySignature and inboxShared, and the four forgery faults (D-0083). 0.12.0 adds the credential source samlIdentityProvider, for the assertions of a client session's SAML identity provider (D-0087). 0.13.0 adds a step's pages, which reads a paged result whole (D-0093), and the variable run.id, which templates are not checked for here (D-0091). 0.14.0 adds sameOrigin to parameter and JSON expectations and a response's rdfIsomorphicWith, for the LWS drafts of 19 October 2026; the variables as.resource and as.uri now come from the RFC 9728 challenge, and as.realm is gone; the condition discoveryValid replaces realmContainsRequest (D-0100). 0.15.0 adds an identity's cidUrl, the LWS name for what was its webid, which is still accepted but not beside cidUrl (D-0101). 0.16.0 adds a client rule's drive, the steps Touchstone's client driver runs through a client's adapter to make it do what the rule judges (OBSERVATION.md section 12, driver/PROTOCOL.md); FROZEN on 2026-10-29 at Gate D (D-0104). 0.17.0 lets a response's rdfIsomorphicWith name media type parameters, such as profile, for the LWS drafts of 30 November 2026, whose LWS profile is application/ld+json with a profile parameter (D-0115). The arguments of an operation are checked against driver/protocol.schema.json by the lint, since templates stand in their values. The vocabulary document vocab.yamlld is checked as JSON-LD only.",
+  "$id": "https://example.org/touchstone/schema/definitions/0-18-0",
+  "title": "Touchstone LWS test definitions (YAML-LD), format 0.18.0",
+  "description": "Validates the JSON form of a definitions/lws10 document (a test manifest or the identity registry) after YAML 1.2 Core Schema parsing. Strict everywhere: an unknown key is an error, never a silently ignored assertion. FROZEN on 2026-09-23 (DECISIONS.md D-0053): any change bumps $id and needs a DECISIONS.md entry. 0.8.0 adds client rules (observationTest, definitions/OBSERVATION.md); FROZEN on 2026-10-05 after Gate C (D-0079). 0.9.0 adds a rule's task and the conditions repeat and containerEmpty (D-0081). 0.10.0 adds the conditions on token requests, form, credential, credentialSource, audienceIncludesAs, identifiersAgree and realmContainsRequest, the servers openidProvider and identityHost, their roles, and the fault tokenExpired (D-0082). 0.11.0 adds deliveries, the session's requests to a client's inbox: the roles delivery and keyDocument, the conditions deliverySignature and inboxShared, and the four forgery faults (D-0083). 0.12.0 adds the credential source samlIdentityProvider, for the assertions of a client session's SAML identity provider (D-0087). 0.13.0 adds a step's pages, which reads a paged result whole (D-0093), and the variable run.id, which templates are not checked for here (D-0091). 0.14.0 adds sameOrigin to parameter and JSON expectations and a response's rdfIsomorphicWith, for the LWS drafts of 19 October 2026; the variables as.resource and as.uri now come from the RFC 9728 challenge, and as.realm is gone; the condition discoveryValid replaces realmContainsRequest (D-0100). 0.15.0 adds an identity's cidUrl, the LWS name for what was its webid, which is still accepted but not beside cidUrl (D-0101). 0.16.0 adds a client rule's drive, the steps Touchstone's client driver runs through a client's adapter to make it do what the rule judges (OBSERVATION.md section 12, driver/PROTOCOL.md); FROZEN on 2026-10-29 at Gate D (D-0104). 0.17.0 lets a response's rdfIsomorphicWith name media type parameters, such as profile, for the LWS drafts of 30 November 2026, whose LWS profile is application/ld+json with a profile parameter (D-0115). 0.18.0 makes a request's accept and contentType, a prerequisite's contentType, and a response's contentType and rdfIsomorphicWith templates, so they can name the media types of EXECUTION.md section 3 as ${media.<name>}; on a response a media variable is the only template allowed in place of a media type, and a client rule's contentType stays a media type, since rules have no variables (D-0116). The arguments of an operation are checked against driver/protocol.schema.json by the lint, since templates stand in their values. The vocabulary document vocab.yamlld is checked as JSON-LD only.",
   "oneOf": [
     {"$ref": "#/$defs/manifest"},
     {"$ref": "#/$defs/identityRegistry"}
@@ -12,6 +12,16 @@
       "type": "string",
       "description": "A string with ${...} expressions (EXECUTION.md section 3). Every ${ must open a well-formed expression.",
       "pattern": "^(?:[^$]|\\$(?!\\{)|\\$\\{[A-Za-z][A-Za-z0-9_.+-]*\\})*$"
+    },
+    "mediaTypeEssence": {
+      "type": "string",
+      "description": "A media type without parameters, type/subtype in lower case.",
+      "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$"
+    },
+    "mediaVariable": {
+      "type": "string",
+      "description": "since 0.18.0: exactly one ${media.<name>}, a media type of EXECUTION.md section 3; the lint checks the name.",
+      "pattern": "^\\$\\{media\\.[A-Za-z][A-Za-z0-9]*\\}$"
     },
     "context": {
       "type": "array",
@@ -133,7 +143,7 @@
         "container": {"$ref": "#/$defs/capture"},
         "dataResource": {"$ref": "#/$defs/capture"},
         "in": {"$ref": "#/$defs/capture"},
-        "contentType": {"type": "string"},
+        "contentType": {"$ref": "#/$defs/template", "description": "a template since 0.18.0"},
         "body": {"$ref": "#/$defs/template"},
         "bodyURL": {"type": "string", "pattern": "^(\\.\\./)*fixtures/[A-Za-z0-9_.-]+$"},
         "bodyJSON": {},
@@ -209,8 +219,8 @@
       "properties": {
         "method": {"enum": ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "QUERY"]},
         "url": {"$ref": "#/$defs/template"},
-        "accept": {"type": "string"},
-        "contentType": {"type": "string"},
+        "accept": {"$ref": "#/$defs/template", "description": "a template since 0.18.0"},
+        "contentType": {"$ref": "#/$defs/template", "description": "a template since 0.18.0"},
         "ifMatch": {"$ref": "#/$defs/template"},
         "linkHeaders": {
           "type": "array", "minItems": 1,
@@ -257,7 +267,10 @@
             {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/status"}}
           ]
         },
-        "contentType": {"type": "string", "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$"},
+        "contentType": {
+          "description": "compared by essence; since 0.18.0 it may be a media variable, whose essence is compared",
+          "anyOf": [{"$ref": "#/$defs/mediaTypeEssence"}, {"$ref": "#/$defs/mediaVariable"}]
+        },
         "location": {
           "type": "object", "additionalProperties": false, "required": ["capture"],
           "properties": {"capture": {"$ref": "#/$defs/capture"}, "cleanup": {"const": true}}
@@ -291,8 +304,11 @@
           "properties": {"accepts": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"type": "string"}}}
         },
         "rdfIsomorphicWith": {
-          "description": "since 0.14.0: the step's URL, fetched again with this media type as Accept, encodes an RDF dataset isomorphic to this response's (EXECUTION.md section 7.11); since 0.17.0 the media type may carry parameters, such as profile",
-          "type": "string", "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+(\\s*;\\s*[a-z0-9!#$&^_.+-]+=(\"[^\"\\\\]*\"|[A-Za-z0-9!#$&^_.+-]+))*$"
+          "description": "since 0.14.0: the step's URL, fetched again with this media type as Accept, encodes an RDF dataset isomorphic to this response's (EXECUTION.md section 7.11); since 0.17.0 the media type may carry parameters, such as profile; since 0.18.0 it may be a media variable",
+          "anyOf": [
+            {"type": "string", "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+(\\s*;\\s*[a-z0-9!#$&^_.+-]+=(\"[^\"\\\\]*\"|[A-Za-z0-9!#$&^_.+-]+))*$"},
+            {"$ref": "#/$defs/mediaVariable"}
+          ]
         }
       }
     },
@@ -506,7 +522,7 @@
         "identifiersAgree": {"description": "since 0.10.0", "type": "boolean"},
         "discoveryValid": {"description": "since 0.14.0, in place of 0.10.0's realmContainsRequest", "type": "boolean"},
         "inboxShared": {"description": "since 0.11.0", "type": "boolean"},
-        "contentType": {"$ref": "#/$defs/response/properties/contentType"},
+        "contentType": {"$ref": "#/$defs/mediaTypeEssence"},
         "linkHeaders": {"$ref": "#/$defs/response/properties/linkHeaders"},
         "otherHeaders": {"$ref": "#/$defs/response/properties/otherHeaders"},
         "bodyMatches": {"$ref": "#/$defs/response/properties/bodyMatches"},

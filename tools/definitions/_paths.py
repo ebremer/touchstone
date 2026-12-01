@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 DEFS = REPO / "definitions"
 LWS10 = DEFS / "lws10"
+EXECUTION = DEFS / "EXECUTION.md"
 BUILD = HERE / "build"
 JSON_OUT = BUILD / "json"
 ANCHORS = HERE / "anchors.json"

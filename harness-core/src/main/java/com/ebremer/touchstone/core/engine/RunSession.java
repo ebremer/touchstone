@@ -16,6 +16,7 @@ import java.util.regex.Matcher;
 import com.ebremer.touchstone.core.definitions.DefinitionLint;
 import com.ebremer.touchstone.core.definitions.Definitions;
 import com.ebremer.touchstone.core.definitions.IdentityDefinition;
+import com.ebremer.touchstone.core.definitions.MediaTypes;
 import com.ebremer.touchstone.core.definitions.StepDefinition;
 import com.ebremer.touchstone.core.definitions.TestDefinition;
 import com.ebremer.touchstone.core.engine.Http.Req;
@@ -39,8 +40,8 @@ final class RunSession implements AutoCloseable {
     static final String LWS = "https://www.w3.org/ns/lws#";
     static final String CONTAINER_TYPE = "<" + LWS + "Container>; rel=\"type\"";
     static final String FOAF_AGENT = "http://xmlns.com/foaf/0.1/Agent";
-    /** The media type of a container representation: JSON-LD in the LWS profile (core section 11.1). */
-    static final String LWS_PROFILE = "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"";
+    /** The media type of a container representation: JSON-LD in the LWS profile, {@code ${media.lws}}. */
+    static final String LWS_PROFILE = MediaTypes.LWS;
     /**
      * The Accept with which the harness reads a container for its own purposes (deriving
      * {@code ${storage}}, clearing a run): the LWS profile, and at a lower weight
@@ -54,7 +55,7 @@ final class RunSession implements AutoCloseable {
      * {@code application/lws+cid}, the media type of the drafts before 23 November 2026, as for
      * {@link #CONTAINER}. The discovery tests ask for application/cid alone.
      */
-    static final String STORAGE_DESCRIPTION = "application/cid, application/lws+cid;q=0.5";
+    static final String STORAGE_DESCRIPTION = MediaTypes.STORAGE_DESCRIPTION + ", application/lws+cid;q=0.5";
     private static final Logger LOG = LoggerFactory.getLogger(RunSession.class);
     /**
      * A run id goes into URLs as it is ({@code ${run.id}}, EXECUTION.md section 3), so it is made

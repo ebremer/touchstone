@@ -165,7 +165,7 @@ public final class DefinitionLint {
                 errors.add(pw + ": in " + e.path("in").asText() + " is not an earlier container entry");
             }
             fixture(t, pw, "bodyURL", e.path("bodyURL"), errors);
-            for (String field : List.of("body", "bodyJSON")) {
+            for (String field : List.of("contentType", "body", "bodyJSON")) {
                 if (e.has(field)) {
                     variables(pw, field, e.get(field), bound, t, identities, requires, errors);
                 }
@@ -193,7 +193,7 @@ public final class DefinitionLint {
         }
     }
 
-    /** Every {@code ${...}} is built in, derived, an identity or credential, or already bound. */
+    /** Every {@code ${...}} is built in, a media type, derived, an identity or credential, or already bound. */
     private static void variables(String where, String part, JsonNode node, Set<String> scope, TestDefinition t,
                                   Map<String, IdentityDefinition> identities, Set<String> requires,
                                   List<String> errors) {
@@ -203,6 +203,14 @@ public final class DefinitionLint {
                 String v = m.group(1);
                 if (BUILT_IN.contains(v) || NOW.matcher(v).matches() || scope.contains(v)
                         || SERVICE.matcher(v).matches()) {
+                    continue;
+                }
+                if (v.startsWith(MediaTypes.PREFIX)) {
+                    if (MediaTypes.of(v) == null) {
+                        errors.add(where + ": ${" + v + "} in the " + part + " is not a media type of EXECUTION.md"
+                                + " section 3 (" + String.join(", ", MediaTypes.VARIABLES.keySet().stream()
+                                .map(n -> MediaTypes.PREFIX + n).toList()) + ")");
+                    }
                     continue;
                 }
                 Matcher cidUrl = IDENTITY_CID_URL.matcher(v);

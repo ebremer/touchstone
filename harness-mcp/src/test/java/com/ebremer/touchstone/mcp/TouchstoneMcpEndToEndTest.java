@@ -61,11 +61,11 @@ class TouchstoneMcpEndToEndTest {
         // redact; expecting the wrong status makes it fail, for get_failures and get_trace.
         Path containers = definitions.resolve("lws10/core/containers.yamlld");
         String text = Files.readString(containers);
-        String from = "      statusCode: 200\n      contentType: application/ld+json\n      otherHeaders:\n"
+        String from = "      statusCode: 200\n      contentType: \"${media.lws}\"\n      otherHeaders:\n"
                 + "        - headerName: ETag";
         assertThat(text).contains(from);
         Files.writeString(containers, text.replaceFirst(java.util.regex.Pattern.quote(from),
-                from.replace("statusCode: 200", "statusCode: 418")));
+                java.util.regex.Matcher.quoteReplacement(from.replace("statusCode: 200", "statusCode: 418"))));
         StringBuilder yaml = new StringBuilder("targets:\n  ref:\n    baseUrl: " + sut.storageBaseUri()
                 + "\n    adapter: env\n    capabilities: [" + String.join(", ", sut.capabilities())
                 + "]\n    properties:\n");

@@ -26,6 +26,21 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-01 — format 0.18.0: named media types (D-0116)
+
+Taken from a comparison with lws-contrib/LWS.net's `abstract-dsl` branch, whose step templates hold a media type
+in one place. On branch `format/0.18.0-media-variables`.
+
+- [x] **Format:** `${media.lws}`, `${media.storageDescription}`, `${media.typeQuery}`; `accept`, `contentType` and
+  `rdfIsomorphicWith` are templates; schema `0-18-0`; lint rule 15. → **Done (D-0116).**
+- [x] **Definitions:** 351 lines name the three instead of writing them out. → **Done (D-0116).**
+- [ ] **Erich: review D-0116's four points** (the three names and where the line is; a response's
+  `${media.lws}` meaning its essence; the lint's error and warning; client rules, drives, `connegEquivalent` and
+  the engine's fallbacks left out).
+- [ ] **If accepted, maybe:** media variables in a drive's arguments (`OBSERVATION.md` section 12, Gate D).
+
+---
+
 ## 2026-12-01 — the specifications of 30 November 2026 (D-0115)
 
 Nothing was published on 30 November: the latest are the core WD of 23 November and the authentication

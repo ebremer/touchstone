@@ -8,8 +8,8 @@ description: "The YAML-LD test format: it mirrors and extends the LWS test group
 {: .no_toc }
 
 {: .important }
-**Format version 0.17.0 (2026-12-01), awaiting review; 0.16.0 was frozen at Gate D on 2026-10-29; 0.15.0 and 0.14.0 await review; 0.11.0 was frozen on 2026-10-05.** These are the tests `touchstone run`
-executes; 0.8.0 added client rules, which client sessions judge instead (`definitions/OBSERVATION.md`), and 0.16.0 gave them a `drive`, the steps Touchstone's client driver runs so a rule is tried (section 12 there). 0.17.0 follows the drafts of 30 November 2026, whose containers are JSON-LD in the LWS profile, by letting `rdfIsomorphicWith` name a media type with its profile. The engine that runs them implements the format's execution contract, and all 221
+**Format version 0.18.0 (2026-12-01), proposed and awaiting review, as is 0.17.0 of the same day; 0.16.0 was frozen at Gate D on 2026-10-29; 0.15.0 and 0.14.0 await review; 0.11.0 was frozen on 2026-10-05.** These are the tests `touchstone run`
+executes; 0.8.0 added client rules, which client sessions judge instead (`definitions/OBSERVATION.md`), and 0.16.0 gave them a `drive`, the steps Touchstone's client driver runs so a rule is tried (section 12 there). 0.17.0 follows the drafts of 30 November 2026, whose containers are JSON-LD in the LWS profile, by letting `rdfIsomorphicWith` name a media type with its profile. 0.18.0 names the media types the LWS drafts define, `${media.lws}`, `${media.storageDescription}` and `${media.typeQuery}`, so a draft that renames one changes one row of the execution contract rather than the tests. The engine that runs them implements the format's execution contract, and all 221
 run against the reference deployment in every build.
 
 1. TOC
@@ -182,11 +182,12 @@ The definitions are data, so they are checked as data:
 3. JSON-LD `toRDF` of every document with an offline loader, in safe mode, so a dropped
    term is an error;
 4. a lint: names are unique, variables are bound, identities exist, catalog IRIs exist,
-   `source` anchors resolve, fixtures exist, and no executable value names an example host;
+   `source` anchors resolve, fixtures exist, no executable value names an example host, and
+   no media type the LWS drafts define is written out where its `${media.*}` variable belongs;
 5. the vocabulary defines exactly the context's terms;
 6. `COVERAGE.md` regenerates without changes.
 
-All six pass for version 0.17.0, as does the JSON-LD export trial below. One command runs
+All six pass for version 0.18.0, as does the JSON-LD export trial below. One command runs
 them all, and CI runs it on every push and pull request; it also checks the driver protocol's
 schema and the starter kits. The engine applies the same
 checks, bar the anchor and lws-test-suite ones, before every run:

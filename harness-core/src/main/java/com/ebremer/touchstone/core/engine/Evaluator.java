@@ -88,7 +88,9 @@ final class Evaluator {
         if (!expect.has("contentType")) {
             return true;
         }
-        String want = expect.get("contentType").asText();
+        // A template since 0.18.0: ${media.lws} expects its essence, application/ld+json; a test
+        // about the profile parameter checks the Content-Type header itself (D-0115).
+        String want = Headers.essence(Templates.expand(expect.get("contentType").asText(), scope));
         String actual = Headers.essence(resp.first("Content-Type"));
         return check(want.equals(actual), "Content-Type", want, String.valueOf(actual));
     }
@@ -325,7 +327,7 @@ final class Evaluator {
         if (!expect.has("rdfIsomorphicWith")) {
             return true;
         }
-        String accept = expect.get("rdfIsomorphicWith").asText();
+        String accept = Templates.expand(expect.get("rdfIsomorphicWith").asText(), scope);
         Req again = refetch.apply(accept);
         Resp r;
         try {

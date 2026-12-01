@@ -9,15 +9,16 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.ebremer.touchstone.core.definitions.MediaTypes;
 import com.ebremer.touchstone.core.definitions.TestDefinition;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.LongNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 
 /**
- * The variables of one test (EXECUTION.md section 3): built-ins, derived variables (resolved
- * and cached by the {@link RunSession}), identities and credentials, and whatever a
- * prerequisite or a capture bound. A scope without a test resolves the run-level subset,
+ * The variables of one test (EXECUTION.md section 3): built-ins, the media types
+ * ({@code ${media.<name>}}, since 0.18.0), derived variables (resolved and cached by the
+ * {@link RunSession}), identities and credentials, and whatever a prerequisite or a capture bound. A scope without a test resolves the run-level subset,
  * which is what provisioning and the fixture host need.
  *
  * <p>Subject credentials and access tokens are minted once per test and reused within it, so
@@ -100,6 +101,10 @@ final class Scope implements Templates.Resolver {
             long offset = Long.parseLong(now.group(2));
             long base = Instant.now().getEpochSecond();
             return LongNode.valueOf(now.group(1).equals("+") ? base + offset : base - offset);
+        }
+        String mediaType = MediaTypes.of(expression);
+        if (mediaType != null) {
+            return TextNode.valueOf(mediaType);
         }
         String value = bound.get(expression);
         if (value != null) {

@@ -1,6 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.17.0 (2026-12-01, DECISIONS.md D-0115), awaiting review; 0.16.0
+**Status: format version 0.18.0 (2026-12-01, DECISIONS.md D-0116), proposed, awaiting review;
+0.17.0 (D-0115, the same day) awaits review too; 0.16.0
 (D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
 was frozen on 2026-10-05 (D-0083).** The
 context, vocabulary, schema and `EXECUTION.md` are fixed: changing any of them bumps the
@@ -21,7 +22,9 @@ application/lws+json; 0.15.0 calls an agent's identifier `cidUrl`, its LWS name,
 earlier formats said `webid`; 0.16.0 gives a client rule a `drive`, the steps Touchstone's client
 driver runs so the rule is tried (`OBSERVATION.md` section 12); 0.17.0 follows the drafts of 30
 November 2026, whose containers are JSON-LD in the LWS profile, by letting `rdfIsomorphicWith`
-name a media type with its profile. A test that is one
+name a media type with its profile; 0.18.0 names the media types the LWS drafts define,
+`${media.lws}` and its kind, so that a draft renaming one changes one row of `EXECUTION.md`
+rather than hundreds of tests. A test that is one
 request and one response is written as exactly that, and the state a test needs is
 declared in `prereqs` instead of scripted. `COMPARISON.md` sets out, with evidence from
 its files, why the merged format is the stronger design.
@@ -99,7 +102,7 @@ test, which is lws-test-suite's shape.
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:  # parsed per RFC 9110: any order, token or quoted values
@@ -190,6 +193,15 @@ could not say:
     step is a finding; a failed prerequisite is not.
 14. **No example hosts.** `storage.example` and its kind can never match a live server.
     Executable values use templates and discovered URLs, and the lint rejects the rest.
+15. **Name the LWS media types.** A media type the LWS drafts define, such as JSON-LD in the
+    LWS profile or a storage description's, is written as its variable (`EXECUTION.md` section
+    3): `accept: "${media.lws}"`, never the media type itself. The drafts rename them (the 23
+    November 2026 core draft renamed two), and a rename should change one row of that table.
+    A value may build on one, as `"image/png, ${media.lws};q=0.1"` does. The lint rejects an
+    `accept`, `contentType` or `rdfIsomorphicWith` that writes one out, and warns of a
+    response's `contentType: application/ld+json`, the essence of `${media.lws}`. Media types
+    other specifications define (`application/json`, `text/turtle` and the like) are written
+    as they are, and client rules, which have no variables, write them all out (since 0.18.0).
 
 ## Validating
 
@@ -205,6 +217,8 @@ them all, and CI runs it on every push and pull request (`tools/definitions/READ
    - variables are bound, by a prerequisite or an earlier capture;
    - identities exist, and grants name agents other than alice;
    - no executable value names an example host;
+   - every `${media.*}` is one of `EXECUTION.md` section 3, and no `accept`, `contentType` or
+     `rdfIsomorphicWith` writes one of those media types out (rule 15);
    - catalog IRIs exist and none has drifted;
    - every catalog requirement names the roles it binds, and every test that cites
      requirements cites one binding a server or an authorization server; a negative test
@@ -261,6 +275,7 @@ lws-test-suite's context in ways its test group must agree to:
 - `dcterms:source`;
 - `steps`;
 - templates in place of fixed hosts;
+- named media types (`${media.lws}`) in place of the media types written out;
 - no `@vocab` fallback;
 - `location` as a capture rather than an IRI resolved against the manifest;
 - prerequisites that name resources instead of placing them, with the draft's four
@@ -349,6 +364,19 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.18.0 (2026-12-01, D-0116, proposed, awaiting review) names the media types the
+LWS specifications define for themselves: `${media.lws}`, JSON-LD in the LWS profile;
+`${media.storageDescription}`, `application/cid`; and `${media.typeQuery}`, the Type Search
+Service's query format (`EXECUTION.md` section 3). A request's `accept` and `contentType`, a
+prerequisite's `contentType`, and a response's `contentType` and `rdfIsomorphicWith` become
+templates; on a response, only a media variable may stand in place of a media type, and
+`contentType` still compares essences. The drafts of 23 November 2026 renamed two of these types,
+and Touchstone rewrote about 260 lines across 20 files to follow (D-0115); a later rename changes
+one row of that table and the engine. The definitions name the three wherever they wrote them out
+(rule 15), 351 lines. No older definition changes meaning, since none wrote `${` in those values.
+Client rules are unchanged: their conditions have no variables, and a drive's arguments keep the
+variables of `OBSERVATION.md` section 12.
 
 Format version 0.17.0 (2026-12-01, D-0115, awaiting review) follows the LWS drafts of 30 November
 2026. A container's media type there is `application/ld+json` with the LWS profile, and a

@@ -72,7 +72,7 @@ The merged format:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:
@@ -133,10 +133,10 @@ The merged format's `getContainer-public-read`:
     request:
       method: GET
       url: "${notes}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 200
-      contentType: application/ld+json
+      contentType: "${media.lws}"
       json:
         - pointer: /type
           hasValue: Container

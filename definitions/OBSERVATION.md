@@ -1,6 +1,6 @@
 # Judging the LWS client rules
 
-**Status: format 0.17.0 (2026-12-01, DECISIONS.md D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05,
+**Status: format 0.18.0 (2026-12-01, DECISIONS.md D-0116, proposed, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05,
 D-0083; 0.10.0 the same day, D-0082;
 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079, after Gate C).** 0.9.0 adds tasks and
 faults (section 6) and two annotations, `repeat` and `containerEmpty` (sections 4.6 and 4.7).
@@ -9,7 +9,7 @@ recorder knows of a token request (sections 4.9 and 4.10), the conditions `form`
 (section 5), and the fault `tokenExpired`. 0.11.0 adds deliveries, the notifications the session
 sends a client's inbox (sections 3, 4.11 and 4.12), and four forgery faults. 0.12.0 adds the
 session's SAML identity provider as a source of credentials (section 4.9). 0.13.0 changes only
-server tests (`EXECUTION.md`). None of those changes anything an earlier rule relies on. 0.14.0
+server tests (`EXECUTION.md`), as does 0.18.0, whose media variables (`${media.lws}` and the like) a rule's conditions cannot use, since a rule has no variables, and a drive's arguments do not yet (D-0116). None of those changes anything an earlier rule relies on. 0.14.0
 follows the LWS drafts of 19 October 2026, in which a 401 names protected resource metadata
 (RFC 9728) and links to a storage instead of naming a realm: `discoveryValid` replaces
 `realmContainsRequest` (section 4.10), the decoy's 401 links to a storage of its own, and the

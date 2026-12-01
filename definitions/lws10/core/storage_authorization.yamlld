@@ -54,7 +54,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:
@@ -204,14 +204,14 @@ entries:
         request:
           method: GET
           url: "${linked}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
       - label: its StorageRoot service is on the origin of the URL requested
         request:
           method: GET
           url: "${linked}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -256,7 +256,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/cid
+          accept: "${media.storageDescription}"
         response:
           statusCode: 200
           json:
@@ -271,7 +271,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -307,7 +307,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          contentType: "${media.lws}"
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -349,10 +349,10 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 200
-      contentType: application/ld+json
+      contentType: "${media.lws}"
       otherHeaders:
         - headerName: ETag
           present: true
@@ -392,7 +392,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -511,7 +511,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: [403, 404]
 
@@ -574,7 +574,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -641,7 +641,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:
@@ -673,7 +673,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:
@@ -709,7 +709,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:
@@ -741,7 +741,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:
@@ -777,7 +777,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:
@@ -808,7 +808,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:
@@ -837,7 +837,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:
@@ -866,7 +866,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+      accept: "${media.lws}"
     response:
       statusCode: 401
       authenticationChallenge:

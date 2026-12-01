@@ -736,15 +736,18 @@
     type: rdf:Property
     label: "contentType"
     comment: >-
-      On a request, the Content-Type to send. On a response, the media type expected:
-      type/subtype compared case-insensitively, parameters ignored.
+      On a request or a prerequisite, the Content-Type to send, a template. On a response,
+      the media type expected: type/subtype compared case-insensitively, parameters
+      ignored; it may be a media variable such as ${media.lws}, whose essence is expected
+      (format 0.18.0).
     range: xsd:string
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1
   - id: lwst:accept
     type: rdf:Property
     label: "accept"
     comment: >-
-      The Accept header value to send.
+      The Accept header value to send, a template, so it may name a media variable such as
+      ${media.lws} (format 0.18.0).
     domain: lwst:Request
     range: xsd:string
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1
@@ -1058,7 +1061,8 @@
     comment: >-
       A media type: the step's URL, fetched again with it as Accept, answers 200 with a
       representation whose RDF dataset is isomorphic to this response's (format 0.14.0,
-      EXECUTION.md section 7.11). Each is read as RDF by its own Content-Type.
+      EXECUTION.md section 7.11). Each is read as RDF by its own Content-Type. It may be a
+      media variable such as ${media.lws} (format 0.18.0).
     domain: lwst:ResponseExpectation
     range: xsd:string
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1

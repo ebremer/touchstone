@@ -1,12 +1,18 @@
 # Executing the LWS test definitions
 
-**Status: format 0.17.0 (2026-12-01, DECISIONS.md D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.18.0 (2026-12-01, DECISIONS.md D-0116, proposed, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
 2026-09-23, D-0053).** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
 0.10.0 let them judge token requests, 0.11.0 the notifications a client's inbox receives, and
 0.12.0 the assertions of a session's SAML identity provider, and 0.16.0 gave them a drive
 (`OBSERVATION.md` section 12); none changes anything in this document.
+0.18.0 names the media types the LWS specifications define for themselves, which change with the
+drafts: `${media.lws}`, `${media.storageDescription}` and `${media.typeQuery}` (section 3). A
+request's `accept` and `contentType`, a prerequisite's `contentType`, and a response's
+`contentType` and `rdfIsomorphicWith` are templates, so a definition names such a type and a draft
+that renames it changes one row of section 3, not the definitions. No older definition changes
+meaning: none wrote `${` in those values.
 0.17.0 follows the LWS drafts of 30 November 2026, where a container's media type is
 `application/ld+json` with the LWS profile, `application/ld+json; profile="https://www.w3.org/ns/lws/v1"`,
 and a representation in another RDF media type conforms to the profile if it is isomorphic to
@@ -93,9 +99,10 @@ The engine adds no assertions and softens none.
    - no value in `prereqs`, `steps`, `request` or `response` names an example host
      (RFC 2606 and RFC 6761: `example`, `*.example`, `example.com`, `example.net`,
      `example.org`). Such a value can never match a live server.
-   - every `${...}` in a step is a built-in, derived or identity variable, or was bound
-     by a prerequisite or captured by an earlier step. A `jwt` block may also use captures made in its own
-     step.
+   - every `${...}` in a step, or in a prerequisite's `contentType`, `body` or `bodyJSON`, is a
+     built-in, media, derived or identity variable, or was bound by a prerequisite or captured by
+     an earlier step. A `media.*` name is one of section 3's. A `jwt` block may also use captures
+     made in its own step.
    - every `as:` names a registered NoCredential or StorageAccessToken identity;
    - every `credential.<name>` names a SubjectCredential identity whose capabilities
      the test's `requires` includes;
@@ -112,7 +119,9 @@ A template is a string in which `${expression}` is replaced by a value. It is pl
 substitution: nothing is percent-encoded, escaped or trimmed. Templates occur in
 `url`, `href`, `headerValue`, `ifMatch`, `body`, `paramValue`, `equalsIri`, `differsFrom`,
 `token`, `jwks`, the identity templates, and every string inside `bodyJSON`,
-`bodyForm`, `equals` and `hasValue`.
+`bodyForm`, `equals` and `hasValue`; and, since 0.18.0, in `accept`, `contentType` and
+`rdfIsomorphicWith`. On a response, `contentType` and `rdfIsomorphicWith` are a media type or
+exactly one media variable (the schema allows no other template there).
 
 ```
 expression := name ( "." name )*          e.g. test.container, identity.bob.cidUrl, created
@@ -135,6 +144,9 @@ becomes an object. Anywhere else the value is converted to a string.
 | `test.container` | The test's own container (section 4.2): empty when step 1 runs. |
 | `uuid` | A fresh random UUID, lower case, each time it is evaluated. |
 | `now`, `now+N`, `now-N` | Current time in whole seconds since the epoch, offset by N seconds. |
+| `media.lws` | `application/ld+json; profile="https://www.w3.org/ns/lws/v1"`: JSON-LD in the LWS profile, the media type of a container representation, a subscription request and response, a webhook delivery, the access services' JSON-LD and the index services' default response (lws10-core section 11.1; since 0.18.0). |
+| `media.storageDescription` | `application/cid`: a storage description's media type, CID 1.0's own (lws10-core, "Storage Description Resource"; since 0.18.0). |
+| `media.typeQuery` | `application/lws-query+json`: the Type Search Service's baseline query format (lws10-index; since 0.18.0). |
 | `storage` | Derived: the target of the `Link` whose rel is `https://www.w3.org/ns/lws#storage` on a GET of `${test.container}` as alice with `Accept: application/ld+json; profile="https://www.w3.org/ns/lws/v1", application/lws+json;q=0.5`, resolved against that URL. (The second media type is the LWS profile's predecessor, for a target on a draft before 23 November 2026, since 0.17.0.) |
 | `as.resource` | Derived (since 0.14.0, in place of `as.realm`): from an anonymous GET of `${test.container}`, which must answer 401 with a `Bearer` challenge carrying `resource_metadata` and a `Link` whose rel is `https://www.w3.org/ns/lws#storage`: the target of that link, resolved against the request URL. It is the storage a token is requested for (lws10-core section 5.2.1), the `resource` of a token request and the `aud` of an access token. |
 | `as.uri` | Derived: the first string in `authorization_servers` of the JSON document at the challenge's `resource_metadata`, resolved against the request URL and fetched anonymously with `Accept: application/json` (RFC 9728, lws10-core section 5.2.2). |
@@ -151,6 +163,18 @@ becomes an object. Anywhere else the value is converted to a string.
 
 Derived variables are computed on first use and cached. `storage`, `as.*` and the
 storage description are cached per run; the rest per test. `run.id` is fixed for the run.
+
+**Media types (since 0.18.0).** The `media.*` variables are the media types the LWS
+specifications define or choose for themselves, as the drafts this format follows spell them.
+They change with the drafts, so a definition names them rather than writing them out (README.md,
+authoring rule 15): a draft that renames one changes its row above and the engine, and no
+definition. A value may also build on one, as `image/png, ${media.lws};q=0.1` does. Media types
+registered for other specifications, such as `application/json`, `application/linkset+json`,
+`application/json-patch+json`, `application/problem+json` and `text/turtle`, are written as they
+are. On a response, `contentType` compares essences (section 7, item 2), so `${media.lws}` there
+expects `application/ld+json`; a test about the profile parameter checks the `Content-Type` header
+itself (D-0115). The engine's own reads (section 4.1 and the `storage` and `service.<Type>` rows)
+ask for the same types, with their predecessors at a lower weight.
 
 **Unresolvable variables.** When a variable cannot be resolved, the test's outcome depends on why:
 
@@ -225,7 +249,7 @@ exchanges it examines. Entries are processed in order, always as alice:
 3. **Create.** POST to the parent:
    - `container`: with `Link: <https://www.w3.org/ns/lws#Container>; rel="type"`, no
      body and no Content-Type;
-   - `dataResource`: with `Content-Type` from `contentType`, the body from `body`,
+   - `dataResource`: with `Content-Type` from `contentType` (a template since 0.18.0), the body from `body`,
      `bodyURL` or `bodyJSON` as in section 6, and, when the entry has `linkHeaders`
      (since 0.6.0), a `Link` built from them as in section 6.
 
@@ -499,7 +523,8 @@ delivery target.
 2. **URL.** Expand the `url` template. A relative reference resolves against
    `${target.baseUrl}`.
 3. **Headers.** Send only these:
-   - `Accept` from `accept`, and `Content-Type` from `contentType`;
+   - `Accept` from `accept`, and `Content-Type` from `contentType`, each an expanded template
+     (since 0.18.0);
    - `If-Match` from `ifMatch`, where the value `current` means the engine first HEADs
      the URL as the same identity and sends the ETag it returns, or no If-Match if there
      is none;
@@ -525,7 +550,9 @@ passes:
 1. **`statusCode`.** Passes if the status equals any listed integer, or falls in any
    listed class (`"4xx"` means 400–499).
 2. **`contentType`.** Compares the response Content-Type's essence (type/subtype, lower
-   case, parameters dropped) with the expected value.
+   case, parameters dropped) with the expected value's essence. The expected value is a media
+   type or, since 0.18.0, a media variable: `${media.lws}` expects `application/ld+json`, and a
+   test about the profile parameter checks the `Content-Type` header with `otherHeaders`.
 3. **`location`.** `Location` must be present. Its value, resolved against the request
    URL, is captured. With `cleanup: true` it is also registered for deletion (section 10).
 4. **`linkHeaders`.** Parse every `Link` field line per RFC 8288 section 3:
@@ -608,7 +635,8 @@ passes:
       content" are different defects (D-0044).
 11. **`rdfIsomorphicWith`** (since 0.14.0). Fetch the step's URL again as the same identity,
     with the given media type as `Accept`, as for `connegEquivalent`; since 0.17.0 it may carry
-    parameters, such as `profile`, which are sent as given. It must answer 200. Read
+    parameters, such as `profile`, which are sent as given, and since 0.18.0 it may be a media
+    variable, such as `${media.lws}`. It must answer 200. Read
     both that response and the step's as RDF datasets, each by the essence of its own
     `Content-Type`: `application/ld+json`, `application/lws+json` and `application/json` as
     JSON-LD 1.1 with the bundled contexts and nothing fetched (D-0026), `text/turtle`,

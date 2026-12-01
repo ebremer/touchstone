@@ -589,7 +589,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:
@@ -639,7 +639,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:

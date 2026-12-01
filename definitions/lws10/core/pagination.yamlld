@@ -66,7 +66,7 @@ entries:
         request:
           method: GET
           url: "${paged}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -76,10 +76,10 @@ entries:
         request:
           method: GET
           url: "${paged}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
-          contentType: application/ld+json
+          contentType: "${media.lws}"
           linkHeaders:
             - rel: first
             - rel: prev
@@ -139,7 +139,7 @@ entries:
         request:
           method: GET
           url: "${paged}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -149,7 +149,7 @@ entries:
         request:
           method: GET
           url: "${paged}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -162,7 +162,7 @@ entries:
         request:
           method: GET
           url: "${next}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -225,7 +225,7 @@ entries:
         request:
           method: GET
           url: "${paged}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -237,7 +237,7 @@ entries:
         request:
           method: GET
           url: "${paged}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -292,7 +292,7 @@ entries:
         request:
           method: GET
           url: "${paged}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -303,7 +303,7 @@ entries:
         request:
           method: GET
           url: "${paged}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -313,7 +313,7 @@ entries:
         request:
           method: GET
           url: "${last}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -366,7 +366,7 @@ entries:
         request:
           method: GET
           url: "${paged}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -376,7 +376,7 @@ entries:
         request:
           method: GET
           url: "${paged}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           linkHeaders:
@@ -389,7 +389,7 @@ entries:
         request:
           method: GET
           url: "${next}"
-          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+          accept: "${media.lws}"
         response:
           statusCode: 200
           json:

@@ -11,6 +11,8 @@ what the schema cannot:
   instead rest on the clause of the Client or IdentityProvider whose message it forges (D-0076);
 - every `source` anchor exists in its dated snapshot (anchors.json);
 - fixtures exist, and no executable value names an example host;
+- `${media.<name>}` names a media type of EXECUTION.md section 3, and no accept, contentType or
+  rdfIsomorphicWith writes one of those media types out (README.md, authoring rule 15);
 - `mirrors` and `supersedes` name real lws-test-suite tests and retired manifests/ tests;
 - client rules (ObservationTest, OBSERVATION.md section 2) live only under clients/, cite a
   requirement that binds a Client or Receiver, are no stronger than what they cite, and have
@@ -27,7 +29,7 @@ from collections import Counter, defaultdict
 
 import rdflib
 
-from _paths import ANCHORS, JSON_OUT, LWS10, REPO, lts_manifests, lws_test_suite, retired_manifests
+from _paths import ANCHORS, EXECUTION, JSON_OUT, LWS10, REPO, lts_manifests, lws_test_suite, retired_manifests
 
 OUT = str(JSON_OUT)
 DEF = str(LWS10)
@@ -92,6 +94,33 @@ BUILTIN = {"target.baseUrl", "run.root", "run.id", "test.container", "uuid", "no
 SERVICES = {"StorageRoot", "AccessGrantService", "AccessRequestService", "NotificationService",
             "TypeIndexService", "TypeSearchService"}
 VAR = re.compile(r"\$\{([^}]*)\}")
+
+# The media types of EXECUTION.md section 3 (format 0.18.0), read from its table so that the
+# lint, the engine (MediaTypes.java, whose test reads the same table) and the contract agree.
+MEDIA = dict(re.findall(r"^\| `media\.([A-Za-z][A-Za-z0-9]*)` \| `([^`]+)`", EXECUTION.read_text(encoding="utf-8"), re.M))
+if not MEDIA:
+    E("EXECUTION.md: section 3 lists no media.* variables; the lint cannot check media types")
+MEDIA_BY_VALUE = {v: k for k, v in MEDIA.items()}
+
+
+def essence(media_type):
+    return media_type.split(";", 1)[0].strip().lower()
+
+
+# A media type written out where its variable belongs: exactly a value of the table. On a response
+# contentType, which compares essences, a bare essence of a value with parameters is only a warning,
+# since a test may mean JSON-LD in general rather than the LWS profile.
+MEDIA_ESSENCES = {essence(v): k for k, v in MEDIA.items() if essence(v) != v}
+
+
+def literal_media(where, key, value, response=False):
+    if not isinstance(value, str) or "${" in value:
+        return
+    if value in MEDIA_BY_VALUE:
+        E(f"{where}: {key} writes {value} out; write \"${{media.{MEDIA_BY_VALUE[value]}}}\" (README.md, authoring rule 15)")
+    elif response and value in MEDIA_ESSENCES:
+        W(f"{where}: {key} expects {value}, the essence of ${{media.{MEDIA_ESSENCES[value]}}}; write that variable "
+          f"unless any {value} will do")
 # RFC 2606 / RFC 6761 example domains: a value naming one can never match a live server.
 EXAMPLE_HOST = re.compile(r"https?://([^/:?#\"'\s]+)", re.I)
 
@@ -279,9 +308,13 @@ for path in sorted(glob.glob(os.path.join(OUT, "**", "*.json"), recursive=True))
                 E(f"{pw}: in {parent} is not an earlier container entry")
             if "bodyURL" in e and not os.path.isfile(os.path.join(src_dir, e["bodyURL"])):
                 E(f"{pw}: bodyURL missing {e['bodyURL']}")
-            for sv in strings({k: v for k, v in e.items() if k in ("body", "bodyJSON")}):
+            literal_media(pw, "contentType", e.get("contentType"))
+            for sv in strings({k: v for k, v in e.items() if k in ("contentType", "body", "bodyJSON")}):
                 for v in VAR.findall(sv):
-                    if not (v in BUILTIN or v in bound):
+                    if v.startswith("media."):
+                        if v[len("media."):] not in MEDIA:
+                            E(f"{pw}: ${{{v}}} is not a media type of EXECUTION.md section 3")
+                    elif not (v in BUILTIN or v in bound):
                         E(f"{pw}: unbound variable ${{{v}}} in content")
             auth = e.get("authorization", {})
             if auth and "Authentication" not in reqs:
@@ -308,6 +341,10 @@ for path in sorted(glob.glob(os.path.join(OUT, "**", "*.json"), recursive=True))
                 if "Authentication" not in reqs:
                     E(f"{sw}: uses {ident} without requires Authentication")
             req, resp = st.get("request", {}), st.get("response", {})
+            for key in ("accept", "contentType"):
+                literal_media(f"{sw} request", key, req.get(key))
+            literal_media(f"{sw} response", "contentType", resp.get("contentType"), response=True)
+            literal_media(f"{sw} response", "rdfIsomorphicWith", resp.get("rdfIsomorphicWith"))
             hdrs = {h["headerName"].lower() for h in req.get("otherHeaders", [])}
             if "authorization" in hdrs and ident != "anonymous":
                 E(f"{sw}: explicit Authorization header needs as: anonymous")
@@ -330,6 +367,10 @@ for path in sorted(glob.glob(os.path.join(OUT, "**", "*.json"), recursive=True))
                         if v in BUILTIN or v in scope:
                             if v.startswith("as."):
                                 uses_as_vars = True
+                            continue
+                        if v.startswith("media."):
+                            if v[len("media."):] not in MEDIA:
+                                E(f"{sw}: ${{{v}}} in {label} is not a media type of EXECUTION.md section 3")
                             continue
                         m = re.match(r"^service\.([A-Za-z]+)$", v)
                         if m:

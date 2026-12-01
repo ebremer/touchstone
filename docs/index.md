@@ -80,7 +80,7 @@ As of October 2026:
   Controlled Identifier authentication suites) and the editor's drafts of the LWS OAuth
   Profile, the webhook notification suite and the search and type index services.
 - **Tests:** 221 [YAML-LD definitions](definitions.md) (182 MUST, 28 SHOULD, 11 MAY),
-  format 0.17.0. They follow the specifications as of 30 November 2026, the 23 November core
+  format 0.18.0. They follow the specifications as of 30 November 2026, the 23 November core
   Working Draft and the editor's drafts of the LWS OAuth Profile, the webhook notification suite
   and the search and type index services, cover all 27 tests
   of the LWS test group's `lws-test-suite`, and cover 245 of the 276 catalogued requirements

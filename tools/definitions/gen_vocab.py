@@ -136,8 +136,8 @@ V = [
     # ---- request properties
     ("method", P, None, "method", "The HTTP method, in upper case: the one a request sends, or, in an exchange condition, one the request used (several values mean any of them).", None, "xsd:string"),
     ("url", P, None, "url", "Template for the target URL; a relative reference is resolved against ${target.baseUrl}.", "lwst:Request", "xsd:string"),
-    ("contentType", P, None, "contentType", "On a request, the Content-Type to send. On a response, the media type expected: type/subtype compared case-insensitively, parameters ignored.", None, "xsd:string"),
-    ("accept", P, None, "accept", "The Accept header value to send.", "lwst:Request", "xsd:string"),
+    ("contentType", P, None, "contentType", "On a request or a prerequisite, the Content-Type to send, a template. On a response, the media type expected: type/subtype compared case-insensitively, parameters ignored; it may be a media variable such as ${media.lws}, whose essence is expected (format 0.18.0).", None, "xsd:string"),
+    ("accept", P, None, "accept", "The Accept header value to send, a template, so it may name a media variable such as ${media.lws} (format 0.18.0).", "lwst:Request", "xsd:string"),
     ("ifMatch", P, None, "ifMatch", "If-Match value to send, a template; the literal current means HEAD the URL first, as the same identity, and send the ETag it returns (no If-Match if it returns none).", "lwst:Request", "xsd:string"),
     ("linkHeaders", P, None, "linkHeaders", "A Link value to send, or a condition on the response's Link values.", None, "lwst:LinkExpectation"),
     ("rel", P, None, "rel", "A link relation type: a registered name compared case-insensitively, or an extension relation URI compared exactly.", "lwst:LinkExpectation", "xsd:string"),
@@ -177,7 +177,7 @@ V = [
     ("claims", P, None, "claims", "A condition on the decoded JWT claims set: of the token a jwt expectation names, or of a client's credential.", "lwst:JwtExpectation", "lwst:JsonExpectation"),
     ("connegEquivalent", P, None, "connegEquivalent", "The step's URL serves one document under several media types.", "lwst:ResponseExpectation", "lwst:ConnegExpectation"),
     ("accepts", P, None, "accepts", "The media types to request, in order.", "lwst:ConnegExpectation", "xsd:string"),
-    ("rdfIsomorphicWith", P, None, "rdfIsomorphicWith", "A media type: the step's URL, fetched again with it as Accept, answers 200 with a representation whose RDF dataset is isomorphic to this response's (format 0.14.0, EXECUTION.md section 7.11). Each is read as RDF by its own Content-Type.", "lwst:ResponseExpectation", "xsd:string"),
+    ("rdfIsomorphicWith", P, None, "rdfIsomorphicWith", "A media type: the step's URL, fetched again with it as Accept, answers 200 with a representation whose RDF dataset is isomorphic to this response's (format 0.14.0, EXECUTION.md section 7.11). Each is read as RDF by its own Content-Type. It may be a media variable such as ${media.lws} (format 0.18.0).", "lwst:ResponseExpectation", "xsd:string"),
 
     # ---- operators
     ("present", P, None, "present", "When true, the header or auth-param is present; when false, it is absent.", None, "xsd:boolean"),

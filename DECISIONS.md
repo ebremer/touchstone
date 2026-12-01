@@ -5293,3 +5293,89 @@ points above still open.
   of 19 November the repository lacked) and ebremer.com (`/data/touchstone`, old jar kept as `touchstone.jar.3890870`);
   both `VERSION` "master aeeff3c", jar sha256 `b41a0c69…`. No target was run: the seven target servers are still on
   the drafts before 23 November (see "Not changed" above).
+
+## 2026-12-01
+
+### D-0116 — format 0.18.0: the LWS media types are named, not written out (proposed)
+2026-12-01. Erich asked for Touchstone's test model to be compared with the `langsamu/abstract-dsl` branch of
+lws-contrib/LWS.net (16 commits of 15 November 2026, not merged), whose `templates.ttl` defines parameterised step
+templates (`:StepTemplate`) that a Turtle manifest instantiates and its loader expands by rewriting the graph. One
+thing that design does answered a cost Touchstone had just paid: there a media type sits in one template
+(`:ReadContainer`'s Accept), while Touchstone wrote it out in every test, so following the drafts of 23 November,
+which renamed two media types, rewrote about 260 lines across 20 definition files (D-0115). Erich asked for that
+idea as format 0.18.0. The rest was not taken: user-defined step templates would make these tests longer, not
+shorter (a template call there takes 20 lines, the same step here 9 with its expectation); most of theirs
+(`CreateContainer`, `CreateResource`, `ReadStorageDescription`) are setup that `prereqs`, `${storage}` and
+`${service.*}` already declare; and their parameters are untyped, expansion deletes triples, and templates are
+loaded for every document rather than named by the ones that use them.
+
+**The format.**
+- Three variables (`EXECUTION.md` section 3): `${media.lws}`, `application/ld+json; profile="https://www.w3.org/ns/lws/v1"`;
+  `${media.storageDescription}`, `application/cid`; `${media.typeQuery}`, `application/lws-query+json`. They are the
+  media types the LWS specifications define or choose for themselves, the ones that move with the drafts. Media types
+  registered for other specifications (`application/json`, `application/linkset+json`, `application/json-patch+json`,
+  `application/problem+json`, `text/turtle`) are written as they are.
+- A request's `accept` and `contentType`, a prerequisite's `contentType`, and a response's `contentType` and
+  `rdfIsomorphicWith` are templates. On a response the schema allows a media type or exactly one media variable,
+  nothing else. A response's `contentType` still compares essences, so `${media.lws}` there expects
+  `application/ld+json`; the tests about the profile parameter still check the `Content-Type` header (D-0115), and a
+  server that omits the parameter still fails only those.
+- The engine's lint (section 2.5) refuses a `${media.*}` the table does not name. The CI lint also refuses an
+  `accept`, `contentType` or `rdfIsomorphicWith` that writes one of the three out (README.md, authoring rule 15),
+  and warns of a response's `contentType: application/ld+json`, the essence of `${media.lws}`, since a test may mean
+  any JSON-LD. The engine itself runs a definition that writes one out: its verdict is still about the server, and
+  section 2.5 refuses only definitions whose verdict could not be.
+- Schema `$id` `0-18-0`, with six new negative controls (a malformed template in `accept` and in a request's
+  `contentType`, a response `contentType` naming a capture or carrying parameters, an `rdfIsomorphicWith` naming a
+  capture, a client rule expecting a media variable). The vocabulary's comments on `accept`, `contentType` and
+  `rdfIsomorphicWith` say they are templates; no term is added or removed, so the context is unchanged.
+- One table: `MediaTypes` in `harness-core` holds the three, the engine's own reads (`RunSession.LWS_PROFILE` and
+  `STORAGE_DESCRIPTION`) build on them, `MediaTypesTest` keeps them equal to the table in section 3, and
+  `lint_definitions.py` reads that table. A rename is one row there and one constant here.
+- No older definition changes meaning: none wrote `${` in those values.
+
+**The definitions** name the three wherever they wrote them out, 351 lines: 165 of the LWS profile as written; 19
+response `contentType: application/ld+json`, each after a request for the profile; 96 `application/cid`; 69
+`application/lws-query+json`; and the weighted Accepts of `container-conneg-weighted` and `type-search-not-acceptable`, now
+`"application/x-touchstone-unservable;q=0.9, ${media.lws};q=0.5"` and `"image/png, ${media.lws};q=0.1"`. The
+comparison proposed keeping those two literal, as tests of a particular spelling; they are tests of weights, and a
+stale spelling would fail them for the wrong reason. Left as they are: the two `text/turtle; profile=...` Accepts
+(Turtle in the profile is no media type of the drafts' own), the regular expressions that find the profile in a
+`Content-Type`, and prose. `README.md`, `COMPARISON.md` and `docs/writing-tests.md` show the variables in their
+examples, and the MCP `draft_test` prompt asks for them.
+
+**Not in 0.18.0:**
+- *Client rules.* A rule's conditions have no variables (`OBSERVATION.md` section 5), so `client-query-baseline-after-415`
+  and `client-subscription-media-type` keep their media types written out. A drive's arguments are templates, but
+  their variables are section 12's, frozen at Gate D; `client-delete-container-depth` keeps its written-out Accept.
+  Naming them there would take `harness-driver`'s resolver and both lints.
+- `connegEquivalent` (no definition uses it) compares each listed type with a response's essence, and `linkHeaders`'
+  `mediaType` names only `application/linkset+json`: neither is a template.
+- The engine's lower-weight fallbacks, `application/lws+json;q=0.5` and `application/lws+cid;q=0.5`, name types no
+  draft defines any more (D-0115), so no variable does.
+
+**Also:** `tools/definitions/_paths.py` treats a link the system cannot follow (WinError 1920) as absent, so its
+fallback to lws-test-suite's physical manifest paths works on a Windows checkout made with symlinks. The lint and
+COVERAGE steps had failed on `D:\lws\lws-test-suite`'s `auth/oidc` and `auth/saml` links since October.
+
+Verified:
+- `tools/definitions/check.py` passes 10 of 10 (lint: 0 errors, the 14 standing warnings; 61 schema negative
+  controls rejected; export trial 24 of 24 identical; `COVERAGE.md` unchanged). With a storage description's
+  `accept` written out and a `${media.container}` put into a copy of `core/discovery`, the lint reports both;
+- `./mvnw -B clean verify` is green in core, fixtures, client sessions, driver and CLI (129, 24, 114, 76 and 17
+  tests); that includes `DefinitionsSelfTest`, where the converted definitions pass against the reference deployment
+  as before and the twins still fail the tests aimed at them, and seven new tests: `MediaTypesTest` (the engine's
+  table is section 3's; the lint refuses an unknown `${media.*}`, in a step and in a prerequisite) and
+  `MediaVariablesTest` (each new template position sends or expects the expanded type, against a stub storage).
+  The MCP server's 10 tests pass in a reactor build of it and the modules it depends on, after one fix: the CLI's
+  and the MCP server's end-to-end tests break a copy of `getContainer` by matching its text, which now reads
+  `contentType: "${media.lws}"`, and the MCP test's `replaceFirst` must quote a replacement that holds `${`.
+
+**Needs Erich's review before merge:**
+1. The three names, and drawing the line at media types the LWS drafts define, with RFC-registered ones written out.
+2. A response's `contentType: "${media.lws}"` meaning its essence, rather than leaving responses literal or
+   comparing parameters.
+3. The CI lint making a written-out media type an error (the bare essence a warning), while the engine runs it.
+4. Leaving client rules, drives, `connegEquivalent` and the engine's fallbacks out.
+
+Drafted by an agent on branch `format/0.18.0-media-variables`; not merged.

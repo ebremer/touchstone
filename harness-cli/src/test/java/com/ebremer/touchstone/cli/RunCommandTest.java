@@ -80,9 +80,9 @@ class RunCommandTest {
         try (RefLwsServer server = RefLwsServer.start(0)) {
             Path definitions = copyDefinitions();
             edit(definitions.resolve("lws10/core/containers.yamlld"),
-                    "      statusCode: 200\n      contentType: application/ld+json\n      otherHeaders:\n"
+                    "      statusCode: 200\n      contentType: \"${media.lws}\"\n      otherHeaders:\n"
                             + "        - headerName: ETag",
-                    "      statusCode: 418\n      contentType: application/ld+json\n      otherHeaders:\n"
+                    "      statusCode: 418\n      contentType: \"${media.lws}\"\n      otherHeaders:\n"
                             + "        - headerName: ETag");
             StringWriter out = new StringWriter();
             Path reports = tmp.resolve("runs");
