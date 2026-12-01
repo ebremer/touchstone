@@ -94,8 +94,6 @@ class DefinitionsSelfTest {
             "core/access_grants#access-grant-constraint-client",
             "core/moving#move-needs-create-in-destination",
             "core/moving#move-needs-delete-of-resource",
-            "core/moving#move-container-needs-delete-of-subtree",
-            "core/containers#delete-container-recursive-needs-every-member",
             "core/notifications#subscription-unreadable-topic-refused",
             "index/manifest#type-index-omits-unreadable-type",
             "index/manifest#type-search-authorization-filtered",

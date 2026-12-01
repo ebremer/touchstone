@@ -1269,7 +1269,9 @@ entries:
       the change, and MUST NOT apply the change partially." bob may read, modify and delete the
       container and create in the destination, but not delete the data resource the container
       holds. The move is refused, and afterwards nothing has moved: the container is where it
-      was and still holds the resource, and the destination is empty.
+      was and still holds the resource, and the destination is empty. Whether a grant on a
+      container reaches its members is open (definitions/README.md, "Grant scope"), so bob first
+      tries to delete the resource: a storage that lets him makes the test inapplicable.
     status: Proposed
     level: MUST
     source:
@@ -1337,6 +1339,15 @@ entries:
               equalsIri: "${moved}"
             - pointer: /linkset/0/up/0/href
               equalsIri: "${test.container}"
+      - label: bob may not delete the resource the container holds (otherwise his grants on the container reach its members, and this test does not apply)
+        precondition: true
+        as: bob
+        request:
+          method: DELETE
+          url: "${held}"
+          ifMatch: current
+        response:
+          statusCode: "4xx"
       - label: bob's move of the container into the destination is refused
         as: bob
         request:
@@ -1628,8 +1639,11 @@ entries:
       "Such a server SHOULD respond to subsequent requests on the previous identifiers of the
       resource and of its auxiliary resources with 301 Moved Permanently, including a Location
       header field pointing at the new identifier." The SHOULD half of the clause
-      move-new-identifier-response checks; the linkset is the auxiliary resource every resource
-      has. Redirects are never followed (EXECUTION.md section 4.2), so the 301 is what is judged.
+      move-new-identifier-response checks, for the resource itself. Its linkset is not asked: a
+      linkset whose URL is opaque may keep it through the move, and then its old identifier is its
+      identifier still. Redirects are never followed (EXECUTION.md section 4.2), so the 301 is what
+      is judged, and its Location is not compared with the new identifier, which a server may give
+      relative or absolute.
     status: Proposed
     level: SHOULD
     source:
@@ -1699,12 +1713,10 @@ entries:
           otherHeaders:
             - headerName: Content-Location
               present: true
-              capture: newLinkset
           json:
             - pointer: /linkset/0/anchor
               jsonType: string
-              capture: renamed
-      - label: the old identifier redirects to the new one
+      - label: the old identifier redirects
         request:
           method: GET
           url: "${moved}"
@@ -1712,17 +1724,7 @@ entries:
           statusCode: 301
           otherHeaders:
             - headerName: Location
-              headerValue: "${renamed}"
-      - label: and so does the old identifier of its linkset
-        request:
-          method: GET
-          url: "${linkset}"
-          accept: application/linkset+json
-        response:
-          statusCode: 301
-          otherHeaders:
-            - headerName: Location
-              headerValue: "${newLinkset}"
+              present: true
 
   - id: "#move-redirect-access-controlled"
     type: NegativeTest

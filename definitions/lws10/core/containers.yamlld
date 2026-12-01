@@ -932,7 +932,10 @@ entries:
       bob may delete the container and one of its two members, but not the other: his
       recursive DELETE is refused, and both members and the container are still there, none
       deleted on the way. alice's recursive DELETE of another container first shows the storage
-      deletes recursively at all; a storage that does not makes the test inapplicable.
+      deletes recursively at all; a storage that does not makes the test inapplicable. Whether a
+      grant on a container reaches its members is open (definitions/README.md, "Grant scope"), so
+      bob first tries to delete the member he has no grant for: a storage that lets him, because
+      his grant on the container reaches it, makes the test inapplicable too.
     status: Proposed
     level: MUST
     source:
@@ -979,6 +982,15 @@ entries:
               headerValue: infinity
         response:
           statusCode: 204
+      - label: bob may not delete the member he has no grant for (otherwise his grant on the container reaches its members, and this test does not apply)
+        precondition: true
+        as: bob
+        request:
+          method: DELETE
+          url: "${kept}"
+          ifMatch: current
+        response:
+          statusCode: "4xx"
       - label: bob's recursive DELETE of the container is refused
         as: bob
         request:
