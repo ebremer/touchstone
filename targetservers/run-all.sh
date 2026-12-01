@@ -24,8 +24,14 @@
 # Exit status: 0 when every target ran and is conformant, 1 when every target ran and one is not, 2 when a target
 # could not be run.
 set -euo pipefail
-HERE=$(cd "$(dirname "$0")" && pwd)
-REPO=$(cd "$HERE/.." && pwd)
+# Git Bash on Windows: Docker needs host paths in Windows form, and container paths such as /tools left alone
+# (as interop-all.sh does).
+PWD_FORM=
+case "$(uname -s)" in
+  MINGW*|MSYS*) export MSYS_NO_PATHCONV=1; PWD_FORM=-W ;;
+esac
+HERE=$(cd "$(dirname "$0")" && pwd $PWD_FORM)
+REPO=$(cd "$HERE/.." && pwd $PWD_FORM)
 DOCKER=${DOCKER:-docker}
 PROJECT=lws-local
 MODULE=()

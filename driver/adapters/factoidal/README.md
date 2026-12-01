@@ -7,7 +7,7 @@ client session. It speaks [`touchstone-driver/1`](../../PROTOCOL.md), and is bui
 because Factoidal's own adapter (`deploy/lws-client-adapter` in its repository) speaks lws-client's
 earlier protocol, `lws-driver/1` (D-0109).
 
-The client is the package `@factoidal/core` 0.35.1 (published with no git tag; factoidal-core's newest is `v0.31.1`), pinned with
+The client is the package `@factoidal/core` 0.40.0 (tagged `v0.40.0` in factoidal-core), pinned with
 its integrity in `package-lock.json`, the same package as the Factoidal target server
 (`targetservers/factoidal`). Its module `@factoidal/core/lws/client` is a socket around a Lean state
 machine (`formal/lean4/L4Factoidal/LWS/Client/` there), which chooses and builds every request: the
@@ -33,12 +33,17 @@ touchstone drive --client factoidal
 `FACTOIDAL_CLIENT_MODULE` names another copy of `lws/client.mjs`, a local build of Factoidal's
 `npm/factoidal` for one; the version in the hello is read from the `package.json` above it.
 
-Results on 2026-11-11, with 0.35.1, against the local client-session service (the same as 0.34.0's on 2026-11-09,
-0.26.0's on 2026-10-29 and 0.18.0's):
+Results on 2026-12-01, with 0.40.0, against the local client-session service, with the rules of the
+drafts of 30 November 2026 (54 rules; D-0115, D-0119):
 - `touchstone driver check`: 34 of 34;
-- `touchstone drive --client factoidal`: 52 rules passed, none failed, one untested,
-  `client-query-baseline-after-415`, which has no drive (a client that sends only the baseline
-  query format never meets the 415). That is lws-client's result too.
+- `touchstone drive --client factoidal`: 52 rules passed, one failed, one untested. It fails
+  `client-subscription-media-type` (MUST): it still posts a subscription as `application/lws+json`, the
+  media type before the 23 November 2026 draft, which now names JSON-LD in the LWS profile. The
+  untested one is `client-query-baseline-after-415`, which has no drive (a client that sends only the
+  baseline query format never meets the 415). Both decoy rules pass: it refuses the first decoy for
+  its storage root's origin and the second for its metadata's resource.
+
+On 2026-11-11, with 0.35.1 and the rules of the 9 November drafts, it passed 52 rules and failed none.
 
 ## What the adapter decides
 

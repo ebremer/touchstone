@@ -8,7 +8,7 @@
 #   docker build --build-context source=/path/to/lws-client targetservers/clients
 
 ARG LWS_CLIENT_REPO=https://github.com/ebremer/lws-client.git
-ARG LWS_CLIENT_REF=4d4d5628c44fc7e69c8900466c6abf98321204bf
+ARG LWS_CLIENT_REF=d3202ec960d9c12fe3338a7193d2dff781f81426
 
 # ---- source ----
 FROM alpine/git:2.52.0 AS clone
