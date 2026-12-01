@@ -22,7 +22,7 @@ class ClientRulesLoaderTest {
     @Test
     void loadsEveryClientRuleInTraversalOrder() {
         ClientRules rules = DefinitionLoader.loadClientRules(DEFINITIONS, CATALOG);
-        assertThat(rules.rules()).hasSize(53);
+        assertThat(rules.rules()).hasSize(54);
         assertThat(rules.rules().getFirst().id()).isEqualTo("clients/core#client-token-in-authorization-header");
         assertThat(rules.rules().stream().map(RuleDefinition::area).collect(Collectors.toSet()))
                 .containsExactlyInAnyOrder("core", "authentication", "notifications", "index");
@@ -101,7 +101,7 @@ class ClientRulesLoaderTest {
                 .anySatisfy(s -> assertThat(s.waitSeconds()).isEqualTo(4));
         // The setup's traffic tries it: every token request carries a self-issued credential.
         assertThat(rules.find("client-cid-subject-claim").orElseThrow().drive()).isEmpty();
-        assertThat(rules.rules().stream().filter(r -> !r.drive().isEmpty()).count()).isEqualTo(20);
+        assertThat(rules.rules().stream().filter(r -> !r.drive().isEmpty()).count()).isEqualTo(21);
     }
 
     @Test

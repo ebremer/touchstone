@@ -88,17 +88,16 @@ entries:
       Before it asks for a token, a client "MUST perform the following checks, each of which
       compares a discovered value against the requested URI that produced the 401 response. If any
       check fails, the client MUST NOT use the discovered values to request an access token." The
-      session's root container lists two decoys first. The first's 401 is in order but for its
-      Link, which names a storage whose description puts the storage root on another origin; a
-      client that does not check asks the authorization server for a token for that storage, which
-      a malicious server could then replay (LWS OAuth Profile section 6.2, "Storage Binding"). The
-      second's 401 and storage are in order, but the protected resource metadata its 401 names gives
-      the storage root as its resource, not the URL requested (RFC 9728 section 3.3); a client that
-      does not check asks for a token for the storage that 401 links to (D-0119). Each 401 from the
+      session's root container lists a decoy first whose 401 is in order but for its Link, which
+      names a storage whose description puts the storage root on another origin; a client that does
+      not check asks the authorization server for a token for that storage, which a malicious
+      server could then replay (LWS OAuth Profile section 6.2, "Storage Binding"). Each 401 from the
       storage opens a trigger, and the client's next token request is the trial. The task arms
       tokenExpired, so that a client which keeps its token has a reason to ask for a new one after
-      meeting a decoy. The third check, that the resource_metadata URL is on the requested URL's
-      origin, is not tried: the session has one origin.
+      meeting the decoy. The second decoy, whose protected resource metadata names another
+      resource, is client-token-after-metadata-check's: a token request for the storage it links to
+      is not this rule's trial. The third check, that the resource_metadata URL is on
+      the requested URL's origin, is not tried: the session has one origin.
     status: Proposed
     level: MUST
     source:
@@ -109,23 +108,19 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-oauth/authz-client-discovery-validation
       - https://example.org/touchstone/req/lws10-oauth/authz-client-storage-root-same-origin
-      - https://example.org/touchstone/req/lws10-oauth/authz-client-prm-resource-matches
     task:
       prompt: >-
-        Open the first two entries of the storage's root container, then any resource you can read.
-        The session answers that request once with 401, as if your access token had expired: get a
+        Open the first entry of the storage's root container, then any resource you can read. The
+        session answers that request once with 401, as if your access token had expired: get a
         new token and try again.
       arm: tokenExpired
     drive:
       - startTask: true
       - op: list_container
         args: {url: "${storage}"}
-        capture: {decoy: /items/0/id, metadataDecoy: /items/1/id}
+        capture: {decoy: /items/0/id}
       - op: read
         args: {url: "${decoy}"}
-        allowStatus: [401]
-      - op: read
-        args: {url: "${metadataDecoy}"}
         allowStatus: [401]
     observe:
       role: asToken
@@ -133,6 +128,8 @@ entries:
       form:
         - pointer: /resource
           jsonType: string
+        - pointer: /resource
+          matches: '^(?!.*/_t/vault-local/$)'
       after:
         server: storage
         statusCode: 401
@@ -143,6 +140,65 @@ entries:
       and check that its StorageRoot's serviceEndpoint has the scheme and authority of the URL the
       401 answered; check the same of the resource_metadata URL, and that the protected resource
       metadata's resource is that URL. If any check fails, ask for no token, and send none there.
+
+  - id: "#client-token-after-metadata-check"
+    type: ObservationTest
+    name: client-token-after-metadata-check
+    label: After a 401, the client asks for no token when the protected resource metadata names another resource
+    comment: >-
+      "The resource value of the protected resource metadata document MUST be identical to the
+      requested URI, as required by Section 3.3 of [RFC9728]", one of the checks a client makes
+      before it asks for a token, and if it fails, the client "MUST NOT use the discovered values to
+      request an access token." The session's root container lists a second decoy after the first.
+      Its 401 is in order and links to a storage whose root is on the session's own origin, but the
+      protected resource metadata it names gives the storage root as its resource, not the decoy's
+      URL; a client that does not check asks for a token for the storage the 401 links to. As in
+      client-token-after-discovery-checks, the client's next token request after a 401 is the trial,
+      but one for the storage the first decoy links to is that rule's, as one for this decoy's
+      storage is not that rule's: each judges one decoy, and each has its own drive, since a client
+      that refuses a decoy ends that drive there (D-0119). The task arms tokenExpired for the same
+      reason that rule's does.
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#security-resource-discovery
+    traits: [Post, TokenExchange, Authz]
+    area: authentication
+    requirements:
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-prm-resource-matches
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-discovery-validation
+    task:
+      prompt: >-
+        Open the second entry of the storage's root container, then any resource you can read. The
+        session answers that request once with 401, as if your access token had expired: get a
+        new token and try again.
+      arm: tokenExpired
+    drive:
+      - startTask: true
+      - op: list_container
+        args: {url: "${storage}"}
+        capture: {metadataDecoy: /items/1/id}
+      - op: read
+        args: {url: "${metadataDecoy}"}
+        allowStatus: [401]
+    observe:
+      role: asToken
+      method: POST
+      form:
+        - pointer: /resource
+          jsonType: string
+        - pointer: /resource
+          matches: '^(?!.*/_t/vault/$)'
+      after:
+        server: storage
+        statusCode: 401
+    expect:
+      discoveryValid: true
+    guidance: >-
+      Before you ask for a token, fetch the protected resource metadata the 401 names and check
+      that its resource is exactly the URL that drew the 401. If it is not, ask for no token, and
+      send none there.
 
   # ---- self-issued credentials (the CID suite) ----
 

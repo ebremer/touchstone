@@ -248,8 +248,12 @@ public final class RefLwsClient {
         tasks.start("client-token-after-discovery-checks");
         Reply root = send("GET", storage, alice, null, null, LWS_JSON, Map.of());
         JsonNode items = root.status() == 200 ? json.readTree(root.body()).path("items") : json.createArrayNode();
-        for (int i = 0; i < Math.min(2, items.size()); i++) {
-            send("GET", root.url().resolve(items.get(i).path("id").asText()), alice, null, null, null, Map.of());
+        if (!items.isEmpty()) {
+            send("GET", root.url().resolve(items.get(0).path("id").asText()), alice, null, null, null, Map.of());
+        }
+        tasks.start("client-token-after-metadata-check");
+        if (items.size() > 1) {
+            send("GET", root.url().resolve(items.get(1).path("id").asText()), alice, null, null, null, Map.of());
         }
 
         // The storage description names the services.

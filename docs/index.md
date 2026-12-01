@@ -69,7 +69,7 @@ As of October 2026:
 - **Implemented:** the engine, the reporting, the reference servers, the CLI, the MCP server,
   the Docker image and the GitHub Action.
 - **Client testing:** a service that tests LWS clients against sessions of their own, judged by
-  53 client rules, with EARL, JUnit XML and JSON reports, a proxy mode in front of a real server,
+  54 client rules, with EARL, JUnit XML and JSON reports, a proxy mode in front of a real server,
   and MCP tools for a coding agent. A client's developers can also write a small
   adapter, from a starter kit in their language, and let Touchstone drive the client through a
   session unattended (`touchstone drive`), or let an agent drive it through the MCP server run

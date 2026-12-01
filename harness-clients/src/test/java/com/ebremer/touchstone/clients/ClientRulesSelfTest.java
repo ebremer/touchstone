@@ -78,7 +78,7 @@ class ClientRulesSelfTest {
         }
         assertThat(notPassed).as(results.toPrettyString()).isEmpty();
         assertThat(results.get("rules")).hasSize(TestRules.RULES.rules().size());
-        assertThat(results.at("/verdict/text").asText()).isEqualTo("no MUST failure in 41 MUST rules exercised, of 41 that apply");
+        assertThat(results.at("/verdict/text").asText()).isEqualTo("no MUST failure in 42 MUST rules exercised, of 42 that apply");
     }
 
     @ParameterizedTest

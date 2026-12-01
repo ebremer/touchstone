@@ -63,7 +63,7 @@ public final class Twins {
             entry(Flaw.TOKEN_REQUEST_WITHOUT_RESOURCE, Set.of("client-token-exchange-resource")),
             entry(Flaw.TOKEN_REQUEST_WITHOUT_SUBJECT_TOKEN, Set.of("client-token-exchange-subject-token")),
             entry(Flaw.SKIPS_DISCOVERY_CHECKS, Set.of("client-token-after-discovery-checks")),
-            entry(Flaw.SKIPS_METADATA_RESOURCE_CHECK, Set.of("client-token-after-discovery-checks")),
+            entry(Flaw.SKIPS_METADATA_RESOURCE_CHECK, Set.of("client-token-after-metadata-check")),
             entry(Flaw.INBOX_SKIPS_SIGNATURE_CHECK, Set.of("client-inbox-refuses-unpublished-key")),
             entry(Flaw.INBOX_SKIPS_DIGEST_CHECK, Set.of("client-inbox-refuses-altered-body")),
             entry(Flaw.INBOX_ACCEPTS_KEYID_WITHOUT_FRAGMENT, Set.of("client-inbox-refuses-keyid-without-fragment")),

@@ -76,7 +76,7 @@ class DriverSelfTest {
         assertThat(notPassed(report.results())).as(report.results().toPrettyString()).isEmpty();
         assertThat(report.results().get("rules")).hasSize(RULES.rules().size());
         assertThat(report.results().at("/verdict/text").asText())
-                .isEqualTo("no MUST failure in 41 MUST rules exercised, of 41 that apply");
+                .isEqualTo("no MUST failure in 42 MUST rules exercised, of 42 that apply");
         assertThat(report.mustFailed()).isFalse();
         assertThat(report.earl()).contains("earl:automatic").doesNotContain("earl:semiAuto");
         assertThat(report.client().name()).isEqualTo("Touchstone reference client");

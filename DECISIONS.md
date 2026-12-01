@@ -5568,23 +5568,30 @@ the session's metadata always named the URL requested.
   one that fails, and a client that skips it asks for a token for that storage. Every client session sets it, and
   so does the server self-test's trapped deployment, where every server definition still passes.
 - **The judgement.** The recorder learns which URLs' metadata names them (`RefLwsServer.metadataNamesRequest`), and
-  `discoveryValid` (OBSERVATION.md section 4.10) is false for a token request after the second decoy's 401. No new
-  rule and no format change: `client-token-after-discovery-checks` cites the requirement, its task asks for the
-  first two entries of the root, and its drive reads the second decoy too.
+  `discoveryValid` (OBSERVATION.md section 4.10) is false for a token request after the second decoy's 401.
+- **A rule of its own**, `client-token-after-metadata-check` (MUST), with its own task and drive, which read the
+  second entry of the root. A first version extended `client-token-after-discovery-checks` to read both decoys.
+  Driving Factoidal showed why that fails: an adapter that reports a refused discovery as an error, not a 401, ends
+  the drive at the first decoy (TODO.md, "An error without a status"), so the second was never tried. Two rules judge
+  the same trials (the next token request after a storage 401), so each leaves out a token request for the other
+  decoy's storage (a `form` match on `resource`): each decoy's violation fails one rule. No format change.
 - **The reference client** already made the check. A new twin, `SKIPS_METADATA_RESOURCE_CHECK`, checks the storage
-  root but not the metadata, and fails exactly that rule, in a session (`ClientRulesSelfTest`) and driven
-  (`DriverSelfTest`).
+  root but not the metadata, and fails exactly the new rule, in a session (`ClientRulesSelfTest`) and driven
+  (`DriverSelfTest`). 54 client rules, 42 of them MUST; 55 twins; 21 rules a proxy session cannot judge.
 - **Coverage.** Client rules cite 67 of 87 client and receiver requirements, from 66. The one check still untried is
   `authz-client-resource-metadata-same-origin`, which needs a second origin.
+- **Factoidal 0.40.0, driven** against a local session: both decoy rules pass; it refuses the first decoy for the
+  storage root's origin and the second for the metadata's resource.
 
 **Effect on clients.** Every client tested meets the second decoy. One that does not check the metadata now fails
 `client-token-after-discovery-checks`, a MUST it passed before. lws-client's languages and Factoidal have not been
 run against it yet.
 
 **Needs Erich's review before merge:** the decoy's metadata naming the storage root (a resource the client may
-well have a token for) rather than an unrelated URL; and extending the existing rule rather than adding one.
+well have a token for) rather than an unrelated URL; a new rule rather than a second trap in the existing one; and
+the two rules telling their trials apart by the session's own storage paths (`_t/vault/`, `_t/vault-local/`).
 
-Verified: `tools/definitions/check.py` 10 of 10; `./mvnw -B verify` from the fixtures on (core is unchanged):
-fixtures 29, client sessions 115, driver 77, CLI 17 and MCP server 10 tests.
+Verified: `tools/definitions/check.py` 10 of 10; `./mvnw -B verify`: core 129, fixtures 29, client sessions 115,
+driver 77, CLI 17 and MCP server 10 tests.
 
 Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`.
