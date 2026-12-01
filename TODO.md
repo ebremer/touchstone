@@ -36,8 +36,10 @@ Erich asked for tests for the requirements still untested that a test can check.
   items carry modified and representations. Two more twins, 148. → **Done (D-0118).**
 - [ ] **Upstream:** the draft gives a grant no way to name the access request it answers, so
   `access-notify-grant-created` cannot be tested; raise it with the WG?
-- [ ] **Erich: decide** on the cross-storage move test (needs a second storage and a format change) and the two
-  client discovery checks (a new trap in every client session; a second origin for one of them).
+- [ ] **Erich: decide** on the cross-storage move test (needs a second storage and a format change) and the
+  client check of the resource_metadata URL's origin (needs a second origin).
+- [x] **The metadata check in client sessions** (`authz-client-prm-resource-matches`): a second decoy.
+  → **Done (D-0119).** Rerun lws-client and Factoidal against it.
 
 ---
 

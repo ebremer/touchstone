@@ -5555,3 +5555,36 @@ Verified:
 - `touchstone coverage`: 256 of 276; lws10-core MAY 10 of 18, lws10-index MAY 7 of 10.
 
 Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`.
+
+### D-0119 — client sessions try the protected resource metadata check: a second decoy (proposed)
+2026-12-01. Erich asked for item 3 of D-0118: client sessions never tried `authz-client-prm-resource-matches` (a
+client MUST: the protected resource metadata's `resource` must be the URL requested, RFC 9728 section 3.3), because
+the session's metadata always named the URL requested.
+
+- **The trap.** With `Traps#decoy`, the root container now lists a second decoy, `_t/decoy-metadata`, after the
+  first. Its 401 names protected resource metadata on the session's origin, as any 401 does, and links to a
+  storage (`_t/vault-local/`) whose description puts the storage root on the session's origin too. The metadata
+  served for it gives the storage root as its `resource`, not the decoy's URL. So the metadata check is the only
+  one that fails, and a client that skips it asks for a token for that storage. Every client session sets it, and
+  so does the server self-test's trapped deployment, where every server definition still passes.
+- **The judgement.** The recorder learns which URLs' metadata names them (`RefLwsServer.metadataNamesRequest`), and
+  `discoveryValid` (OBSERVATION.md section 4.10) is false for a token request after the second decoy's 401. No new
+  rule and no format change: `client-token-after-discovery-checks` cites the requirement, its task asks for the
+  first two entries of the root, and its drive reads the second decoy too.
+- **The reference client** already made the check. A new twin, `SKIPS_METADATA_RESOURCE_CHECK`, checks the storage
+  root but not the metadata, and fails exactly that rule, in a session (`ClientRulesSelfTest`) and driven
+  (`DriverSelfTest`).
+- **Coverage.** Client rules cite 67 of 87 client and receiver requirements, from 66. The one check still untried is
+  `authz-client-resource-metadata-same-origin`, which needs a second origin.
+
+**Effect on clients.** Every client tested meets the second decoy. One that does not check the metadata now fails
+`client-token-after-discovery-checks`, a MUST it passed before. lws-client's languages and Factoidal have not been
+run against it yet.
+
+**Needs Erich's review before merge:** the decoy's metadata naming the storage root (a resource the client may
+well have a token for) rather than an unrelated URL; and extending the existing rule rather than adding one.
+
+Verified: `tools/definitions/check.py` 10 of 10; `./mvnw -B verify` from the fixtures on (core is unchanged):
+fixtures 29, client sessions 115, driver 77, CLI 17 and MCP server 10 tests.
+
+Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`.
