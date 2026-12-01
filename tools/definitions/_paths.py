@@ -45,5 +45,17 @@ def lts_manifests(root):
     for suite in ("did_key", "oidc", "saml"):
         logical = root / "auth" / suite / "manifest.jsonld"
         physical = root / "mnt" / "user_data" / "outputs" / "lws_tests" / "auth" / suite / "manifest.jsonld"
-        out.append((f"lws10/auth/{suite}/manifest.jsonld", logical if logical.is_file() else physical))
+        out.append((f"lws10/auth/{suite}/manifest.jsonld", logical if _is_file(logical) else physical))
     return out
+
+
+def _is_file(path):
+    """Whether path is a file; False, not an error, for a link the system cannot follow.
+
+    On Windows a checkout made with symlinks enabled can hold links that stat refuses with
+    WinError 1920 ("the file cannot be accessed by the system").
+    """
+    try:
+        return path.is_file()
+    except OSError:
+        return False
