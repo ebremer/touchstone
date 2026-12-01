@@ -33,7 +33,7 @@ if LTS is None:
 # What changed relative to lws-test-suite, per mirrored test (hand-written, reviewed against the WD).
 LTS_NOTES = {
     "discovery-unauthorized-response-headers": "Split. The 401 challenge (MUST) is getContainer-private-unauthorized; the Link on the 401, with rel lws#storage replacing storageDescription, is a MUST since the 19 October 2026 draft.",
-    "discovery-storage-description": "application/lws+cid instead of lws+json. The URL comes from the lws#storage link, not /alice/description. Asserts the WD data model (CID @context array, StorageRoot service) instead of an exact body.",
+    "discovery-storage-description": "application/cid (application/lws+cid until the 23 November 2026 draft) instead of lws+json. The URL comes from the lws#storage link, not /alice/description. Asserts the WD data model (CID @context array, StorageRoot service) instead of an exact body.",
     "discovery-get-links-storageDescription": "Asserts rel lws#storage to the storage URI, on GET and HEAD.",
     "getContainer": "Owner read: ETag, linkset/up/type/storage links, container properties. The public-read half is getContainer-public-read, via an access grant.",
     "getContainer-private-unauthorized": "Challenge parsed per RFC 9110 (any order, token or quoted values) and scheme Bearer checked.",
@@ -74,9 +74,11 @@ TS_NOTES = {
 #                 from one origin and its own metadata is always right (D-0100).
 NOT_JUDGED = {
     "lws10-core/conformance-client-class": ("aggregate", "The client conformance class itself: the session's verdict, which only MUST rules decide, answers for it."),
+    "lws10-core/oauth-profile-conformance": ("aggregate", "That a client conforms to the LWS OAuth Profile's client requirements: the session's verdict on the rules citing them answers for it, as for the conformance class."),
+    "lws10-oauth/conformance-product-classes": ("aggregate", "The LWS OAuth Profile's conformance classes: for a client, the session's verdict on the rules citing the profile answers for it."),
     "lws10-index/client-no-read-your-writes": ("unobservable", "An assumption inside the client: one that relies on reading its own writes goes wrong in its own logic, not in what it sends. The lagging-index trap lets the developer see it."),
-    "lws10-core/authz-client-resource-metadata-same-origin": ("untried", "The session serves everything from one origin, so none of its 401s names protected resource metadata elsewhere for a client to refuse. Servers are judged on it by `getContainer-private-unauthorized`."),
-    "lws10-core/authz-client-prm-resource-matches": ("untried", "The session's protected resource metadata always names the URL requested, so no 401 tries the check. Servers are judged on it by `protected-resource-metadata`."),
+    "lws10-oauth/authz-client-resource-metadata-same-origin": ("untried", "The session serves everything from one origin, so none of its 401s names protected resource metadata elsewhere for a client to refuse. Servers are judged on it by `getContainer-private-unauthorized`."),
+    "lws10-oauth/authz-client-prm-resource-matches": ("untried", "The session's protected resource metadata always names the URL requested, so no 401 tries the check. Servers are judged on it by `protected-resource-metadata`."),
     "lws10-core/capability-move-resource": ("unobservable", "A client's assumption shows only as a patch of an up link the capability does not cover, a container's in a session, which the storage refuses; no rule yet tells such a patch from an edit of a container's other links."),
     "lws10-core/capability-move-applies-to": ("unobservable", "As `capability-move-resource`: moving a container where only data resources move shows only as a refused patch of its linkset."),
     "lws10-core/capability-move-preserves-identifier": ("unobservable", "Whether a client takes a moved resource's URI from the response shows only in what it requests next. The session's storage keeps identifiers, without saying so, so a client that assumes it is never caught out."),
@@ -168,8 +170,9 @@ L = []
 L.append("# Coverage of the LWS 1.0 test definitions")
 L.append("")
 L.append("Generated from the definitions; do not edit by hand. Baseline: LWS Protocol 1.0 WD")
-L.append("2026-11-09, the OpenID Connect and CID suites of 2026-10-15 and the SAML suite of 2026-11-09. The did:key suite was")
-L.append("discontinued on 2026-09-29; its tests run under the CID suite.")
+L.append("2026-11-23, the OpenID Connect, CID and SAML suites of 2026-11-16, and the editor's drafts of the LWS")
+L.append("OAuth Profile, the webhook suite and the search and type index services as of 2026-11-30. The did:key")
+L.append("suite was discontinued on 2026-09-29; its tests run under the CID suite.")
 L.append("")
 L.append("## Summary")
 L.append("")
@@ -197,14 +200,15 @@ L.append(f"- **{len(rules)} client rules** (`clients/`, judged by client session
          f"{len(judged & client_side_ids)} of the {len(client_side_ids)} requirements that bind a client or a receiver; "
          f"the other {len(not_judged_ids)} are not judged, each for a reason section 4 gives: {kinds['permission']} "
          f"permissions a client cannot break, {kinds['unobservable']} obligations that do not show in what a client "
-         f"sends, {kinds['untried']} checks the session's one origin never puts to the test, and the conformance "
-         f"class itself (sections 4 and 5).")
+         f"sends, {kinds['untried']} checks the session's one origin never puts to the test, and "
+         f"{kinds['aggregate']} clauses that define a conformance class, which the session's verdict answers for "
+         f"(sections 4 and 5).")
 L.append(f"- **{len(cited)} catalog requirements** cited, {len(cited & server_side)} of the {len(server_side)} that bind a "
          "server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.")
 covered = sum(1 for k, _ in lts_order if k in mirrors_of)
 L.append(f"- **lws-test-suite:** all {covered} of {len(lts_order)} tests are accounted for "
          "(table 1). The definitions change what those tests assert wherever it contradicts the "
-         "9 November draft.")
+         "drafts of 30 November 2026.")
 sup = sum(1 for m in ts_manifests if m in superseded_by)
 L.append(f"- **manifests/ (retired, D-0055):** {sup} of its {len(ts_manifests)} tests have a successor; the "
          f"other {len(ts_manifests) - sup} were dropped because the specification no longer says what "

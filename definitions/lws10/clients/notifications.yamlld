@@ -13,25 +13,29 @@ comment: >-
   key its storage description publishes, unless a task makes it forge one. A delivery is the
   session's request and the inbox's answer (OBSERVATION.md section 3).
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261109/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
   - https://w3c.github.io/lws-protocol/lws10-notifications-webhook/
 entries:
   - id: "#client-subscription-media-type"
     type: ObservationTest
     name: client-subscription-media-type
-    label: The client sends a subscription request as an application/lws+json object
+    label: The client sends a subscription request as JSON-LD in the LWS profile
     comment: >-
-      A body conforms to a media type when it is labelled with it and parses as it. The clause
-      also says the POST is authenticated; that is not judged per request, because a client may
-      first try without a token and authenticate after the 401, as discovery works.
+      "The request body MUST use the application/ld+json; profile="https://www.w3.org/ns/lws/v1"
+      media type and conform to the LWS profile" (application/lws+json until the 23 November
+      2026 draft, w3c/lws-protocol#307). A body uses a media type when it is labelled with it,
+      profile parameter included, and parses as it; a JSON-LD document conforms to the profile
+      when it is in compacted form with the LWS context, so its @context names that context.
+      The clause also says the POST is authenticated; that is not judged per request, because a
+      client may first try without a token and authenticate after the 401, as discovery works.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscriptions
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscriptions
     traits: [Post, Notifications]
     area: notifications
     requirements:
-      - https://example.org/touchstone/req/lws10-core/subscription-create-post-lws-json
+      - https://example.org/touchstone/req/lws10-core/subscription-create-post-lws-profile
     drive:
       - op: subscribe
         args: {serviceUrl: "${service.NotificationService}", topics: ["${drive.container}"], inbox: "${drive.inbox}container"}
@@ -44,12 +48,19 @@ entries:
       role: subscriptions
       method: POST
     expect:
-      contentType: application/lws+json
+      contentType: application/ld+json
+      otherHeaders:
+        - headerName: Content-Type
+          matches: '(?i);\s*profile\s*=\s*"?([^";]*\s)?https://www\.w3\.org/ns/lws/v1(\s[^";]*)?"?\s*(;|$)'
       json:
         - pointer: ""
           jsonType: object
+        - pointer: /@context
+          hasValue: https://www.w3.org/ns/lws/v1
     guidance: >-
-      POST the subscription as a JSON object with "Content-Type: application/lws+json".
+      POST the subscription as a JSON object whose @context includes
+      "https://www.w3.org/ns/lws/v1", with "Content-Type: application/ld+json;
+      profile="https://www.w3.org/ns/lws/v1"".
 
   - id: "#client-subscription-type"
     type: ObservationTest
@@ -61,7 +72,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-request
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-request
       - https://w3c.github.io/lws-protocol/lws10-notifications-webhook/#webhook-subscription
       - https://w3c.github.io/lws-protocol/lws10-notifications-webhook/#subscription-type
     traits: [Post, Notifications]
@@ -89,7 +100,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-request
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-request
     traits: [Post, Notifications]
     area: notifications
     requirements:

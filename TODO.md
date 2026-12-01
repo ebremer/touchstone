@@ -26,6 +26,32 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-01 — the specifications of 30 November 2026 (D-0115)
+
+Nothing was published on 30 November: the latest are the core WD of 23 November and the authentication
+suites' of 16 November. The core draft moved Authentication and Authorization into a new editor's draft,
+the LWS OAuth Profile (#299); `application/lws+json` became `application/ld+json` in the LWS profile and
+`application/lws+cid` became `application/cid` (#306, #307); a data resource's media type and size moved
+into `representations` (#277). On branch `spec/2026-11-30`.
+
+- [x] **Re-baseline** the catalog: core 215 → 180 requirements, the new `lws10-oauth.ttl` 39 (38 moved
+  entries and the profile's conformance classes), authentication suites and editor's drafts re-snapshotted;
+  325 in all. → **Done (D-0115).**
+- [x] **Definitions:** every citation and requirement on the new documents, the new media types,
+  representations, the profile parameter checked where a test is about it; format 0.17.0; 221 server tests
+  (one new, `contained-resource-format-after-replace`). → **Done (D-0115).**
+- [x] **Reference deployment, reference client, client-session proxy and engine** on the new media types,
+  with the old ones accepted or asked for at a lower weight. → **Done (D-0115).**
+- [ ] **Erich: review D-0115's four points** (the profile as a module of its own; the renamed entries and
+  test; format 0.17.0 and the engine's fallbacks; `container-lws-profile-ld-json` repurposed).
+- [ ] **Target servers and lws-client:** none speaks the 23 November drafts yet (lws+json, lws+cid, flat
+  format/size), so their runs will fail the media-type and representation tests until they move. Update
+  lws-server, lws-drupal, Halcyon and lws-client (Erich's), then re-pin `targetservers/`.
+- [ ] **Deployment:** the Touchstone instances (vulcan, ebremer.com) run D-0114's `3890870`; redeploy once
+  D-0115 is merged.
+
+---
+
 ## 2026-11-09 — the drafts of 9 November 2026 (D-0111)
 
 W3C published core and SAML Working Drafts dated 9 November 2026. Core takes in #263 (the 23 October

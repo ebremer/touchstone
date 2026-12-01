@@ -39,6 +39,22 @@ final class RunSession implements AutoCloseable {
     static final String LWS = "https://www.w3.org/ns/lws#";
     static final String CONTAINER_TYPE = "<" + LWS + "Container>; rel=\"type\"";
     static final String FOAF_AGENT = "http://xmlns.com/foaf/0.1/Agent";
+    /** The media type of a container representation: JSON-LD in the LWS profile (core section 11.1). */
+    static final String LWS_PROFILE = "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"";
+    /**
+     * The Accept with which the harness reads a container for its own purposes (deriving
+     * {@code ${storage}}, clearing a run): the LWS profile, and at a lower weight
+     * {@code application/lws+json}, the media type of the drafts before 23 November 2026, so a
+     * target on an older draft is not cut off from them. The tests ask for the profile alone.
+     */
+    static final String CONTAINER = LWS_PROFILE + ", application/lws+json;q=0.5";
+    /**
+     * The Accept with which the harness reads a storage description for its own purposes (the
+     * storage root, {@code ${service.<Type>}}): {@code application/cid}, and at a lower weight
+     * {@code application/lws+cid}, the media type of the drafts before 23 November 2026, as for
+     * {@link #CONTAINER}. The discovery tests ask for application/cid alone.
+     */
+    static final String STORAGE_DESCRIPTION = "application/cid, application/lws+cid;q=0.5";
     private static final Logger LOG = LoggerFactory.getLogger(RunSession.class);
     /**
      * A run id goes into URLs as it is ({@code ${run.id}}, EXECUTION.md section 3), so it is made
@@ -197,15 +213,16 @@ final class RunSession implements AutoCloseable {
     /**
      * The storage root of a target registered by its storage (section 4.1): the
      * {@code serviceEndpoint} of the StorageRoot service in the storage description, which is
-     * fetched anonymously as {@code application/lws+cid}, and again as alice if that answers 401.
+     * fetched anonymously as {@code application/cid} ({@link #STORAGE_DESCRIPTION}), and again as
+     * alice if that answers 401.
      */
     private URI storageRoot() {
         URI storage = target.storage();
         try {
-            Resp resp = fetch("the storage description", get(storage, "application/lws+cid", Map.of()));
+            Resp resp = fetch("the storage description", get(storage, STORAGE_DESCRIPTION, Map.of()));
             if (resp.status() == 401) {
                 resp = fetch("the storage description",
-                        get(storage, "application/lws+cid", runScope.authorization("alice")));
+                        get(storage, STORAGE_DESCRIPTION, runScope.authorization("alice")));
             }
             String root = endpoint(json("the storage description", resp, storage.toString()), "StorageRoot", storage);
             if (root == null) {
@@ -239,7 +256,7 @@ final class RunSession implements AutoCloseable {
                 throw Unresolvable.cantTell("${storage} is derived from ${test.container}, which is not bound");
             }
             URI uri = URI.create(container);
-            Resp resp = fetch("${storage}", get(uri, "application/lws+json", scope.authorization("alice")));
+            Resp resp = fetch("${storage}", get(uri, CONTAINER, scope.authorization("alice")));
             for (LinkValues.Link link : LinkValues.parse(resp.header("Link"), uri)) {
                 if (link.hasRel(LWS + "storage")) {
                     return link.target();
@@ -350,11 +367,11 @@ final class RunSession implements AutoCloseable {
         return value.asText();
     }
 
-    /** {@code ${service.<Type>}}: from the storage description, fetched as alice as application/lws+cid. */
+    /** {@code ${service.<Type>}}: from the storage description, fetched as alice as application/cid. */
     String service(Scope scope, String type) {
         String storage = storage(scope);
         JsonNode description = derive("storage.description", () -> json("the storage description",
-                fetch("the storage description", get(URI.create(storage), "application/lws+cid",
+                fetch("the storage description", get(URI.create(storage), STORAGE_DESCRIPTION,
                         scope.authorization("alice"))), storage));
         String endpoint = endpoint(description, type, URI.create(storage));
         if (endpoint == null) {
@@ -533,7 +550,7 @@ final class RunSession implements AutoCloseable {
             return;
         }
         List<Map.Entry<String, String>> headers = new ArrayList<>();
-        headers.add(Http.header("Accept", "application/lws+json"));
+        headers.add(Http.header("Accept", CONTAINER));
         auth.forEach((k, v) -> headers.add(Http.header(k, v)));
         JsonNode listing;
         try {

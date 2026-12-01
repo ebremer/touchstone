@@ -37,12 +37,12 @@ class HttpSignaturesTest {
         String cd = digest(body);
         String base = "\"@method\": POST\n\"@scheme\": " + target.getScheme() + "\n\"@authority\": "
                 + target.getRawAuthority() + "\n\"@path\": " + target.getRawPath()
-                + "\n\"content-type\": application/lws+json\n\"content-digest\": " + cd
+                + "\n\"content-type\": application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"\n\"content-digest\": " + cd
                 + "\n\"@signature-params\": " + params;
         Signature s = Signature.getInstance(jdkAlg);
         s.initSign(key);
         s.update(base.getBytes(StandardCharsets.UTF_8));
-        return Map.of("Content-Type", List.of("application/lws+json"), "Content-Digest", List.of(cd),
+        return Map.of("Content-Type", List.of("application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\""), "Content-Digest", List.of(cd),
                 "Signature-Input", List.of("sig1=" + params),
                 "Signature", List.of("sig1=:" + Base64.getEncoder().encodeToString(s.sign()) + ":"));
     }
@@ -110,7 +110,7 @@ class HttpSignaturesTest {
 
     @Test
     void anUnsignedDeliveryAndAnUnresolvableKeyAreRecordedAsSuch() throws Exception {
-        JsonNode unsigned = HttpSignatures.inspect(INBOX, "POST", Map.of("Content-Type", List.of("application/lws+json")),
+        JsonNode unsigned = HttpSignatures.inspect(INBOX, "POST", Map.of("Content-Type", List.of("application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"")),
                 BODY, u -> null);
         assertThat(unsigned.path("signature").path("present").asBoolean()).isFalse();
         assertThat(unsigned.path("contentDigest").path("present").asBoolean()).isFalse();

@@ -92,7 +92,7 @@ async function exchange (jwk, issuer, storage) {
 
 async function ensure (token, url) {
   const auth = { Authorization: 'Bearer ' + token }
-  const got = await fetch(url, { headers: { ...auth, Accept: 'application/lws+json' } })
+  const got = await fetch(url, { headers: { ...auth, Accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1", application/lws+json;q=0.5' } })
   if (got.status !== 404) return `${url}: ${got.status}, there`
   const parent = url.replace(/[^/]+\/$/, '')
   const slug = decodeURIComponent(url.slice(parent.length, -1))

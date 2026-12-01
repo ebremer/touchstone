@@ -109,7 +109,8 @@ Delete the container by hand, or ignore it.
 
 ## A conneg test reports different RDF
 
-`rdfIsomorphicWith` fetches the URL again as `application/lws+json` and wants the two
+`rdfIsomorphicWith` fetches the URL again as JSON-LD in the LWS profile
+(`application/ld+json; profile="https://www.w3.org/ns/lws/v1"`) and wants the two
 representations to encode the same RDF, each read by its own `Content-Type` (JSON-LD,
 Turtle, TriG, N-Triples or N-Quads). When they differ, the report says "not isomorphic",
 how many quads each holds, and a quad one has that the other lacks. Touchstone parses

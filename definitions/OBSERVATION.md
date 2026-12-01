@@ -1,6 +1,6 @@
 # Judging the LWS client rules
 
-**Status: frozen, format 0.16.0 (2026-10-29, DECISIONS.md D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05,
+**Status: format 0.17.0 (2026-12-01, DECISIONS.md D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05,
 D-0083; 0.10.0 the same day, D-0082;
 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079, after Gate C).** 0.9.0 adds tasks and
 faults (section 6) and two annotations, `repeat` and `containerEmpty` (sections 4.6 and 4.7).
@@ -449,7 +449,7 @@ the credential is in an `Authorization: Bearer` field and nowhere else:
     traits: [Authz]
     area: core
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-bearer-presentation-rfc6750
+      - https://example.org/touchstone/req/lws10-oauth/authz-bearer-presentation-rfc6750
     observe:
       server: storage
       presentation: [bearer, otherScheme, query, form, otherHeader]
@@ -618,13 +618,14 @@ what the server has handed out. The first of these that holds decides:
    or `searchPage` when the answer that gave it was the type index's or a search's.
 4. For a 2xx answer:
    - a POST is to a `container`;
-   - an `application/lws+cid` answer is `storageDescription`;
+   - an `application/cid` answer, or one in `application/lws+cid`, its media type before the
+     drafts of 23 November 2026, is `storageDescription`;
    - a `Link rel="type"` to `lws:Container` or `lws:DataResource` gives `container` or
      `dataResource`;
    - a PUT answered with 201 created a `dataResource`.
 5. A 404 or 410 is `unknown`.
 6. The storage's own URL is `storageDescription` for a GET or HEAD whose `Accept` names
-   `application/lws+cid`, and `container` otherwise.
+   `application/cid` or `application/lws+cid`, and `container` otherwise.
 7. Otherwise, the role an earlier answer gave the URL; with none, `unknown`.
 
 The identity is the `sub` of the access token, if it is a JWT and the server did not answer

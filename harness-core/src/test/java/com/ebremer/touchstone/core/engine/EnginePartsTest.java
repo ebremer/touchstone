@@ -217,8 +217,8 @@ class EnginePartsTest {
 
     private static final String LISTING = "{\"@context\":\"https://www.w3.org/ns/lws/v1\",\"id\":\"https://s/c/\","
             + "\"type\":\"Container\",\"totalItems\":2,\"items\":["
-            + "{\"id\":\"https://s/c/a\",\"type\":\"DataResource\",\"format\":\"text/plain\",\"size\":3,"
-            + "\"modified\":\"2026-10-19T12:00:00Z\"},"
+            + "{\"id\":\"https://s/c/a\",\"type\":\"DataResource\","
+            + "\"representations\":[{\"format\":\"text/plain\",\"size\":3}],\"modified\":\"2026-10-19T12:00:00Z\"},"
             + "{\"id\":\"https://s/c/b/\",\"type\":\"Container\",\"modified\":\"2026-10-19T12:00:00Z\"}]}";
     private static final String TURTLE = """
             @prefix lws: <https://www.w3.org/ns/lws#> .
@@ -226,22 +226,24 @@ class EnginePartsTest {
             @prefix schema: <http://schema.org/> .
             @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
             <> a lws:Container ; lws:totalItems 2 ; lws:items <a>, <b/> .
-            <a> a lws:DataResource ; dcterms:format "text/plain" ; schema:size "3"^^xsd:long ;
+            <a> a lws:DataResource ; lws:representations [ dcterms:format "text/plain" ; schema:size "3"^^xsd:long ] ;
               dcterms:modified "2026-10-19T12:00:00Z"^^xsd:dateTime .
             <b/> a lws:Container .
             """;
 
     @Test
-    void anLwsJsonListingIsReadWithTheBundledContext() {
+    void anLwsProfileListingIsReadWithTheBundledContext() {
         URI base = URI.create("https://s/c/");
-        var json = JsonLdGraphs.dataset(LISTING.getBytes(StandardCharsets.UTF_8), "application/lws+json", base);
+        var json = JsonLdGraphs.dataset(LISTING.getBytes(StandardCharsets.UTF_8), "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"", base);
         var turtle = JsonLdGraphs.dataset(TURTLE.getBytes(StandardCharsets.UTF_8),
                 "text/turtle; profile=\"https://www.w3.org/ns/lws/v1\"", base);
-        // The context scopes modified to data resources, so a contained container's is no RDF.
+        // The context scopes modified and representations to data resources, and format and size to
+        // representations, so a contained container's modified is no RDF, and a representation is
+        // a blank node, which isomorphism matches.
         assertThat(JsonLdGraphs.compare(turtle, json)).isEqualTo("isomorphic");
         var stated = JsonLdGraphs.dataset((TURTLE + "<b/> dcterms:modified \"2026-10-19T12:00:00Z\"^^xsd:dateTime .\n")
                 .getBytes(StandardCharsets.UTF_8), "text/turtle", base);
-        assertThat(JsonLdGraphs.compare(stated, json)).startsWith("not isomorphic: 10 quads against 9")
+        assertThat(JsonLdGraphs.compare(stated, json)).startsWith("not isomorphic: 11 quads against 10")
                 .contains("only in this response");
     }
 

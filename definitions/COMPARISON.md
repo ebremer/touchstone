@@ -64,7 +64,7 @@ The merged format:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-discovery
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
       - https://www.rfc-editor.org/rfc/rfc6750#section-3
     traits: [Get, Container, Private, Authn]
     requires: [Authentication]
@@ -72,7 +72,7 @@ The merged format:
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:
@@ -88,7 +88,8 @@ The shape is the same. The differences are the point:
 - **Nothing depends on the server's hostname.** The expected parameter accepts any absolute
   URI on the origin requested, where theirs hard-code `authorization.example` and
   `storage.example`. (Since the 19 October 2026 draft the challenge names protected resource
-  metadata, RFC 9728, where lws-test-suite's still expects `as_uri` and `realm`; D-0100.)
+  metadata, RFC 9728, where lws-test-suite's still expects `as_uri` and `realm`; D-0100. Since
+  the 23 November 2026 core draft the requirement is the LWS OAuth Profile's; D-0115.)
 - **The test says what it is.** It names its level, cites a dated draft, and says that it
   needs a target which enforces authentication.
 
@@ -132,10 +133,10 @@ The merged format's `getContainer-public-read`:
     request:
       method: GET
       url: "${notes}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 200
-      contentType: application/lws+json
+      contentType: application/ld+json
       json:
         - pointer: /type
           hasValue: Container
@@ -263,11 +264,13 @@ that no test creates.
 
 ### 9. It is larger and current
 
-There are 220 tests against 27 (101 in format 0.2.0), and the 27 counterparts follow the 9
-November 2026 draft:
+There are 221 tests against 27 (101 in format 0.2.0), and the 27 counterparts follow the drafts
+of 30 November 2026:
 - DELETE answers 204, where lws-test-suite expects 200;
 - PUT may answer 200 or 204;
-- discovery uses `rel="https://www.w3.org/ns/lws#storage"` and `application/lws+cid`;
+- discovery uses `rel="https://www.w3.org/ns/lws#storage"` and `application/cid`;
+- a container is asked for as JSON-LD in the LWS profile, where lws-test-suite asks for
+  `application/lws+json`;
 - a did:key subject is tested under the CID suite, with its `jwt` token type, since W3C
   discontinued the did:key suite.
 

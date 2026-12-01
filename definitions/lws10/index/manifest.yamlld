@@ -44,7 +44,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -56,7 +56,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -79,8 +79,8 @@ entries:
     label: The type index lists a type borne by a resource the client may read
     comment: >-
       bob may read a resource that declares a type unique to this test, by Link rel=type and in
-       its Turtle. bob's GET of the TypeIndexService answers a TypeIndex in application/lws+json
-       that lists that type (polled: membership "MAY be eventually consistent").
+       its Turtle. bob's GET of the TypeIndexService answers a TypeIndex in application/ld+json
+       (in the LWS profile) that lists that type (polled: membership "MAY be eventually consistent").
     status: Proposed
     level: MUST
     source:
@@ -108,7 +108,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -121,7 +121,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -151,10 +151,10 @@ entries:
         request:
           method: GET
           url: "${service.TypeIndexService}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
-          contentType: application/lws+json
+          contentType: application/ld+json
           json:
             - pointer: /type
               equals: TypeIndex
@@ -206,7 +206,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -219,7 +219,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -249,10 +249,10 @@ entries:
         request:
           method: GET
           url: "${service.TypeIndexService}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
-          contentType: application/lws+json
+          contentType: application/ld+json
           json:
             - pointer: /items
               some:
@@ -286,7 +286,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -298,7 +298,7 @@ entries:
         request:
           method: GET
           url: "${service.TypeIndexService}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           otherHeaders:
@@ -312,9 +312,10 @@ entries:
     comment: >-
       A resource declares two types unique to this test. A QUERY in application/lws-query+json
        (the baseline every server "MUST support") on one of them, with no Accept, returns 200 and
-       an application/lws+json ContainerPage whose items include the resource, carrying "at least
-       the matched resource's id and its type". Polled: membership "MAY be eventually
-       consistent".
+       a ContainerPage in application/ld+json with the LWS profile (application/lws+json until
+       the editor's draft of 23 November 2026, w3c/lws-protocol#307), whose Content-Type names the
+       profile and whose items include the resource, carrying "at least the matched resource's id
+       and its type". Polled: membership "MAY be eventually consistent".
     status: Proposed
     level: MUST
     source:
@@ -345,7 +346,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -369,7 +370,7 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${one}"
-      - label: search for Alpha, with no Accept, answers a ContainerPage whose item has the resource's id and type
+      - label: search for Alpha, with no Accept, answers a ContainerPage in the LWS profile whose item has the resource's id and type
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -378,7 +379,10 @@ entries:
             type: ["${test.container}#Alpha"]
         response:
           statusCode: 200
-          contentType: application/lws+json
+          contentType: application/ld+json
+          otherHeaders:
+            - headerName: Content-Type
+              matches: '(?i);\s*profile\s*=\s*"?([^";]*\s)?https://www\.w3\.org/ns/lws/v1(\s[^";]*)?"?\s*(;|$)'
           json:
             - pointer: /type
               equals: ContainerPage
@@ -437,7 +441,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -557,7 +561,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -619,7 +623,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -669,7 +673,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -741,7 +745,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -812,7 +816,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -875,7 +879,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -914,7 +918,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -955,7 +959,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1014,7 +1018,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1053,7 +1057,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1103,7 +1107,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1141,7 +1145,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1179,7 +1183,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1222,7 +1226,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1249,7 +1253,8 @@ entries:
     comment: >-
       "A request whose Accept header field excludes every response media type the server can
        produce for the result set MUST be rejected with 406", and since every server produces the
-       lws+json ContainerPage, one that admits it "never results in 406".
+       ContainerPage in application/ld+json with the LWS profile, one that admits it "never
+       results in 406".
     status: Proposed
     level: MUST
     source:
@@ -1266,7 +1271,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1284,17 +1289,17 @@ entries:
             type: ["${test.container}#Nothing"]
         response:
           statusCode: 406
-      - label: Accept admitting application/lws+json at low weight is answered
+      - label: Accept admitting JSON-LD in the LWS profile at low weight is answered
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
           contentType: application/lws-query+json
-          accept: "image/png, application/lws+json;q=0.1"
+          accept: 'image/png, application/ld+json;profile="https://www.w3.org/ns/lws/v1";q=0.1'
           bodyJSON:
             type: ["${test.container}#Nothing"]
         response:
           statusCode: 200
-          contentType: application/lws+json
+          contentType: application/ld+json
 
   - id: "#type-search-unindexed-relation"
     type: ValidationTest
@@ -1329,7 +1334,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1413,7 +1418,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1495,7 +1500,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1583,7 +1588,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1595,7 +1600,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -1684,7 +1689,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1735,7 +1740,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1788,7 +1793,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1847,7 +1852,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1860,7 +1865,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1905,7 +1910,7 @@ entries:
         request:
           method: GET
           url: "${service.TypeIndexService}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -1918,7 +1923,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -1965,7 +1970,7 @@ entries:
         request:
           method: GET
           url: "${service.TypeIndexService}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -1993,7 +1998,7 @@ entries:
     level: SHOULD
     source:
       - https://w3c.github.io/lws-protocol/lws10-index/#type-derivation
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#update-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
     traits: [Discovery, Put]
     requires: [Authentication]
     requirements:
@@ -2013,7 +2018,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -2118,7 +2123,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -2172,8 +2177,10 @@ entries:
     comment: >-
       "A server that negotiates the response representation on Accept ... MUST list Accept in
        Vary so that caches do not reuse a representation across response formats." Applies when
-       the search answers Accept: application/ld+json in that format; then both that response and
-       the default lws+json one vary on Accept.
+       the search answers Accept: application/json in that format; then both that response and
+       the default one, application/ld+json in the LWS profile, vary on Accept. (Until the editor's
+       draft of 23 November 2026 the default was application/lws+json and the test asked for
+       application/ld+json, which is now the default's own media type, w3c/lws-protocol#307.)
     status: Proposed
     level: MUST
     source:
@@ -2190,7 +2197,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -2198,24 +2205,24 @@ entries:
               some:
                 - pointer: /type
                   hasValue: TypeSearchService
-      - label: the search answers application/ld+json when asked (otherwise it does not negotiate, and this test does not apply)
+      - label: the search answers plain JSON when asked (otherwise it does not negotiate, and this test does not apply)
         precondition: true
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
           contentType: application/lws-query+json
-          accept: "application/ld+json"
+          accept: "application/json"
           bodyJSON:
             type: ["${test.container}#Nothing"]
         response:
           statusCode: 200
-          contentType: application/ld+json
-      - label: the ld+json response lists Accept in Vary
+          contentType: application/json
+      - label: the plain JSON response lists Accept in Vary
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
           contentType: application/lws-query+json
-          accept: "application/ld+json"
+          accept: "application/json"
           bodyJSON:
             type: ["${test.container}#Nothing"]
         response:
@@ -2266,7 +2273,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -2303,7 +2310,7 @@ entries:
         request:
           method: HEAD
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           otherHeaders:
@@ -2350,7 +2357,7 @@ entries:
         request:
           method: HEAD
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           otherHeaders:
@@ -2365,7 +2372,7 @@ entries:
       Search results are "paginated according to the standard LWS pagination model ... page URIs
        are conveyed in Link headers ... and are dereferenced to retrieve subsequent pages". Five
        resources share type Alpha; when the search splits them into pages, the next page is 200
-       lws+json, holds only Alpha resources, and does not repeat page one's first item. Applies
+       application/ld+json, holds only Alpha resources, and does not repeat page one's first item. Applies
        when the server's page holds fewer than five.
     status: Proposed
     level: MUST
@@ -2417,7 +2424,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -2472,10 +2479,10 @@ entries:
         request:
           method: GET
           url: "${next}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
-          contentType: application/lws+json
+          contentType: application/ld+json
           json:
             - pointer: /type
               equals: ContainerPage
@@ -2523,7 +2530,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -2626,7 +2633,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -2804,7 +2811,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -2922,7 +2929,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -3085,7 +3092,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -3110,7 +3117,7 @@ entries:
         request:
           method: GET
           url: "${first}-touchstone-unrecognized"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: [404, 410]
 
@@ -3153,7 +3160,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:

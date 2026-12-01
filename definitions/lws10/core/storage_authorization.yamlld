@@ -1,21 +1,26 @@
 # Storage server authorization: challenges, protected resource metadata, token validation,
-# policy denial (LWS 1.0 core sections 5.2.1 to 5.2.3, 5.2.6, 9.4 and 9.5).
+# policy denial (LWS OAuth Profile sections 5.2.1 to 5.2.3 and 5.2.6; LWS 1.0 core sections 8.4,
+# 8.5 and 8.7).
 "@context":
   - ../context.jsonld
   - ../touchstone.jsonld
 id: "#manifest"
 type: Manifest
-label: "LWS 1.0 core: storage server authorization"
+label: "LWS OAuth Profile: storage server authorization"
 comment: >-
   What a storage server does with the requests it must refuse. Every 401 carries a Bearer
   challenge whose resource_metadata names the requested resource's protected resource
   metadata (RFC 9728), as section 5.2.1 has required of a conforming challenge since the 19
-  October 2026 draft, and that metadata names the authorization server. Every failed token validation
+  October 2026 core draft, and that metadata names the authorization server. Since the 23
+  November 2026 core draft these requirements are the LWS OAuth Profile's, which an LWS server
+  MUST conform to as a storage server (w3c/lws-protocol#299); the tests keep their place under
+  core/, and their names. Every failed token validation
   also names an error, and a valid token without permission is refused without being mistaken
   for no token at all. The challenge is parsed per RFC 9110 section 11.6.1, so parameter order
   and quoting do not matter. All tests need a target that enforces authentication.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261109/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
+  - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
   - id: "#getContainer-private-unauthorized"
@@ -26,21 +31,21 @@ entries:
       The challenge is how a client discovers where to get a token: a Bearer challenge
       (RFC 6750) whose resource_metadata (RFC 9728 section 5.1) is the URL of the protected
       resource metadata of the resource requested. A client uses that URL only if it has the
-      requested URI's scheme and authority (section 5.2.3), so a server whose metadata lives
+      requested URI's scheme and authority (OAuth profile section 5.2.3), so a server whose metadata lives
       elsewhere is one no conforming client can get a token from. Also stands for
       lws-test-suite's discovery-unauthorized-response-headers challenge and
       authn-oidc-server-metadata-discovery, which asserted the same response.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-discovery
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
       - https://www.rfc-editor.org/rfc/rfc6750#section-3
     traits: [Get, Container, Private, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-401-www-authenticate-challenge
-      - https://example.org/touchstone/req/lws10-core/authz-client-resource-metadata-same-origin
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-resource-metadata-same-origin
     mirrors:
       - lws10/manifest.jsonld#getContainer-private-unauthorized
       - lws10/manifest.jsonld#discovery-unauthorized-response-headers
@@ -49,7 +54,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:
@@ -73,16 +78,16 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#protected-resource-metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-discovery-validation
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#protected-resource-metadata
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
       - https://www.rfc-editor.org/rfc/rfc9728#section-3.2
     traits: [Get, Container, Private, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-prm-conforms-rfc9728
-      - https://example.org/touchstone/req/lws10-core/authz-prm-authorization-servers
-      - https://example.org/touchstone/req/lws10-core/authz-client-prm-resource-matches
+      - https://example.org/touchstone/req/lws10-oauth/authz-prm-conforms-rfc9728
+      - https://example.org/touchstone/req/lws10-oauth/authz-prm-authorization-servers
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-prm-resource-matches
     steps:
       - label: an anonymous GET of the test container is challenged
         request:
@@ -124,14 +129,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-discovery
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-discovery-validation
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
     traits: [Get, DataResource, Private, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-401-www-authenticate-challenge
-      - https://example.org/touchstone/req/lws10-core/authz-client-prm-resource-matches
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-prm-resource-matches
     prereqs:
       hierarchy:
         - dataResource: created
@@ -170,20 +175,20 @@ entries:
     comment: >-
       Before it asks for a token, a client "MUST obtain the storage description of the storage
       identified by the Link header, and the serviceEndpoint of its StorageRoot service MUST have
-      the same scheme and authority as the requested URI" (section 5.2.3). The test reads the
+      the same scheme and authority as the requested URI" (OAuth profile section 5.2.3). The test reads the
       description as such a client does, without a token; a storage that does not let it is not
       something this test can judge, so it is then inapplicable.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-discovery-validation
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-services
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-services
     traits: [Get, Discovery, StorageDescription, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-client-storage-root-same-origin
-      - https://example.org/touchstone/req/lws10-core/authz-401-storage-link
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-storage-root-same-origin
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-storage-link
     steps:
       - label: an anonymous GET of the test container is challenged, with a link to the storage
         request:
@@ -199,14 +204,14 @@ entries:
         request:
           method: GET
           url: "${linked}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
       - label: its StorageRoot service is on the origin of the URL requested
         request:
           method: GET
           url: "${linked}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -233,25 +238,25 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#protected-resource-metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-discovery-validation
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#protected-resource-metadata
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
       - https://www.rfc-editor.org/rfc/rfc9728#section-3.3
       - https://w3c.github.io/lws-protocol/lws10-notifications-webhook/#webhook-subscription
     traits: [Post, Notifications, Authn]
     requires: [Authentication, ReachableFixtures]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-401-www-authenticate-challenge
-      - https://example.org/touchstone/req/lws10-core/authz-prm-conforms-rfc9728
-      - https://example.org/touchstone/req/lws10-core/authz-prm-authorization-servers
-      - https://example.org/touchstone/req/lws10-core/authz-client-prm-resource-matches
-      - https://example.org/touchstone/req/lws10-core/authz-401-storage-link
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
+      - https://example.org/touchstone/req/lws10-oauth/authz-prm-conforms-rfc9728
+      - https://example.org/touchstone/req/lws10-oauth/authz-prm-authorization-servers
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-prm-resource-matches
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-storage-link
     steps:
       - label: the storage offers webhook subscriptions (otherwise this test does not apply)
         precondition: true
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -266,7 +271,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -302,7 +307,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -331,23 +336,23 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-presentation
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-presentation
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
     traits: [Get, Container, Private, Authn, Authz]
     requires: [Authentication]
     as: alice
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-bearer-presentation-rfc6750
-      - https://example.org/touchstone/req/lws10-core/authz-token-validation-checklist
+      - https://example.org/touchstone/req/lws10-oauth/authz-bearer-presentation-rfc6750
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
     mirrors: lws10/manifest.jsonld#getContainer-authenticated-owner
     supersedes: [auth-oidc/valid-token-access]
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 200
-      contentType: application/lws+json
+      contentType: application/ld+json
       otherHeaders:
         - headerName: ETag
           present: true
@@ -361,12 +366,12 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-discovery
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#create-resource
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#create-resource
     traits: [Post, Container, Private, Authn]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-401-www-authenticate-challenge
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
     mirrors: lws10/manifest.jsonld#createDataResource-unauthorized
     steps:
       - label: POST without credentials
@@ -387,7 +392,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -404,12 +409,12 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-discovery
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#update-resource
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
     traits: [Put, DataResource, Private, Authn]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-401-www-authenticate-challenge
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
     prereqs:
       hierarchy:
         - dataResource: created
@@ -443,17 +448,17 @@ entries:
     name: deleteDataResource-unauthorized
     label: An anonymous DELETE is refused with 401 and deletes nothing
     comment: >-
-      Section 9.5 requires 401 when no valid authentication is provided.
+      Section 8.5 requires 401 when no valid authentication is provided.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-discovery
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#delete-resource
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
     traits: [Delete, DataResource, Private, Authn]
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-core/delete-401-403-404-semantics
-      - https://example.org/touchstone/req/lws10-core/authz-401-www-authenticate-challenge
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
     mirrors: lws10/manifest.jsonld#deleteDataResource-unauthorized
     prereqs:
       hierarchy:
@@ -494,19 +499,19 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#summary-of-http-status-mappings
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#summary-of-http-status-mappings
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: bob
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-policy-denial-rejected
+      - https://example.org/touchstone/req/lws10-oauth/authz-policy-denial-rejected
       - https://example.org/touchstone/req/lws10-core/status-404-instead-of-403
     supersedes: [auth-oidc/non-owner-403]
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: [403, 404]
 
@@ -520,14 +525,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#update-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#create-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#summary-of-http-status-mappings
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#create-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#summary-of-http-status-mappings
     traits: [Put, Post, DataResource, Private, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-policy-denial-rejected
+      - https://example.org/touchstone/req/lws10-oauth/authz-policy-denial-rejected
       - https://example.org/touchstone/req/lws10-core/status-404-instead-of-403
     steps:
       - label: alice creates a data resource
@@ -569,7 +574,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -581,17 +586,17 @@ entries:
     name: authz-non-owner-delete-rejected
     label: A valid token without permission cannot delete, and gets 403
     comment: >-
-      Section 9.5 names the status for this case: 403 for a known identity with
+      Section 8.5 names the status for this case: 403 for a known identity with
       insufficient permission, or 404 where revealing existence is a risk.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
     traits: [Delete, DataResource, Private, Authz]
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-core/delete-401-403-404-semantics
-      - https://example.org/touchstone/req/lws10-core/authz-policy-denial-rejected
+      - https://example.org/touchstone/req/lws10-oauth/authz-policy-denial-rejected
     prereqs:
       hierarchy:
         - dataResource: created
@@ -623,20 +628,20 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
       - https://www.rfc-editor.org/rfc/rfc6750#section-3.1
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: alice-expired
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-validation-checklist
-      - https://example.org/touchstone/req/lws10-core/authz-invalid-token-401-error-param
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
+      - https://example.org/touchstone/req/lws10-oauth/authz-invalid-token-401-error-param
     mirrors: lws10/manifest.jsonld#authz-expired-token-rejected
     supersedes: [auth-oidc/expired-token-401]
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:
@@ -657,18 +662,18 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: alice-bad-signature
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-jwt-signature-jwks-rotation
-      - https://example.org/touchstone/req/lws10-core/authz-invalid-token-401-error-param
+      - https://example.org/touchstone/req/lws10-oauth/authz-jwt-signature-jwks-rotation
+      - https://example.org/touchstone/req/lws10-oauth/authz-invalid-token-401-error-param
     supersedes: [auth-oidc/bad-signature-401]
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:
@@ -689,13 +694,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: alice-alg-none
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-jwt-signature-jwks-rotation
-      - https://example.org/touchstone/req/lws10-core/authz-token-validation-checklist
+      - https://example.org/touchstone/req/lws10-oauth/authz-jwt-signature-jwks-rotation
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
     supersedes: [auth-oidc/alg-none-401]
     note: >-
       The touchstone manifest also cited lws10-authn-openid id-token-alg-not-none, a rule
@@ -704,7 +709,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:
@@ -725,18 +730,18 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: alice-unknown-key
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-jwt-signature-jwks-rotation
-      - https://example.org/touchstone/req/lws10-core/authz-token-validation-checklist
+      - https://example.org/touchstone/req/lws10-oauth/authz-jwt-signature-jwks-rotation
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
     supersedes: [auth-oidc/unknown-key-401]
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:
@@ -757,14 +762,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-response
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: alice-wrong-audience
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-validation-checklist
-      - https://example.org/touchstone/req/lws10-core/authz-access-token-aud-claim
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
+      - https://example.org/touchstone/req/lws10-oauth/authz-access-token-aud-claim
     supersedes: [auth-oidc/wrong-audience-401]
     note: >-
       The touchstone manifest also cited lws10-authn-openid id-token-aud-claim, which
@@ -772,7 +777,7 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:
@@ -792,18 +797,18 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: alice-wrong-issuer
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-validation-checklist
-      - https://example.org/touchstone/req/lws10-core/authz-access-token-iss-claim
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
+      - https://example.org/touchstone/req/lws10-oauth/authz-access-token-iss-claim
     supersedes: [auth-oidc/wrong-issuer-401]
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:
@@ -823,16 +828,16 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: alice-not-yet-valid
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-validation-checklist
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:
@@ -852,16 +857,16 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: alice-issued-in-future
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-validation-checklist
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:

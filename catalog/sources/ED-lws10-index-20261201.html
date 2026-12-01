@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="utf-8">
-<meta name="generator" content="ReSpec 37.4.0">
+<meta name="generator" content="ReSpec 37.7.3">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <style>
 span.example-title{text-transform:none}
@@ -42,6 +42,14 @@ dfn{cursor:pointer}
 .dfn-panel ul{padding:0}
 .dfn-panel li{margin-left:1em}
 .dfn-panel.docked{position:fixed;left:.5em;top:unset;bottom:2em;margin:0 auto;max-width:calc(100vw - .75em * 2 - .5em - .2em * 2);max-height:30vh;overflow:auto}
+.dfn-panel .dfn-panel-lt{list-style:none;padding:0}
+.dfn-panel .dfn-panel-lt code{-webkit-user-select:all;user-select:all}
+.dfn-panel .dfn-panel-copy-btn{display:inline-flex;align-items:center;gap:.25em;padding:0;border:0;background:0 0;font:inherit;color:inherit;cursor:pointer;text-align:start}
+.dfn-panel .dfn-panel-copy-btn svg{display:block;box-sizing:content-box;height:.85em;width:auto;padding:0 .2em;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:.2em;fill:currentColor;opacity:0}
+.dfn-panel .dfn-panel-copy-btn:focus svg,.dfn-panel .dfn-panel-lt li:hover .dfn-panel-copy-btn svg{opacity:1}
+.dfn-panel .dfn-panel-copy-btn:hover svg{background:color-mix(in srgb,currentColor 15%,transparent)}
+.dfn-panel .dfn-panel-copy-btn:active svg{background:color-mix(in srgb,currentColor 30%,transparent);box-shadow:inset 0 1px 2px color-mix(in srgb,currentColor 50%,transparent)}
+.respec-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 </style>
     
     
@@ -221,9 +229,9 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       "id": "rfc10008"
     }
   },
-  "publishDate": "2026-10-02",
-  "publishISODate": "2026-10-02T00:00:00.000Z",
-  "generatedSubtitle": "W3C Editor's Draft 02 October 2026"
+  "publishDate": "2026-12-01",
+  "publishISODate": "2026-12-01T00:00:00.000Z",
+  "generatedSubtitle": "W3C Editor's Draft 01 December 2026"
 }</script>
 <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/W3C-ED">
 <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/dark.css" disabled=""></head>
@@ -231,7 +239,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
     <p class="logos"><a class="logo" href="https://www.w3.org/"><img crossorigin="" alt="W3C" height="48" src="https://www.w3.org/StyleSheets/TR/2021/logos/W3C" width="72">
   </a></p>
     <h1 id="title" class="title">LWS Search and Type Index Services</h1> 
-    <p id="w3c-state"><a href="https://www.w3.org/standards/types#ED">W3C Editor's Draft</a> <time class="dt-published" datetime="2026-10-02">02 October 2026</time></p>
+    <p id="w3c-state"><a href="https://www.w3.org/standards/types#ED">W3C Editor's Draft</a> <time class="dt-published" datetime="2026-12-01">01 December 2026</time></p>
     <details open="">
       <summary>More details about this document</summary>
       <dl>
@@ -500,7 +508,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       <section id="type-index-get"><div class="header-wrapper"><h3 id="x6-1-get-typeindexservice"><bdi class="secno">6.1 </bdi>GET [TypeIndexService]</h3><a class="self-link" href="#type-index-get" aria-label="Permalink for Section 6.1"></a></div>
         
 
-        <p>Returns a paginated <code>TypeIndex</code> as <code>application/lws+json</code>,
+        <p>Returns a paginated <code>TypeIndex</code> as <code>application/ld+json; profile="https://www.w3.org/ns/lws/v1"</code>,
           following the standard LWS pagination model defined by [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>]: page URIs
           are conveyed in <code>Link</code> headers—not in the response body—and
           are opaque to the client. The body lists the unique types of resources that
@@ -526,7 +534,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
 
 <span class="hljs-string">Response</span>
 <span class="hljs-string">HTTP/1.1</span> <span class="hljs-number">200</span> <span class="hljs-string">OK</span>
-<span class="hljs-attr">Content-Type:</span> <span class="hljs-string">application/lws+json</span>
+<span class="hljs-attr">Content-Type:</span> <span class="hljs-string">application/ld+json;</span> <span class="hljs-string">profile="https://www.w3.org/ns/lws/v1"</span>
 <span class="hljs-attr">Cache-Control:</span> <span class="hljs-string">private</span>
 <span class="hljs-attr">Link:</span> <span class="hljs-string">&lt;https://example.org/types/index?page=1&gt;;</span> <span class="hljs-string">rel="first"</span>
 <span class="hljs-attr">Link:</span> <span class="hljs-string">&lt;https://example.org/types/index?page=2&gt;;</span> <span class="hljs-string">rel="next"</span>
@@ -581,7 +589,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
           [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8259" title="The JavaScript Object Notation (JSON) Data Interchange Format">RFC8259</a></cite>] whose members express constraints: the <code>type</code> member and,
           optionally, one member per filtered link relation, each carrying the
           conjunctive-normal-form value grammar defined below. Unlike the
-          <code>application/lws+json</code> representations defined by [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>] —
+          JSON-LD representations in the LWS profile defined by [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>] —
           which this service still uses for its <em>responses</em> — a filter document is
           plain JSON rather than JSON-LD: it carries no <code>@context</code>, its member names
           are not JSON-LD terms, and its nested-array groups are not subject to JSON-LD
@@ -674,9 +682,9 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
         </p></div>
         <p>
           A successful search returns <code>200</code> (OK). The default response is an
-          <code>application/lws+json</code> <code>ContainerPage</code> whose items describe the
+          <code>application/ld+json; profile="https://www.w3.org/ns/lws/v1"</code> <code>ContainerPage</code> whose items describe the
           matching Storage Resources, and every server <em class="rfc2119">MUST</em> be able to produce it: a request that sends
-          no <code>Accept</code> header field, or one that admits <code>application/lws+json</code>,
+          no <code>Accept</code> header field, or one that admits that media type,
           receives this representation. A server <em class="rfc2119">MAY</em> honor an <code>Accept</code> header field that
           requests a different response media type and return the result set in that format instead
           [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc10008" title="The HTTP QUERY Method">RFC10008</a></cite>]; if it can satisfy none of the media types the request finds acceptable, it
@@ -685,8 +693,8 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
         <p>
           Each item in a <code>ContainerPage</code> result <em class="rfc2119">MUST</em> carry at least the matched
           resource's <code>id</code> and its <code>type</code>, mirroring a container member; a
-          server <em class="rfc2119">MAY</em> include additional descriptive metadata (such as <code>format</code>,
-          <code>size</code>, or <code>modified</code>) but is not required to.
+          server <em class="rfc2119">MAY</em> include additional descriptive metadata (such as <code>representations</code>
+          or <code>modified</code>) but is not required to.
         </p>
         <p>
           Whatever the response format, the result set is paginated according to the standard LWS
@@ -721,7 +729,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
             A request whose <code>Content-Type</code> identifies a query format the server does not support <em class="rfc2119">MUST</em> be rejected with <code>415</code> (Unsupported Media Type), and such a response <em class="rfc2119">SHOULD</em> include an <code>Accept-Query</code> header field [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc10008" title="The HTTP QUERY Method">RFC10008</a></cite>] listing the query formats the server does accept; every server supports at least <code>application/lws-query+json</code> (see <a href="#type-search-query" class="sec-ref"><bdi class="secno">7.1 </bdi>QUERY [TypeSearchService]</a>). A request that omits the <code>Content-Type</code> header field, which [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc10008" title="The HTTP QUERY Method">RFC10008</a></cite>] requires a server to reject, <em class="rfc2119">MUST</em> be rejected with <code>400</code> (Bad Request).
           </li>
           <li>
-            A request whose <code>Accept</code> header field excludes every response media type the server can produce for the result set <em class="rfc2119">MUST</em> be rejected with <code>406</code> (Not Acceptable) [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc10008" title="The HTTP QUERY Method">RFC10008</a></cite>]. Because every server can produce the <code>application/lws+json</code> <code>ContainerPage</code>, a request that omits <code>Accept</code> or admits that media type never results in <code>406</code>.
+            A request whose <code>Accept</code> header field excludes every response media type the server can produce for the result set <em class="rfc2119">MUST</em> be rejected with <code>406</code> (Not Acceptable) [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc10008" title="The HTTP QUERY Method">RFC10008</a></cite>]. Because every server can produce the <code>application/ld+json; profile="https://www.w3.org/ns/lws/v1"</code> <code>ContainerPage</code>, a request that omits <code>Accept</code> or admits that media type never results in <code>406</code>.
           </li>
           <li>
             A <code>type</code> value, or any relation target value, that does not match the
@@ -813,7 +821,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
 
 <span class="hljs-string">Response</span>
 <span class="hljs-string">HTTP/1.1</span> <span class="hljs-number">200</span> <span class="hljs-string">OK</span>
-<span class="hljs-attr">Content-Type:</span> <span class="hljs-string">application/lws+json</span>
+<span class="hljs-attr">Content-Type:</span> <span class="hljs-string">application/ld+json;</span> <span class="hljs-string">profile="https://www.w3.org/ns/lws/v1"</span>
 <span class="hljs-attr">Cache-Control:</span> <span class="hljs-string">private</span>
 <span class="hljs-attr">Link:</span> <span class="hljs-string">&lt;https://example.org/types/index?page=1&gt;;</span> <span class="hljs-string">rel="first"</span>
 <span class="hljs-attr">Link:</span> <span class="hljs-string">&lt;https://example.org/types/index?page=2&gt;;</span> <span class="hljs-string">rel="next"</span>
@@ -862,7 +870,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
 
 <span class="hljs-string">Response</span>
 <span class="hljs-string">HTTP/1.1</span> <span class="hljs-number">200</span> <span class="hljs-string">OK</span>
-<span class="hljs-attr">Content-Type:</span> <span class="hljs-string">application/lws+json</span>
+<span class="hljs-attr">Content-Type:</span> <span class="hljs-string">application/ld+json;</span> <span class="hljs-string">profile="https://www.w3.org/ns/lws/v1"</span>
 <span class="hljs-attr">Cache-Control:</span> <span class="hljs-string">private</span>
 <span class="hljs-attr">Link:</span> <span class="hljs-string">&lt;https://example.org/types/search?cursor=8f2a1c&gt;;</span> <span class="hljs-string">rel="first"</span>
 <span class="hljs-attr">Link:</span> <span class="hljs-string">&lt;https://example.org/types/search?cursor=b71e90&gt;;</span> <span class="hljs-string">rel="next"</span>
@@ -1147,7 +1155,7 @@ and indistinguishable <span class="hljs-keyword">from</span> no resource declari
     </dd></dl>
   </section></section><p role="navigation" id="back-to-top">
     <a href="#title"><abbr title="Back to Top">↑</abbr></a>
-  </p><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-type-index-service" aria-label="Links in this document to definition: Type Index Service">
+  </p><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-type-index-service" aria-label="Details for definition: Type Index Service">
       <span class="caret"></span>
       <div>
         <a class="self-link" href="#dfn-type-index-service" aria-label="Permalink for definition: Type Index Service. Activate to close this dialog.">Permalink</a>
@@ -1155,7 +1163,7 @@ and indistinguishable <span class="hljs-keyword">from</span> no resource declari
         
       </div>
       <p><b>Referenced in:</b></p>
-      <ul>
+      <ul class="dfn-panel-refs">
     <li>
       <a href="#ref-for-dfn-type-index-service-1" title="§ 4. Discovery">§ 4. Discovery</a> <a href="#ref-for-dfn-type-index-service-2" title="Reference 2">(2)</a> 
     </li><li>
@@ -1163,8 +1171,8 @@ and indistinguishable <span class="hljs-keyword">from</span> no resource declari
     </li><li>
       <a href="#ref-for-dfn-type-index-service-4" title="§ 7.2 Errors">§ 7.2 Errors</a> 
     </li>
-  </ul>
-    </div><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-type-search-service" aria-label="Links in this document to definition: Type Search Service">
+  </ul> 
+    </div><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-type-search-service" aria-label="Details for definition: Type Search Service">
       <span class="caret"></span>
       <div>
         <a class="self-link" href="#dfn-type-search-service" aria-label="Permalink for definition: Type Search Service. Activate to close this dialog.">Permalink</a>
@@ -1172,7 +1180,7 @@ and indistinguishable <span class="hljs-keyword">from</span> no resource declari
         
       </div>
       <p><b>Referenced in:</b></p>
-      <ul>
+      <ul class="dfn-panel-refs">
     <li>
       <a href="#ref-for-dfn-type-search-service-1" title="§ 3. Terminology">§ 3. Terminology</a> 
     </li><li>
@@ -1186,8 +1194,8 @@ and indistinguishable <span class="hljs-keyword">from</span> no resource declari
     </li><li>
       <a href="#ref-for-dfn-type-search-service-7" title="§ 13.1 The application/lws-query+json Media Type">§ 13.1 The application/lws-query+json Media Type</a> 
     </li>
-  </ul>
-    </div><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-indexed-relations" aria-label="Links in this document to definition: indexed relation">
+  </ul> 
+    </div><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-indexed-relations" aria-label="Details for definition: indexed relation">
       <span class="caret"></span>
       <div>
         <a class="self-link" href="#dfn-indexed-relations" aria-label="Permalink for definition: indexed relation. Activate to close this dialog.">Permalink</a>
@@ -1195,7 +1203,7 @@ and indistinguishable <span class="hljs-keyword">from</span> no resource declari
         
       </div>
       <p><b>Referenced in:</b></p>
-      <ul>
+      <ul class="dfn-panel-refs">
     <li>
       <a href="#ref-for-dfn-indexed-relations-1" title="§ 3. Terminology">§ 3. Terminology</a> 
     </li><li>
@@ -1205,7 +1213,7 @@ and indistinguishable <span class="hljs-keyword">from</span> no resource declari
     </li><li>
       <a href="#ref-for-dfn-indexed-relations-4" title="§ 7.1 QUERY [TypeSearchService]">§ 7.1 QUERY [TypeSearchService]</a> <a href="#ref-for-dfn-indexed-relations-5" title="Reference 2">(2)</a> 
     </li>
-  </ul>
+  </ul> 
     </div><script id="respec-highlight-vars">(() => {
 // @ts-check
 
@@ -1335,6 +1343,7 @@ function setupPanel() {
   const listener = panelListener();
   document.body.addEventListener("keydown", listener);
   document.body.addEventListener("click", listener);
+  setupCopyButtons();
 }
 
 function panelListener() {
@@ -1425,6 +1434,10 @@ function deriveAction(event) {
     return hitALink ? "none" : "show";
   }
   if (target.closest(".dfn-panel")) {
+    // Copy buttons keep the panel open regardless of docked state.
+    if (target.closest(".dfn-panel-copy-btn")) {
+      return "none";
+    }
     if (hitALink) {
       return target.classList.contains("self-link") ? "hide" : "dock";
     }
@@ -1490,16 +1503,18 @@ function displayPanel(dfn, panel, { x, y }) {
  * @returns
  */
 function trapFocus(panel, dfn) {
-  /** @type NodeListOf<HTMLAnchorElement> elements */
-  const anchors = panel.querySelectorAll("a[href]");
+  /** @type NodeListOf<HTMLElement> */
+  const focusableElements = panel.querySelectorAll(
+    "a[href], button:not([disabled])"
+  );
   // No need to trap focus
-  if (!anchors.length) return;
+  if (!focusableElements.length) return;
 
   // Move focus to first anchor element
-  const first = anchors.item(0);
+  const first = focusableElements.item(0);
   first.focus();
 
-  const trapListener = createTrapListener(anchors, panel, dfn);
+  const trapListener = createTrapListener(focusableElements, panel, dfn);
   panel.addEventListener("keydown", trapListener);
 
   // Hiding the panel releases the trap
@@ -1516,14 +1531,13 @@ function trapFocus(panel, dfn) {
 
 /**
  *
- * @param {NodeListOf<HTMLAnchorElement>} anchors
+ * @param {NodeListOf<HTMLElement>} focusableElements
  * @param {HTMLElement} panel
  * @param {HTMLElement} dfn
  * @returns
  */
-function createTrapListener(anchors, panel, dfn) {
-  const lastIndex = anchors.length - 1;
-  let currentIndex = 0;
+function createTrapListener(focusableElements, panel, dfn) {
+  const lastIndex = focusableElements.length - 1;
   /**
    * @param {KeyboardEvent} event
    */
@@ -1532,19 +1546,27 @@ function createTrapListener(anchors, panel, dfn) {
       // Hitting "Tab" traps us in a nice loop around elements.
       case "Tab": {
         event.preventDefault();
-        currentIndex += event.shiftKey ? -1 : +1;
-        if (currentIndex < 0) {
-          currentIndex = lastIndex;
-        } else if (currentIndex > lastIndex) {
-          currentIndex = 0;
+        let index = [...focusableElements].indexOf(
+          /** @type {HTMLElement} */ (document.activeElement)
+        );
+        index += event.shiftKey ? -1 : +1;
+        if (index < 0) {
+          index = lastIndex;
+        } else if (index > lastIndex) {
+          index = 0;
         }
-        anchors.item(currentIndex).focus();
+        focusableElements.item(index).focus();
         break;
       }
 
       // Hitting "Enter" on an anchor releases the trap.
       case "Enter":
-        hidePanel(panel);
+        if (
+          event.target instanceof HTMLElement &&
+          event.target.closest("a[href]")
+        ) {
+          hidePanel(panel);
+        }
         break;
 
       // Hitting "Escape" returns focus to dfn.
@@ -1561,5 +1583,21 @@ function hidePanel(panel) {
   if (!panel) return;
   panel.hidden = true;
   panel.classList.remove("docked");
+}
+
+function setupCopyButtons() {
+  document.body.addEventListener("click", event => {
+    // The icon is an SVG, which is an Element but not an HTMLElement.
+    const target = event.target;
+    const btn =
+      target instanceof Element && target.closest(".dfn-panel-copy-btn");
+    if (!btn) return;
+    const text = btn.querySelector("code")?.textContent;
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(
+      () => btn.ariaNotify?.("Copied"),
+      () => {}
+    );
+  });
 }
 })()</script><script src="https://www.w3.org/scripts/TR/2021/fixup.js"></script></body></html>

@@ -195,7 +195,8 @@ public final class RefLwsClient {
     private static final String LWS = "https://www.w3.org/ns/lws#";
     /** A class of the client's own for its notes: user-managed metadata, which a create or update may carry. */
     private static final String NOTE_TYPE = "https://schema.org/NoteDigitalDocument";
-    private static final String LWS_JSON = "application/lws+json";
+    /** JSON-LD in the LWS profile, a container's media type since the 23 November 2026 draft. */
+    private static final String LWS_JSON = "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"";
     private static final String JSON_PATCH = "application/json-patch+json";
     private static final String LINKSET_JSON = "application/linkset+json";
     private static final String BASELINE_QUERY = "application/lws-query+json";
@@ -246,7 +247,7 @@ public final class RefLwsClient {
         }
 
         // The storage description names the services.
-        Map<String, URI> services = services(send("GET", storage, alice, null, null, "application/lws+cid", Map.of()));
+        Map<String, URI> services = services(send("GET", storage, alice, null, null, "application/cid", Map.of()));
 
         // A container with six notes, so that its listing has two pages.
         tasks.start("client-create-container-type-link");
@@ -464,6 +465,8 @@ public final class RefLwsClient {
 
     private String subscription(URI topic, URI to) throws IOException {
         ObjectNode doc = json.createObjectNode();
+        // JSON-LD in the LWS profile: compacted with the LWS context (core section 11.1.1).
+        doc.putArray("@context").add("https://www.w3.org/ns/lws/v1");
         doc.put("type", flaw == Flaw.SUBSCRIPTION_UNADVERTISED_TYPE ? "Webhook" : "WebhookSubscription");
         if (flaw == Flaw.SUBSCRIPTION_TOPIC_NOT_ARRAY) {
             doc.put("topic", topic.toString());

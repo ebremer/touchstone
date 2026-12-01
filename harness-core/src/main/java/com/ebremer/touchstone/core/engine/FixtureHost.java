@@ -204,7 +204,7 @@ final class FixtureHost implements AutoCloseable {
         }
         try {
             Http.Resp resp = run.send(new Http.Req("GET", storage,
-                    java.util.List.of(Http.header("Accept", "application/lws+cid, application/ld+json;q=0.9, application/json;q=0.8")),
+                    java.util.List.of(Http.header("Accept", RunSession.STORAGE_DESCRIPTION + ", application/ld+json;q=0.4, application/json;q=0.3")),
                     null, null));
             return resp.status() == 200 ? Templates.JSON.readTree(resp.body()) : null;
         } catch (IOException | RuntimeException e) {

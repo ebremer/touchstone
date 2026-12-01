@@ -36,15 +36,18 @@ import org.eclipse.jetty.util.Callback;
 
 /**
  * In-memory reference LWS server: the target of the conformance self-test loop (DECISIONS.md
- * D-0015). It implements the WD-20261109 behaviour the definitions test:
+ * D-0015). It implements the behaviour of the 23 November 2026 core draft and the LWS OAuth
+ * Profile (w3c/lws-protocol as of 30 November 2026) that the definitions test:
  * <ul>
- *   <li>containers with {@code items}/{@code totalItems} listings, each member's {@code format},
- *       {@code size} and {@code modified}, served as lws+json, as ld+json and json (the same
- *       document), and as Turtle, in the LWS profile when it is asked for, with
- *       {@code Vary: Accept};</li>
+ *   <li>containers with {@code items}/{@code totalItems} listings, each member's
+ *       {@code modified} and, for a data resource, its {@code representations}, the one in the
+ *       media type it was last created or replaced with, with {@code format} and {@code size};
+ *       served as JSON-LD in the LWS profile (also for application/lws+json, the drafts' media
+ *       type before 23 November, and for any wildcard), as plain JSON (the same document), and
+ *       as Turtle, in the LWS profile when it is asked for, with {@code Vary: Accept};</li>
  *   <li>a 401 whose Bearer challenge names the requested resource's protected resource metadata
  *       (RFC 9728), served at the well-known URL for any resource of the storage;</li>
- *   <li>a storage description served as {@code application/lws+cid} at the storage URI,
+ *   <li>a storage description served as {@code application/cid} at the storage URI,
  *       advertised by {@code rel="https://www.w3.org/ns/lws#storage"} on every response,
  *       including a 401, and naming the root, access grant and access request services;</li>
  *   <li>{@code Last-Modified}, and the date validators {@code If-Modified-Since} (304) and
@@ -54,22 +57,22 @@ import org.eclipse.jetty.util.Callback;
  *       resources, single byte ranges;</li>
  *   <li>a linkset per resource, stored, with its own ETag, patchable with JSON Patch and
  *       refusing PUT with 405, removed with its resource; it shows the server's up and type
- *       links, and a patch of the up link moves the resource (section 9.6), as the storage's
+ *       links, and a patch of the up link moves the resource (section 8.6), as the storage's
  *       MoveResource capability describes;</li>
  *   <li>PUT that changes only the content, unless it asks for a combined update with
  *       {@code Prefer: set-linkset}: then its Link headers replace the types and links the
  *       client declared, and the answer carries {@code Preference-Applied: set-linkset}
  *       ({@link Traps#noCombinedUpdates} ignores the preference instead);</li>
- *   <li>access grants and access requests (section 11) as LWS containers, and authorization
+ *   <li>access grants and access requests (section 10) as LWS containers, and authorization
  *       by ownership or grant: {@code foaf:Agent} is the public;</li>
- *   <li>container listings paginated above {@value #PAGE_SIZE} members (section 12.1.2), each
+ *   <li>container listings paginated above {@value #PAGE_SIZE} members (section 11.1.3), each
  *       page reached through {@code first}/{@code prev}/{@code next}/{@code last} links;</li>
  *   <li>a NotificationService offering {@code WebhookSubscription}: subscriptions are
- *       created (section 10.3, with read access to every topic enforced), read and cancelled,
+ *       created (section 9.3, with read access to every topic enforced), read and cancelled,
  *       and each Create, Update and Delete inside a topic is POSTed to the subscriber's inbox
- *       as an application/lws+json Notification (section 10.2), provided the subscriber may
- *       read the resource when the event occurs (10.3.3); a new access grant with an inbox
- *       is announced there too (section 11.6).</li>
+ *       as a Notification in JSON-LD in the LWS profile (section 9.2), provided the subscriber may
+ *       read the resource when the event occurs (9.3.3); a new access grant with an inbox
+ *       is announced there too (section 10.6).</li>
  * </ul>
  *
  * <p>Container representations name their context by IRI, as the draft's example and every
@@ -97,8 +100,13 @@ public final class RefLwsServer implements AutoCloseable {
     private static final String LWS_CONTEXT = "https://www.w3.org/ns/lws/v1";
     private static final String CID_CONTEXT = "https://www.w3.org/ns/cid/v1";
     private static final String FOAF_AGENT = "http://xmlns.com/foaf/0.1/Agent";
-    private static final String LWS_CID = "application/lws+cid";
-    private static final String LWS_JSON = "application/lws+json";
+    /** The storage description's media type (section 5.1.5), application/lws+cid until the 23 November 2026 draft. */
+    private static final String CID = "application/cid";
+    private static final String LEGACY_CID = "application/lws+cid";
+    private static final String LD_JSON = "application/ld+json";
+    /** A container's representation (section 11.1): JSON-LD in the LWS profile, application/lws+json until 23 November 2026. */
+    private static final String LWS_JSONLD = "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"";
+    private static final String LEGACY_LWS_JSON = "application/lws+json";
     private static final String LINKSET_JSON = "application/linkset+json";
     private static final String JSON_PATCH = "application/json-patch+json";
     private static final String TURTLE = "text/turtle";
@@ -264,6 +272,28 @@ public final class RefLwsServer implements AutoCloseable {
     private static final java.util.regex.Pattern ABSOLUTE_IRI =
             java.util.regex.Pattern.compile("[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\"{}|\\\\^`]+");
 
+    /**
+     * Whether an Accept header asks for the storage description by name: {@code application/cid},
+     * or {@code application/lws+cid}, its media type before the 23 November 2026 draft, which a
+     * client written for the earlier drafts still sends.
+     */
+    private static boolean namesDescription(String accept) {
+        return accept != null && (accept.contains(CID) || accept.contains(LEGACY_CID));
+    }
+
+    /**
+     * Whether a request body's Content-Type is JSON-LD, which is what a subscription request
+     * uses, in the LWS profile, since the 23 November 2026 draft; {@code application/lws+json},
+     * the media type before it, is still accepted, since the body is the same.
+     */
+    private static boolean jsonLdBody(String contentType) {
+        if (contentType == null) {
+            return false;
+        }
+        String essence = contentType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        return essence.equals(LD_JSON) || essence.equals(LEGACY_LWS_JSON);
+    }
+
     private final AuthMode authMode;
     /** Null when mounted: then the server it is mounted in owns the lifecycle. */
     private final Server server;
@@ -396,7 +426,7 @@ public final class RefLwsServer implements AutoCloseable {
             return switch (leftOperand) {
                 case "dateTime" -> compare(Instant.now());
                 case "client" -> matches(client);
-                case "format" -> matches(node.container ? LWS_JSON : node.contentType);
+                case "format" -> matches(node.container ? LD_JSON : node.contentType);
                 case "type" -> matches(LWS_NS + (node.container ? "Container" : "DataResource"));
                 default -> false;
             };
@@ -875,7 +905,7 @@ public final class RefLwsServer implements AutoCloseable {
             String accept = request.getHeaders().get("Accept");
             boolean description = target.equals(STORAGE_PATH) && !linkset
                     && (method.equals("GET") || method.equals("HEAD"))
-                    && accept != null && accept.contains(LWS_CID);
+                    && namesDescription(accept);
             if (page == 0) {
                 Node addressed = store.get(target);
                 // With opaque page URLs a page number in the query names nothing.
@@ -1012,7 +1042,7 @@ public final class RefLwsServer implements AutoCloseable {
             doc.put("type", "Storage");
             service(doc.putArray("service"), vault + "#storage-root", "StorageRoot", VAULT_ROOT);
             response.setStatus(200);
-            response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_CID);
+            response.getHeaders().put(HttpHeader.CONTENT_TYPE, CID);
             send(response, callback, bytes(doc), method.equals("GET"));
         }
 
@@ -1102,7 +1132,7 @@ public final class RefLwsServer implements AutoCloseable {
             doc.putArray("authentication").add(self + "#notify-key");
             byte[] bytes = bytes(doc);
             response.setStatus(200);
-            response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_CID);
+            response.getHeaders().put(HttpHeader.CONTENT_TYPE, CID);
             response.getHeaders().put(HttpHeader.CONTENT_LENGTH, bytes.length);
             if (method.equals("HEAD")) {
                 callback.succeeded();
@@ -1165,7 +1195,7 @@ public final class RefLwsServer implements AutoCloseable {
             if (node.container) {
                 // "Requests for the storage URI MUST return a document that conforms to the
                 // storage description resource data model with a media type of
-                // application/lws+cid, unless content negotiation requires a different format."
+                // application/cid, unless content negotiation requires a different format."
                 String accept = request.getHeaders().get("Accept");
                 Negotiated chosen = STORAGE_PATH.equals(path) && describes(accept) ? null : negotiate(accept);
                 if (chosen == null && !(STORAGE_PATH.equals(path) && describes(accept))) {
@@ -1176,7 +1206,7 @@ public final class RefLwsServer implements AutoCloseable {
                 // responses SHOULD include a Vary: Accept header."
                 response.getHeaders().put(HttpHeader.VARY, "Accept");
                 if (chosen == null) {
-                    contentType = LWS_CID;
+                    contentType = CID;
                     body = storageDescription(request);
                 } else {
                     contentType = chosen.contentType();
@@ -1951,10 +1981,14 @@ public final class RefLwsServer implements AutoCloseable {
                 item.put("id", absolute(request, childPath));
                 item.put("type", child.container ? "Container" : "DataResource");
                 if (!child.container) {
-                    // "format: The media type of the resource ... MUST be present for
-                    // DataResources"; size and modified SHOULD be.
-                    item.put("format", child.contentType);
-                    item.put("size", child.bytes == null ? 0 : child.bytes.length);
+                    // "The description of a data resource MUST also include: representations",
+                    // which "MUST describe the representation in the media type with which a
+                    // client most recently created or replaced the resource": the only one kept
+                    // here. A representation description MUST include its format and SHOULD its
+                    // size (section 7.1.3).
+                    ObjectNode representation = item.putArray("representations").addObject();
+                    representation.put("format", child.contentType);
+                    representation.put("size", child.bytes == null ? 0 : child.bytes.length);
                 }
                 item.put("modified", child.modified.toString());
             }
@@ -2057,23 +2091,24 @@ public final class RefLwsServer implements AutoCloseable {
 
         /**
          * Whether a request for the storage URI gets the storage description: when it asks for
-         * {@code application/lws+cid}, for anything, or for nothing in particular. The description
+         * {@code application/cid}, for anything, or for nothing in particular. The description
          * is the default there rather than one option among equals.
          */
         private boolean describes(String accept) {
-            return accept == null || accept.isBlank() || accept.contains("*/*") || accept.contains(LWS_CID);
+            return accept == null || accept.isBlank() || accept.contains("*/*") || namesDescription(accept);
         }
 
         /**
-         * The representation of a container a request's Accept selects (section 12.1.2), in the
-         * order of its q values: application/lws+json, which any wildcard also gets; JSON-LD or
-         * JSON, the same document; or Turtle. An RDF media type asked for with a profile is
-         * served in the LWS profile, and says so, unless it names another profile, which it is
-         * not served in. Null when nothing acceptable can be produced.
+         * The representation of a container a request's Accept selects (section 11.1.2), in the
+         * order of its q values: JSON-LD, always in the LWS profile, which any wildcard and
+         * application/lws+json (the drafts' media type before 23 November 2026) also get; plain
+         * JSON, the same document; or Turtle. Turtle asked for with a profile is served in the
+         * LWS profile, and says so. A media type asked for with another profile only is not
+         * served. Null when nothing acceptable can be produced.
          */
         private Negotiated negotiate(String accept) {
             if (accept == null || accept.isBlank()) {
-                return new Negotiated(LWS_JSON, false);
+                return new Negotiated(LD_JSON, true);
             }
             List<String[]> ranges = new ArrayList<>();
             for (String range : accept.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)")) {
@@ -2108,10 +2143,10 @@ public final class RefLwsServer implements AutoCloseable {
                     continue;
                 }
                 switch (type) {
-                    case LWS_JSON, "*/*", "application/*" -> {
-                        return new Negotiated(LWS_JSON, false);
+                    case LD_JSON, LEGACY_LWS_JSON, "*/*", "application/*" -> {
+                        return new Negotiated(LD_JSON, true);
                     }
-                    case "application/ld+json", TURTLE -> {
+                    case TURTLE -> {
                         return new Negotiated(type, lwsProfile);
                     }
                     case "application/json" -> {
@@ -2135,12 +2170,13 @@ public final class RefLwsServer implements AutoCloseable {
         }
 
         /**
-         * The Turtle of a container listing: the RDF its application/lws+json form encodes, as
-         * JSON-LD reads it with the LWS context (section 12.1.1). That context defines items and
-         * totalItems only on a Container, and format, size and modified only on a DataResource,
-         * so a contained container is said to be one and nothing more. Written here from the
-         * listing, not converted by an RDF library, so that the harness's own conversion is
-         * checked against an independent one.
+         * The Turtle of a container listing: the RDF its JSON-LD form in the LWS profile encodes,
+         * as JSON-LD reads it with the LWS context (section 11.1.1). That context defines items
+         * and totalItems only on a Container, and representations and modified only on a
+         * DataResource, with format and size only on a representation, a blank node, so a
+         * contained container is said to be one and nothing more. Written here from the listing,
+         * not converted by an RDF library, so that the harness's own conversion is checked
+         * against an independent one.
          */
         private byte[] turtle(ObjectNode listing) {
             StringBuilder ttl = new StringBuilder();
@@ -2163,11 +2199,18 @@ public final class RefLwsServer implements AutoCloseable {
                     continue;
                 }
                 ttl.append(" a lws:DataResource");
-                if (item.hasNonNull("format")) {
-                    ttl.append(" ;\n  dcterms:format ").append(literal(item.get("format").asText()));
-                }
-                if (item.has("size")) {
-                    ttl.append(" ;\n  schema:size \"").append(item.get("size").asLong()).append("\"^^xsd:long");
+                for (JsonNode representation : item.path("representations")) {
+                    ttl.append(" ;\n  lws:representations [");
+                    String sep = "";
+                    if (representation.hasNonNull("format")) {
+                        ttl.append(" dcterms:format ").append(literal(representation.get("format").asText()));
+                        sep = " ;";
+                    }
+                    if (representation.has("size")) {
+                        ttl.append(sep).append(" schema:size \"").append(representation.get("size").asLong())
+                                .append("\"^^xsd:long");
+                    }
+                    ttl.append(" ]");
                 }
                 if (item.has("modified")) {
                     ttl.append(" ;\n  dcterms:modified ").append(literal(item.get("modified").asText()))
@@ -2514,14 +2557,14 @@ public final class RefLwsServer implements AutoCloseable {
                     typeGroups = types;
                 }
                 String accept = request.getHeaders().get("Accept");
-                if (!acceptable(accept)) {
+                String mediaType = indexMediaType(accept);
+                if (mediaType == null) {
                     status(request, response, callback, 406);
                     return;
                 }
-                // lws+json, or ld+json for a client that asks for it and not for lws+json: the
-                // response is negotiated, so it varies on Accept (section 7.2).
-                String mediaType = accept != null && accept.contains("application/ld+json")
-                        && !accept.contains(LWS_JSON) ? "application/ld+json" : LWS_JSON;
+                // JSON-LD in the LWS profile, or the same document as plain JSON for a client that
+                // prefers application/json: the response is negotiated, so it varies on Accept
+                // (section 7.2).
                 ObjectNode doc = mapper.createObjectNode();
                 doc.put("@context", LWS_CONTEXT);
                 ArrayNode items = mapper.createArrayNode();
@@ -2653,27 +2696,58 @@ public final class RefLwsServer implements AutoCloseable {
                 return null;
             }
 
-            /** Whether Accept admits lws+json or ld+json, the formats these services produce. */
-            private boolean acceptable(String accept) {
+            /**
+             * The media type these services answer an Accept with, in the order of its q values:
+             * JSON-LD in the LWS profile, the default every server produces, for application/ld+json
+             * (unless it names another profile only), application/lws+json (its media type before
+             * the 23 November 2026 draft) or a wildcard; or the same document as plain JSON for
+             * application/json. Null when Accept admits neither, which is a 406.
+             */
+            private String indexMediaType(String accept) {
                 if (accept == null || accept.isBlank()) {
-                    return true;
+                    return LWS_JSONLD;
                 }
-                for (String range : accept.split(",")) {
-                    String[] parts = range.split(";");
+                List<String[]> ranges = new ArrayList<>();
+                for (String range : accept.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)")) {
+                    String[] parts = range.split(";(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
                     String type = parts[0].trim().toLowerCase(Locale.ROOT);
-                    boolean zero = false;
+                    double q = 1;
+                    String profile = null;
                     for (int i = 1; i < parts.length; i++) {
-                        String p = parts[i].trim().toLowerCase(Locale.ROOT);
-                        if (p.startsWith("q=") && p.substring(2).trim().matches("0(\\.0{0,3})?")) {
-                            zero = true;
+                        String[] param = parts[i].split("=", 2);
+                        String name = param[0].trim().toLowerCase(Locale.ROOT);
+                        String value = param.length < 2 ? "" : param[1].trim().replaceAll("^\"|\"$", "");
+                        if (name.equals("q")) {
+                            try {
+                                q = Double.parseDouble(value);
+                            } catch (NumberFormatException e) {
+                                q = 0;
+                            }
+                        } else if (name.equals("profile")) {
+                            profile = value;
                         }
                     }
-                    if (!zero && (type.equals("*/*") || type.equals("application/*") || type.equals(LWS_JSON)
-                            || type.equals("application/ld+json"))) {
-                        return true;
+                    if (q > 0) {
+                        ranges.add(new String[] {type, profile, Double.toString(q)});
                     }
                 }
-                return false;
+                ranges.sort(java.util.Comparator.comparingDouble((String[] r) -> -Double.parseDouble(r[2])));
+                for (String[] r : ranges) {
+                    if (r[1] != null && !List.of(r[1].split("\\s+")).contains(LWS_PROFILE)) {
+                        continue;
+                    }
+                    switch (r[0]) {
+                        case LD_JSON, LEGACY_LWS_JSON, "*/*", "application/*" -> {
+                            return LWS_JSONLD;
+                        }
+                        case "application/json" -> {
+                            return "application/json";
+                        }
+                        default -> {
+                        }
+                    }
+                }
+                return null;
             }
         }
 
@@ -2808,7 +2882,7 @@ public final class RefLwsServer implements AutoCloseable {
                         .getBytes(StandardCharsets.UTF_8);
             }
             Map<String, String> headers = new LinkedHashMap<>();
-            headers.put("Content-Type", LWS_JSON);
+            headers.put("Content-Type", LWS_JSONLD);
             headers.put("Content-Digest", signed.contentDigest());
             headers.put("Signature-Input", signed.signatureInput());
             headers.put("Signature", signed.signature());
@@ -2853,7 +2927,7 @@ public final class RefLwsServer implements AutoCloseable {
                         + ";created=" + Instant.now().getEpochSecond() + ";keyid=\"" + keyid + "\";alg=\"ecdsa-p256-sha256\"";
                 String path = target.getRawPath() == null || target.getRawPath().isEmpty() ? "/" : target.getRawPath();
                 String base = "\"@method\": POST\n\"@scheme\": " + target.getScheme() + "\n\"@authority\": "
-                        + target.getRawAuthority() + "\n\"@path\": " + path + "\n\"content-type\": " + LWS_JSON
+                        + target.getRawAuthority() + "\n\"@path\": " + path + "\n\"content-type\": " + LWS_JSONLD
                         + "\n\"content-digest\": " + digest + "\n\"@signature-params\": " + params;
                 java.security.Signature s = java.security.Signature.getInstance("SHA256withECDSAinP1363Format");
                 s.initSign(key.toECPrivateKey());
@@ -2913,7 +2987,7 @@ public final class RefLwsServer implements AutoCloseable {
             switch (method) {
                 case "GET", "HEAD" -> {
                     response.setStatus(200);
-                    response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSON);
+                    response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
                     send(response, callback, bytes(subscriptionDocument(request, sub)), method.equals("GET"));
                 }
                 case "DELETE" -> {
@@ -2926,9 +3000,10 @@ public final class RefLwsServer implements AutoCloseable {
 
         private void subscribe(Request request, Response response, Callback callback, String subject, String client)
                 throws Exception {
-            // "The request body MUST conform to the application/lws+json media type."
+            // "The request body MUST use the application/ld+json; profile="https://www.w3.org/ns/lws/v1"
+            // media type [JSON-LD11] and conform to the LWS profile."
             String contentType = request.getHeaders().get("Content-Type");
-            if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith(LWS_JSON)) {
+            if (!jsonLdBody(contentType)) {
                 status(request, response, callback, 415);
                 return;
             }
@@ -2974,7 +3049,9 @@ public final class RefLwsServer implements AutoCloseable {
             subscriptions.put(id, sub);
             response.setStatus(201);
             response.getHeaders().put(HttpHeader.LOCATION, absolute(request, SUBSCRIPTIONS + id));
-            response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSON);
+            // "The response to a successful subscription creation request MUST use the
+            // application/ld+json; profile="https://www.w3.org/ns/lws/v1" media type"
+            response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
             response.write(true, ByteBuffer.wrap(bytes(subscriptionDocument(request, sub))), callback);
         }
 
@@ -2997,11 +3074,11 @@ public final class RefLwsServer implements AutoCloseable {
                         ObjectNode item = items.addObject();
                         item.put("id", absolute(request, SUBSCRIPTIONS + id));
                         item.put("type", "DataResource");
-                        item.put("format", LWS_JSON);
+                        item.putArray("representations").addObject().put("format", LWS_JSONLD);
                     });
             root.put("totalItems", items.size());
             response.setStatus(200);
-            response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSON);
+            response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
             response.getHeaders().add("Link", "<" + LWS_NS + "Container>; rel=\"type\"");
             send(response, callback, bytes(root), withBody);
         }
@@ -3087,7 +3164,7 @@ public final class RefLwsServer implements AutoCloseable {
                 switch (method) {
                     case "GET", "HEAD" -> {
                         response.setStatus(200);
-                        response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSON);
+                        response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
                         response.getHeaders().put(HttpHeader.ETAG, record.etag());
                         response.getHeaders().add("Link", "<" + absolute(request, base) + ">; rel=\"up\"");
                         response.getHeaders().add("Link", storageLink(request));
@@ -3120,11 +3197,11 @@ public final class RefLwsServer implements AutoCloseable {
                     ObjectNode item = items.addObject();
                     item.put("id", absolute(request, base + id));
                     item.put("type", "DataResource");
-                    item.put("format", LWS_JSON);
+                    item.putArray("representations").addObject().put("format", LWS_JSONLD);
                 });
                 root.put("totalItems", items.size());
                 response.setStatus(200);
-                response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSON);
+                response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
                 response.getHeaders().put(HttpHeader.ETAG, grantsService ? grantsEtag : requestsEtag);
                 response.getHeaders().add("Link", "<" + LWS_NS + "Container>; rel=\"type\"");
                 response.getHeaders().add("Link", storageLink(request));

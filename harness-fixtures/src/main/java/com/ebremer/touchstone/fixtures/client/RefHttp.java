@@ -259,7 +259,7 @@ final class RefHttp {
         boolean checked = requested.toString().equals(doc.path("resource").asText(null));
         Optional<URI> root = storageRoots.get(storage.toString());
         if (root == null) {
-            Reply description = send("GET", storage, null, null, null, "application/lws+cid", Map.of());
+            Reply description = send("GET", storage, null, null, null, "application/cid", Map.of());
             root = Optional.ofNullable(description.status() == 200 ? services(description).get("StorageRoot") : null);
             storageRoots.put(storage.toString(), root);
         }

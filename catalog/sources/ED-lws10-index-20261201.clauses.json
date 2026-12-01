@@ -129,7 +129,7 @@
   "keywords": [
    "MUST"
   ],
-  "text": "The baseline filter format is identified by the media type application/lws-query+json, registered in 13. IANA Considerations. A filter document is a single JSON object [RFC8259] whose members express constraints: the type member and, optionally, one member per filtered link relation, each carrying the conjunctive-normal-form value grammar defined below. Unlike the application/lws+json representations defined by [LWS10-CORE] — which this service still uses for its responses — a filter document is plain JSON rather than JSON-LD: it carries no @context, its member names are not JSON-LD terms, and its nested-array groups are not subject to JSON-LD constraints on @type values. A member whose name begins with @ (a JSON-LD keyword such as @context) MUST be ignored; it is neither a constraint nor a relation key."
+  "text": "The baseline filter format is identified by the media type application/lws-query+json, registered in 13. IANA Considerations. A filter document is a single JSON object [RFC8259] whose members express constraints: the type member and, optionally, one member per filtered link relation, each carrying the conjunctive-normal-form value grammar defined below. Unlike the JSON-LD representations in the LWS profile defined by [LWS10-CORE] — which this service still uses for its responses — a filter document is plain JSON rather than JSON-LD: it carries no @context, its member names are not JSON-LD terms, and its nested-array groups are not subject to JSON-LD constraints on @type values. A member whose name begins with @ (a JSON-LD keyword such as @context) MUST be ignored; it is neither a constraint nor a relation key."
  },
  {
   "i": 9,
@@ -231,7 +231,7 @@
    "MAY",
    "MUST"
   ],
-  "text": "A successful search returns 200 (OK). The default response is an application/lws+json ContainerPage whose items describe the matching Storage Resources, and every server MUST be able to produce it: a request that sends no Accept header field, or one that admits application/lws+json, receives this representation. A server MAY honor an Accept header field that requests a different response media type and return the result set in that format instead [RFC10008]; if it can satisfy none of the media types the request finds acceptable, it responds 406 (Not Acceptable) (see 7.2 Errors)."
+  "text": "A successful search returns 200 (OK). The default response is an application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\" ContainerPage whose items describe the matching Storage Resources, and every server MUST be able to produce it: a request that sends no Accept header field, or one that admits that media type, receives this representation. A server MAY honor an Accept header field that requests a different response media type and return the result set in that format instead [RFC10008]; if it can satisfy none of the media types the request finds acceptable, it responds 406 (Not Acceptable) (see 7.2 Errors)."
  },
  {
   "i": 15,
@@ -248,7 +248,7 @@
    "MAY",
    "MUST"
   ],
-  "text": "Each item in a ContainerPage result MUST carry at least the matched resource's id and its type, mirroring a container member; a server MAY include additional descriptive metadata (such as format, size, or modified) but is not required to."
+  "text": "Each item in a ContainerPage result MUST carry at least the matched resource's id and its type, mirroring a container member; a server MAY include additional descriptive metadata (such as representations or modified) but is not required to."
  },
  {
   "i": 16,
@@ -313,7 +313,7 @@
   "keywords": [
    "MUST"
   ],
-  "text": "A request whose Accept header field excludes every response media type the server can produce for the result set MUST be rejected with 406 (Not Acceptable) [RFC10008]. Because every server can produce the application/lws+json ContainerPage, a request that omits Accept or admits that media type never results in 406."
+  "text": "A request whose Accept header field excludes every response media type the server can produce for the result set MUST be rejected with 406 (Not Acceptable) [RFC10008]. Because every server can produce the application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\" ContainerPage, a request that omits Accept or admits that media type never results in 406."
  },
  {
   "i": 20,

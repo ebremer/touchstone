@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class InboxesTest {
 
     private static final Map<String, List<String>> LWS_JSON = Map.of(
-            "Content-Type", List.of("application/lws+json"),
+            "Content-Type", List.of("application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\""),
             "Authorization", List.of("Bearer secret"));
 
     private static byte[] utf8(String s) {
@@ -34,12 +34,12 @@ class InboxesTest {
         JsonNode deliveries = inboxes.view(id).path("deliveries");
         assertThat(deliveries).hasSize(2);
         JsonNode first = deliveries.get(0);
-        assertThat(first.path("contentType").asText()).isEqualTo("application/lws+json");
+        assertThat(first.path("contentType").asText()).isEqualTo("application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"");
         assertThat(first.path("body").path("type").asText()).isEqualTo("Notification");
         assertThat(first.path("activities")).hasSize(1);
         assertThat(deliveries.get(1).path("activities")).hasSize(2);
         assertThat(first.path("headers").path("authorization").get(0).asText()).isEqualTo("[redacted]");
-        assertThat(first.path("headers").path("content-type").get(0).asText()).isEqualTo("application/lws+json");
+        assertThat(first.path("headers").path("content-type").get(0).asText()).isEqualTo("application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"");
     }
 
     @Test

@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="utf-8">
-<meta name="generator" content="ReSpec 37.4.1">
+<meta name="generator" content="ReSpec 37.5.1">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <style>
 span.example-title{text-transform:none}
@@ -8,19 +8,6 @@ span.example-title{text-transform:none}
 div.illegal-example{color:red}
 div.illegal-example p{color:#000}
 aside.example div.example{border-left-width:.1em;border-color:#999;background:#fff}
-</style>
-<style>
-.issue-label{text-transform:initial}
-.warning>p:first-child{margin-top:0}
-.warning{padding:.5em;border-left-width:.5em;border-left-style:solid}
-span.warning{padding:.1em .5em .15em}
-.issue.closed span.issue-number{text-decoration:line-through}
-.issue.closed span.issue-number::after{content:" (Closed)";font-size:smaller}
-.warning{border-color:#f11;border-color:var(--warning-border,#f11);border-width:.2em;border-style:solid;background:#fbe9e9;background:var(--warning-bg,#fbe9e9);color:#000;color:var(--text,#000)}
-.warning-title:before{content:"⚠";font-size:1.3em;float:left;padding-right:.3em;margin-top:-.3em}
-li.task-list-item{list-style:none}
-input.task-list-item-checkbox{margin:0 .35em .25em -1.6em;vertical-align:middle}
-.issue a.respec-gh-label{padding:5px;margin:0 2px 0 2px;font-size:10px;text-transform:none;text-decoration:none;font-weight:700;border-radius:4px;position:relative;bottom:2px;border:none;display:inline-block}
 </style>
 <style>
 dfn{cursor:pointer}
@@ -45,7 +32,7 @@ dfn{cursor:pointer}
 </style>
     
     
-<title>LWS 1.0 Authentication Suite: Self-signed Identity using Controlled Identifiers</title>
+<title>LWS 1.0 Authentication Suite: SAML 2.0</title>
     
 <style id="respec-mainstyle">
 @keyframes pop{
@@ -102,9 +89,9 @@ body:has(input[name=color-scheme][value=dark]:checked){color-scheme:dark}
     
   
 <meta name="color-scheme" content="light">
-<meta name="revision" content="1625863b65720e1999c1e6349fa559ff0381d809">
-<meta name="description" content="This document defines an authentication suite for the Linked Web Storage (LWS) protocol, enabling clients that are able to sign their own identity tokens to integrate with LWS.">
-<link rel="canonical" href="https://www.w3.org/TR/lws10-authn-ssi-cid/">
+<meta name="revision" content="c3538e8d5b2c5091497eb82b3fda2d74b530cb43">
+<meta name="description" content="This document defines a SAML-based authentication suite for the Linked Web Storage (LWS) protocol, enabling LWS applications to integrate with SAML 2.0 identity providers.">
+<link rel="canonical" href="https://www.w3.org/TR/lws10-authn-saml/">
 <style>
 .hljs,body:has(input[name=color-scheme][value=light]:checked) .hljs,head:not(:has(meta[name=color-scheme][content~=dark]))+body .hljs{--base:#fafafa;--mono-1:#383a42;--mono-2:#686b77;--mono-3:#717277;--hue-1:#0b76c5;--hue-2:#336ae3;--hue-3:#a626a4;--hue-4:#42803c;--hue-5:#ca4706;--hue-5-2:#c91243;--hue-6:#986801;--hue-6-2:#9a6a01}
 @media (prefers-color-scheme:dark){
@@ -176,8 +163,8 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
 </style>
 <script id="initialUserConfig" type="application/json">{
   "specStatus": "WD",
-  "shortName": "lws10-authn-ssi-cid",
-  "edDraftURI": "https://w3c.github.io/lws-protocol/lws10-authn-ssi-cid/",
+  "shortName": "lws10-authn-saml",
+  "edDraftURI": "https://w3c.github.io/lws-protocol/lws10-authn-saml/",
   "editors": [
     {
       "name": "Jesse Wright",
@@ -203,36 +190,49 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       "title": "Linked Web Storage Protocol 1.0",
       "href": "https://www.w3.org/TR/lws10-core/",
       "publisher": "W3C",
-      "status": "FPWD",
-      "id": "lws10-core"
+      "status": "FPWD"
+    },
+    "LWS10-OAUTH": {
+      "title": "Linked Web Storage OAuth Profile 1.0",
+      "href": "https://w3c.github.io/lws-protocol/lws10-oauth/",
+      "publisher": "W3C",
+      "status": "ED",
+      "id": "lws10-oauth"
+    },
+    "SAML2-SEC": {
+      "title": "Security and Privacy Considerations for the OASIS Security Assertion Markup Language (SAML) V2.0",
+      "href": "https://docs.oasis-open.org/security/saml/v2.0/saml-sec-consider-2.0-os.pdf",
+      "publisher": "OASIS",
+      "date": "March 2005",
+      "id": "saml2-sec"
     }
   },
-  "gitRevision": "1625863b65720e1999c1e6349fa559ff0381d809",
-  "publishDate": "2026-10-15",
+  "gitRevision": "c3538e8d5b2c5091497eb82b3fda2d74b530cb43",
+  "publishDate": "2026-11-16",
   "previousMaturity": "WD",
-  "previousPublishDate": "2026-09-21",
-  "publishISODate": "2026-10-15T00:00:00.000Z",
-  "generatedSubtitle": "W3C Working Draft 15 October 2026"
+  "previousPublishDate": "2026-11-09",
+  "publishISODate": "2026-11-16T00:00:00.000Z",
+  "generatedSubtitle": "W3C Working Draft 16 November 2026"
 }</script>
 <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/W3C-WD">
 <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/dark.css" disabled=""></head>
   <body class="h-entry" data-cite="web-platform"><div class="head">
     <p class="logos"><a class="logo" href="https://www.w3.org/"><img crossorigin="" alt="W3C" height="48" src="https://www.w3.org/StyleSheets/TR/2021/logos/W3C" width="72">
   </a></p>
-    <h1 id="title" class="title">LWS 1.0 Authentication Suite: Self-signed Identity using Controlled Identifiers</h1> 
-    <p id="w3c-state"><a href="https://www.w3.org/standards/types#WD">W3C Working Draft</a> <time class="dt-published" datetime="2026-10-15">15 October 2026</time></p>
+    <h1 id="title" class="title">LWS 1.0 Authentication Suite: SAML 2.0</h1> 
+    <p id="w3c-state"><a href="https://www.w3.org/standards/types#WD">W3C Working Draft</a> <time class="dt-published" datetime="2026-11-16">16 November 2026</time></p>
     <details open="">
       <summary>More details about this document</summary>
       <dl>
         <dt>This version:</dt><dd>
-                  <a class="u-url" href="https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/">https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/</a>
+                  <a class="u-url" href="https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/">https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/</a>
                 </dd>
         <dt>Latest published version:</dt><dd>
-                  <a href="https://www.w3.org/TR/lws10-authn-ssi-cid/">https://www.w3.org/TR/lws10-authn-ssi-cid/</a>
+                  <a href="https://www.w3.org/TR/lws10-authn-saml/">https://www.w3.org/TR/lws10-authn-saml/</a>
                 </dd>
-        <dt>Latest editor's draft:</dt><dd><a href="https://w3c.github.io/lws-protocol/lws10-authn-ssi-cid/">https://w3c.github.io/lws-protocol/lws10-authn-ssi-cid/</a></dd>
+        <dt>Latest editor's draft:</dt><dd><a href="https://w3c.github.io/lws-protocol/lws10-authn-saml/">https://w3c.github.io/lws-protocol/lws10-authn-saml/</a></dd>
         <dt>History:</dt><dd>
-                        <a href="https://www.w3.org/standards/history/lws10-authn-ssi-cid/">https://www.w3.org/standards/history/lws10-authn-ssi-cid/</a>
+                        <a href="https://www.w3.org/standards/history/lws10-authn-saml/">https://www.w3.org/standards/history/lws10-authn-saml/</a>
                       </dd><dd>
                         <a href="https://github.com/w3c/lws-protocol/commits/">Commit history</a>
                       </dd>
@@ -279,7 +279,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
   </div>
     <section id="abstract" class="introductory"><h2>Abstract</h2>
       <p>
-        This document defines an authentication suite for the Linked Web Storage (LWS) protocol, enabling clients that are able to sign their own identity tokens to integrate with LWS.
+        This document defines a SAML-based authentication suite for the Linked Web Storage (LWS) protocol, enabling LWS applications to integrate with SAML 2.0 identity providers.
       </p>
     </section>
     <section id="sotd" class="introductory"><h2>Status of This Document</h2><p><em>This section describes the status of this
@@ -328,19 +328,13 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
     <section id="introduction"><div class="header-wrapper"><h2 id="x1-introduction"><bdi class="secno">1. </bdi>Introduction</h2><a class="self-link" href="#introduction" aria-label="Permalink for Section 1."></a></div>
       
       <p>
-        Self-issued identity is important for cases where applications act on their own behalf. This includes autonomous bots as well as server-side scripts, among others.
-        In these cases, the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a> is able to securely manage the private portion of a key pair, which it uses to generate signed JSON Web Tokens (JWT).
-        This specification describes how this class of <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agents</a> can generate <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credentials</a> that can be used with a Linked Web Storage.
+        The Security Assertion Markup Language (SAML) is an open standard for exchanging authentication and authorization assertions between parties,
+        typically between web-based service providers (i.e., an application) and identity providers. These assertions are encoded in an XML format
+        containing a digital signature. This specification describes how SAML-based identity tokens can be used to authenticate end users in a Linked Web Storage environment.
       </p>
-
-      <div class="note" role="note" id="issue-container-generatedID"><div class="note-title marker" id="h-note"><span>Note</span></div><div class="">
-        <p>
-          This authentication suite is designed to work with subject identifiers that use HTTPS URIs as well as DID URIs. Since DID documents, as defined in Decentralized Identifiers (DIDs) 1.1 [<cite><a class="bibref" data-link-type="biblio" href="#bib-did-1-1" title="Decentralized Identifiers (DIDs) v1.1">DID-1.1</a></cite>] Section 5.1.2, extend controlled identifier documents [<cite><a class="bibref" data-link-type="biblio" href="#bib-cid-1-0" title="Controlled Identifiers v1.0">CID-1.0</a></cite>], they are compatible with the validation process described in this specification.
-        </p>
-      </div></div>
     </section>
     <section id="conformance"><div class="header-wrapper"><h2 id="x2-conformance"><bdi class="secno">2. </bdi>Conformance</h2><a class="self-link" href="#conformance" aria-label="Permalink for Section 2."></a></div><p>As well as sections marked as non-normative, all authoring guidelines, diagrams, examples, and notes in this specification are non-normative. Everything else in this specification is normative.</p><p>
-        The key words <em class="rfc2119">MAY</em>, <em class="rfc2119">MUST</em>, and <em class="rfc2119">MUST NOT</em> in this document
+        The key words <em class="rfc2119">MUST</em> and <em class="rfc2119">SHOULD</em> in this document
         are to be interpreted as described in
         <a href="https://www.rfc-editor.org/info/bcp14">BCP 14</a>
         [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc2119" title="Key words for use in RFCs to Indicate Requirement Levels">RFC2119</a></cite>] [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8174" title="Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words">RFC8174</a></cite>]
@@ -356,15 +350,11 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       </p>
 
       <p>
-        The terms "controlled identifier document" and "verification method" are defined by <abbr title="World Wide Web Consortium">W3C</abbr> Controlled Identifiers 1.0 [<cite><a class="bibref" data-link-type="biblio" href="#bib-cid-1-0" title="Controlled Identifiers v1.0">CID-1.0</a></cite>].
+        The terms "identity provider" and "assertion" are defined by The Security Assertion Markup Language (SAML) 2.0 [<cite><a class="bibref" data-link-type="biblio" href="#bib-saml2-core" title="Assertions and Protocols for SAML V2.0">SAML2-CORE</a></cite>].
       </p>
 
       <p>
-        The terms "JSON Web Token (JWT)" and "claim" are defined by JSON Web Token [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc7519" title="JSON Web Token (JWT)">RFC7519</a></cite>].
-      </p>
-
-      <p>
-        The terms "<dfn data-plurals="agents" id="dfn-agent" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a></dfn>", "<dfn data-plurals="authentication credentials" id="dfn-authentication-credential" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a></dfn>", and "<dfn id="dfn-authentication-suite" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-authentication-suite">authentication suite</a></dfn>" are defined by Linked Web Storage Protocol [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>].
+        The terms "<dfn data-plurals="authentication credentials" id="dfn-authentication-credential" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a></dfn>" and "<dfn id="dfn-authentication-suite" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-suite">authentication suite</a></dfn>" are defined by Linked Web Storage OAuth Profile [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-oauth" title="Linked Web Storage OAuth Profile 1.0">LWS10-OAUTH</a></cite>]
       </p>
     </section>
 
@@ -372,66 +362,71 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       
 
       <p>
-        A self-issued <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> is serialized as a signed JSON Web Token (JWT). In order to use a JWT as an LWS <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a>, the following additional requirements apply.
+        SAML tokens used as <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credentials</a> <em class="rfc2119">MUST</em> be signed. In addition, a valid SAML token <em class="rfc2119">MUST</em> include the following elements and attributes:
       </p>
 
       <p>
-        The JWT <em class="rfc2119">MUST NOT</em> use "none" as the signing algorithm.
+        The SAML token <em class="rfc2119">MUST</em> use the <code>saml:NameID</code> element for the LWS subject identifier.
       </p>
 
       <p>
-        The JWT <em class="rfc2119">MUST</em> use the <code>sub</code> (subject) claim for the LWS subject identifier.
+        The SAML token <em class="rfc2119">MUST</em> use the <code>saml:Issuer</code> element for the LWS issuer identifier.
       </p>
 
       <p>
-        The JWT <em class="rfc2119">MUST</em> use the <code>iss</code> (issuer) claim for the LWS issuer identifier.
+        The SAML token <em class="rfc2119">MUST</em> use the <code>Recipient</code> attribute within a <code>saml:SubjectConfirmationData</code> element for the LWS client identifier.
       </p>
 
       <p>
-        The JWT <em class="rfc2119">MUST</em> use the <code>client_id</code> (client ID) claim for the LWS client identifier.
+        Any audience restriction in the SAML token <em class="rfc2119">MUST</em> use the <code>saml:Audience</code> element. The <code>saml:Audience</code> element <em class="rfc2119">SHOULD</em> include a client identifier and any additional target audience such as an authorization server.
       </p>
 
       <p>
-        The claims <code>sub</code>, <code>iss</code>, and <code>client_id</code> <em class="rfc2119">MUST</em> all use the same URI value.
+        An example SAML Authentication Credential is included below.
       </p>
 
-      <p>
-        Any audience restriction in the JWT <em class="rfc2119">MUST</em> use the <code>aud</code> (audience) claim. The <code>aud</code> claim <em class="rfc2119">MUST</em> include the target authorization server.
-      </p>
-
-      <p>
-        The JWT <em class="rfc2119">MUST</em> include an <code>exp</code> (expiration) claim, indicating the time the token expires.
-      </p>
-
-      <p>
-        The JWT <em class="rfc2119">MUST</em> include an <code>iat</code> (issued at) claim, indicating the time the token was issued.
-      </p>
-
-      <p>
-        An example JWT that is also an LWS <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> is included below.
-      </p>
-
-      <div class="example" id="example-authentication-token">
+<div class="example" id="example-saml-token">
         <div class="marker">
-    <a class="self-link" href="#example-authentication-token">Example<bdi> 1</bdi></a>
-  </div> <pre aria-busy="false"><code class="hljs css">{
-  "kid": <span class="hljs-string">"c1f52577"</span>,
-  <span class="hljs-string">"kty"</span>: <span class="hljs-string">"EC"</span>,
-  <span class="hljs-string">"alg"</span>: <span class="hljs-string">"ES256"</span>,
-  <span class="hljs-string">"typ"</span>: <span class="hljs-string">"JWT"</span>,
-  <span class="hljs-string">"crv"</span>: <span class="hljs-string">"P-256"</span>
-}
-.
-{
-  "sub": <span class="hljs-string">"https://id.example/agent"</span>,
-  <span class="hljs-string">"iss"</span>: <span class="hljs-string">"https://id.example/agent"</span>,
-  <span class="hljs-string">"client_id"</span>: <span class="hljs-string">"https://id.example/agent"</span>,
-  <span class="hljs-string">"aud"</span>: [<span class="hljs-string">"https://as.example"</span>],
-  <span class="hljs-string">"iat"</span>: <span class="hljs-number">1761313600</span>,
-  <span class="hljs-string">"exp"</span>: <span class="hljs-number">1761313900</span>
-}
-.
-signature</code></pre>
+    <a class="self-link" href="#example-saml-token">Example<bdi> 1</bdi></a>
+  </div> <pre aria-busy="false"><code class="hljs xml"><span class="hljs-tag">&lt;<span class="hljs-name">samlp:Response</span>
+    <span class="hljs-attr">xmlns:samlp</span>=<span class="hljs-string">"urn:oasis:names:tc:SAML:2.0:protocol"</span>
+    <span class="hljs-attr">xmlns:saml</span>=<span class="hljs-string">"urn:oasis:names:tc:SAML:2.0:assertion"</span>
+    <span class="hljs-attr">xmlns:ds</span>=<span class="hljs-string">"http://www.w3.org/2000/09/xmldsig#"</span>
+    <span class="hljs-attr">Version</span>=<span class="hljs-string">"2.0"</span>
+    <span class="hljs-attr">IssueInstant</span>=<span class="hljs-string">"2025-10-25T01:01:16Z"</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">saml:Issuer</span>&gt;</span>https://idp.example<span class="hljs-tag">&lt;/<span class="hljs-name">saml:Issuer</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">ds:Signature</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">ds:SignedInfo</span>&gt;</span>
+      ...
+    <span class="hljs-tag">&lt;/<span class="hljs-name">ds:SignedInfo</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">ds:Signature</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">samlp:Status</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">samlp:StatusCode</span> <span class="hljs-attr">Value</span>=<span class="hljs-string">"urn:oasis:names:tc:SAML:2.0:status:Success"</span>/&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">samlp:Status</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">saml:Assertion</span> <span class="hljs-attr">Version</span>=<span class="hljs-string">"2.0"</span> <span class="hljs-attr">IssueInstant</span>=<span class="hljs-string">"2025-10-25T01:01:16Z"</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">saml:Issuer</span>&gt;</span>https://idp.example<span class="hljs-tag">&lt;/<span class="hljs-name">saml:Issuer</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">saml:Subject</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">saml:NameID</span> <span class="hljs-attr">Format</span>=<span class="hljs-string">"urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"</span>&gt;</span>
+          https://id.example/end-user
+      <span class="hljs-tag">&lt;/<span class="hljs-name">saml:NameID</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">saml:SubjectConfirmation</span> <span class="hljs-attr">Method</span>=<span class="hljs-string">"urn:oasis:names:tc:SAML:2.0:cm:bearer"</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">saml:SubjectConfirmationData</span> <span class="hljs-attr">NotOnOrAfter</span>=<span class="hljs-string">"2025-10-25T02:01:16Z"</span>
+                                      <span class="hljs-attr">Recipient</span>=<span class="hljs-string">"https://app.example/SAML"</span>/&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">saml:SubjectConfirmation</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">saml:Subject</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">saml:Conditions</span> <span class="hljs-attr">NotBefore</span>=<span class="hljs-string">"2025-10-25T01:01:16Z"</span>
+                     <span class="hljs-attr">NotOnOrAfter</span>=<span class="hljs-string">"2025-10-25T02:01:16Z"</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">saml:AudienceRestriction</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">saml:Audience</span>&gt;</span>https://app.example/SAML<span class="hljs-tag">&lt;/<span class="hljs-name">saml:Audience</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">saml:Audience</span>&gt;</span>https://as.example<span class="hljs-tag">&lt;/<span class="hljs-name">saml:Audience</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">saml:AudienceRestriction</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">saml:Conditions</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">saml:Assertion</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">samlp:Response</span>&gt;</span></code></pre>
       </div>
     </section>
 
@@ -439,138 +434,101 @@ signature</code></pre>
       
 
       <p>
-        In order to validate a JWT as an LWS <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a>, there must be a trust relationship between the verifier and the issuing party.
+        In order to validate a SAML <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a>, there must be a trust relationship with the issuing identity provider.
+        This specification does not define how a validating entity establishes a trust relationship with an identity provider,
+        expecting these relationships to be established out-of-band.
       </p>
 
       <p>
-        In the absence of a pre-existing trust relationship, the verifier <em class="rfc2119">MUST</em> dereference the <code>sub</code> (subject) claim in the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a>.
-        The resulting resource <em class="rfc2119">MUST</em> be formatted as a valid controlled identifier document [<cite><a class="bibref" data-link-type="biblio" href="#bib-cid-1-0" title="Controlled Identifiers v1.0">CID-1.0</a></cite>] with an <code>id</code> value equal to the subject identifier.
+        Using a trust relationship with an issuer, the signature of the credential <em class="rfc2119">MUST</em> be validated as described in SAML Core, section 5 [<cite><a class="bibref" data-link-type="biblio" href="#bib-saml2-core" title="Assertions and Protocols for SAML V2.0">SAML2-CORE</a></cite>].
       </p>
-
-      <p>
-        A verifier <em class="rfc2119">MUST</em> reject any tokens using an <code>alg</code> header parameter that equals "none".
-      </p>
-
-      <p>
-        A verifier <em class="rfc2119">MUST</em> validate all claims described by the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> data model.
-      </p>
-
-      <p>
-        The verifier <em class="rfc2119">MUST</em> use the <code>kid</code> (key ID) value from the signed JWT header to identify a verification method from the subject's controlled identifier document.
-        This process is described in [<cite><a class="bibref" data-link-type="biblio" href="#bib-cid-1-0" title="Controlled Identifiers v1.0">CID-1.0</a></cite>] Section 3.3.
-        Using the selected verification method from the controlled identifier document, the signature of the JWT <em class="rfc2119">MUST</em> be validated as described in [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc7515" title="JSON Web Signature (JWS)">RFC7515</a></cite>], Section 5.2.
-      </p>
-
-      <p>
-        A verifier <em class="rfc2119">MUST</em> ensure that the current time is before the time represented by the <code>exp</code> claim. Implementers <em class="rfc2119">MAY</em> provide for some small leeway to account for clock skew.
-      </p>
-
-      <p>
-        An example Controlled Identifier Document is included below.
-      </p>
-
-      <div class="example" id="example-cid">
-        <div class="marker">
-    <a class="self-link" href="#example-cid">Example<bdi> 2</bdi></a>
-  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">"@context"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-        <span class="hljs-string">"https://www.w3.org/ns/cid/v1"</span> <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent"</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">"authentication"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent#c1f52577"</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"JsonWebKey"</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">"controller"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent"</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">"publicKeyJwk"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-            <span class="hljs-attr">"kid"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"c1f52577"</span><span class="hljs-punctuation">,</span>
-            <span class="hljs-attr">"kty"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"EC"</span><span class="hljs-punctuation">,</span>
-            <span class="hljs-attr">"crv"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"P-256"</span><span class="hljs-punctuation">,</span>
-            <span class="hljs-attr">"alg"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"ES256"</span><span class="hljs-punctuation">,</span>
-            <span class="hljs-attr">"x"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU"</span><span class="hljs-punctuation">,</span>
-            <span class="hljs-attr">"y"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"</span>
-        <span class="hljs-punctuation">}</span>
-    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
-<span class="hljs-punctuation">}</span></code></pre>
-      </div>
     </section>
 
     <section id="token-type"><div class="header-wrapper"><h2 id="x6-token-type-identifier"><bdi class="secno">6. </bdi>Token Type Identifier</h2><a class="self-link" href="#token-type" aria-label="Permalink for Section 6."></a></div>
       
 
       <p>
-        A self-issued JSON Web Token used as an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> <em class="rfc2119">MUST</em> use the <code>urn:ietf:params:oauth:token-type:jwt</code> URI when interacting with an authorization server.
+        A SAML 2.0 assertion used as an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a> <em class="rfc2119">MUST</em> use the <code>urn:ietf:params:oauth:token-type:saml2</code> URI when interacting with an authorization server.
       </p>
-
     </section>
 
     <section id="security-considerations" class="informative"><div class="header-wrapper"><h2 id="x7-security-considerations"><bdi class="secno">7. </bdi>Security Considerations</h2><a class="self-link" href="#security-considerations" aria-label="Permalink for Section 7."></a></div><p><em>This section is non-normative.</em></p>
       
 
       <p>
-        As authorization in the Linked Web Storage Protocol [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>] is based on the OAuth framework, this authentication suite is applied within the OAuth framework.
-        Therefore, all security considerations described in "Best Current Practice for OAuth 2.0 Security" [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9700" title="Best Current Practice for OAuth 2.0 Security">RFC9700</a></cite>] and "OpenID Connect Core 1.0" Section 16 [<cite><a class="bibref" data-link-type="biblio" href="#bib-openid-connect-core" title="OpenID Connect Core 1.0 incorporating errata set 2">OPENID-CONNECT-CORE</a></cite>] apply to this specification.
+        All security considerations described in "<cite><a data-matched-text="[[[SAML2-SEC]]]" href="https://docs.oasis-open.org/security/saml/v2.0/saml-sec-consider-2.0-os.pdf">Security and Privacy Considerations for the OASIS Security Assertion Markup Language (SAML) V2.0</a></cite>" [<cite><a class="bibref" data-link-type="biblio" href="#bib-saml2-sec" title="Security and Privacy Considerations for the OASIS Security Assertion Markup Language (SAML) V2.0">SAML2-SEC</a></cite>] apply to this specification.
+      </p>
+
+      <p>
+        A SAML identity provider should support a mechanism to restrict the audience of an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a> to a limited set of entities,
+        including an authorization server. A client in possession of an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a> with no audience restrictions
+        should exchange this token for an equivalent audience-restricted token by using, for example, OAuth 2.0 Token Exchange [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8693" title="OAuth 2.0 Token Exchange">RFC8693</a></cite>].
       </p>
     </section>
     <section id="privacy-considerations" class="informative"><div class="header-wrapper"><h2 id="x8-privacy-considerations"><bdi class="secno">8. </bdi>Privacy Considerations</h2><a class="self-link" href="#privacy-considerations" aria-label="Permalink for Section 8."></a></div><p><em>This section is non-normative.</em></p>
       
 
       <p>
-        A self-issued <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> uses a subject identifier that
-        is both persistent and globally unique. Because the <code>sub</code>,
-        <code>iss</code>, and <code>client_id</code> claims all share the same URI value,
-        verifiers and storage servers can correlate all activity from a given <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a>
-        across sessions and resources.
+        All privacy considerations described in "<cite><a data-matched-text="[[[SAML2-SEC]]]" href="https://docs.oasis-open.org/security/saml/v2.0/saml-sec-consider-2.0-os.pdf">Security and Privacy Considerations for the OASIS Security Assertion Markup Language (SAML) V2.0</a></cite>" [<cite><a class="bibref" data-link-type="biblio" href="#bib-saml2-sec" title="Security and Privacy Considerations for the OASIS Security Assertion Markup Language (SAML) V2.0">SAML2-SEC</a></cite>]
+        apply to this specification.
       </p>
 
       <p>
-        The validation process requires dereferencing the subject identifier to retrieve a
-        controlled identifier document. This dereference operation can reveal to the hosting
-        server of that document which verifiers are validating credentials for a given
-        <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a>, including timing and frequency of access. Verifiers are encouraged to
-        cache controlled identifier documents to reduce unnecessary network requests and the
-        associated metadata leakage.
+        A SAML assertion used as an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a> can contain attributes
+        that reveal personally identifiable information about the end-user. Identity providers
+        are encouraged to issue assertions that contain only the information necessary for LWS
+        authentication — specifically, the <code>saml:NameID</code>, <code>saml:Issuer</code>,
+        and <code>saml:Audience</code> elements and the <code>Recipient</code> attribute of
+        <code>saml:SubjectConfirmationData</code> — and to avoid including additional identity
+        attributes unless explicitly required.
       </p>
 
       <p>
-        Because the controlled identifier document contains the public key material used
-        for validation, the hosting server of that document is in a position to observe
-        which keys are being actively used. <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">Agents</a> that require stronger privacy
-        guarantees are encouraged to host their controlled identifier documents on
-        infrastructure they control.
+        The <code>saml:NameID</code> element is used as the LWS subject identifier. When a
+        persistent name identifier format is used, it enables verifiers and storage servers
+        to correlate an end-user's activity across sessions and resources. Identity providers
+        that support transient name identifiers can reduce this correlation, though deployers
+        will need to evaluate whether transient identifiers are compatible with the access
+        control requirements of their LWS deployment.
       </p>
 
       <p>
-        Self-issued tokens presented to a storage server or authorization server can be
-        read by those parties. The use of TLS is essential for protecting authentication
-        credentials during transmission.
+        The trust model for SAML in this
+        specification relies on out-of-band trust establishment with identity providers.
+        This means there is no subject identifier dereference step during validation, which
+        avoids the associated metadata leakage. However, the out-of-band trust relationship
+        itself reveals which identity providers are used within a deployment.
+      </p>
+
+      <p>
+        SAML assertions presented to a storage server or authorization server can be read by
+        those parties. Audience restriction (via the <code>saml:AudienceRestriction</code>
+        element) limits which parties the assertion is intended for but does not prevent an
+        intermediary from reading the assertion's contents in transit. The use of TLS is
+        essential for protecting authentication credentials during transmission.
       </p>
     </section>
   
 
 <section id="references" class="appendix"><div class="header-wrapper"><h2 id="a-references"><bdi class="secno">A. </bdi>References</h2><a class="self-link" href="#references" aria-label="Permalink for Appendix A."></a></div><section id="normative-references"><div class="header-wrapper"><h3 id="a-1-normative-references"><bdi class="secno">A.1 </bdi>Normative references</h3><a class="self-link" href="#normative-references" aria-label="Permalink for Appendix A.1"></a></div>
     
-    <dl class="bibliography"><dt id="bib-cid-1-0">[CID-1.0]</dt><dd>
-      <a href="https://www.w3.org/TR/cid-1.0/"><cite>Controlled Identifiers v1.0</cite></a>. Michael Jones; Manu Sporny.  W3C. 15 May 2025. W3C Recommendation. URL: <a href="https://www.w3.org/TR/cid-1.0/">https://www.w3.org/TR/cid-1.0/</a>
-    </dd><dt id="bib-lws10-core">[LWS10-CORE]</dt><dd>
-      <a href="https://www.w3.org/TR/lws10-core/"><cite>Linked Web Storage Protocol 1.0</cite></a>.  W3C. FPWD. URL: <a href="https://www.w3.org/TR/lws10-core/">https://www.w3.org/TR/lws10-core/</a>
+    <dl class="bibliography"><dt id="bib-lws10-oauth">[LWS10-OAUTH]</dt><dd>
+      <a href="https://w3c.github.io/lws-protocol/lws10-oauth/"><cite>Linked Web Storage OAuth Profile 1.0</cite></a>.  W3C. W3C Editor's Draft. URL: <a href="https://w3c.github.io/lws-protocol/lws10-oauth/">https://w3c.github.io/lws-protocol/lws10-oauth/</a>
     </dd><dt id="bib-rfc2119">[RFC2119]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc2119/"><cite>Key words for use in RFCs to Indicate Requirement Levels</cite></a>. S. Bradner.  IETF. March 1997. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc2119/">https://www.rfc-editor.org/info/rfc2119/</a>
     </dd><dt id="bib-rfc6749">[RFC6749]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc6749/"><cite>The OAuth 2.0 Authorization Framework</cite></a>. D. Hardt, Ed. IETF. October 2012. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc6749/">https://www.rfc-editor.org/info/rfc6749/</a>
-    </dd><dt id="bib-rfc7515">[RFC7515]</dt><dd>
-      <a href="https://www.rfc-editor.org/info/rfc7515/"><cite>JSON Web Signature (JWS)</cite></a>. M. Jones; J. Bradley; N. Sakimura.  IETF. May 2015. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc7515/">https://www.rfc-editor.org/info/rfc7515/</a>
-    </dd><dt id="bib-rfc7519">[RFC7519]</dt><dd>
-      <a href="https://www.rfc-editor.org/info/rfc7519/"><cite>JSON Web Token (JWT)</cite></a>. M. Jones; J. Bradley; N. Sakimura.  IETF. May 2015. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc7519/">https://www.rfc-editor.org/info/rfc7519/</a>
     </dd><dt id="bib-rfc8174">[RFC8174]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc8174/"><cite>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</cite></a>. B. Leiba.  IETF. May 2017. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc8174/">https://www.rfc-editor.org/info/rfc8174/</a>
+    </dd><dt id="bib-saml2-core">[SAML2-CORE]</dt><dd>
+      <a href="https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf"><cite>Assertions and Protocols for SAML V2.0</cite></a>. Scott Cantor; John Kemp; Rob Philpott; Eve Maler. 15 March 2005. URL: <a href="https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf">https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf</a>
     </dd></dl>
   </section><section id="informative-references"><div class="header-wrapper"><h3 id="a-2-informative-references"><bdi class="secno">A.2 </bdi>Informative references</h3><a class="self-link" href="#informative-references" aria-label="Permalink for Appendix A.2"></a></div>
     
-    <dl class="bibliography"><dt id="bib-did-1-1">[DID-1.1]</dt><dd>
-      <a href="https://www.w3.org/TR/did-1.1/"><cite>Decentralized Identifiers (DIDs) v1.1</cite></a>. Manu Sporny; Dmitri Zagidulin.  W3C. 5 March 2026. W3C Candidate Recommendation. URL: <a href="https://www.w3.org/TR/did-1.1/">https://www.w3.org/TR/did-1.1/</a>
-    </dd><dt id="bib-openid-connect-core">[OPENID-CONNECT-CORE]</dt><dd>
-      <a href="https://openid.net/specs/openid-connect-core-1_0.html"><cite>OpenID Connect Core 1.0 incorporating errata set 2</cite></a>. N. Sakimura; J. Bradley; M. Jones; B. de Medeiros; C. Mortimore.  OpenID Foundation. 15 December 2023. Final. URL: <a href="https://openid.net/specs/openid-connect-core-1_0.html">https://openid.net/specs/openid-connect-core-1_0.html</a>
-    </dd><dt id="bib-rfc9700">[RFC9700]</dt><dd>
-      <a href="https://www.rfc-editor.org/info/rfc9700/"><cite>Best Current Practice for OAuth 2.0 Security</cite></a>. T. Lodderstedt; J. Bradley; A. Labunets; D. Fett.  IETF. January 2025. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc9700/">https://www.rfc-editor.org/info/rfc9700/</a>
+    <dl class="bibliography"><dt id="bib-rfc8693">[RFC8693]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc8693/"><cite>OAuth 2.0 Token Exchange</cite></a>. M. Jones; A. Nadalin; B. Campbell, Ed.; J. Bradley; C. Mortimore.  IETF. January 2020. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc8693/">https://www.rfc-editor.org/info/rfc8693/</a>
+    </dd><dt id="bib-saml2-sec">[SAML2-SEC]</dt><dd>
+      <a href="https://docs.oasis-open.org/security/saml/v2.0/saml-sec-consider-2.0-os.pdf"><cite>Security and Privacy Considerations for the OASIS Security Assertion Markup Language (SAML) V2.0</cite></a>.  OASIS. March 2005. URL: <a href="https://docs.oasis-open.org/security/saml/v2.0/saml-sec-consider-2.0-os.pdf">https://docs.oasis-open.org/security/saml/v2.0/saml-sec-consider-2.0-os.pdf</a>
     </dd></dl>
   </section></section><p role="navigation" id="back-to-top">
     <a href="#title"><abbr title="Back to Top">↑</abbr></a>

@@ -50,8 +50,8 @@ The examples call the CLI as `touchstone`. Either define an alias, for example
 
 ## Run against the open reference server
 
-Touchstone includes an in-memory LWS server that follows the 9 November 2026 Working
-Draft. Start it in its own terminal:
+Touchstone includes an in-memory LWS server that follows the 23 November 2026 Working
+Draft and the LWS OAuth Profile. Start it in its own terminal:
 
 ```sh
 ./mvnw -q -pl harness-fixtures exec:java -Dexec.args=4711
@@ -147,21 +147,24 @@ or an authorization server) at least one test cites:
 
 ```text
 $ touchstone coverage
-Requirements coverage: 243 of 272 covered by 220 test(s)
+Requirements coverage: 245 of 276 covered by 221 test(s)
 
 module                   level    covered/total
 lws10-authn-openid       MUST     2/2
 lws10-authn-saml         MUST     1/1
 lws10-authn-ssi-cid      MUST     5/5
-lws10-core               MUST     147/154
-lws10-core               SHOULD   15/20
-lws10-core               MAY      9/20
+lws10-core               MUST     124/132
+lws10-core               SHOULD   13/18
+lws10-core               MAY      9/18
 lws10-index              MUST     37/39
 lws10-index              SHOULD   4/4
 lws10-index              MAY      6/10
 lws10-notifications-webhook MUST     12/12
 lws10-notifications-webhook SHOULD   1/1
 lws10-notifications-webhook MAY      4/4
+lws10-oauth              MUST     25/26
+lws10-oauth              SHOULD   2/2
+lws10-oauth              MAY      0/2
 
 49 more requirement(s) bind only clients, receivers, identity providers or other specifications, which a server run cannot break, and are not counted.
 ```

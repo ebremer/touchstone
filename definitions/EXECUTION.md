@@ -1,12 +1,20 @@
 # Executing the LWS test definitions
 
-**Status: frozen, format 0.16.0 (2026-10-29, DECISIONS.md D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.17.0 (2026-12-01, DECISIONS.md D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
 2026-09-23, D-0053).** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
 0.10.0 let them judge token requests, 0.11.0 the notifications a client's inbox receives, and
 0.12.0 the assertions of a session's SAML identity provider, and 0.16.0 gave them a drive
 (`OBSERVATION.md` section 12); none changes anything in this document.
+0.17.0 follows the LWS drafts of 30 November 2026, where a container's media type is
+`application/ld+json` with the LWS profile, `application/ld+json; profile="https://www.w3.org/ns/lws/v1"`,
+and a representation in another RDF media type conforms to the profile if it is isomorphic to
+that one: a response's `rdfIsomorphicWith` may therefore name a media type with parameters, such
+as the profile (section 7.11). The engine reads containers and storage descriptions for its own
+purposes in the drafts' new media types, `application/cid` for a description, with their
+predecessors at a lower weight (sections 3 and 4.1). Nothing else changes, and no older
+definition changes meaning.
 0.14.0 follows the LWS drafts of 19 October 2026, and is the first format to change what an
 older definition relies on: a 401's challenge now names protected resource metadata (RFC 9728)
 instead of the authorization server and a realm, so `${as.uri}` is derived from that metadata,
@@ -127,13 +135,13 @@ becomes an object. Anywhere else the value is converted to a string.
 | `test.container` | The test's own container (section 4.2): empty when step 1 runs. |
 | `uuid` | A fresh random UUID, lower case, each time it is evaluated. |
 | `now`, `now+N`, `now-N` | Current time in whole seconds since the epoch, offset by N seconds. |
-| `storage` | Derived: the target of the `Link` whose rel is `https://www.w3.org/ns/lws#storage` on a GET of `${test.container}` as alice with `Accept: application/lws+json`, resolved against that URL. |
+| `storage` | Derived: the target of the `Link` whose rel is `https://www.w3.org/ns/lws#storage` on a GET of `${test.container}` as alice with `Accept: application/ld+json; profile="https://www.w3.org/ns/lws/v1", application/lws+json;q=0.5`, resolved against that URL. (The second media type is the LWS profile's predecessor, for a target on a draft before 23 November 2026, since 0.17.0.) |
 | `as.resource` | Derived (since 0.14.0, in place of `as.realm`): from an anonymous GET of `${test.container}`, which must answer 401 with a `Bearer` challenge carrying `resource_metadata` and a `Link` whose rel is `https://www.w3.org/ns/lws#storage`: the target of that link, resolved against the request URL. It is the storage a token is requested for (lws10-core section 5.2.1), the `resource` of a token request and the `aud` of an access token. |
 | `as.uri` | Derived: the first string in `authorization_servers` of the JSON document at the challenge's `resource_metadata`, resolved against the request URL and fetched anonymously with `Accept: application/json` (RFC 9728, lws10-core section 5.2.2). |
 | | *A challenge of the drafts before 19 October 2026,* a `Bearer` challenge without `resource_metadata` but with `as_uri` and `realm`, is still read, so that a server that has not followed the new draft can be tested: `as.uri` is then its `as_uri` and `as.resource` its `realm` (D-0100). The tests of the challenge itself fail such a server. |
 | `as.metadataUrl` | Derived from `as.uri` by RFC 8414 section 3.1: insert `/.well-known/lws-configuration` between the authority and the path. `https://as.example` gives `https://as.example/.well-known/lws-configuration`; `https://as.example/tenant` gives `https://as.example/.well-known/lws-configuration/tenant` (README.md, "Open questions"). |
 | `as.issuer`, `as.tokenEndpoint`, `as.jwksUri` | Derived: members `issuer`, `token_endpoint`, `jwks_uri` of the JSON document at `as.metadataUrl`, fetched anonymously with `Accept: application/json`. |
-| `service.<Type>` | Derived: the `serviceEndpoint`, resolved against `${storage}`, of the first entry of the storage description's `service` array whose `type` has the value `<Type>`. The description is fetched as alice with `Accept: application/lws+cid`. |
+| `service.<Type>` | Derived: the `serviceEndpoint`, resolved against `${storage}`, of the first entry of the storage description's `service` array whose `type` has the value `<Type>`. The description is fetched as alice with `Accept: application/cid, application/lws+cid;q=0.5` (`application/cid` since 0.17.0, its predecessor at a lower weight). |
 | `identity.<name>.cidUrl` | The identity's CID URL, its agent IRI (section 5). `identity.<name>.webid`, its name before 0.15.0, is the same value. |
 | `credential.<name>` | The subject credential minted for a SubjectCredential identity (section 5.3). |
 | `fixtures.baseUrl` | The harness fixture host as the target reaches it; from target configuration, ending in `/`. Defined only when the target declares ReachableFixtures. |
@@ -160,7 +168,9 @@ storage description are cached per run; the rest per test. `run.id` is fixed for
 A target is registered in `targets.yaml` either by a `baseUrl`, a container in the storage, or by
 its `storage`, the storage's URL (D-0099). For a target registered by its storage, the engine
 first finds the storage root, as a client that knows only the storage does (LWS Core,
-"Storage Description Resource"): it GETs the storage URL with `Accept: application/lws+cid`,
+"Storage Description Resource"): it GETs the storage URL with `Accept: application/cid,
+application/lws+cid;q=0.5` (the media type of the drafts since 23 November 2026, and its
+predecessor),
 anonymously, and again as alice if that answers 401. The answer must be 200 with a JSON object
 whose `service` array has an entry whose `type` is `StorageRoot`; the `serviceEndpoint` of the
 first such entry, resolved against the storage URL, must be an http or https URL, and becomes
@@ -225,7 +235,9 @@ exchanges it examines. Entries are processed in order, always as alice:
    here it is setup, and a setup failure is not a finding.
 4. **Grant.** For `authorization`, the engine groups the actions by assignee, in the
    order read, modify, create, delete. For each assignee it POSTs to
-   `${service.AccessGrantService}` with Content-Type `application/lws+json`:
+   `${service.AccessGrantService}` with Content-Type
+   `application/ld+json; profile="https://www.w3.org/ns/lws/v1"` (`application/lws+json` before
+   0.17.0):
 
    ```json
    {"@context": ["https://www.w3.org/ns/lws/v1"], "type": ["AccessGrant"], "storage": "${storage}",
@@ -435,8 +447,8 @@ delivery target.
 - **GET** returns the record as `application/json`:
 
   ```json
-  {"deliveries": [{"method": "POST", "contentType": "application/lws+json",
-                   "headers": {"content-type": ["application/lws+json"], "...": ["..."]},
+  {"deliveries": [{"method": "POST", "contentType": "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"",
+                   "headers": {"content-type": ["application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\""], "...": ["..."]},
                    "body": {"type": "Notification", "...": "..."},
                    "activities": [{"type": ["Create"], "...": "..."}],
                    "status": 202, "receivedAt": "2026-10-02T14:00:00Z"}]}
@@ -462,8 +474,8 @@ delivery target.
       `keyid` and `alg` parameters (null when absent);
     - `keyResolved`, `keyInAuthentication` and `storageDescriptionIdMatches`: the keyid, a URL
       with a fragment, is split at the `#`; the part before it is fetched anonymously as the
-      storage description (`Accept: application/lws+cid, application/ld+json;q=0.9,
-      application/json;q=0.8`). These say whether its `verificationMethod` has an `id` equal
+      storage description (`Accept: application/cid, application/lws+cid;q=0.5,
+      application/ld+json;q=0.4, application/json;q=0.3`). These say whether its `verificationMethod` has an `id` equal
       to the keyid or its fragment, whether `authentication` references that method, and
       whether the document's top-level `id` equals the URL fetched. Only a URL on the target's
       own host is fetched (section 10); anything else leaves the key unresolved;
@@ -595,15 +607,17 @@ passes:
       their JSON-LD graphs are still isomorphic, since "re-serialized" and "different
       content" are different defects (D-0044).
 11. **`rdfIsomorphicWith`** (since 0.14.0). Fetch the step's URL again as the same identity,
-    with the given media type as `Accept`, as for `connegEquivalent`. It must answer 200. Read
+    with the given media type as `Accept`, as for `connegEquivalent`; since 0.17.0 it may carry
+    parameters, such as `profile`, which are sent as given. It must answer 200. Read
     both that response and the step's as RDF datasets, each by the essence of its own
-    `Content-Type`: `application/lws+json`, `application/ld+json` and `application/json` as
+    `Content-Type`: `application/ld+json`, `application/lws+json` and `application/json` as
     JSON-LD 1.1 with the bundled contexts and nothing fetched (D-0026), `text/turtle`,
     `application/trig`, `application/n-triples` and `application/n-quads` in their syntaxes,
     each with the URL it was fetched from as its base. Any other media type, or a body that
     does not parse, fails the expectation. The two datasets must be isomorphic (RDF 1.2
     Concepts, "RDF Dataset Comparison"), blank nodes mapped one to one. This is how lws10-core
-    section 12.1.1 says a representation conforms to the LWS profile.
+    section 11.1.1 says a representation in an RDF media type other than JSON-LD conforms to the
+    LWS profile: it is isomorphic to the JSON-LD in the profile.
 
 ## 8. Matching rules
 

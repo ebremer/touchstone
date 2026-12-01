@@ -1,10 +1,10 @@
-# Authorization server: metadata and token exchange (LWS 1.0 core sections 5.2.4-5.2.5).
+# Authorization server: metadata and token exchange (LWS OAuth Profile sections 5.2.4-5.2.5).
 "@context":
   - ../context.jsonld
   - ../touchstone.jsonld
 id: "#manifest"
 type: Manifest
-label: "LWS 1.0 core: authorization server"
+label: "LWS OAuth Profile: authorization server"
 comment: >-
   Tests of the storage's authorization server, which the harness finds the way a client
   does: an anonymous request to the test container yields a challenge whose protected
@@ -16,7 +16,8 @@ comment: >-
   reach; those tests apply only when the metadata lists did:key among its subject
   identifier types.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261109/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
+  - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
   - id: "#authz-server-metadata-well-known"
@@ -32,15 +33,15 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-request
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request
       - https://www.rfc-editor.org/rfc/rfc8414#section-3
     traits: [Get, Discovery, Authz, TokenExchange]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-server-metadata-well-known
-      - https://example.org/touchstone/req/lws10-core/authz-token-exchange-grant
+      - https://example.org/touchstone/req/lws10-oauth/authz-server-metadata-well-known
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-exchange-grant
     mirrors: lws10/manifest.jsonld#authz-server-metadata-well-known
     request:
       method: GET
@@ -68,12 +69,12 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-metadata
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata
     traits: [Get, Discovery, TokenExchange]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-metadata-subject-token-types
+      - https://example.org/touchstone/req/lws10-oauth/authz-metadata-subject-token-types
     request:
       method: GET
       url: "${as.metadataUrl}"
@@ -98,14 +99,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authentication-type-identifier
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-metadata
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-type-identifier
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata
     traits: [Get, Discovery, TokenExchange]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authn-suite-token-type-uri
-      - https://example.org/touchstone/req/lws10-core/authz-metadata-subject-token-types
+      - https://example.org/touchstone/req/lws10-oauth/authn-suite-token-type-uri
+      - https://example.org/touchstone/req/lws10-oauth/authz-metadata-subject-token-types
     request:
       method: GET
       url: "${as.metadataUrl}"
@@ -129,12 +130,12 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-metadata
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata
     traits: [Get, Discovery, TokenExchange]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-metadata-subject-identifier-types
+      - https://example.org/touchstone/req/lws10-oauth/authz-metadata-subject-identifier-types
     request:
       method: GET
       url: "${as.metadataUrl}"
@@ -158,8 +159,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-request
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-response
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response
       - https://www.rfc-editor.org/rfc/rfc6749#section-5.1
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.1
       - https://www.rfc-editor.org/rfc/rfc9068#section-2
@@ -167,18 +168,18 @@ entries:
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-exchange-grant
-      - https://example.org/touchstone/req/lws10-core/authz-token-exchange-resource-param
-      - https://example.org/touchstone/req/lws10-core/authz-token-exchange-subject-token-param
-      - https://example.org/touchstone/req/lws10-core/authz-validate-before-issuing
-      - https://example.org/touchstone/req/lws10-core/authz-token-response-rfc6749-rfc9068
-      - https://example.org/touchstone/req/lws10-core/authz-access-token-iss-claim
-      - https://example.org/touchstone/req/lws10-core/authz-access-token-aud-claim
-      - https://example.org/touchstone/req/lws10-core/authz-access-token-sub-claim
-      - https://example.org/touchstone/req/lws10-core/authz-access-token-client-id-claim
-      - https://example.org/touchstone/req/lws10-core/authz-access-token-exp-short-lived
-      - https://example.org/touchstone/req/lws10-core/authz-access-token-iat-claim
-      - https://example.org/touchstone/req/lws10-core/authz-access-token-jti-claim
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-exchange-grant
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-exchange-resource-param
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-exchange-subject-token-param
+      - https://example.org/touchstone/req/lws10-oauth/authz-validate-before-issuing
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-response-rfc6749-rfc9068
+      - https://example.org/touchstone/req/lws10-oauth/authz-access-token-iss-claim
+      - https://example.org/touchstone/req/lws10-oauth/authz-access-token-aud-claim
+      - https://example.org/touchstone/req/lws10-oauth/authz-access-token-sub-claim
+      - https://example.org/touchstone/req/lws10-oauth/authz-access-token-client-id-claim
+      - https://example.org/touchstone/req/lws10-oauth/authz-access-token-exp-short-lived
+      - https://example.org/touchstone/req/lws10-oauth/authz-access-token-iat-claim
+      - https://example.org/touchstone/req/lws10-oauth/authz-access-token-jti-claim
     mirrors: lws10/manifest.jsonld#authz-token-exchange-valid
     steps:
       - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
@@ -252,15 +253,15 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-request
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-response
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-exchange-resource-param
-      - https://example.org/touchstone/req/lws10-core/authz-token-error-rfc6749
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-exchange-resource-param
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-error-rfc6749
     mirrors: lws10/manifest.jsonld#authz-token-exchange-invalid-resource
     steps:
       - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
@@ -300,14 +301,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-request
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request
       - https://www.rfc-editor.org/rfc/rfc6749#section-5.2
     traits: [Post, TokenExchange]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-exchange-resource-param
-      - https://example.org/touchstone/req/lws10-core/authz-token-error-rfc6749
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-exchange-resource-param
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-error-rfc6749
     steps:
       - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
         precondition: true
@@ -345,14 +346,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-request
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request
       - https://www.rfc-editor.org/rfc/rfc6749#section-5.2
     traits: [Post, TokenExchange]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-exchange-subject-token-param
-      - https://example.org/touchstone/req/lws10-core/authz-token-error-rfc6749
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-exchange-subject-token-param
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-error-rfc6749
     mirrors: lws10/auth/did_key/manifest.jsonld#authn-didkey-missing-credential
     request:
       method: POST
@@ -380,14 +381,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-validation-verification
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-response
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response
     traits: [Post, Get, TokenExchange, Authz]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-validation-checklist
-      - https://example.org/touchstone/req/lws10-core/authz-jwt-signature-jwks-rotation
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
+      - https://example.org/touchstone/req/lws10-oauth/authz-jwt-signature-jwks-rotation
     steps:
       - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
         precondition: true
@@ -419,7 +420,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           otherHeaders:
             - headerName: Authorization
               headerValue: "Bearer ${accessToken}"

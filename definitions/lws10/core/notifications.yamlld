@@ -1,4 +1,4 @@
-# Notifications (LWS 1.0 core section 10).
+# Notifications (LWS 1.0 core section 9).
 "@context":
   - ../context.jsonld
   - ../touchstone.jsonld
@@ -13,7 +13,7 @@ comment: >-
   defined: it needs a sink the target can reach, and its authorization MUSTs deserve a
   negative matrix of their own. See README.md, "Not yet defined".
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261109/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
 entries:
 
   - id: "#notification-service-advertised"
@@ -27,7 +27,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#notification-discovery
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#notification-discovery
     traits: [Get, Discovery, Notifications, StorageDescription]
     requirements:
       - https://example.org/touchstone/req/lws10-core/notifications-advertise-notificationservice
@@ -38,7 +38,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -50,7 +50,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -70,28 +70,31 @@ entries:
   - id: "#subscription-create"
     type: ValidationTest
     name: subscription-create
-    label: An authenticated lws+json POST to the NotificationService creates a subscription
+    label: An authenticated POST of JSON-LD in the LWS profile to the NotificationService creates a subscription
     comment: >-
-      alice subscribes to her test container with the fields 10.3.1 requires (type, one
+      alice subscribes to her test container with the fields 9.3.1 requires (type, one
       of the advertised subscription types, and topic, an array of URIs) plus the inbox a
-      WebhookSubscription carries. The response is application/lws+json with type equal
-      to the requested type and a subscription URL. The inbox is the storage URI: a
+      WebhookSubscription carries, sent as application/ld+json in the LWS profile. The
+      response "MUST use the application/ld+json; profile="https://www.w3.org/ns/lws/v1" media
+      type" (application/lws+json until the 23 November 2026 draft, w3c/lws-protocol#307), so
+      its Content-Type names the profile, and it carries type equal to the requested type and a
+      subscription URL. The inbox is the storage URI: a
       public HTTPS URL the target will accept as a delivery target, and nothing in the
       topic changes while the subscription lives, so nothing is delivered to it.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscriptions
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-request
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-response
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscriptions
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-request
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-response
     traits: [Post, Notifications]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/subscription-create-post-lws-json
+      - https://example.org/touchstone/req/lws10-core/subscription-create-post-lws-profile
       - https://example.org/touchstone/req/lws10-core/subscription-request-required-fields
       - https://example.org/touchstone/req/lws10-core/subscription-request-type
       - https://example.org/touchstone/req/lws10-core/subscription-request-topic
       - https://example.org/touchstone/req/lws10-core/subscription-request-additional-fields
-      - https://example.org/touchstone/req/lws10-core/subscription-response-lws-json
+      - https://example.org/touchstone/req/lws10-core/subscription-response-lws-profile
       - https://example.org/touchstone/req/lws10-core/subscription-response-type
       - https://example.org/touchstone/req/lws10-core/subscription-response-subscription-url
       - https://example.org/touchstone/req/lws10-core/notification-suite-subscription-type-identifier
@@ -101,7 +104,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -115,7 +118,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -123,7 +126,10 @@ entries:
             inbox: "${storage}"
         response:
           statusCode: "2xx"
-          contentType: application/lws+json
+          contentType: application/ld+json
+          otherHeaders:
+            - headerName: Content-Type
+              matches: '(?i);\s*profile\s*=\s*"?([^";]*\s)?https://www\.w3\.org/ns/lws/v1(\s[^";]*)?"?\s*(;|$)'
           json:
             - pointer: /type
               equals: WebhookSubscription
@@ -147,7 +153,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-request
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-request
     traits: [Post, Notifications]
     requirements:
       - https://example.org/touchstone/req/lws10-core/subscription-request-required-fields
@@ -158,7 +164,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -172,7 +178,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             topic: ["${test.container}"]
@@ -191,7 +197,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-request
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-request
     traits: [Post, Notifications]
     requirements:
       - https://example.org/touchstone/req/lws10-core/subscription-request-type
@@ -201,7 +207,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -215,7 +221,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: TouchstoneUnadvertisedSubscription
@@ -234,7 +240,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-request
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-request
     traits: [Post, Notifications]
     requirements:
       - https://example.org/touchstone/req/lws10-core/subscription-request-required-fields
@@ -245,7 +251,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -259,7 +265,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -282,8 +288,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-authorization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#security-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-authorization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#security-notifications
     traits: [Post, Notifications, Authz, Private]
     requires: [Authentication]
     requirements:
@@ -302,7 +308,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -318,7 +324,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -342,7 +348,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -355,7 +361,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -377,8 +383,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-authorization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-requests-and-grants
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-authorization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-requests-and-grants
     traits: [Post, Delete, Notifications, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
@@ -395,7 +401,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -409,7 +415,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -432,7 +438,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -470,7 +476,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -486,7 +492,7 @@ entries:
     comment: >-
       alice subscribes to her test container with the per-test inbox, then creates a data
       resource in it. A Notification must arrive whose activity is a Create naming that
-      resource. The delivery is then checked against the data model of 10.2: the envelope
+      resource. The delivery is then checked against the data model of 9.2: the envelope
       has type Notification, the storage and an activity; the activity has an id, a type
       array, an object with an id and a type array, and an RFC 3339 published time.
       Whether the server batches activities does not matter: the inbox presents them as an
@@ -494,9 +500,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#notification-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#activity-types
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscriptions
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#notification-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscriptions
     traits: [Post, Get, Notifications]
     requires: [ReachableFixtures]
     requirements:
@@ -517,7 +523,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -531,7 +537,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -622,8 +628,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#activity-types
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscriptions
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscriptions
     traits: [Put, Get, Notifications]
     requires: [ReachableFixtures]
     requirements:
@@ -641,7 +647,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -655,7 +661,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -711,8 +717,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#activity-types
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscriptions
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscriptions
     traits: [Delete, Get, Notifications]
     requires: [ReachableFixtures]
     requirements:
@@ -730,7 +736,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -744,7 +750,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -805,9 +811,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-authorization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#security-notifications
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#privacy-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-authorization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#security-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#privacy-notifications
     traits: [Post, Put, Get, Notifications, Authz, Private]
     requires: [Authentication, ReachableFixtures]
     requirements:
@@ -831,7 +837,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -847,7 +853,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -934,8 +940,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-authorization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#security-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-authorization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#security-notifications
     traits: [Post, Put, Delete, Get, Notifications, AccessGrants, Authz]
     requires: [Authentication, ReachableFixtures]
     requirements:
@@ -958,7 +964,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -972,7 +978,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -995,7 +1001,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -1118,8 +1124,8 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#privacy-notifications
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#activity-properties
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#privacy-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#activity-properties
     traits: [Post, Get, Notifications]
     requires: [ReachableFixtures]
     requirements:
@@ -1131,7 +1137,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1145,7 +1151,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -1201,7 +1207,7 @@ entries:
     comment: >-
       "A subscription to a container is recursive: the subscriber receives notifications
       for the container itself and for all resources transitively contained in that
-      container" (10.3.2), and delivery-time authorization "applies to all resources within
+      container" (9.3.2), and delivery-time authorization "applies to all resources within
       the scope of a subscription, including resources in subcontainers". alice subscribes
       to her test container, then creates a data resource one level down, in a subcontainer.
       A Create naming it must arrive. Every other delivery test changes the container it
@@ -1211,8 +1217,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-scope
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-scope
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#activity-types
     traits: [Post, Get, Notifications, Container]
     requires: [ReachableFixtures]
     requirements:
@@ -1227,7 +1233,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1241,7 +1247,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription
@@ -1294,7 +1300,7 @@ entries:
     label: A subscription to a data resource hears nothing about its siblings
     comment: >-
       "A subscription to a data resource applies only to that individual resource"
-      (10.3.2). alice subscribes to one data resource, updates a sibling in the same
+      (9.3.2). alice subscribes to one data resource, updates a sibling in the same
       container, and then updates the subscribed resource. Polling waits for the Update she
       is entitled to; by then the earlier sibling change, had it been delivered, has arrived
       too, and nothing may name the sibling. The scope paragraph has no catalog entry (no RFC
@@ -1302,8 +1308,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#subscription-scope
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#subscription-scope
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#activity-types
     traits: [Put, Get, Notifications, DataResource]
     requires: [ReachableFixtures]
     requirements:
@@ -1323,7 +1329,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1337,7 +1343,7 @@ entries:
         request:
           method: POST
           url: "${service.NotificationService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: WebhookSubscription

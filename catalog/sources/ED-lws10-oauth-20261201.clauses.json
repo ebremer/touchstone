@@ -1,0 +1,713 @@
+[
+ {
+  "i": 1,
+  "section": "conformance",
+  "heading": "2. Conformance",
+  "path": [
+   "conformance"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY",
+   "MUST",
+   "MUST NOT",
+   "OPTIONAL",
+   "RECOMMENDED",
+   "REQUIRED",
+   "SHOULD"
+  ],
+  "text": "The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, and SHOULD in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here."
+ },
+ {
+  "i": 2,
+  "section": "conformance",
+  "heading": "2. Conformance",
+  "path": [
+   "conformance"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "This specification defines conformance criteria for three classes of product: a client, an authorization server, and a storage server. A product conforms to this specification if it complies with all of the \"MUST\" statements that apply to its class."
+ },
+ {
+  "i": 3,
+  "section": "authentication-data-model",
+  "heading": "4.1 Authentication Credential Data Model",
+  "path": [
+   "authentication",
+   "authentication-data-model"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "An authentication credential MUST include tamper evident claims about a subject, including:"
+ },
+ {
+  "i": 4,
+  "section": "authentication-data-model",
+  "heading": "4.1 Authentication Credential Data Model",
+  "path": [
+   "authentication",
+   "authentication-data-model"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "REQUIRED"
+  ],
+  "text": "subject REQUIRED — an identifier for an end user. This MUST be a URI."
+ },
+ {
+  "i": 5,
+  "section": "authentication-data-model",
+  "heading": "4.1 Authentication Credential Data Model",
+  "path": [
+   "authentication",
+   "authentication-data-model"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "REQUIRED"
+  ],
+  "text": "issuer REQUIRED — an identifier for the entity that issued the authentication credential. This MUST be a URI."
+ },
+ {
+  "i": 6,
+  "section": "authentication-data-model",
+  "heading": "4.1 Authentication Credential Data Model",
+  "path": [
+   "authentication",
+   "authentication-data-model"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "REQUIRED",
+   "SHOULD"
+  ],
+  "text": "client REQUIRED — an identifier for a client application. This SHOULD be a URI."
+ },
+ {
+  "i": 7,
+  "section": "authentication-data-model",
+  "heading": "4.1 Authentication Credential Data Model",
+  "path": [
+   "authentication",
+   "authentication-data-model"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "RECOMMENDED",
+   "SHOULD"
+  ],
+  "text": "audience restriction RECOMMENDED — a list of values that SHOULD include an authorization server identifier."
+ },
+ {
+  "i": 8,
+  "section": "authentication-validation",
+  "heading": "4.2 Authentication Credential Validation",
+  "path": [
+   "authentication",
+   "authentication-validation"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY"
+  ],
+  "text": "Validation of an authentication credential requires a trust relationship between the verifier and issuer of the credential. This trust relationship MAY be established through an out-of-band mechanism. Any additional mechanisms for establishing trust between a verifier and an issuer are outlined in specific authentication suites."
+ },
+ {
+  "i": 9,
+  "section": "authentication-validation",
+  "heading": "4.2 Authentication Credential Validation",
+  "path": [
+   "authentication",
+   "authentication-validation"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "RECOMMENDED"
+  ],
+  "text": "An authentication credential MUST be signed. It is RECOMMENDED that the signature uses asymmetric cryptography."
+ },
+ {
+  "i": 10,
+  "section": "authentication-type-identifier",
+  "heading": "4.3 Authentication Credential Type Identifiers",
+  "path": [
+   "authentication",
+   "authentication-type-identifier"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "SHOULD"
+  ],
+  "text": "Each authentication suite MUST be associated with a token type URI. An authentication suite SHOULD use a URI defined in the IANA \"OAuth URI\" registry."
+ },
+ {
+  "i": 11,
+  "section": "authorization-server-discovery",
+  "heading": "5.2.1 Authorization Server Discovery",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-server-discovery"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "A storage server generating a 401 (Unauthorized) response MUST send a WWW-Authenticate header field containing at least one conforming challenge. A conforming challenge MUST include the resource_metadata parameter defined in Section 5.1 of [RFC9728], whose value is the URL of the protected resource metadata document for the requested resource."
+ },
+ {
+  "i": 12,
+  "section": "authorization-server-discovery",
+  "heading": "5.2.1 Authorization Server Discovery",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-server-discovery"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "The response MUST also include a Link header identifying the storage that contains the requested resource, as described in Discovery and Binding [LWS10-CORE]. A client supplies this URI as the resource parameter when requesting an access token, as described in 5.2.5.1 Request."
+ },
+ {
+  "i": 13,
+  "section": "authorization-server-discovery",
+  "heading": "5.2.1 Authorization Server Discovery",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-server-discovery"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY"
+  ],
+  "text": "Other headers and parameters MAY be included."
+ },
+ {
+  "i": 14,
+  "section": "protected-resource-metadata",
+  "heading": "5.2.2 Protected Resource Metadata",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "protected-resource-metadata"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "A protected resource metadata document describes how a client can obtain an access token for a resource. It MUST conform to OAuth 2.0 Protected Resource Metadata [RFC9728]."
+ },
+ {
+  "i": 15,
+  "section": "protected-resource-metadata",
+  "heading": "5.2.2 Protected Resource Metadata",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "protected-resource-metadata"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "REQUIRED"
+  ],
+  "text": "This specification extends [RFC9728] as follows: the authorization_servers parameter is REQUIRED in a protected resource metadata document, and its value MUST contain the issuer identifier of at least one authorization server."
+ },
+ {
+  "i": 16,
+  "section": "authorization-discovery-validation",
+  "heading": "5.2.3 Discovery Validation by a Client",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-discovery-validation"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "MUST NOT"
+  ],
+  "text": "The values a client uses to obtain an access token are supplied by the storage server in a 401 (Unauthorized) response. Before requesting an access token, a client MUST perform the following checks, each of which compares a discovered value against the requested URI that produced the 401 response. If any check fails, the client MUST NOT use the discovered values to request an access token."
+ },
+ {
+  "i": 17,
+  "section": "authorization-discovery-validation",
+  "heading": "5.2.3 Discovery Validation by a Client",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-discovery-validation"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "The resource_metadata URL MUST have the same scheme and authority as the requested URI."
+ },
+ {
+  "i": 18,
+  "section": "authorization-discovery-validation",
+  "heading": "5.2.3 Discovery Validation by a Client",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-discovery-validation"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "The resource value of the protected resource metadata document MUST be identical to the requested URI, as required by Section 3.3 of [RFC9728]."
+ },
+ {
+  "i": 19,
+  "section": "authorization-discovery-validation",
+  "heading": "5.2.3 Discovery Validation by a Client",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-discovery-validation"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "The client MUST obtain the storage description of the storage identified by the Link header, and the serviceEndpoint of its StorageRoot service MUST have the same scheme and authority as the requested URI."
+ },
+ {
+  "i": 20,
+  "section": "authorization-server-metadata",
+  "heading": "5.2.4 Authorization Server Metadata",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-server-metadata"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "An authorization server MUST provide a metadata resource to allow clients to discover endpoint locations and capabilities as described in [RFC8414]. This metadata resource MUST be available at a URL with the path /.well-known/lws-configuration."
+ },
+ {
+  "i": 21,
+  "section": "authorization-server-metadata",
+  "heading": "5.2.4 Authorization Server Metadata",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-server-metadata"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "OPTIONAL",
+   "SHOULD"
+  ],
+  "text": "subject_token_types_supported OPTIONAL. JSON array containing a list of valid subject_token_type values that can be supplied at the authorization server's token endpoint. An authorization server SHOULD advertise the subject tokens that it supports by including this entry in the server metadata document."
+ },
+ {
+  "i": 22,
+  "section": "authorization-server-metadata",
+  "heading": "5.2.4 Authorization Server Metadata",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-server-metadata"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "OPTIONAL",
+   "SHOULD"
+  ],
+  "text": "subject_identifier_types_supported OPTIONAL. JSON array containing a list of subject identifier types that the authorization server supports. Each value is a URI starting with its scheme such as \"https:\", or, for Decentralized Identifiers, \"did:\" followed by the DID method name (e.g., \"did:web\", \"did:key\"). An authorization server SHOULD advertise the subject identifier types that it supports by including this entry in the server metadata document. If omitted, the default value is [\"https\"]."
+ },
+ {
+  "i": 23,
+  "section": "authorization-token-exchange-request",
+  "heading": "5.2.5.1 Request",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-request"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "The authorization server's token endpoint MUST support the urn:ietf:params:oauth:grant-type:token-exchange grant type, as described in OAuth 2.0 Token Exchange [RFC8693]."
+ },
+ {
+  "i": 24,
+  "section": "authorization-token-exchange-request",
+  "heading": "5.2.5.1 Request",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-request"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "REQUIRED"
+  ],
+  "text": "The resource parameter is REQUIRED. The value of this parameter MUST be a URI and will be used to populate the aud (audience) claim in the resulting access token. The supplied value MUST be the URI of the storage that contains the requested resource, as provided in the Link header of an unauthorized response. The authorization server MUST reject any request in which the resource parameter identifies an unknown or untrusted storage."
+ },
+ {
+  "i": 25,
+  "section": "authorization-token-exchange-request",
+  "heading": "5.2.5.1 Request",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-request"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "REQUIRED"
+  ],
+  "text": "The subject_token parameter is REQUIRED. The value of this parameter MUST include a valid subject token, such as an authentication credential."
+ },
+ {
+  "i": 26,
+  "section": "authorization-token-exchange-request",
+  "heading": "5.2.5.1 Request",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-request"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "Before returning an access token to the client, the authorization server MUST successfully validate all presented tokens."
+ },
+ {
+  "i": 27,
+  "section": "authorization-token-exchange-response",
+  "heading": "5.2.5.2 Response",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-response"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "If the token request is valid and the client is authorized to make the request, the authorization server response MUST conform to Section 5.1 from the OAuth 2.0 Authorization Framework [RFC6749]. The resulting access token MUST conform to the JSON Web Token Profile for OAuth 2.0 Access Tokens [RFC9068]."
+ },
+ {
+  "i": 28,
+  "section": "authorization-token-exchange-response",
+  "heading": "5.2.5.2 Response",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-response"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "REQUIRED"
+  ],
+  "text": "sub (subject) — REQUIRED. This claim MUST be a URI identifying the agent performing the operation"
+ },
+ {
+  "i": 29,
+  "section": "authorization-token-exchange-response",
+  "heading": "5.2.5.2 Response",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-response"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "REQUIRED"
+  ],
+  "text": "iss (issuer) — REQUIRED. This claim MUST be the URI of the authorization server"
+ },
+ {
+  "i": 30,
+  "section": "authorization-token-exchange-response",
+  "heading": "5.2.5.2 Response",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-response"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "REQUIRED"
+  ],
+  "text": "client_id (client id) — REQUIRED. This claim MUST be a URI identifying the client."
+ },
+ {
+  "i": 31,
+  "section": "authorization-token-exchange-response",
+  "heading": "5.2.5.2 Response",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-response"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "REQUIRED"
+  ],
+  "text": "aud (audience) — REQUIRED. This claim MUST include the URI supplied by the client in the resource parameter, which is the URI of a storage. This value will be used to restrict the entities for which the access token is valid."
+ },
+ {
+  "i": 32,
+  "section": "authorization-token-exchange-response",
+  "heading": "5.2.5.2 Response",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-response"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "RECOMMENDED",
+   "REQUIRED",
+   "SHOULD"
+  ],
+  "text": "exp (expiration) — REQUIRED. Authorization servers SHOULD issue tokens with short lifetimes (RECOMMENDED: 300 seconds or less) to limit exposure from token theft."
+ },
+ {
+  "i": 33,
+  "section": "authorization-token-exchange-response",
+  "heading": "5.2.5.2 Response",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-response"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "REQUIRED"
+  ],
+  "text": "iat (issued at) — REQUIRED."
+ },
+ {
+  "i": 34,
+  "section": "authorization-token-exchange-response",
+  "heading": "5.2.5.2 Response",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-response"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "REQUIRED"
+  ],
+  "text": "jti (JWT ID) — REQUIRED."
+ },
+ {
+  "i": 35,
+  "section": "authorization-token-exchange-response",
+  "heading": "5.2.5.2 Response",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-exchange",
+   "authorization-token-exchange-response"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "All invalid or unauthorized requests MUST result in an error response as described in Section 5.2 in the OAuth 2.0 Authorization Framework [RFC6749]."
+ },
+ {
+  "i": 36,
+  "section": "authorization-token-validation-presentation",
+  "heading": "5.2.6.1 Presentation",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-validation",
+   "authorization-token-validation-presentation"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "A client MUST present an access token to a storage server using the Authorization header with an authentication scheme as defined in [RFC6750]."
+ },
+ {
+  "i": 37,
+  "section": "authorization-token-validation-verification",
+  "heading": "5.2.6.2 Validation",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-validation",
+   "authorization-token-validation-verification"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "A storage server MUST validate an access token by performing the following checks, rejecting the request upon any failure:"
+ },
+ {
+  "i": 38,
+  "section": "authorization-token-validation-verification",
+  "heading": "5.2.6.2 Validation",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-validation",
+   "authorization-token-validation-verification"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "SHOULD"
+  ],
+  "text": "JWT Signature Validation: Verify the JWT signature using the authorization server's public key retrieved from the jwks_uri specified in the authorization server metadata. Storage servers SHOULD cache these keys and MUST support key rotation."
+ },
+ {
+  "i": 39,
+  "section": "authorization-token-validation-verification",
+  "heading": "5.2.6.2 Validation",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-validation",
+   "authorization-token-validation-verification"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "If validation fails, the storage server MUST return 401 Unauthorized with a WWW-Authenticate header containing the resource_metadata parameter and an appropriate error parameter (e.g., invalid_token)."
+ },
+ {
+  "i": 40,
+  "section": "authorization-token-validation-verification",
+  "heading": "5.2.6.2 Validation",
+  "path": [
+   "authorization",
+   "authorization-protocol-flow",
+   "authorization-token-validation",
+   "authorization-token-validation-verification"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "If the token is otherwise valid but an authorization policy does not allow the requested operation, the storage server MUST reject the request."
+ }
+]

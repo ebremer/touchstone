@@ -490,9 +490,9 @@ clients; only the client half is judged here.
 
 | Requirement | Level | Observed by | Phase |
 |---|---|---|---|
-| `lws10-core/authz-bearer-presentation-rfc6750` | MUST | passive: a session token anywhere but `Authorization` (query string, form body) | C2 |
+| `lws10-oauth/authz-bearer-presentation-rfc6750` | MUST | passive: a session token anywhere but `Authorization` (query string, form body) | C2 |
 | `lws10-core/client-no-assumed-methods-405-415`; `linkset-put-405-if-unsupported` (half) | MUST | passive, on linksets, where the clause sits: PUT only when `Allow` lists it, PATCH only in a format `Accept-Patch` lists (SHOULD); faults 405 and 415: no unchanged repeat (MUST) | C2, C3 |
-| `lws10-core/subscription-create-post-lws-json`, `subscription-request-*`; `lws10-notifications-webhook/subscription-type-and-fields`, `subscription-inbox-required`, `subscription-type-identifier` (some half) | MUST | passive: subscription bodies | C2 |
+| `lws10-core/subscription-create-post-lws-profile`, `subscription-request-*`; `lws10-notifications-webhook/subscription-type-and-fields`, `subscription-inbox-required`, `subscription-type-identifier` (some half) | MUST | passive: subscription bodies | C2 |
 | `lws10-core/access-jsonld-context-lws-v1`, `access-type-values`, and the other access and policy data-model clauses (half) | MUST | passive: the access requests and grants the client POSTs | C2 |
 | `lws10-index/client-baseline-only`, `query-content-type-required` (half) | MUST | passive: a QUERY without `Content-Type`, or in a format the server did not advertise and kept after a 415 | C2, C3 |
 | `lws10-core/put-clients-use-conditional-requests` | SHOULD | passive: a PUT replacing a resource carries `If-Match` | C2 |
@@ -507,8 +507,8 @@ clients; only the client half is judged here.
 | `lws10-index/client-restart` | SHOULD | fault `pageGone` | C3 |
 | `lws10-index/client-415-accept-query` | MAY | no rule: indistinguishable from `client-query-baseline-after-415` while the session accepts only the baseline (D-0078) | — |
 | `lws10-core/authz-challenge-realm-param` (half); since D-0100 `authz-client-discovery-validation` and `authz-client-storage-root-same-origin` | MUST | trap: the decoy's foreign realm, since D-0100 its storage on another origin; fault `tokenExpired` | C4 |
-| `lws10-core/authn-client-claim`, `lws10-authn-ssi-cid/client-id-claim`, and the CID suite's other credential MUSTs | MUST | passive: the self-issued credentials the client presents at the token endpoint | C4 |
-| `lws10-core/authz-token-exchange-resource-param`, `authz-token-exchange-subject-token-param` (half); the suites' token types `id-token-token-type-uri`, `token-type-jwt` | MUST | passive: token requests | C4 |
+| `lws10-oauth/authn-client-claim`, `lws10-authn-ssi-cid/client-id-claim`, and the CID suite's other credential MUSTs | MUST | passive: the self-issued credentials the client presents at the token endpoint | C4 |
+| `lws10-oauth/authz-token-exchange-resource-param`, `authz-token-exchange-subject-token-param` (half); the suites' token types `id-token-token-type-uri`, `token-type-jwt` | MUST | passive: token requests | C4 |
 | `lws10-authn-saml/token-type-saml2` | MUST | passive: token requests presenting an assertion of the session's SAML identity provider, which the session API hands out (D-0087; D-0082 had none) | D-0087 |
 | `lws10-notifications-webhook/inbox-verifies-signature`, `receiver-verification-steps`; `keyid-url-with-fragment`, `storage-description-id-matches` (half) | MUST | the forgery faults: forged deliveries refused, genuine ones acknowledged | C5 |
 | `lws10-notifications-webhook/per-subscription-inbox-urls` | MAY | informational: one inbox per subscription | C5 |
@@ -545,7 +545,7 @@ the draft, so nothing can be checked. `client-415-accept-query` cannot be told a
 | `client-access-policy-constraint` | MUST | `policy-constraint-objects` | those with constraints | each is an array of objects with `leftOperand`, `operator`, `rightOperand` |
 | `client-access-document-inbox` | MUST | `access-inbox-uri` | those with an `inbox` | it is a URI |
 | `client-delete-conditional` | MAY | `delete-if-match-optional` | DELETE of a data resource or container | `If-Match` |
-| `client-subscription-media-type` | MUST | `subscription-create-post-lws-json` | POSTs to the NotificationService | `application/lws+json`, a JSON object |
+| `client-subscription-media-type` | MUST | `subscription-create-post-lws-profile` | POSTs to the NotificationService | `application/ld+json` with the LWS profile (`application/lws+json` before D-0115), a JSON object naming the LWS context |
 | `client-subscription-type` | MUST | `subscription-request-required-fields`, `-type`; webhook `subscription-type-and-fields`, `subscription-type-identifier` | the same | `type` is `WebhookSubscription`, the one type advertised |
 | `client-subscription-topic` | MUST | `subscription-request-required-fields`, `-topic` | the same | `topic` is an array of URIs |
 | `client-subscription-inbox` | MUST | webhook `subscription-inbox-required` | webhook subscription POSTs | `inbox` is a URI |

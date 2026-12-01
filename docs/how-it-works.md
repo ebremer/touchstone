@@ -24,7 +24,7 @@ Touchstone is a Java 21 Maven project with six modules, plus the data they opera
 | `harness-mcp` | A Model Context Protocol server over the same engine, for AI agents; started on stdio, it also drives registered clients. |
 | `catalog/` | The requirements catalog: one Turtle file per specification document. |
 | `driver/` | The driver protocol and its schema, starter kits for adapters in ten languages, and the adapters Touchstone keeps for clients (Factoidal's). |
-| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.16.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
+| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.17.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
 | `tools/` | Python and Node scripts that check the definitions, extract clauses from a draft, and detect drift. |
 | `targets.yaml` | The registry of servers Touchstone is allowed to test. |
 
@@ -74,7 +74,7 @@ sequenceDiagram
     F->>E: run target id and selection
     E->>E: load, validate, expand and lint the definitions
     opt target registered by its storage
-        E->>S: GET storage URL (Accept application/lws+cid)
+        E->>S: GET storage URL (Accept application/cid)
         S-->>E: 200 storage description
         E->>E: base URL = serviceEndpoint of the StorageRoot service
     end
@@ -103,7 +103,7 @@ sequenceDiagram
    only from there.
 3. **Find the storage root,** for a target registered by its storage URL rather than a base
    URL. The engine starts where a client that knows only the storage starts: it GETs the
-   storage description (`Accept: application/lws+cid`, anonymously, then as alice if that
+   storage description (`Accept: application/cid, application/lws+cid;q=0.5`, anonymously, then as alice if that
    draws a 401) and takes the `serviceEndpoint` of its `StorageRoot` service as the base URL.
    Without one there is no run (exit code `2`).
 4. **Create the run root.** The engine POSTs to the target's base URL as alice, with
@@ -216,7 +216,7 @@ provides both.
 
 `./mvnw verify` runs the loop in `DefinitionsSelfTest`:
 
-- against the secured deployment, all 220 definitions run, and every one passes except three
+- against the secured deployment, all 221 definitions run, and every one passes except three
   that are inapplicable: the single-page pagination test, because the reference splits that
   container into pages, and the two move tests for a storage that moves less than the
   reference, which moves data resources and containers and keeps their URIs;

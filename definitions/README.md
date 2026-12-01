@@ -1,7 +1,8 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.16.0 (2026-10-29, DECISIONS.md D-0104, D-0105), frozen at Gate D;
-0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0 was frozen on 2026-10-05 (D-0083).** The
+**Status: format version 0.17.0 (2026-12-01, DECISIONS.md D-0115), awaiting review; 0.16.0
+(D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
+was frozen on 2026-10-05 (D-0083).** The
 context, vocabulary, schema and `EXECUTION.md` are fixed: changing any of them bumps the
 schema `$id` (see "Format version"). The tests themselves are content, not format, and
 every test is `status: Proposed`.
@@ -18,7 +19,9 @@ follows the 19 October 2026 drafts, whose 401s name protected resource metadata 
 whose containers can be asked for in the LWS profile, which is RDF isomorphic to
 application/lws+json; 0.15.0 calls an agent's identifier `cidUrl`, its LWS name, where the
 earlier formats said `webid`; 0.16.0 gives a client rule a `drive`, the steps Touchstone's client
-driver runs so the rule is tried (`OBSERVATION.md` section 12). A test that is one
+driver runs so the rule is tried (`OBSERVATION.md` section 12); 0.17.0 follows the drafts of 30
+November 2026, whose containers are JSON-LD in the LWS profile, by letting `rdfIsomorphicWith`
+name a media type with its profile. A test that is one
 request and one response is written as exactly that, and the state a test needs is
 declared in `prereqs` instead of scripted. `COMPARISON.md` sets out, with evidence from
 its files, why the merged format is the stronger design.
@@ -89,14 +92,14 @@ test, which is lws-test-suite's shape.
     status: Proposed
     level: MUST                 # one level per test; SHOULD/MAY checks get their own test
     source:                     # dated spec snapshot + anchor (or an RFC section)
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-discovery
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
     traits: [Get, Container, Private, Authn]
     requires: [Authentication]  # on an open target the test is inapplicable, not failed
     as: anonymous               # who sends the request; never a credential
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 401
       authenticationChallenge:  # parsed per RFC 9110: any order, token or quoted values
@@ -346,6 +349,13 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.17.0 (2026-12-01, D-0115, awaiting review) follows the LWS drafts of 30 November
+2026. A container's media type there is `application/ld+json` with the LWS profile, and a
+representation in another RDF media type conforms to the profile if it is RDF isomorphic to that
+one, so a response's `rdfIsomorphicWith` may name a media type with parameters, such as
+`application/ld+json; profile="https://www.w3.org/ns/lws/v1"` (`EXECUTION.md` section 7.11). Nothing
+else in the format changes.
 
 Format version 0.16.0 (2026-10-29, frozen at Gate D, D-0104) gives a client rule `drive`: the steps
 Touchstone's client driver runs through a client's adapter so the rule is tried, with the

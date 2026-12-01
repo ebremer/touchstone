@@ -13,7 +13,8 @@ comment: >-
   Tests that present ID Tokens to the storage itself do not belong here: the storage
   validates access tokens, which core/storage_authorization.yamlld covers.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/
+  - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/
+  - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
   - id: "#authn-oidc-valid-id-token"
@@ -27,9 +28,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/#validation
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/#token-type
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#token-type
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
     as: anonymous
@@ -93,7 +94,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -142,14 +143,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#serialization
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
     as: anonymous
     requirements:
       - https://example.org/touchstone/req/lws10-authn-openid/id-token-alg-not-none
-      - https://example.org/touchstone/req/lws10-core/authn-credential-signed
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
     steps:
       - label: the authorization server takes ID Tokens for https subjects (otherwise this test does not apply)
         precondition: true
@@ -192,14 +193,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
     as: anonymous
     requirements:
       - https://example.org/touchstone/req/lws10-authn-openid/validation-locate-issuer-service-and-verify
-      - https://example.org/touchstone/req/lws10-core/authn-credential-signed
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
     steps:
       - label: the authorization server takes ID Tokens for https subjects (otherwise this test does not apply)
         precondition: true
@@ -243,7 +244,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -294,14 +295,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#serialization
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
     as: anonymous
     requirements:
       - https://example.org/touchstone/req/lws10-authn-openid/id-token-azp-claim
-      - https://example.org/touchstone/req/lws10-core/authn-client-claim
+      - https://example.org/touchstone/req/lws10-oauth/authn-client-claim
     steps:
       - label: the authorization server takes ID Tokens for https subjects (otherwise this test does not apply)
         precondition: true

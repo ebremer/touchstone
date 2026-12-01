@@ -162,7 +162,7 @@ async function accessToken (target) {
 
 async function ensureBase (target) {
   const auth = { Authorization: `Bearer ${await accessToken(target)}` }
-  const got = await fetch(target.base, { headers: { ...auth, Accept: 'application/lws+json' } })
+  const got = await fetch(target.base, { headers: { ...auth, Accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1", application/lws+json;q=0.5' } })
   if (got.status !== 404) return
   const parent = target.base.replace(/[^/]+\/$/, '')
   const made = await fetch(parent, {

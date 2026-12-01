@@ -60,7 +60,7 @@ class StorageDiscoveryTest {
             assertThat(result.results()).singleElement().extracting(r -> r.outcome()).isEqualTo(Outcome.PASSED);
             assertThat(result.targetBaseUrl()).isEqualTo(root.toString());
             // alice has no token here, so she too sends no credentials
-            assertThat(storage.requests).startsWith("GET /storage/ application/lws+cid anonymous",
+            assertThat(storage.requests).startsWith("GET /storage/ application/cid, application/lws+cid;q=0.5 anonymous",
                     "POST /root/ anonymous");
         }
     }
@@ -73,8 +73,8 @@ class StorageDiscoveryTest {
                     List.of(probe()), null);
 
             assertThat(result.results()).singleElement().extracting(r -> r.outcome()).isEqualTo(Outcome.PASSED);
-            assertThat(storage.requests).startsWith("GET /storage/ application/lws+cid anonymous",
-                    "GET /storage/ application/lws+cid alice", "POST /root/ alice");
+            assertThat(storage.requests).startsWith("GET /storage/ application/cid, application/lws+cid;q=0.5 anonymous",
+                    "GET /storage/ application/cid, application/lws+cid;q=0.5 alice", "POST /root/ alice");
         }
     }
 
@@ -167,7 +167,7 @@ class StorageDiscoveryTest {
                     return true;
                 }
                 String host = "http://" + exchange.getRequestHeaders().getFirst("Host");
-                StubTarget.answer(exchange, 200, Map.of("Content-Type", "application/lws+cid"),
+                StubTarget.answer(exchange, 200, Map.of("Content-Type", "application/cid"),
                         description.formatted(host + "/storage/"));
                 return true;
             }

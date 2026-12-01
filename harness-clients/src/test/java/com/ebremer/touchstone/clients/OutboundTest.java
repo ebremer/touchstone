@@ -70,11 +70,11 @@ class OutboundTest {
         try (Outbound out = new Outbound(true, Duration.ofSeconds(5))) {
             Outbound.Answer moved = out.post(URI.create("http://127.0.0.1:"
                     + ((ServerConnector) redirecting.getConnectors()[0]).getLocalPort() + "/inbox"),
-                    Map.of("Content-Type", "application/lws+json"), "{}".getBytes(), 1024).get();
+                    Map.of("Content-Type", "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\""), "{}".getBytes(), 1024).get();
             assertThat(moved.status()).isEqualTo(302);
             Outbound.Answer refused = out.post(URI.create("http://127.0.0.1:"
                     + ((ServerConnector) refusing.getConnectors()[0]).getLocalPort() + "/inbox"),
-                    Map.of("Content-Type", "application/lws+json"), "{}".getBytes(), 1024).get();
+                    Map.of("Content-Type", "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\""), "{}".getBytes(), 1024).get();
             assertThat(refused.status()).isEqualTo(401);
             assertThat(new String(refused.body())).isEqualTo("refused");
         } finally {

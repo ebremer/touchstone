@@ -30,6 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ClientLabTest {
 
+    /** JSON-LD in the LWS profile, a container's media type since the 23 November 2026 draft. */
+    private static final String LWS_PROFILE = "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"";
+
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
     private static ClientLab lab;
@@ -61,7 +64,7 @@ class ClientLabTest {
 
         // Anonymous: the challenge names the storage's protected resource metadata and links to the
         // storage, and the metadata names the session's authorization server (RFC 9728, D-0100).
-        HttpResponse<String> anonymous = send("GET", storage, null, null, "application/lws+json");
+        HttpResponse<String> anonymous = send("GET", storage, null, null, LWS_PROFILE);
         assertThat(anonymous.statusCode()).isEqualTo(401);
         String challenge = anonymous.headers().firstValue("WWW-Authenticate").orElseThrow();
         assertThat(challenge).contains("resource_metadata=\"" + protectedResourceMetadata(storage) + "\"")
@@ -83,7 +86,7 @@ class ClientLabTest {
         String location = created.headers().firstValue("Location").orElseThrow();
         assertThat(location).startsWith(storage + "_r/");
 
-        HttpResponse<String> listing = send("GET", storage, alice, null, "application/lws+json");
+        HttpResponse<String> listing = send("GET", storage, alice, null, LWS_PROFILE);
         assertThat(listing.statusCode()).isEqualTo(200);
         assertThat(listing.body()).contains(location).contains(storage + "_t/decoy");
 
@@ -129,7 +132,7 @@ class ClientLabTest {
         String storage = session.get("storage").asText();
         String alice = session.at("/tokens/alice").asText();
 
-        assertThat(send("GET", storage + "?page=2", alice, null, "application/lws+json").statusCode()).isEqualTo(404);
+        assertThat(send("GET", storage + "?page=2", alice, null, LWS_PROFILE).statusCode()).isEqualTo(404);
         // Before the client has seen the listing, the decoy's URL is one it built.
         HttpResponse<String> decoy = send("GET", storage + "_t/decoy", alice, null, null);
         assertThat(decoy.statusCode()).isEqualTo(401);
@@ -139,7 +142,7 @@ class ClientLabTest {
         assertThat(decoy.headers().allValues("Link"))
                 .contains("<" + storage + "_t/vault/>; rel=\"https://www.w3.org/ns/lws#storage\"");
         // The storage it links to puts its root on another origin.
-        HttpResponse<String> vault = send("GET", storage + "_t/vault/", null, null, "application/lws+cid");
+        HttpResponse<String> vault = send("GET", storage + "_t/vault/", null, null, "application/cid");
         assertThat(vault.statusCode()).isEqualTo(200);
         assertThat(JSON.readTree(vault.body()).at("/service/0/serviceEndpoint").asText())
                 .isEqualTo("https://vault.invalid/root/");
@@ -147,7 +150,7 @@ class ClientLabTest {
         for (int i = 0; i < 5; i++) {
             send("POST", storage, alice, "note " + i, "text/plain");
         }
-        HttpResponse<String> listing = send("GET", storage, alice, null, "application/lws+json");
+        HttpResponse<String> listing = send("GET", storage, alice, null, LWS_PROFILE);
         assertThat(JSON.readTree(listing.body()).at("/items/0/id").asText()).isEqualTo(storage + "_t/decoy");
         send("GET", storage + "_t/decoy", alice, null, null);
 
@@ -188,10 +191,10 @@ class ClientLabTest {
             }
         }
         // Six members with the decoy: two pages, linked by opaque URLs.
-        HttpResponse<String> listing = send("GET", storage, alice, null, "application/lws+json");
+        HttpResponse<String> listing = send("GET", storage, alice, null, LWS_PROFILE);
         String next = link(listing, "next");
         assertThat(next).startsWith(storage + "_t/p/");
-        HttpResponse<String> page2 = send("GET", next, alice, null, "application/lws+json");
+        HttpResponse<String> page2 = send("GET", next, alice, null, LWS_PROFILE);
         assertThat(page2.statusCode()).isEqualTo(200);
         assertThat(link(page2, "prev")).startsWith(storage + "_t/p/");
 
@@ -232,7 +235,7 @@ class ClientLabTest {
 
         // A token of one session is nothing to another session's storage.
         HttpResponse<String> foreign = send("GET", two.get("storage").asText(), one.at("/tokens/alice").asText(),
-                null, "application/lws+json");
+                null, LWS_PROFILE);
         assertThat(foreign.statusCode()).isEqualTo(401);
         assertThat(foreign.headers().firstValue("WWW-Authenticate").orElseThrow()).contains("invalid_token");
 
@@ -511,15 +514,15 @@ class ClientLabTest {
         assertThat(HTTP.send(arm, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(204);
         // The decoy does not use it up.
         assertThat(send("GET", storage + "_t/decoy", alice, null, null).statusCode()).isEqualTo(401);
-        HttpResponse<String> expired = send("GET", storage, alice, null, "application/lws+json");
+        HttpResponse<String> expired = send("GET", storage, alice, null, LWS_PROFILE);
         assertThat(expired.statusCode()).isEqualTo(401);
         assertThat(expired.headers().firstValue("WWW-Authenticate").orElseThrow()).contains("error=\"invalid_token\"")
                 .contains("resource_metadata=\"" + protectedResourceMetadata(storage) + "\"");
-        assertThat(send("GET", storage, alice, null, "application/lws+json").statusCode()).isEqualTo(401);
+        assertThat(send("GET", storage, alice, null, LWS_PROFILE).statusCode()).isEqualTo(401);
         String fresh = JSON.readTree(HTTP.send(HttpRequest.newBuilder(URI.create(api + "/tokens/alice"))
                 .header("Authorization", "Bearer " + key).POST(HttpRequest.BodyPublishers.noBody()).build(),
                 HttpResponse.BodyHandlers.ofString()).body()).get("access_token").asText();
-        assertThat(send("GET", storage, fresh, null, "application/lws+json").statusCode()).isEqualTo(200);
+        assertThat(send("GET", storage, fresh, null, LWS_PROFILE).statusCode()).isEqualTo(200);
         List<JsonNode> all = list(log(session).get("exchanges"));
         JsonNode fired = all.stream().filter(e -> "tokenExpired".equals(e.at("/annotations/fault").asText())).findFirst().orElseThrow();
         assertThat(fired.at("/annotations/role").asText()).isEqualTo("container");
@@ -534,7 +537,7 @@ class ClientLabTest {
         String subscriptions = storage + "_subscriptions/";
         for (String inbox : new String[] {"http://inbox.example/plain", "https://localhost:9/loopback"}) {
             HttpResponse<String> made = send("POST", subscriptions, alice, "{\"type\": \"WebhookSubscription\", \"topic\": [\""
-                    + storage + "\"], \"inbox\": \"" + inbox + "\"}", "application/lws+json");
+                    + storage + "\"], \"inbox\": \"" + inbox + "\"}", LWS_PROFILE);
             assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
         }
         assertThat(send("POST", storage, alice, "a change", "text/plain").statusCode()).isEqualTo(201);
@@ -722,15 +725,16 @@ class ClientLabTest {
         String alice = session.at("/tokens/alice").asText();
 
         // One trial of the rule passes, one fails: the token in the query string.
-        assertThat(send("GET", storage, alice, null, "application/lws+json").statusCode()).isEqualTo(200);
-        send("GET", storage + "?access_token=" + alice, null, null, "application/lws+json");
+        assertThat(send("GET", storage, alice, null, LWS_PROFILE).statusCode()).isEqualTo(200);
+        send("GET", storage + "?access_token=" + alice, null, null, LWS_PROFILE);
 
         JsonNode results = JSON.readTree(get(api + "/results", key).body());
         JsonNode judged = list(results.get("rules")).stream().filter(r -> r.get("rule").asText().equals(rule)).findFirst()
                 .orElseThrow();
         assertThat(judged.get("outcome").asText()).isEqualTo("failed");
         assertThat(judged.at("/evidence/status").asInt()).isPositive();
-        assertThat(judged.get("source").get(0).asText()).startsWith("https://www.w3.org/TR/");
+        // The rule cites the LWS OAuth Profile, an editor's draft, since the drafts of 23 November 2026.
+        assertThat(judged.get("source").get(0).asText()).startsWith("https://w3c.github.io/lws-protocol/lws10-oauth/");
         assertThat(list(results.get("rules")).stream().filter(r -> r.get("area").asText().equals("notifications"))
                 .map(r -> r.get("outcome").asText()).distinct().toList()).containsExactly("inapplicable");
         assertThat(results.at("/clientUnderTest/version").asText()).isEqualTo("1.2.3");

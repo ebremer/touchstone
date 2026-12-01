@@ -1,12 +1,13 @@
 # Requirements catalog - LWS 1.0 Notification Suite: Webhooks.
 #
 # Source: "LWS 1.0 Notification Suite: Webhooks", W3C Editor's Draft (an unofficial proposal;
-#   not published on /TR as of 2026-10-02).
+#   not published on /TR as of 2026-12-01).
 #   editors-draft: https://w3c.github.io/lws-protocol/lws10-notifications-webhook/
 #   shortname:     lws10-notifications-webhook
-#   snapshot:      catalog/sources/ED-lws10-notifications-webhook-20261002.html (rendered with
-#                  W3C's spec generator from the editor's draft on 2026-10-02; its normative text
-#                  is that of w3c/lws-protocol 4e9481c, 2026-09-21)
+#   snapshot:      catalog/sources/ED-lws10-notifications-webhook-20261201.html (rendered with
+#                  W3C's spec generator from the editor's draft on 2026-12-01; its normative text
+#                  is that of w3c/lws-protocol 81768d3, 2026-11-30, last changed by fcea764, #307,
+#                  2026-11-23)
 # Extraction:     tools/extractor/extract_clauses.py (20 normative blocks; the BCP 14 boilerplate
 #                 is skipped, and the block mixing a server SHOULD with a receiver MUST is split)
 # Hashes:         tools/extractor/clause_hash.py, rule per DECISIONS.md D-0008.
@@ -14,6 +15,11 @@
 # Catalogued 2026-10-02 (DECISIONS.md D-0066). Every entry is Draft: the suite is an editor's
 # draft, and the catalog follows it until W3C publishes a dated version, which
 # tools/extractor/check_published.py reports.
+#
+# Re-baselined 2026-12-01 onto the editor's draft as of 30 November 2026 (DECISIONS.md D-0115).
+# A delivery's body uses application/ld+json with the LWS profile where it conformed to
+# application/lws+json (w3c/lws-protocol#307), so req:delivery-lws-json is renamed
+# req:delivery-lws-profile for the media type it now requires.
 
 @prefix touchstone: <https://example.org/touchstone/vocab#> .
 @prefix req:     <https://example.org/touchstone/req/lws10-notifications-webhook/> .
@@ -155,14 +161,14 @@ req:subscription-get-delete
     touchstone:clauseText """Each subscription resource listed in this container MUST support GET and DELETE operations. A GET request returns the current state of the subscription. A DELETE request cancels the subscription.""" ;
     touchstone:clauseHash "sha256-725c093959e61e8a18835f8cf75f3195580f5221434597858e15da46cc10633f" ; touchstone:status touchstone:Draft ; dcterms:created "2026-10-02"^^xsd:date .
 
-req:delivery-lws-json
+req:delivery-lws-profile
     a touchstone:Requirement ; touchstone:level "MUST" ; touchstone:specModule "lws10-notifications-webhook" ;
     touchstone:appliesTo touchstone:Server ;
     touchstone:section <https://w3c.github.io/lws-protocol/lws10-notifications-webhook/#webhook-delivery> ;
     touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-notifications-webhook/#webhook-delivery> ;
-    touchstone:summary "A delivery is an HTTP POST to the inbox whose body, the notification envelope, conforms to application/lws+json." ;
-    touchstone:clauseText """The server sends an HTTP POST request to the registered inbox with the notification envelope as the request body. The request body MUST conform to the application/lws+json media type.""" ;
-    touchstone:clauseHash "sha256-876052c480e18a7d8162c81f702fce8db2161f517c7dcd1a584bcbdbb8b6fc29" ; touchstone:status touchstone:Draft ; dcterms:created "2026-10-02"^^xsd:date .
+    touchstone:summary "A delivery is an HTTP POST to the inbox whose body, the notification envelope, uses application/ld+json with the LWS profile and conforms to the profile." ;
+    touchstone:clauseText """The server sends an HTTP POST request to the registered inbox with the notification envelope as the request body. The request body MUST use the application/ld+json; profile="https://www.w3.org/ns/lws/v1" media type and conform to the LWS profile defined by [LWS10-CORE].""" ;
+    touchstone:clauseHash "sha256-c066d4155b8ba7fe4f6a66541a7e4846b5227e1d48bc444b136a610f1c38f233" ; touchstone:status touchstone:Draft ; dcterms:created "2026-12-01"^^xsd:date .
 
 req:delivery-retry-optional
     a touchstone:Requirement ; touchstone:level "MAY" ; touchstone:specModule "lws10-notifications-webhook" ;

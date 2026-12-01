@@ -115,7 +115,7 @@ class SecuredRefLwsServerTest {
     }
 
     private static HttpResponse<Void> get(URI uri, String token) throws Exception {
-        HttpRequest.Builder b = HttpRequest.newBuilder(uri).header("Accept", "application/lws+json");
+        HttpRequest.Builder b = HttpRequest.newBuilder(uri).header("Accept", "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"");
         if (token != null) {
             b.header("Authorization", "Bearer " + token);
         }

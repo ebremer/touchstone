@@ -64,9 +64,9 @@ class ClientSessionToolsTest {
         String alice = session.at("/tokens/alice").asText();
         // One request the rule passes, one it fails: the token in the query string.
         HTTP.send(HttpRequest.newBuilder(URI.create(storage)).header("Authorization", "Bearer " + alice)
-                .header("Accept", "application/lws+json").build(), HttpResponse.BodyHandlers.discarding());
+                .header("Accept", "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"").build(), HttpResponse.BodyHandlers.discarding());
         HTTP.send(HttpRequest.newBuilder(URI.create(storage + "?access_token=" + alice))
-                .header("Accept", "application/lws+json").build(), HttpResponse.BodyHandlers.discarding());
+                .header("Accept", "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"").build(), HttpResponse.BodyHandlers.discarding());
 
         ClientSessionTools tools = new ClientSessionTools(new ClientSessionProperties(List.of(base + "/"), null));
         ClientSessionDto s = tools.getClientSession(page);

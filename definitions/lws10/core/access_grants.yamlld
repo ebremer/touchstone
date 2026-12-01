@@ -1,4 +1,4 @@
-# Access requests and grants (LWS 1.0 core section 11).
+# Access requests and grants (LWS 1.0 core section 10).
 "@context":
   - ../context.jsonld
   - ../touchstone.jsonld
@@ -6,7 +6,7 @@ id: "#manifest"
 type: Manifest
 label: "LWS 1.0 core: access requests and grants"
 comment: >-
-  Section 11 is optional: a storage MAY advertise AccessRequestService and
+  Section 10 is optional: a storage MAY advertise AccessRequestService and
   AccessGrantService endpoints. Where it does, a storage controller POSTs an AccessGrant
   and the server "adjusts any underlying access policy". That is also the only
   spec-defined way to give a resource the public or authenticated-agent access that
@@ -15,7 +15,8 @@ comment: >-
   inapplicable; a grant step marked precondition covers servers that advertise the
   service but refuse the grant shape (public access via foaf:Agent is a MAY).
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261109/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
+  - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
   - id: "#access-grant-endpoint-is-container"
@@ -28,8 +29,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-protocol
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-discovery
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-protocol
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-discovery
     traits: [Get, AccessGrants, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/access-endpoints-are-lws-containers
@@ -37,10 +38,10 @@ entries:
     request:
       method: GET
       url: "${service.AccessGrantService}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 200
-      contentType: application/lws+json
+      contentType: application/ld+json
       linkHeaders:
         - rel: type
           href: https://www.w3.org/ns/lws#Container
@@ -59,9 +60,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-protocol
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-assignee
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-protocol
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-assignee
     traits: [Post, Get, AccessGrants]
     requires: [Authentication]
     requirements:
@@ -74,7 +75,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -95,10 +96,10 @@ entries:
         request:
           method: GET
           url: "${grant}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
-          contentType: application/lws+json
+          contentType: application/ld+json
           json:
             - pointer: /type
               hasValue: AccessGrant
@@ -118,8 +119,8 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-protocol
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-grant-endpoint
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-protocol
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-grant-endpoint
     traits: [Post, Delete, Get, AccessGrants, Public]
     requires: [Authentication]
     requirements:
@@ -130,7 +131,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -152,7 +153,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
       - label: revoke the grant
@@ -166,7 +167,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 401
 
@@ -182,9 +183,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-assignee
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-requests-and-grants
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-assignee
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-requests-and-grants
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
     traits: [Get, Container, Public, AccessGrants]
     requires: [Authentication]
     requirements:
@@ -199,10 +200,10 @@ entries:
     request:
       method: GET
       url: "${notes}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 200
-      contentType: application/lws+json
+      contentType: application/ld+json
       json:
         - pointer: /type
           hasValue: Container
@@ -218,9 +219,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-assignee
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-target
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-assignee
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-target
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
     traits: [Get, DataResource, Public, AccessGrants]
     requires: [Authentication]
     requirements:
@@ -253,14 +254,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-action
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-assignee
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-requests-and-grants
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-action
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-assignee
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-requests-and-grants
     traits: [Get, Put, DataResource, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-core/policy-action-values
-      - https://example.org/touchstone/req/lws10-core/authz-policy-denial-rejected
+      - https://example.org/touchstone/req/lws10-oauth/authz-policy-denial-rejected
     prereqs:
       hierarchy:
         - dataResource: created
@@ -308,9 +309,9 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-inbox-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-constraint
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-inbox-property
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
     traits: [Post, Get, DataResource, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
@@ -327,7 +328,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -366,8 +367,8 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-notifications
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-notification-events
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-notification-events
     traits: [Post, Get, AccessGrants, Notifications]
     requires: [Authentication, ReachableFixtures]
     requirements:
@@ -385,7 +386,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -437,8 +438,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-protocol
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-protocol
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-data-model
     traits: [Post, Get, AccessGrants]
     requires: [Authentication]
     requirements:
@@ -450,7 +451,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessRequestService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessRequest]
@@ -471,7 +472,7 @@ entries:
         request:
           method: GET
           url: "${accessRequest}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -491,10 +492,10 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#json-ld-serialization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-type
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-target
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#json-ld-serialization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-property
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-type
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-target
     traits: [Post, Get, AccessGrants]
     requires: [Authentication]
     requirements:
@@ -518,7 +519,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -539,7 +540,7 @@ entries:
         request:
           method: GET
           url: "${grant}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -587,14 +588,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-type-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-storage-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-inbox-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#access-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-type
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-action
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-assignee
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-target
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-type-property
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-storage-property
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-inbox-property
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-property
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-type
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-action
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-assignee
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-target
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
@@ -618,7 +619,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             storage: "${storage}"
@@ -635,7 +636,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -652,7 +653,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -663,7 +664,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -675,7 +676,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -692,7 +693,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -710,7 +711,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -727,7 +728,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -744,7 +745,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -760,7 +761,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -786,7 +787,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -826,8 +827,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-constraint
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#constraint-combining
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#constraint-combining
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
@@ -846,7 +847,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -860,7 +861,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -895,7 +896,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -941,8 +942,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-constraint
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#constraint-purpose
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#constraint-purpose
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
@@ -959,7 +960,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -973,7 +974,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -998,7 +999,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -1023,7 +1024,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -1048,7 +1049,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -1073,7 +1074,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -1107,8 +1108,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-constraint
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#constraint-format
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#constraint-format
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
@@ -1127,7 +1128,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1141,7 +1142,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -1188,8 +1189,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-constraint
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#constraint-type
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#constraint-type
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
@@ -1206,7 +1207,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1220,7 +1221,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -1268,8 +1269,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#odrl-constraint
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#constraint-client
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#constraint-client
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
@@ -1285,7 +1286,7 @@ entries:
         request:
           method: GET
           url: "${storage}"
-          accept: application/lws+cid
+          accept: application/cid
         response:
           statusCode: 200
           json:
@@ -1299,7 +1300,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -1331,7 +1332,7 @@ entries:
         request:
           method: POST
           url: "${service.AccessGrantService}"
-          contentType: application/lws+json
+          contentType: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
           bodyJSON:
             "@context": ["https://www.w3.org/ns/lws/v1"]
             type: [AccessGrant]
@@ -1365,14 +1366,14 @@ entries:
       filtered based on authorization. Listings must include core metadata for each member."
       bob may read a container and one of its data resources but not the other. Whatever his
       listing shows, the member he may read among it, every member carries an id and a type,
-      and the readable data resource its format. Omitting the member he may not read is the
+      and the readable data resource its representations, each with a format. Omitting the member he may not read is the
       MAY; listing it is allowed too, with its metadata. A server where a grant on a container
       reaches its members simply shows him both.
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#read-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#container-representation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#container-representation
     traits: [Get, Container, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
@@ -1398,7 +1399,7 @@ entries:
         request:
           method: GET
           url: "${box}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -1408,8 +1409,10 @@ entries:
                   equalsIri: "${visible}"
                 - pointer: /type
                   hasValue: DataResource
-                - pointer: /format
-                  jsonType: string
+                - pointer: /representations
+                  some:
+                    - pointer: /format
+                      jsonType: string
             - pointer: /items
               every:
                 - pointer: /id

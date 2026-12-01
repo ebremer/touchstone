@@ -75,18 +75,19 @@ As of October 2026:
   session unattended (`touchstone drive`), or let an agent drive it through the MCP server run
   locally. See [Testing a client](testing-a-client.md) and
   [Developing a client with an agent](mcp-client-development.md).
-- **Requirements catalog:** 321 requirements (253 MUST, 29 SHOULD, 39 MAY) from the four
+- **Requirements catalog:** 325 requirements (257 MUST, 29 SHOULD, 39 MAY) from the four
   current LWS 1.0 documents (the core protocol and the OpenID Connect, SAML 2.0 and
-  Controlled Identifier authentication suites) and the editor's drafts of the webhook
-  notification suite and the search and type index services.
-- **Tests:** 220 [YAML-LD definitions](definitions.md) (181 MUST, 28 SHOULD, 11 MAY),
-  format 0.16.0, frozen. They follow the 9 November 2026 Working Draft and the editor's drafts
-  of the webhook notification suite and the search and type index services, cover all 27 tests
-  of the LWS test group's `lws-test-suite`, and cover 243 of the 272 catalogued requirements
+  Controlled Identifier authentication suites) and the editor's drafts of the LWS OAuth
+  Profile, the webhook notification suite and the search and type index services.
+- **Tests:** 221 [YAML-LD definitions](definitions.md) (182 MUST, 28 SHOULD, 11 MAY),
+  format 0.17.0. They follow the specifications as of 30 November 2026, the 23 November core
+  Working Draft and the editor's drafts of the LWS OAuth Profile, the webhook notification suite
+  and the search and type index services, cover all 27 tests
+  of the LWS test group's `lws-test-suite`, and cover 245 of the 276 catalogued requirements
   that bind a server or an authorization server. Run `touchstone coverage` for the current figures.
 - **Authentication:** the access-token negative matrix, RFC 8693 token exchange, access
   grants, and the OpenID Connect, CID (HTTPS and did:key subjects) and SAML suites all
-  run end to end. Against the reference deployment, 217 of the 220 definitions pass; the other
+  run end to end. Against the reference deployment, 218 of the 221 definitions pass; the other
   three are inapplicable to it: the single-page pagination test, since the reference splits that
   container into pages, and two move tests for a storage that moves less than it does.
 - **Target servers:** the seven LWS server implementations Touchstone is run against (Halcyon,
@@ -94,9 +95,10 @@ As of October 2026:
   source into a container. One script builds and tests them all on one machine with nothing but
   Docker, and another tests every [lws-client](https://github.com/ebremer/lws-client) library
   against every one of them; see [Every known LWS server](getting-started.md#every-known-lws-server).
-- **Catalog baseline:** the catalog and the definitions follow the drafts W3C published as
-  of 9 November 2026: the 9 November core and SAML Working Drafts and the 15 October OpenID
-  Connect and CID ones. A weekly CI job fails when W3C publishes a newer version
+- **Catalog baseline:** the catalog and the definitions follow the specifications as they
+  stood on 30 November 2026: the 23 November core Working Draft, the 16 November OpenID
+  Connect, CID and SAML ones, and the editor's drafts of the LWS OAuth Profile, the webhook
+  suite and the index services. A weekly CI job fails when W3C publishes a newer version
   (see [Requirements catalog](catalog.md#tracking-the-draft)). The did:key suite, which
   W3C discontinued on 29 September 2026 in favour of the CID suite, is retired (D-0058).
 

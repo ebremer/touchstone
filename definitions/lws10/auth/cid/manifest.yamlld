@@ -17,7 +17,8 @@ comment: >-
   counterparts of lws-test-suite's did:key tests: W3C discontinued the did:key suite on
   29 September 2026 in favour of this one.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/
+  - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/
+  - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
   - id: "#authn-cid-valid-credential"
@@ -30,9 +31,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#token-type
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#token-type
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
     as: anonymous
@@ -100,7 +101,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -148,14 +149,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
     as: anonymous
     requirements:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-kid-verification-method
-      - https://example.org/touchstone/req/lws10-core/authn-credential-signed
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
     steps:
       - label: the authorization server takes jwt credentials for https subjects (otherwise this test does not apply)
         precondition: true
@@ -198,7 +199,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -247,8 +248,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -256,7 +257,7 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/alg-not-none
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-reject-alg-none
-      - https://example.org/touchstone/req/lws10-core/authn-credential-signed
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
     steps:
       - label: the authorization server takes jwt credentials for https subjects (otherwise this test does not apply)
         precondition: true
@@ -298,8 +299,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -350,7 +351,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -398,7 +399,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -446,7 +447,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -494,7 +495,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -544,7 +545,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
     as: anonymous
@@ -602,9 +603,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#token-type
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#token-type
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
     as: anonymous
@@ -673,14 +674,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-kid-verification-method
-      - https://example.org/touchstone/req/lws10-core/authn-credential-signed
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
     mirrors: lws10/auth/did_key/manifest.jsonld#authn-didkey-invalid-signature
     steps:
       - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
@@ -722,8 +723,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
@@ -731,7 +732,7 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/alg-not-none
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-all-claims
-      - https://example.org/touchstone/req/lws10-core/authn-credential-signed
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
     steps:
       - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
         precondition: true
@@ -773,7 +774,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
@@ -820,8 +821,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
@@ -870,8 +871,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
@@ -879,7 +880,7 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/aud-includes-as
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-all-claims
-      - https://example.org/touchstone/req/lws10-core/authn-audience-restriction-recommended
+      - https://example.org/touchstone/req/lws10-oauth/authn-audience-restriction-recommended
     steps:
       - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
         precondition: true
@@ -921,8 +922,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
@@ -971,8 +972,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
@@ -1023,15 +1024,15 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authentication-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authn-subject-claim-uri
-      - https://example.org/touchstone/req/lws10-core/authn-credential-tamper-evident-claims
+      - https://example.org/touchstone/req/lws10-oauth/authn-subject-claim-uri
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-tamper-evident-claims
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/sub-iss-client-same-uri
     steps:
       - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
@@ -1076,15 +1077,15 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authentication-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authn-issuer-claim-uri
-      - https://example.org/touchstone/req/lws10-core/authn-credential-tamper-evident-claims
+      - https://example.org/touchstone/req/lws10-oauth/authn-issuer-claim-uri
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-tamper-evident-claims
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/sub-iss-client-same-uri
     steps:
       - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
@@ -1129,15 +1130,15 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authentication-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authn-client-claim
-      - https://example.org/touchstone/req/lws10-core/authn-credential-tamper-evident-claims
+      - https://example.org/touchstone/req/lws10-oauth/authn-client-claim
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-tamper-evident-claims
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/sub-iss-client-same-uri
     steps:
       - label: the authorization server accepts did:key subjects (otherwise this test does not apply)

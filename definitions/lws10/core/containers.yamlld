@@ -1,5 +1,5 @@
 # Containers: representation, creation, containment, negotiation, deletion
-# (LWS 1.0 core sections 7, 8, 9 and 12).
+# (LWS 1.0 core sections 6, 7, 8 and 11).
 "@context":
   - ../context.jsonld
   - ../touchstone.jsonld
@@ -8,11 +8,11 @@ type: Manifest
 label: "LWS 1.0 core: containers"
 comment: >-
   Container reads and listings, container creation, containment integrity as members
-  come and go, media-type equivalence, HEAD parity and container deletion. Listings are
-  matched by content (`some`, `none`), never by position, because the draft does not
-  order items.
+  come and go, content negotiation and the LWS profile, HEAD parity and container
+  deletion. Listings are matched by content (`some`, `none`), never by position, because
+  the draft does not order items.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261109/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
 entries:
 
   - id: "#getContainer"
@@ -28,10 +28,10 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#read-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#containment
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#container-properties
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#containment
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#container-properties
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-binding
     traits: [Get, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/read-container-etag-type-links
@@ -43,10 +43,10 @@ entries:
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 200
-      contentType: application/lws+json
+      contentType: application/ld+json
       otherHeaders:
         - headerName: ETag
           present: true
@@ -81,8 +81,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#create-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#container-properties
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#create-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#container-properties
     traits: [Post, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/create-container-type-link
@@ -111,10 +111,10 @@ entries:
         request:
           method: GET
           url: "${sub}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
-          contentType: application/lws+json
+          contentType: application/ld+json
           json:
             - pointer: /type
               hasValue: Container
@@ -131,7 +131,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#create-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#create-resource
     traits: [Post, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/create-post-201-location-links
@@ -156,21 +156,22 @@ entries:
     comment: >-
       Creation must add the resource to the container's items atomically, and a reader
       must see every member it can access. The entry carries the member's id, its type
-      and, for a data resource, its format. A fresh test container holds exactly this
-      one member, so the listing has exactly one item.
+      and, for a data resource, its representations, each with a format. A fresh test
+      container holds exactly this one member, so the listing has exactly one item.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#containment-integrity
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#container-membership-and-authorization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#contained-resource-description
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#container-properties
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#containment-integrity
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#container-membership-and-authorization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#contained-resource-description
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#container-properties
     traits: [Get, Post, Container, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/containment-create-atomic-items
       - https://example.org/touchstone/req/lws10-core/container-listing-authorization-visibility
       - https://example.org/touchstone/req/lws10-core/contained-description-required-members
-      - https://example.org/touchstone/req/lws10-core/contained-format-for-dataresources
+      - https://example.org/touchstone/req/lws10-core/contained-dataresource-representations
+      - https://example.org/touchstone/req/lws10-core/representation-description-format
       - https://example.org/touchstone/req/lws10-core/container-empty-items-array
     mirrors: lws10/manifest.jsonld#getContainer-containmentIntegrity
     supersedes: [core/container-containment-after-post]
@@ -179,7 +180,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -199,7 +200,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -211,8 +212,10 @@ entries:
                   equalsIri: "${created}"
                 - pointer: /type
                   hasValue: DataResource
-                - pointer: /format
-                  matches: '^text/plain'
+                - pointer: /representations
+                  some:
+                    - pointer: /format
+                      matches: '^text/plain'
 
   - id: "#container-total-items-accurate"
     type: ValidationTest
@@ -224,8 +227,8 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#container-properties
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#container-properties
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
     traits: [Get, Post, Delete, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/container-totalitems-accuracy
@@ -252,7 +255,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -269,7 +272,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -287,7 +290,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#contained-resource-description
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#contained-resource-description
     traits: [Get, Post, Container, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/contained-resource-type-values
@@ -308,7 +311,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -332,7 +335,7 @@ entries:
         request:
           method: GET
           url: "${sub}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -346,19 +349,27 @@ entries:
   - id: "#contained-resource-format"
     type: ValidationTest
     name: contained-resource-format
-    label: Listings give each data resource member its media type as format
+    label: Listings describe a data resource member's representation in the media type it was created with
     comment: >-
-      format "MUST be present for DataResources"; it replaced mediaType in the 21 August
-      2026 draft. Read through JSON pointers because no published JSON-LD context
-      defines format yet.
+      Since the 23 November 2026 draft (w3c/lws-protocol#277) a media type belongs to a
+      representation, not to the resource: "The description of a data resource MUST also
+      include: representations", and "The array MUST describe the representation in the media
+      type with which a client most recently created or replaced the resource". Each
+      representation description "MUST include: format". So the member created as text/csv has
+      a representation whose format is text/csv; others the server can produce may sit beside
+      it. Until that draft, format was a member of the resource's own description, which "MUST
+      be present for DataResources".
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#contained-resource-description
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#contained-resource-description
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#representation-description
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
     traits: [Get, Post, Container, DataResource]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/contained-format-for-dataresources
+      - https://example.org/touchstone/req/lws10-core/contained-dataresource-representations
+      - https://example.org/touchstone/req/lws10-core/representations-include-stored-media-type
+      - https://example.org/touchstone/req/lws10-core/representation-description-format
       - https://example.org/touchstone/req/lws10-core/read-container-listing-member-metadata
     supersedes: [core/contained-resource-format]
     steps:
@@ -372,11 +383,11 @@ entries:
           statusCode: 201
           location:
             capture: created
-      - label: the listing carries that media type as the member's format
+      - label: the listing describes a representation of the member in that media type
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -384,23 +395,89 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${created}"
-                - pointer: /format
-                  matches: '^text/csv'
+                - pointer: /representations
+                  jsonType: array
+                - pointer: /representations
+                  some:
+                    - pointer: /format
+                      matches: '^text/csv'
+
+  - id: "#contained-resource-format-after-replace"
+    type: ValidationTest
+    name: contained-resource-format-after-replace
+    label: After a PUT in another media type, the listing describes the representation in that media type
+    comment: >-
+      "The array MUST describe the representation in the media type with which a client most
+      recently created or replaced the resource" (w3c/lws-protocol#277). A member created as
+      text/csv and replaced with a PUT as text/plain has a representation whose format is
+      text/plain. The text/csv one may stay beside it, if the server can still produce it: the
+      array "MAY describe other representations that the server can produce through content
+      negotiation". The PUT is conditional, so a server that requires conditional writes is
+      not failed for it.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#representation-description
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
+    traits: [Get, Post, Put, Container, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/representations-include-stored-media-type
+      - https://example.org/touchstone/req/lws10-core/representation-description-format
+    steps:
+      - label: create a data resource as text/csv
+        request:
+          method: POST
+          url: "${test.container}"
+          contentType: text/csv
+          body: "a,b\n1,2\n"
+        response:
+          statusCode: 201
+          location:
+            capture: created
+      - label: replace it with text/plain
+        request:
+          method: PUT
+          url: "${created}"
+          ifMatch: current
+          contentType: text/plain
+          body: now plain text
+        response:
+          statusCode: [200, 204]
+      - label: the listing describes a text/plain representation of it
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${created}"
+                - pointer: /representations
+                  some:
+                    - pointer: /format
+                      matches: '^text/plain'
 
   - id: "#contained-resource-size-modified"
     type: ValidationTest
     name: contained-resource-size-modified
-    label: Listings give a data resource member its size in bytes and a modified time
+    label: Listings give a data resource member's representation its size in bytes, and the member a modified time
     comment: >-
-      size and modified are recommended members of a contained resource description.
-      The body sent is ten bytes, so size is 10.
+      modified is a recommended member of a contained resource description, and size one of a
+      representation description (w3c/lws-protocol#277; until the 23 November 2026 draft, size
+      was the resource's own). The body sent is ten bytes of text/plain, so the representation
+      in that media type has size 10.
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#contained-resource-description
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#contained-resource-description
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#representation-description
     traits: [Get, Post, Container, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/contained-description-recommended-members
+      - https://example.org/touchstone/req/lws10-core/representation-description-size
     steps:
       - label: create a ten-byte data resource
         request:
@@ -412,11 +489,11 @@ entries:
           statusCode: 201
           location:
             capture: created
-      - label: the member reports size 10 and an ISO 8601 modified time
+      - label: the member's text/plain representation reports size 10, and the member an ISO 8601 modified time
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -424,38 +501,46 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${created}"
-                - pointer: /size
-                  equals: 10
+                - pointer: /representations
+                  some:
+                    - pointer: /format
+                      matches: '^text/plain'
+                    - pointer: /size
+                      equals: 10
                 - pointer: /modified
                   matches: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$'
 
   - id: "#container-conneg"
     type: ValidationTest
     name: container-conneg
-    label: A container asked for as application/lws+json answers as application/lws+json
+    label: A container asked for as JSON-LD in the LWS profile answers so, and its Content-Type names the profile
     comment: >-
-      "Servers MUST honor requests for application/lws+json on containers, and MUST set the
-      Content-Type response header to the media type of the selected representation." Until the
-      19 October 2026 draft, application/ld+json and application/json were equivalent and
-      required as well; now only application/lws+json is, and the other JSON types are whatever
-      a server makes of them (w3c/lws-protocol#253).
+      "Servers MUST honor requests for application/ld+json; profile="https://www.w3.org/ns/lws/v1"
+      on containers, and MUST set the Content-Type response header to the media type of the
+      selected representation, including any profile parameter." The 23 November 2026 draft
+      made this the media type every container supports, where it had been application/lws+json
+      since the 19 October one (w3c/lws-protocol#307); the profile parameter may list other
+      profiles beside the LWS one (RFC 6906).
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#content-negotiation
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#lws-media-type-0
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#content-negotiation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#lws-media-type-0
     traits: [Get, Container, Conneg]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/conneg-lws-json-honored
-      - https://example.org/touchstone/req/lws10-core/lws-json-media-type-container-representation
+      - https://example.org/touchstone/req/lws10-core/conneg-lws-profile-honored
+      - https://example.org/touchstone/req/lws10-core/lws-profile-media-type-container-representation
     supersedes: [core/container-conneg]
     request:
       method: GET
       url: "${test.container}"
-      accept: application/lws+json
+      accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
     response:
       statusCode: 200
-      contentType: application/lws+json
+      contentType: application/ld+json
+      otherHeaders:
+        - headerName: Content-Type
+          matches: '(?i);\s*profile\s*=\s*"?([^";]*\s)?https://www\.w3\.org/ns/lws/v1(\s[^";]*)?"?\s*(;|$)'
       json:
         - pointer: /type
           hasValue: Container
@@ -466,37 +551,37 @@ entries:
     label: Container responses say that they vary by Accept
     comment: >-
       "When the selected representation depends on the request's Accept header, responses
-      SHOULD include a Vary: Accept header." It does when the container also answers
-      application/ld+json, which the test asks for first; a container that serves one
-      representation whatever is asked does not vary, and the test does not apply to it.
-      Without Vary: Accept a shared cache can hand a JSON-LD client the response meant for an
-      LWS client. A SHOULD, split from container-conneg.
+      SHOULD include a Vary: Accept header." It does when the container also answers in
+      Turtle, which the test asks for first; a container that serves one representation
+      whatever is asked does not vary, and the test does not apply to it. Without Vary: Accept
+      a shared cache can hand a Turtle client the response meant for a JSON-LD client. A
+      SHOULD, split from container-conneg.
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#content-negotiation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#content-negotiation
     traits: [Get, Container, Conneg]
     requirements:
       - https://example.org/touchstone/req/lws10-core/conneg-vary-accept
     supersedes: [core/container-conneg]
     steps:
-      - label: the container also answers as application/ld+json (otherwise this test does not apply)
+      - label: the container also answers as Turtle (otherwise this test does not apply)
         precondition: true
         request:
           method: GET
           url: "${test.container}"
-          accept: application/ld+json
+          accept: text/turtle
         response:
           statusCode: 200
-          contentType: application/ld+json
-      - label: so its application/lws+json response says that it varies by Accept
+          contentType: text/turtle
+      - label: so its JSON-LD response in the LWS profile says that it varies by Accept
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
-          contentType: application/lws+json
+          contentType: application/ld+json
           otherHeaders:
             - headerName: Vary
               matches: '(?i)(^|[\s,])accept($|[\s,])'
@@ -504,28 +589,29 @@ entries:
   - id: "#container-conneg-weighted"
     type: ValidationTest
     name: container-conneg-weighted
-    label: A container honours application/lws+json when the Accept header ranks it below a type it cannot serve
+    label: A container honours JSON-LD in the LWS profile when the Accept header ranks it below a type it cannot serve
     comment: >-
-      "Servers MUST honor requests for application/lws+json on containers." A client that
-      would rather have a media type of its own invention but accepts application/lws+json at
-      q=0.5 has requested lws+json among others. The container answers 200 with Content-Type
-      application/lws+json, not 406. The preferred type is one no server serves, so that a
-      server honouring the client's first choice is not mistaken for one ignoring its second.
+      "Servers MUST honor requests for application/ld+json; profile="https://www.w3.org/ns/lws/v1"
+      on containers." A client that would rather have a media type of its own invention but
+      accepts JSON-LD in the LWS profile at q=0.5 has requested it among others. The container
+      answers 200 with Content-Type application/ld+json, not 406. The preferred type is one no
+      server serves, so that a server honouring the client's first choice is not mistaken for
+      one ignoring its second.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#content-negotiation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#content-negotiation
       - https://www.rfc-editor.org/rfc/rfc9110#section-12.5.1
     traits: [Get, Container, Conneg]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/conneg-lws-json-honored
+      - https://example.org/touchstone/req/lws10-core/conneg-lws-profile-honored
     request:
       method: GET
       url: "${test.container}"
-      accept: "application/x-touchstone-unservable;q=0.9, application/lws+json;q=0.5"
+      accept: 'application/x-touchstone-unservable;q=0.9, application/ld+json;profile="https://www.w3.org/ns/lws/v1";q=0.5'
     response:
       statusCode: 200
-      contentType: application/lws+json
+      contentType: application/ld+json
       json:
         - pointer: /type
           hasValue: Container
@@ -540,7 +626,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
     traits: [Get, Head, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/head-parity-with-get
@@ -550,7 +636,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           otherHeaders:
@@ -561,10 +647,10 @@ entries:
         request:
           method: HEAD
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
-          contentType: application/lws+json
+          contentType: application/ld+json
           otherHeaders:
             - headerName: ETag
               headerValue: "${etag}"
@@ -586,8 +672,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#delete-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#containment-integrity
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#containment-integrity
     traits: [Post, Delete, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/delete-success-204-conditional
@@ -621,7 +707,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -640,8 +726,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#delete-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#containment-integrity
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#containment-integrity
     traits: [Post, Delete, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/delete-non-empty-container-409-depth
@@ -685,7 +771,7 @@ entries:
         request:
           method: GET
           url: "${sub}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
 
@@ -700,7 +786,7 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
     traits: [Post, Delete, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/delete-non-empty-container-409-depth
@@ -766,8 +852,8 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#delete-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#metadata
     traits: [Post, Delete, Get, Container, Linkset]
     requirements:
       - https://example.org/touchstone/req/lws10-core/delete-non-empty-container-409-depth
@@ -826,7 +912,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -849,7 +935,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#containment-integrity
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#containment-integrity
     traits: [Get, Container, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/containment-integrity
@@ -877,7 +963,7 @@ entries:
         request:
           method: GET
           url: "${inner}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           linkHeaders:
@@ -892,7 +978,7 @@ entries:
         request:
           method: GET
           url: "${outer}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           linkHeaders:
@@ -907,7 +993,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           json:
@@ -919,21 +1005,21 @@ entries:
   - id: "#container-lws-profile-ld-json"
     type: ValidationTest
     name: container-lws-profile-ld-json
-    label: A container asked for as JSON-LD in the LWS profile answers with the same RDF as application/lws+json
+    label: A container asked for as JSON-LD in the LWS profile answers in compacted form with the LWS context
     comment: >-
-      "A client requests a representation in the LWS profile by including the LWS profile URI
-      in the profile parameter of an RDF media type ... If the server selects such a media
-      type, the response MUST conform to the LWS profile, that is, it MUST be RDF isomorphic to
-      the application/lws+json representation, and its Content-Type MUST include the same
-      profile parameter." A server may select another media type, application/lws+json above
-      all, and then the test does not apply. The container holds a data resource and a
-      container, so the RDF has members to compare. rdfIsomorphicWith reads both as RDF, the
-      application/lws+json one as JSON-LD with the LWS context.
+      "If the server selects such a media type, the response MUST conform to the LWS profile",
+      and since the 23 November 2026 draft "a JSON-LD document conforms to the LWS profile if it
+      is in compacted document form using the LWS JSON-LD context (https://www.w3.org/ns/lws/v1)"
+      (w3c/lws-protocol#307). So its @context names the LWS context, and the container's
+      members are the context's terms (type, items, and each item's id and type), not expanded
+      IRIs. Until that draft, the test compared this representation's RDF with that of
+      application/lws+json, which the profile has replaced. The container holds a data resource
+      and a container, so items has members to read.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#content-negotiation
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#lws-profile
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#content-negotiation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#lws-profile
     traits: [Get, Container, Conneg]
     requirements:
       - https://example.org/touchstone/req/lws10-core/conneg-lws-profile-isomorphic
@@ -953,7 +1039,7 @@ entries:
         response:
           statusCode: 200
           contentType: application/ld+json
-      - label: its Content-Type names the profile, and its RDF is that of application/lws+json
+      - label: its @context names the LWS context, and its members are that context's terms
         request:
           method: GET
           url: "${test.container}"
@@ -961,25 +1047,48 @@ entries:
         response:
           statusCode: 200
           contentType: application/ld+json
-          otherHeaders:
-            - headerName: Content-Type
-              matches: '(?i);\s*profile\s*=\s*"?([^";]*\s)?https://www\.w3\.org/ns/lws/v1(\s[^";]*)?"?\s*(;|$)'
-          rdfIsomorphicWith: application/lws+json
+          json:
+            - pointer: /@context
+              hasValue: https://www.w3.org/ns/lws/v1
+            - pointer: /type
+              hasValue: Container
+            - pointer: /items
+              count: 2
+            - pointer: /items
+              every:
+                - pointer: /id
+                  jsonType: string
+                - pointer: /type
+                  exists: true
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${note}"
+                - pointer: /type
+                  hasValue: DataResource
 
   - id: "#container-lws-profile-turtle"
     type: ValidationTest
     name: container-lws-profile-turtle
-    label: A container asked for as Turtle in the LWS profile answers with the same RDF as application/lws+json
+    label: A container asked for as Turtle in the LWS profile answers with the same RDF as JSON-LD in the profile
     comment: >-
-      As container-lws-profile-ld-json, in Turtle, one of the RDF media types the draft names
-      as taking the profile parameter. The LWS context defines format, size and modified on
-      data resources only, so a contained container's modified is not RDF, and a Turtle
-      representation that states it is not isomorphic.
+      "A representation of a container in any other RDF media type conforms to the LWS profile
+      if it is RDF isomorphic to the JSON-LD representation in the LWS profile of the same
+      container state and page", and "if the server selects such a media type, the response
+      MUST conform to the LWS profile, and its Content-Type MUST include the same profile
+      parameter." Turtle is one of the RDF media types the draft names as taking the profile
+      parameter; a server may select another media type, and then the test does not apply.
+      The container holds a data resource and a container, so the RDF has members to compare.
+      rdfIsomorphicWith reads the JSON-LD with the LWS context, which defines representations
+      (with their format and size) and modified on data resources only, so a contained
+      container's modified is not RDF, and a Turtle representation that states it is not
+      isomorphic. A representation is a blank node, matched as RDF isomorphism matches blank
+      nodes.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#content-negotiation
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#lws-profile
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#content-negotiation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#lws-profile
     traits: [Get, Container, Conneg]
     requirements:
       - https://example.org/touchstone/req/lws10-core/conneg-lws-profile-isomorphic
@@ -999,7 +1108,7 @@ entries:
         response:
           statusCode: 200
           contentType: text/turtle
-      - label: its Content-Type names the profile, and its RDF is that of application/lws+json
+      - label: its Content-Type names the profile, and its RDF is that of the JSON-LD in the profile
         request:
           method: GET
           url: "${test.container}"
@@ -1010,4 +1119,4 @@ entries:
           otherHeaders:
             - headerName: Content-Type
               matches: '(?i);\s*profile\s*=\s*"?([^";]*\s)?https://www\.w3\.org/ns/lws/v1(\s[^";]*)?"?\s*(;|$)'
-          rdfIsomorphicWith: application/lws+json
+          rdfIsomorphicWith: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'

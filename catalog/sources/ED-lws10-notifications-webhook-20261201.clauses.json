@@ -248,7 +248,7 @@
   "keywords": [
    "MUST"
   ],
-  "text": "The server sends an HTTP POST request to the registered inbox with the notification envelope as the request body. The request body MUST conform to the application/lws+json media type."
+  "text": "The server sends an HTTP POST request to the registered inbox with the notification envelope as the request body. The request body MUST use the application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\" media type and conform to the LWS profile defined by [LWS10-CORE]."
  },
  {
   "i": 17,

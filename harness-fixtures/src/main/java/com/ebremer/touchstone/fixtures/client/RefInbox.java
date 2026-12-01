@@ -191,7 +191,7 @@ public final class RefInbox implements AutoCloseable {
         String storage = hash < 0 ? keyid : keyid.substring(0, hash);
         // Step 3: its document names itself.
         HttpResponse<String> got = http.send(HttpRequest.newBuilder(URI.create(storage))
-                .header("Accept", "application/lws+cid").timeout(Duration.ofSeconds(10)).build(),
+                .header("Accept", "application/cid").timeout(Duration.ofSeconds(10)).build(),
                 HttpResponse.BodyHandlers.ofString());
         if (got.statusCode() != 200) {
             return "the storage description answered " + got.statusCode();

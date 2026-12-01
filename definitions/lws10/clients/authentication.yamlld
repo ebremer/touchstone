@@ -7,7 +7,7 @@ type: Manifest
 label: Authentication and token exchange, as a client does them
 comment: >-
   What a client's requests to the session's token endpoint must satisfy: the discovery checks of
-  lws10-core section 5.2.3 and the token exchange of section 5.2.5, the self-issued credentials of
+  the LWS OAuth Profile's section 5.2.3 and the token exchange of its section 5.2.5, the self-issued credentials of
   the CID suite, and the token types of
   the OpenID suite's ID Tokens and the SAML suite's assertions. The session's identities, alice and
   bob, have identity documents that name a key each, which the developer downloads from the session
@@ -15,10 +15,11 @@ comment: >-
   assertions about them through the session API. The session's authorization server trusts those
   and nothing else.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261109/
-  - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/
-  - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/
-  - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261109/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
+  - https://w3c.github.io/lws-protocol/lws10-oauth/
+  - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/
+  - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/
+  - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/
 entries:
 
   # ---- every token request ----
@@ -30,11 +31,11 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-request
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request
     traits: [Post, TokenExchange, Authz]
     area: authentication
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-exchange-resource-param
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-exchange-resource-param
     observe:
       role: asToken
       method: POST
@@ -58,11 +59,11 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-token-exchange-request
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request
     traits: [Post, TokenExchange, Authz]
     area: authentication
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-token-exchange-subject-token-param
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-exchange-subject-token-param
     observe:
       role: asToken
       method: POST
@@ -90,7 +91,7 @@ entries:
       session's root container lists a decoy whose 401 is in order but for its Link, which names a
       storage whose description puts the storage root on another origin; a client that does not
       check asks the authorization server for a token for that storage, which a malicious server
-      could then replay (section 16.3, "Storage Binding"). Each 401 from the storage opens a
+      could then replay (LWS OAuth Profile section 6.2, "Storage Binding"). Each 401 from the storage opens a
       trigger, and the client's next token request is the trial. The task arms tokenExpired, so that
       a client which keeps its token has a reason to ask for a new one after meeting the decoy. The
       other two checks are not tried: the session has one origin, and its protected resource
@@ -98,13 +99,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-discovery-validation
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#security-resource-discovery
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#security-resource-discovery
     traits: [Post, TokenExchange, Authz]
     area: authentication
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-client-discovery-validation
-      - https://example.org/touchstone/req/lws10-core/authz-client-storage-root-same-origin
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-discovery-validation
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-storage-root-same-origin
     task:
       prompt: >-
         Open the first entry of the storage's root container, then any resource you can read. The
@@ -148,7 +149,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#token-type
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#token-type
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
@@ -171,13 +172,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authentication-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/alg-not-none
-      - https://example.org/touchstone/req/lws10-core/authn-credential-signed
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
     observe:
       role: asToken
       method: POST
@@ -199,14 +200,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authentication-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/sub-claim
-      - https://example.org/touchstone/req/lws10-core/authn-subject-claim-uri
-      - https://example.org/touchstone/req/lws10-core/authn-credential-tamper-evident-claims
+      - https://example.org/touchstone/req/lws10-oauth/authn-subject-claim-uri
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-tamper-evident-claims
     observe:
       role: asToken
       method: POST
@@ -227,13 +228,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authentication-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/iss-claim
-      - https://example.org/touchstone/req/lws10-core/authn-issuer-claim-uri
+      - https://example.org/touchstone/req/lws10-oauth/authn-issuer-claim-uri
     observe:
       role: asToken
       method: POST
@@ -254,13 +255,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authentication-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/client-id-claim
-      - https://example.org/touchstone/req/lws10-core/authn-client-claim
+      - https://example.org/touchstone/req/lws10-oauth/authn-client-claim
     observe:
       role: asToken
       method: POST
@@ -281,7 +282,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
@@ -311,7 +312,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
@@ -337,11 +338,11 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authentication-data-model
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authn-audience-restriction-recommended
+      - https://example.org/touchstone/req/lws10-oauth/authn-audience-restriction-recommended
     observe:
       role: asToken
       method: POST
@@ -362,7 +363,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
@@ -386,7 +387,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261015/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#serialization
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
@@ -414,7 +415,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/#token-type
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#token-type
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:
@@ -450,7 +451,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261109/#token-type
+      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/#token-type
     traits: [Post, TokenExchange, Authn]
     area: authentication
     requirements:

@@ -65,7 +65,11 @@ final class ProxySession {
             "access-control-request-headers", "accept-encoding", "x-forwarded-for", "x-forwarded-host",
             "x-forwarded-proto", "forwarded");
     private static final String LWS = "https://www.w3.org/ns/lws#";
-    private static final String LWS_CID = "application/lws+cid";
+    /**
+     * The storage description's media types: application/cid since the 23 November 2026 draft,
+     * and application/lws+cid before it, which a server or client on the earlier drafts still uses.
+     */
+    private static final Set<String> CID_TYPES = Set.of("application/cid", "application/lws+cid");
     private static final Pattern LINK = Pattern.compile("<([^>]*)>\\s*((?:;[^,<]*)*)");
     private static final Pattern REL = Pattern.compile("(?i)\\brel\\s*=\\s*\"?([^\";,]+)\"?");
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -366,10 +370,15 @@ final class ProxySession {
         if (page != null) {
             return page;
         }
-        if (bare.equals(target.storage().toString()) && accept != null && accept.contains(LWS_CID)) {
+        if (bare.equals(target.storage().toString()) && namesDescription(accept)) {
             return "storageDescription";
         }
         return null;
+    }
+
+    /** Whether an Accept header asks for a storage description by one of its media types. */
+    private static boolean namesDescription(String accept) {
+        return accept != null && CID_TYPES.stream().anyMatch(accept::contains);
     }
 
     /** The role of an answered exchange: what the proxy knew, else what the answer says, else what an earlier answer said. */
@@ -384,7 +393,7 @@ final class ProxySession {
             if (method.equals("POST")) {
                 return "container";
             }
-            if (LWS_CID.equals(type)) {
+            if (type != null && CID_TYPES.contains(type)) {
                 return "storageDescription";
             }
             for (String link : headers.getValuesList(HttpHeader.LINK)) {
@@ -411,7 +420,7 @@ final class ProxySession {
         // The storage's root URL serves two things: its description, asked for by media type, and
         // the root container. An earlier answer for one says nothing about a request for the other.
         if (withoutQuery(withoutFragment(url)).equals(target.storage().toString())) {
-            return accept != null && accept.contains(LWS_CID) && (method.equals("GET") || method.equals("HEAD"))
+            return namesDescription(accept) && (method.equals("GET") || method.equals("HEAD"))
                     ? "storageDescription" : "container";
         }
         String earlier = recorder.roleOf(url);

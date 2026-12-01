@@ -194,7 +194,7 @@ class ProxyRulesSelfTest {
             // or without an earlier answer for the other.
             Server backend = backend("https://example.org/owner");
             try {
-                for (String accept : new String[] {"application/lws+cid", "application/lws+json", "application/lws+cid"}) {
+                for (String accept : new String[] {"application/cid", "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"", "application/cid"}) {
                     HTTP.send(HttpRequest.newBuilder(URI.create(session.get("storage").asText())).header("Accept", accept)
                             .build(), HttpResponse.BodyHandlers.discarding());
                 }

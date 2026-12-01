@@ -54,8 +54,9 @@ public final class RefAdapter {
             "get_subscription", "unsubscribe", "verify_notification", "search", "shutdown");
 
     private static final String LWS = RefHttp.LWS;
-    private static final String LWS_JSON = "application/lws+json";
-    private static final String LWS_CID = "application/lws+cid";
+    /** JSON-LD in the LWS profile, a container's media type since the 23 November 2026 draft. */
+    private static final String LWS_JSON = "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"";
+    private static final String LWS_CID = "application/cid";
     private static final String JSON_PATCH = "application/json-patch+json";
     private static final String LINKSET_JSON = "application/linkset+json";
     private static final String BASELINE_QUERY = "application/lws-query+json";
@@ -607,6 +608,8 @@ public final class RefAdapter {
             inbox = firstInbox;
         }
         ObjectNode doc = json.createObjectNode();
+        // JSON-LD in the LWS profile: compacted with the LWS context (core section 11.1.1).
+        doc.putArray("@context").add("https://www.w3.org/ns/lws/v1");
         doc.put("type", flaw == Flaw.SUBSCRIPTION_UNADVERTISED_TYPE ? "Webhook" : "WebhookSubscription");
         if (flaw == Flaw.SUBSCRIPTION_TOPIC_NOT_ARRAY) {
             doc.put("topic", args.path("topics").path(0).asText());

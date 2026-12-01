@@ -1,0 +1,542 @@
+# Requirements catalog - LWS OAuth Profile 1.0.
+#
+# Source: "Linked Web Storage OAuth Profile 1.0", W3C Editor's Draft (not published on /TR as of
+#   2026-12-01).
+#   editors-draft: https://w3c.github.io/lws-protocol/lws10-oauth/
+#   shortname:     lws10-oauth
+#   snapshot:      catalog/sources/ED-lws10-oauth-20261201.html (rendered with W3C's spec
+#                  generator from the editor's draft on 2026-12-01; its normative text is that of
+#                  w3c/lws-protocol 81768d3, 2026-11-30, last changed by 389d2cb, #301, 2026-11-19)
+# Extraction:     tools/extractor/extract_clauses.py (40 normative blocks; the BCP 14 boilerplate
+#                 is skipped)
+# Hashes:         tools/extractor/clause_hash.py, rule per DECISIONS.md D-0008.
+#
+# Catalogued 2026-12-01 (DECISIONS.md D-0115). The profile is the Authentication and Authorization
+# sections of the core draft, moved into a document of their own by w3c/lws-protocol#299 and
+# referenced from the core draft of 23 November 2026, whose new MUST, req:lws10-core/
+# oauth-profile-conformance, has an LWS server conform to its requirements for a storage server and
+# an LWS client to those for a client. 38 entries were core entries until that draft, and keep
+# their slugs under this module's namespace (they were https://example.org/touchstone/req/lws10-core/
+# <slug>). Two of their clauses changed words: authz-401-storage-link cites the core draft's
+# Discovery and Binding section, and authz-invalid-token-401-error-param gives invalid_token alone as
+# an example error (#301). One entry is new: the profile's conformance classes. 39 requirements:
+# 34 MUST, 3 SHOULD, 2 MAY. Every entry is Draft: the profile is an editor's draft, and the catalog
+# follows it until W3C publishes a dated version, which tools/extractor/check_published.py reports.
+
+@prefix touchstone: <https://example.org/touchstone/vocab#> .
+@prefix req:     <https://example.org/touchstone/req/lws10-oauth/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+## ---- Conformance ---------------------------------------------------------------
+
+req:conformance-product-classes
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client, touchstone:AuthorizationServer, touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#conformance> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#conformance> ;
+    touchstone:summary "The profile has three conformance classes, a client, an authorization server and a storage server; a product conforms if it complies with every MUST that applies to its class." ;
+    touchstone:clauseText """This specification defines conformance criteria for three classes of product: a client, an authorization server, and a storage server. A product conforms to this specification if it complies with all of the "MUST" statements that apply to its class.""" ;
+    touchstone:clauseHash "sha256-69ddaddb1dd24596590371028f3ab434397db925140808e9c8d1821e4a5102be" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+## ---- Authentication ------------------------------------------------------------
+
+req:authn-credential-tamper-evident-claims
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client, touchstone:IdentityProvider ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model> ;
+    touchstone:summary "An authentication credential includes tamper-evident claims about a subject." ;
+    touchstone:clauseText """An authentication credential MUST include tamper evident claims about a subject, including:""" ;
+    touchstone:clauseHash "sha256-66ffa4466420e7c3de52bed930ddbd821effb33e29fb28451713e65a979aa36d" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authn-subject-claim-uri
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client, touchstone:IdentityProvider ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model> ;
+    touchstone:summary "The subject claim is required and its value is a URI." ;
+    touchstone:clauseText """subject REQUIRED — an identifier for an end user. This MUST be a URI.""" ;
+    touchstone:clauseHash "sha256-b58f022a7abe74979bf7484f8c205501a673c3fd5de30bfc750742396a794ffe" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authn-issuer-claim-uri
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client, touchstone:IdentityProvider ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model> ;
+    touchstone:summary "The issuer claim is required and its value is a URI." ;
+    touchstone:clauseText """issuer REQUIRED — an identifier for the entity that issued the authentication credential. This MUST be a URI.""" ;
+    touchstone:clauseHash "sha256-17aca3eb60baf6bfdb9368313da5c0963a0071b980596abf384989c2daea9f2d" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authn-client-claim
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client, touchstone:IdentityProvider ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model> ;
+    touchstone:summary "The client claim is required and should be a URI." ;
+    touchstone:clauseText """client REQUIRED — an identifier for a client application. This SHOULD be a URI.""" ;
+    touchstone:clauseHash "sha256-1e7169fcb8c4f99e64894d4a778e8d9d1571c6abac195eaf7a9c1b380a12748a" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authn-audience-restriction-recommended
+    a touchstone:Requirement ;
+    touchstone:level "SHOULD" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client, touchstone:IdentityProvider ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model> ;
+    touchstone:summary "Audience restriction is recommended and its list should include an authorization server identifier." ;
+    touchstone:clauseText """audience restriction RECOMMENDED — a list of values that SHOULD include an authorization server identifier.""" ;
+    touchstone:clauseHash "sha256-008c724d18655dfcfe411276abb21e881d73397c80989c4718e85327faa0aff6" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authn-issuer-trust-out-of-band
+    a touchstone:Requirement ;
+    touchstone:level "MAY" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-validation> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-validation> ;
+    touchstone:summary "Verifier-issuer trust may be established out of band; authentication suites define additional mechanisms." ;
+    touchstone:clauseText """Validation of an authentication credential requires a trust relationship between the verifier and issuer of the credential. This trust relationship MAY be established through an out-of-band mechanism. Any additional mechanisms for establishing trust between a verifier and an issuer are outlined in specific authentication suites.""" ;
+    touchstone:clauseHash "sha256-ff954af8f9533343f22143d3977456dbf843dc205c454ca347ec190caccf5560" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authn-credential-signed
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client, touchstone:IdentityProvider ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-validation> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-validation> ;
+    touchstone:summary "Authentication credentials are signed; asymmetric cryptography is recommended." ;
+    touchstone:clauseText """An authentication credential MUST be signed. It is RECOMMENDED that the signature uses asymmetric cryptography.""" ;
+    touchstone:clauseHash "sha256-ac22b372748ce86af1d8c96290bf66910f303d386937442ca7c44db166c10381" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authn-suite-token-type-uri
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Specification ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-type-identifier> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-type-identifier> ;
+    touchstone:summary "Each authentication suite is associated with a token type URI, preferably from the IANA OAuth URI registry." ;
+    touchstone:clauseText """Each authentication suite MUST be associated with a token type URI. An authentication suite SHOULD use a URI defined in the IANA "OAuth URI" registry.""" ;
+    touchstone:clauseHash "sha256-86e000b72009039c1756bf44317f8f0d023ef81d21b2f2071bb5e5d4a7a3befb" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+## ---- Authorization -------------------------------------------------------------
+
+req:authz-401-www-authenticate-challenge
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery> ;
+    touchstone:summary "A storage server generating a 401 sends a WWW-Authenticate header with at least one conforming challenge, which carries the RFC 9728 resource_metadata parameter: the URL of the protected resource metadata document for the requested resource." ;
+    touchstone:clauseText """A storage server generating a 401 (Unauthorized) response MUST send a WWW-Authenticate header field containing at least one conforming challenge. A conforming challenge MUST include the resource_metadata parameter defined in Section 5.1 of [RFC9728], whose value is the URL of the protected resource metadata document for the requested resource.""" ;
+    touchstone:clauseHash "sha256-3e01211d24f10bef2bf1c44d87ca454f24629c6516be2be6e128b7f5aa472bba" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-401-storage-link
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery> ;
+    touchstone:summary "A 401 response also carries a Link header identifying the storage that contains the requested resource; the client sends that URI as the token request's resource." ;
+    touchstone:clauseText """The response MUST also include a Link header identifying the storage that contains the requested resource, as described in Discovery and Binding [LWS10-CORE]. A client supplies this URI as the resource parameter when requesting an access token, as described in 5.2.5.1 Request.""" ;
+    touchstone:clauseHash "sha256-8724d5e272e44cf6f20a8a0dfb684e292f0c4cb1d05815b92a7d274171e9ec8e" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-challenge-extra-params
+    a touchstone:Requirement ;
+    touchstone:level "MAY" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery> ;
+    touchstone:summary "Challenges may include other headers and parameters." ;
+    touchstone:clauseText """Other headers and parameters MAY be included.""" ;
+    touchstone:clauseHash "sha256-fa5d67a01af3e710b5c5b3ba3211376e00287b4099efc28ecaba546ce0f79d14" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-prm-conforms-rfc9728
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#protected-resource-metadata> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#protected-resource-metadata> ;
+    touchstone:summary "A protected resource metadata document conforms to OAuth 2.0 Protected Resource Metadata (RFC 9728)." ;
+    touchstone:clauseText """A protected resource metadata document describes how a client can obtain an access token for a resource. It MUST conform to OAuth 2.0 Protected Resource Metadata [RFC9728].""" ;
+    touchstone:clauseHash "sha256-1cc13a8f61b59e686682d30768919028b9a5d06bbbee2a52c96c47d3bdcae1b3" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-prm-authorization-servers
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#protected-resource-metadata> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#protected-resource-metadata> ;
+    touchstone:summary "A protected resource metadata document must carry authorization_servers, naming the issuer identifier of at least one authorization server." ;
+    touchstone:clauseText """This specification extends [RFC9728] as follows: the authorization_servers parameter is REQUIRED in a protected resource metadata document, and its value MUST contain the issuer identifier of at least one authorization server.""" ;
+    touchstone:clauseHash "sha256-6d7572bb252ecfdbd477b1f27054b1bebdb93de8f8553ca8d6788be7b09d8eb7" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-client-discovery-validation
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation> ;
+    touchstone:summary "Before requesting an access token a client performs the discovery checks against the requested URI, and does not use the discovered values if any check fails." ;
+    touchstone:clauseText """The values a client uses to obtain an access token are supplied by the storage server in a 401 (Unauthorized) response. Before requesting an access token, a client MUST perform the following checks, each of which compares a discovered value against the requested URI that produced the 401 response. If any check fails, the client MUST NOT use the discovered values to request an access token.""" ;
+    touchstone:clauseHash "sha256-f76cc61eaffcdf5b3f147fe6b1f49a4dd3e01b169dec3820a7082bb347dec739" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-client-resource-metadata-same-origin
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client, touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation> ;
+    touchstone:summary "The resource_metadata URL has the same scheme and authority as the requested URI." ;
+    touchstone:clauseText """The resource_metadata URL MUST have the same scheme and authority as the requested URI.""" ;
+    touchstone:clauseHash "sha256-9a7c99d3c349fa5f209bfddad411f4df6fd45ac0e74bc059e34f81a146c9a7f2" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-client-prm-resource-matches
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client, touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation> ;
+    touchstone:summary "The resource value of the protected resource metadata document is identical to the requested URI (RFC 9728 section 3.3)." ;
+    touchstone:clauseText """The resource value of the protected resource metadata document MUST be identical to the requested URI, as required by Section 3.3 of [RFC9728].""" ;
+    touchstone:clauseHash "sha256-4f4717e1fa03a1372805d501724554e33a6ab5fef298fe613dd95ddfede07e43" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-client-storage-root-same-origin
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client, touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation> ;
+    touchstone:summary "The client obtains the storage description of the storage the Link header names, whose StorageRoot serviceEndpoint has the same scheme and authority as the requested URI." ;
+    touchstone:clauseText """The client MUST obtain the storage description of the storage identified by the Link header, and the serviceEndpoint of its StorageRoot service MUST have the same scheme and authority as the requested URI.""" ;
+    touchstone:clauseHash "sha256-9b697c7a604cdf7167e683102b1ae45918995ef42f12b81824ee8b7c6056dad3" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-server-metadata-well-known
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata> ;
+    touchstone:summary "Authorization servers provide RFC 8414 metadata at /.well-known/lws-configuration." ;
+    touchstone:clauseText """An authorization server MUST provide a metadata resource to allow clients to discover endpoint locations and capabilities as described in [RFC8414]. This metadata resource MUST be available at a URL with the path /.well-known/lws-configuration.""" ;
+    touchstone:clauseHash "sha256-f9ebaec7e18a5113118538d069b5d966ece2d236e96230714f42bd19e5c91bb1" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-metadata-subject-token-types
+    a touchstone:Requirement ;
+    touchstone:level "SHOULD" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata> ;
+    touchstone:summary "An authorization server SHOULD advertise the subject token types its token endpoint accepts via subject_token_types_supported in its metadata." ;
+    touchstone:clauseText """subject_token_types_supported OPTIONAL. JSON array containing a list of valid subject_token_type values that can be supplied at the authorization server's token endpoint. An authorization server SHOULD advertise the subject tokens that it supports by including this entry in the server metadata document.""" ;
+    touchstone:clauseHash "sha256-7ead1dc159ef7becb9f677e311b6426efbcb90beef857b43c7ee66746480564d" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-metadata-subject-identifier-types
+    a touchstone:Requirement ;
+    touchstone:level "SHOULD" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata> ;
+    touchstone:summary "An authorization server SHOULD advertise the subject identifier types it supports (URI schemes, or did: plus method) via subject_identifier_types_supported; omitted means [https]." ;
+    touchstone:clauseText """subject_identifier_types_supported OPTIONAL. JSON array containing a list of subject identifier types that the authorization server supports. Each value is a URI starting with its scheme such as "https:", or, for Decentralized Identifiers, "did:" followed by the DID method name (e.g., "did:web", "did:key"). An authorization server SHOULD advertise the subject identifier types that it supports by including this entry in the server metadata document. If omitted, the default value is ["https"].""" ;
+    touchstone:clauseHash "sha256-ef8878d1d668b823cbffec8aff5602d6804ef4684166aac91bc715b6e3ef27aa" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-token-exchange-grant
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request> ;
+    touchstone:summary "The token endpoint supports the RFC 8693 token-exchange grant type." ;
+    touchstone:clauseText """The authorization server's token endpoint MUST support the urn:ietf:params:oauth:grant-type:token-exchange grant type, as described in OAuth 2.0 Token Exchange [RFC8693].""" ;
+    touchstone:clauseHash "sha256-3db76f57046d461b36c96bf1ef31ac2f5104d98036e2e9316df059c6bae169ad" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-token-exchange-resource-param
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request> ;
+    touchstone:summary "The resource parameter is a required URI that populates aud, and is the URI of the storage that contains the requested resource, as the 401's Link header gave it; requests naming unknown or untrusted storages are rejected." ;
+    touchstone:clauseText """The resource parameter is REQUIRED. The value of this parameter MUST be a URI and will be used to populate the aud (audience) claim in the resulting access token. The supplied value MUST be the URI of the storage that contains the requested resource, as provided in the Link header of an unauthorized response. The authorization server MUST reject any request in which the resource parameter identifies an unknown or untrusted storage.""" ;
+    touchstone:clauseHash "sha256-110a85b4912afd3018c6f0b819d2ee6e5e4a5214ba4ab43352ce23f4a680ddaf" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-token-exchange-subject-token-param
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request> ;
+    touchstone:summary "The subject_token parameter is required and carries a valid subject token such as an authentication credential." ;
+    touchstone:clauseText """The subject_token parameter is REQUIRED. The value of this parameter MUST include a valid subject token, such as an authentication credential.""" ;
+    touchstone:clauseHash "sha256-c119aa875ac2e82b96be12aeef7ae3734c298c1636eebfe8792f88c54ed4b31d" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-validate-before-issuing
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request> ;
+    touchstone:summary "All presented tokens are validated before an access token is returned." ;
+    touchstone:clauseText """Before returning an access token to the client, the authorization server MUST successfully validate all presented tokens.""" ;
+    touchstone:clauseHash "sha256-7bb8a97c7e63e88af3028f68413198949b2b246701238c6602d1c2334ae7c5f6" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-token-response-rfc6749-rfc9068
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:summary "Token responses conform to RFC 6749 section 5.1; access tokens conform to RFC 9068." ;
+    touchstone:clauseText """If the token request is valid and the client is authorized to make the request, the authorization server response MUST conform to Section 5.1 from the OAuth 2.0 Authorization Framework [RFC6749]. The resulting access token MUST conform to the JSON Web Token Profile for OAuth 2.0 Access Tokens [RFC9068].""" ;
+    touchstone:clauseHash "sha256-83d70d709d04471fb9d469c56944cb1214b7bffe8ddf59c3b80a980bb895cedd" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-access-token-sub-claim
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:summary "The access token sub claim is a required URI identifying the acting agent." ;
+    touchstone:clauseText """sub (subject) — REQUIRED. This claim MUST be a URI identifying the agent performing the operation""" ;
+    touchstone:clauseHash "sha256-a54d5770a6591abaa0cfd5f63601a5ebedfe6bd23e62479bcdb0df480e6792f7" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-access-token-iss-claim
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:summary "The access token iss claim is required and is the authorization server URI." ;
+    touchstone:clauseText """iss (issuer) — REQUIRED. This claim MUST be the URI of the authorization server""" ;
+    touchstone:clauseHash "sha256-47b05c0e176f9dbfa1f4925995d8ac449170f19c2d01ec9a66fb2340bec5e19f" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-access-token-client-id-claim
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:summary "The access token client_id claim is a required URI identifying the client." ;
+    touchstone:clauseText """client_id (client id) — REQUIRED. This claim MUST be a URI identifying the client.""" ;
+    touchstone:clauseHash "sha256-119fe51a855774b26328e6e8480bfec6a9b32f393d7b83a754c3337b8fb352f9" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-access-token-aud-claim
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:summary "The access token aud claim includes the resource-parameter URI, which is a storage URI." ;
+    touchstone:clauseText """aud (audience) — REQUIRED. This claim MUST include the URI supplied by the client in the resource parameter, which is the URI of a storage. This value will be used to restrict the entities for which the access token is valid.""" ;
+    touchstone:clauseHash "sha256-361b128093405a71ed22c8827ccef485b052726b4ed743f93a1c2f9d55b8c3ab" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-access-token-exp-short-lived
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:summary "The exp claim is required; short lifetimes are recommended (300 seconds or less)." ;
+    touchstone:clauseText """exp (expiration) — REQUIRED. Authorization servers SHOULD issue tokens with short lifetimes (RECOMMENDED: 300 seconds or less) to limit exposure from token theft.""" ;
+    touchstone:clauseHash "sha256-fe15092ec3b2b65fba887bc8453d1933c45e8dfa08eee866429dd141f14faa15" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-access-token-iat-claim
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:summary "The iat claim is required." ;
+    touchstone:clauseText """iat (issued at) — REQUIRED.""" ;
+    touchstone:clauseHash "sha256-8c797b8e8ff298bdba9f28aeb865f2bab3df292701d596e0874a9b733a61c631" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-access-token-jti-claim
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:summary "The jti claim is required." ;
+    touchstone:clauseText """jti (JWT ID) — REQUIRED.""" ;
+    touchstone:clauseHash "sha256-5b60b20f42dfd977aa4cd79cbc3f749b96516481f5b5892e1e7e60c4bb2d9e16" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-token-error-rfc6749
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:AuthorizationServer ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response> ;
+    touchstone:summary "Invalid or unauthorized token requests produce RFC 6749 section 5.2 error responses." ;
+    touchstone:clauseText """All invalid or unauthorized requests MUST result in an error response as described in Section 5.2 in the OAuth 2.0 Authorization Framework [RFC6749].""" ;
+    touchstone:clauseHash "sha256-89f42de4674d4c1d14029f84f7153e20fa424d072f9ff46a29fc2a0535696300" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-bearer-presentation-rfc6750
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-presentation> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-presentation> ;
+    touchstone:summary "Clients present access tokens via the Authorization header per RFC 6750." ;
+    touchstone:clauseText """A client MUST present an access token to a storage server using the Authorization header with an authentication scheme as defined in [RFC6750].""" ;
+    touchstone:clauseHash "sha256-37b84bf07e9da4de9803ac279d25add6b35bed1f6d1184d5504125962066d07d" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-token-validation-checklist
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification> ;
+    touchstone:summary "Storage servers validate access tokens with the defined checks, rejecting the request on any failure." ;
+    touchstone:clauseText """A storage server MUST validate an access token by performing the following checks, rejecting the request upon any failure:""" ;
+    touchstone:clauseHash "sha256-5ab2749bfd3917b5e9bbf94c44513d7b350d8bf04586df7e56424ca114daf552" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-jwt-signature-jwks-rotation
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification> ;
+    touchstone:summary "JWT signatures are verified against the jwks_uri from server metadata; keys should be cached and key rotation is supported." ;
+    touchstone:clauseText """JWT Signature Validation: Verify the JWT signature using the authorization server's public key retrieved from the jwks_uri specified in the authorization server metadata. Storage servers SHOULD cache these keys and MUST support key rotation.""" ;
+    touchstone:clauseHash "sha256-a8dc12c0c387baabbad4a71081fe286667e15e38878522592734d6162cff55b5" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-invalid-token-401-error-param
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification> ;
+    touchstone:summary "Failed validation yields 401 with a WWW-Authenticate header carrying resource_metadata and an appropriate error parameter, such as invalid_token." ;
+    touchstone:clauseText """If validation fails, the storage server MUST return 401 Unauthorized with a WWW-Authenticate header containing the resource_metadata parameter and an appropriate error parameter (e.g., invalid_token).""" ;
+    touchstone:clauseHash "sha256-5a041b61a2db634c61c10bb2d1f50bccf5a6d57410b5a8bb04065b9fe248a965" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .
+
+req:authz-policy-denial-rejected
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-oauth" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification> ;
+    touchstone:summary "A valid token whose authorization policy disallows the operation is rejected." ;
+    touchstone:clauseText """If the token is otherwise valid but an authorization policy does not allow the requested operation, the storage server MUST reject the request.""" ;
+    touchstone:clauseHash "sha256-8549fd4218f9771f81b63bdf6e208f563184f02a9fc87a8b29252b094db14cb5" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-01"^^xsd:date .

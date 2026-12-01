@@ -1409,8 +1409,9 @@
     label: "discoveryValid"
     comment: >-
       Whether a token request's resource is a storage the session named, in the Link of a
-      401, for a URL whose discovery checks of lws10-core section 5.2.3 passed (format
-      0.14.0, in place of 0.10.0's realmContainsRequest).
+      401, for a URL whose discovery checks of the LWS OAuth Profile's section 5.2.3
+      (lws10-core's until the drafts of 23 November 2026) passed (format 0.14.0, in place
+      of 0.10.0's realmContainsRequest).
     domain: lwst:ExchangeCondition
     range: xsd:boolean
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1

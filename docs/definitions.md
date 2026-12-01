@@ -8,8 +8,8 @@ description: "The YAML-LD test format: it mirrors and extends the LWS test group
 {: .no_toc }
 
 {: .important }
-**Format version 0.16.0 (2026-10-29), frozen at Gate D; 0.15.0 and 0.14.0 await review; 0.11.0 was frozen on 2026-10-05.** These are the tests `touchstone run`
-executes; 0.8.0 added client rules, which client sessions judge instead (`definitions/OBSERVATION.md`), and 0.16.0 gave them a `drive`, the steps Touchstone's client driver runs so a rule is tried (section 12 there). The engine that runs them implements the format's execution contract, and all 221
+**Format version 0.17.0 (2026-12-01), awaiting review; 0.16.0 was frozen at Gate D on 2026-10-29; 0.15.0 and 0.14.0 await review; 0.11.0 was frozen on 2026-10-05.** These are the tests `touchstone run`
+executes; 0.8.0 added client rules, which client sessions judge instead (`definitions/OBSERVATION.md`), and 0.16.0 gave them a `drive`, the steps Touchstone's client driver runs so a rule is tried (section 12 there). 0.17.0 follows the drafts of 30 November 2026, whose containers are JSON-LD in the LWS profile, by letting `rdfIsomorphicWith` name a media type with its profile. The engine that runs them implements the format's execution contract, and all 221
 run against the reference deployment in every build.
 
 1. TOC
@@ -23,9 +23,9 @@ serve that effort in three ways:
 
 1. **They mirror it.** Each of its 27 tests has a counterpart. Where one of its tests
    contradicts the current draft, the counterpart follows the draft. For example, DELETE
-   expects `204`, and discovery uses `rel="https://www.w3.org/ns/lws#storage"` and
-   `application/lws+cid`.
-2. **They go further.** There are 220 definitions (181 MUST, 28 SHOULD, 11 MAY). They cover
+   expects `204`, discovery uses `rel="https://www.w3.org/ns/lws#storage"` and
+   `application/cid`, and a container is read as JSON-LD in the LWS profile.
+2. **They go further.** There are 221 definitions (182 MUST, 28 SHOULD, 11 MAY). They cover
    storage discovery, containers, data resources, conditional requests, linksets, moving
    resources between containers, pagination,
    the access-token negative matrix, the authorization server, access grants, notification
@@ -72,7 +72,7 @@ A test that is one exchange is written as one, the way lws-test-suite writes its
     type: NegativeTest
     name: getContainer-private-unauthorized
     level: MUST
-    source: [https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-discovery]
+    source: [https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery]
     traits: [Get, Container, Private, Authn]
     requires: [Authentication]
     as: anonymous
@@ -159,7 +159,7 @@ prerequisites and expectations the contract defines. The CLI, the MCP server, th
 image and the GitHub Action all run the definitions through it. [How it
 works](how-it-works.md) follows a run step by step.
 
-Every build runs all 220 against the reference deployment, where 217 pass and three are
+Every build runs all 221 against the reference deployment, where 218 pass and three are
 inapplicable: the single-page pagination test (the reference splits that container into
 pages), and the two move tests for a storage that moves fewer kinds of resource than the
 reference does. The trapped and open deployments run them instead. Against broken twins the
@@ -186,7 +186,7 @@ The definitions are data, so they are checked as data:
 5. the vocabulary defines exactly the context's terms;
 6. `COVERAGE.md` regenerates without changes.
 
-All six pass for version 0.16.0, as does the JSON-LD export trial below. One command runs
+All six pass for version 0.17.0, as does the JSON-LD export trial below. One command runs
 them all, and CI runs it on every push and pull request; it also checks the driver protocol's
 schema and the starter kits. The engine applies the same
 checks, bar the anchor and lws-test-suite ones, before every run:

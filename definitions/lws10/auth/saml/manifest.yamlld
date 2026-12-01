@@ -10,7 +10,8 @@ comment: >-
   saml2 token type. The suite leaves trust to out-of-band configuration, so these tests
   apply only to a target whose authorization server already trusts the harness IdP.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261109/
+  - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/
+  - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
   - id: "#authn-saml-valid-assertion"
@@ -23,9 +24,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261109/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261109/#validation
-      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261109/#token-type
+      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/#token-type
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, SamlTrust]
     as: anonymous
@@ -85,14 +86,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261109/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, SamlTrust]
     as: anonymous
     requirements:
       - https://example.org/touchstone/req/lws10-authn-saml/validation-signature
-      - https://example.org/touchstone/req/lws10-core/authn-credential-signed
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
     mirrors: lws10/auth/saml/manifest.jsonld#authn-saml-invalid-signature
     steps:
       - label: the authorization server takes SAML 2.0 assertions (otherwise this test does not apply)
@@ -132,14 +133,14 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261109/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/#serialization
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, SamlTrust]
     as: anonymous
     requirements:
       - https://example.org/touchstone/req/lws10-authn-saml/signed-and-required-assertions
-      - https://example.org/touchstone/req/lws10-core/authn-credential-signed
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
     steps:
       - label: the authorization server takes SAML 2.0 assertions (otherwise this test does not apply)
         precondition: true

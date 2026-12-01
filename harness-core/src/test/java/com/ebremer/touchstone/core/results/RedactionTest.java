@@ -21,7 +21,7 @@ class RedactionTest {
                 "Authorization", List.of("Bearer eyJhbGciOi.secret.value"),
                 "DPoP", List.of("proof"),
                 "Set-Cookie", List.of("session=abc"),
-                "Content-Type", List.of("application/lws+json"),
+                "Content-Type", List.of("application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\""),
                 "WWW-Authenticate", List.of("Bearer realm=\"storage\", error=\"invalid_token\""));
 
         Map<String, List<String>> out = Redaction.redactHeaders(headers);
@@ -29,7 +29,7 @@ class RedactionTest {
         assertThat(out.get("Authorization")).containsExactly(Redaction.REDACTED);
         assertThat(out.get("DPoP")).containsExactly(Redaction.REDACTED);
         assertThat(out.get("Set-Cookie")).containsExactly(Redaction.REDACTED);
-        assertThat(out.get("Content-Type")).containsExactly("application/lws+json");
+        assertThat(out.get("Content-Type")).containsExactly("application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"");
         assertThat(out.get("WWW-Authenticate"))
                 .as("a challenge is the evidence a 401 test exists to capture, not a secret")
                 .containsExactly("Bearer realm=\"storage\", error=\"invalid_token\"");

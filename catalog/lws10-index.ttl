@@ -1,12 +1,12 @@
 # Requirements catalog - LWS Search and Type Index Services.
 #
 # Source: "LWS Search and Type Index Services", W3C Editor's Draft (an unofficial proposal;
-#   not published on /TR as of 2026-10-02).
+#   not published on /TR as of 2026-12-01).
 #   editors-draft: https://w3c.github.io/lws-protocol/lws10-index/
 #   shortname:     lws10-index
-#   snapshot:      catalog/sources/ED-lws10-index-20261002.html (rendered with W3C's spec
-#                  generator from the editor's draft on 2026-10-02; its normative text is that of
-#                  w3c/lws-protocol 3039b37, 2026-09-21)
+#   snapshot:      catalog/sources/ED-lws10-index-20261201.html (rendered with W3C's spec
+#                  generator from the editor's draft on 2026-12-01; its normative text is that of
+#                  w3c/lws-protocol 81768d3, 2026-11-30, last changed by fcea764, #307, 2026-11-23)
 # Extraction:     tools/extractor/extract_clauses.py (28 normative blocks; the BCP 14 boilerplate
 #                 is skipped, and blocks holding several obligations are split by sentence)
 # Hashes:         tools/extractor/clause_hash.py, rule per DECISIONS.md D-0008.
@@ -15,6 +15,12 @@
 # 11 MAY. Every entry is Draft: the suite is an editor's draft, and the
 # catalog follows it until W3C publishes a dated version, which
 # tools/extractor/check_published.py reports.
+#
+# Re-baselined 2026-12-01 onto the editor's draft as of 30 November 2026 (DECISIONS.md D-0115).
+# The default search response is application/ld+json with the LWS profile where it was
+# application/lws+json (w3c/lws-protocol#307), and the metadata a result item may add names
+# representations where it named format and size (#277): search-default-containerpage,
+# not-acceptable-406 and result-item-metadata keep their slugs with the new words.
 
 @prefix touchstone: <https://example.org/touchstone/vocab#> .
 @prefix req:     <https://example.org/touchstone/req/lws10-index/> .
@@ -305,9 +311,9 @@ req:search-default-containerpage
     touchstone:appliesTo touchstone:Server ;
     touchstone:section <https://w3c.github.io/lws-protocol/lws10-index/#type-search-query> ;
     touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-index/#type-search-query> ;
-    touchstone:summary "A successful search returns 200 with an application/lws+json ContainerPage, which every server can produce for a request with no Accept or one admitting lws+json." ;
-    touchstone:clauseText """A successful search returns 200 (OK). The default response is an application/lws+json ContainerPage whose items describe the matching Storage Resources, and every server MUST be able to produce it: a request that sends no Accept header field, or one that admits application/lws+json, receives this representation.""" ;
-    touchstone:clauseHash "sha256-c95c9a7a7d1f3eb25b8a330046339fabe0b7a05174d4465d106421474443e802" ; touchstone:status touchstone:Draft ; dcterms:created "2026-10-02"^^xsd:date .
+    touchstone:summary "A successful search returns 200 with an application/ld+json ContainerPage in the LWS profile, which every server can produce for a request with no Accept or one admitting that media type." ;
+    touchstone:clauseText """A successful search returns 200 (OK). The default response is an application/ld+json; profile="https://www.w3.org/ns/lws/v1" ContainerPage whose items describe the matching Storage Resources, and every server MUST be able to produce it: a request that sends no Accept header field, or one that admits that media type, receives this representation.""" ;
+    touchstone:clauseHash "sha256-75a79b29a5bffc672ed8de9d4abf819bbdef8d85da17febb7b3d771549b3ea65" ; touchstone:status touchstone:Draft ; dcterms:created "2026-10-02"^^xsd:date .
 
 req:other-response-formats
     a touchstone:Requirement ; touchstone:level "MAY" ; touchstone:specModule "lws10-index" ;
@@ -332,9 +338,9 @@ req:result-item-metadata
     touchstone:appliesTo touchstone:Server ;
     touchstone:section <https://w3c.github.io/lws-protocol/lws10-index/#type-search-query> ;
     touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-index/#type-search-query> ;
-    touchstone:summary "A result item may carry more metadata, such as format, size or modified." ;
-    touchstone:clauseText """a server MAY include additional descriptive metadata (such as format, size, or modified) but is not required to.""" ;
-    touchstone:clauseHash "sha256-c1054bf5fbad11ad00ea46bf61cd99a17ff1b8b13167f7521502af06ffb6fe6a" ; touchstone:status touchstone:Draft ; dcterms:created "2026-10-02"^^xsd:date .
+    touchstone:summary "A result item may carry more metadata, such as representations or modified." ;
+    touchstone:clauseText """a server MAY include additional descriptive metadata (such as representations or modified) but is not required to.""" ;
+    touchstone:clauseHash "sha256-84fb082dfd0e8f278e5cfc26d3f51822c0a2e10bfc52dd8e315b0d9e5588b073" ; touchstone:status touchstone:Draft ; dcterms:created "2026-10-02"^^xsd:date .
 
 req:content-location-protected
     a touchstone:Requirement ; touchstone:level "MUST" ; touchstone:specModule "lws10-index" ;
@@ -386,9 +392,9 @@ req:not-acceptable-406
     touchstone:appliesTo touchstone:Server ;
     touchstone:section <https://w3c.github.io/lws-protocol/lws10-index/#type-search-errors> ;
     touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-index/#type-search-errors> ;
-    touchstone:summary "A request whose Accept excludes every response format the server can produce is rejected with 406; one that omits Accept or admits lws+json never is." ;
-    touchstone:clauseText """A request whose Accept header field excludes every response media type the server can produce for the result set MUST be rejected with 406 (Not Acceptable) [RFC10008]. Because every server can produce the application/lws+json ContainerPage, a request that omits Accept or admits that media type never results in 406.""" ;
-    touchstone:clauseHash "sha256-0f07bbe9b5e285cd31fd04f598b4fa2f46e43d34c533c7981dff8b68b0f36d95" ; touchstone:status touchstone:Draft ; dcterms:created "2026-10-02"^^xsd:date .
+    touchstone:summary "A request whose Accept excludes every response format the server can produce is rejected with 406; one that omits Accept or admits application/ld+json in the LWS profile never is." ;
+    touchstone:clauseText """A request whose Accept header field excludes every response media type the server can produce for the result set MUST be rejected with 406 (Not Acceptable) [RFC10008]. Because every server can produce the application/ld+json; profile="https://www.w3.org/ns/lws/v1" ContainerPage, a request that omits Accept or admits that media type never results in 406.""" ;
+    touchstone:clauseHash "sha256-343006b093d6fb8df6015ab0695acc2f3567ce416e1ede449f70295c9fb6befe" ; touchstone:status touchstone:Draft ; dcterms:created "2026-10-02"^^xsd:date .
 
 req:invalid-iri-400
     a touchstone:Requirement ; touchstone:level "MUST" ; touchstone:specModule "lws10-index" ;

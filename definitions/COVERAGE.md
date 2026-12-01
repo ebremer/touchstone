@@ -1,15 +1,16 @@
 # Coverage of the LWS 1.0 test definitions
 
 Generated from the definitions; do not edit by hand. Baseline: LWS Protocol 1.0 WD
-2026-11-09, the OpenID Connect and CID suites of 2026-10-15 and the SAML suite of 2026-11-09. The did:key suite was
-discontinued on 2026-09-29; its tests run under the CID suite.
+2026-11-23, the OpenID Connect, CID and SAML suites of 2026-11-16, and the editor's drafts of the LWS
+OAuth Profile, the webhook suite and the search and type index services as of 2026-11-30. The did:key
+suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **220 tests**: 181 MUST, 28 SHOULD, 11 MAY; 141 validation tests, 79 negative tests.
-- **53 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 41 MUST, 10 SHOULD, 2 MAY. They cite 66 of the 85 requirements that bind a client or a receiver; the other 19 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 2 checks the session's one origin never puts to the test, and the conformance class itself (sections 4 and 5).
-- **282 catalog requirements** cited, 243 of the 272 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
-- **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the 9 November draft.
+- **221 tests**: 182 MUST, 28 SHOULD, 11 MAY; 142 validation tests, 79 negative tests.
+- **53 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 41 MUST, 10 SHOULD, 2 MAY. They cite 66 of the 87 requirements that bind a client or a receiver; the other 21 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 2 checks the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
+- **284 catalog requirements** cited, 245 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
+- **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
 - **manifests/ (retired, D-0055):** 30 of its 33 tests have a successor; the other 3 were dropped because the specification no longer says what they tested (table 2).
 
 | Module | Tests | MUST | SHOULD | MAY |
@@ -20,7 +21,7 @@ discontinued on 2026-09-29; its tests run under the CID suite.
 | `core/access_grants` | 17 | 13 | 2 | 2 |
 | `core/authorization_server` | 9 | 7 | 2 | 0 |
 | `core/conditional_requests` | 9 | 4 | 5 | 0 |
-| `core/containers` | 19 | 13 | 4 | 2 |
+| `core/containers` | 20 | 14 | 4 | 2 |
 | `core/data_resources` | 15 | 9 | 5 | 1 |
 | `core/discovery` | 7 | 7 | 0 | 0 |
 | `core/linksets` | 10 | 9 | 1 | 0 |
@@ -36,7 +37,7 @@ discontinued on 2026-09-29; its tests run under the CID suite.
 | lws-test-suite test | Definition(s) | What changed |
 |---|---|---|
 | `discovery-unauthorized-response-headers` | `core/discovery#discovery-unauthorized-response-headers`, `core/storage_authorization#getContainer-private-unauthorized` | Split. The 401 challenge (MUST) is getContainer-private-unauthorized; the Link on the 401, with rel lws#storage replacing storageDescription, is a MUST since the 19 October 2026 draft. |
-| `discovery-storage-description` | `core/discovery#discovery-storage-description` | application/lws+cid instead of lws+json. The URL comes from the lws#storage link, not /alice/description. Asserts the WD data model (CID @context array, StorageRoot service) instead of an exact body. |
+| `discovery-storage-description` | `core/discovery#discovery-storage-description` | application/cid (application/lws+cid until the 23 November 2026 draft) instead of lws+json. The URL comes from the lws#storage link, not /alice/description. Asserts the WD data model (CID @context array, StorageRoot service) instead of an exact body. |
 | `discovery-get-links-storageDescription` | `core/discovery#discovery-get-links-storageDescription` | Asserts rel lws#storage to the storage URI, on GET and HEAD. |
 | `getContainer` | `core/access_grants#getContainer-public-read`, `core/containers#getContainer` | Owner read: ETag, linkset/up/type/storage links, container properties. The public-read half is getContainer-public-read, via an access grant. |
 | `getContainer-private-unauthorized` | `core/storage_authorization#getContainer-private-unauthorized` | Challenge parsed per RFC 9110 (any order, token or quoted values) and scheme Bearer checked. |
@@ -214,6 +215,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `container-total-items-accurate` | Validation | SHOULD |  |  |
 | `contained-resource-type-values` | Validation | MUST |  |  |
 | `contained-resource-format` | Validation | MUST |  |  |
+| `contained-resource-format-after-replace` | Validation | MUST |  |  |
 | `contained-resource-size-modified` | Validation | SHOULD |  |  |
 | `container-conneg` | Validation | MUST |  |  |
 | `container-conneg-vary` | Validation | SHOULD |  |  |
@@ -399,7 +401,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `webhook-subscription-expires-supported` | Validation | MUST | ReachableFixtures |  |
 | `webhook-subscription-listed` | Validation | MUST | Authentication, ReachableFixtures |  |
 | `webhook-subscription-get-delete` | Validation | MUST | ReachableFixtures |  |
-| `webhook-delivery-lws-json` | Validation | MUST | ReachableFixtures |  |
+| `webhook-delivery-lws-profile` | Validation | MUST | ReachableFixtures |  |
 | `webhook-delivery-signed` | Validation | SHOULD | ReachableFixtures |  |
 | `webhook-signature-components` | Validation | MUST | ReachableFixtures |  |
 | `webhook-signing-key-published` | Validation | MUST | ReachableFixtures |  |
@@ -415,9 +417,9 @@ client sessions ([CLIENT-TESTING.md](../CLIENT-TESTING.md)) answer for the Clien
 
 | Role | Requirements | MUST | SHOULD | MAY | Cited by a test | Cited by a client rule |
 |---|---:|---:|---:|---:|---:|---:|
-| Server | 247 | 191 | 23 | 33 | 219 | 32 |
-| AuthorizationServer | 26 | 22 | 2 | 2 | 24 | 2 |
-| Client | 81 | 62 | 6 | 13 | 69 | 62 |
+| Server | 251 | 195 | 23 | 33 | 221 | 32 |
+| AuthorizationServer | 27 | 23 | 2 | 2 | 24 | 2 |
+| Client | 83 | 64 | 6 | 13 | 69 | 62 |
 | IdentityProvider | 16 | 15 | 1 | 0 | 16 | 6 |
 | Receiver | 4 | 4 | 0 | 0 | 4 | 4 |
 | Specification | 2 | 2 | 0 | 0 | 2 | 0 |
@@ -432,7 +434,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 
 | Level | Requirements | Judged by a client rule | Not judged: a permission | Not judged: unobservable | Not judged: the conformance class |
 |---|---:|---:|---:|---:|---:|
-| MUST | 66 | 58 | 0 | 5 | 1 |
+| MUST | 68 | 58 | 0 | 5 | 3 |
 | SHOULD | 6 | 6 | 0 | 0 | 0 |
 | MAY | 13 | 2 | 11 | 0 | 0 |
 
@@ -459,24 +461,11 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/access-storage-uri` | MUST | Server | The storage property value is a URI. | `access-grant-create` | `client-access-document-storage` |
 | `lws10-core/access-type-required` | MUST | Server | The type property on access requests and grants is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-grant-type`, `client-access-request-type` |
 | `lws10-core/access-type-values` | MUST | Server | The type value includes AccessRequest for requests or AccessGrant for grants; additional types are allowed. | `access-grant-create`, `access-request-create` | `client-access-grant-type`, `client-access-request-type` |
-| `lws10-core/authn-audience-restriction-recommended` | SHOULD | IdentityProvider | Audience restriction is recommended and its list should include an authorization server identifier. | `authn-cid-didkey-audience-excludes-as` | `client-cid-audience-restricted` |
-| `lws10-core/authn-client-claim` | MUST | IdentityProvider | The client claim is required and should be a URI. | `authn-cid-didkey-missing-client-id`, `authn-oidc-missing-azp` | `client-cid-client-id-claim` |
-| `lws10-core/authn-credential-signed` | MUST | IdentityProvider | Authentication credentials are signed; asymmetric cryptography is recommended. | `authn-cid-alg-none`, `authn-cid-bad-signature`, `authn-cid-didkey-alg-none`, `authn-cid-didkey-invalid-signature`, `authn-oidc-alg-none`, `authn-oidc-bad-signature`, `authn-saml-invalid-signature`, `authn-saml-unsigned` | `client-cid-credential-signed` |
-| `lws10-core/authn-credential-tamper-evident-claims` | MUST | IdentityProvider | An authentication credential includes tamper-evident claims about a subject. | `authn-cid-didkey-missing-client-id`, `authn-cid-didkey-missing-issuer`, `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
-| `lws10-core/authn-issuer-claim-uri` | MUST | IdentityProvider | The issuer claim is required and its value is a URI. | `authn-cid-didkey-missing-issuer` | `client-cid-issuer-claim` |
-| `lws10-core/authn-subject-claim-uri` | MUST | IdentityProvider | The subject claim is required and its value is a URI. | `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
-| `lws10-core/authz-bearer-presentation-rfc6750` | MUST |  | Clients present access tokens via the Authorization header per RFC 6750. | `getContainer-authenticated-owner` | `client-token-in-authorization-header` |
-| `lws10-core/authz-client-discovery-validation` | MUST |  | Before requesting an access token a client performs the discovery checks against the requested URI, and does not use the discovered values if any check fails. |  | `client-token-after-discovery-checks` |
-| `lws10-core/authz-client-prm-resource-matches` | MUST | Server | The resource value of the protected resource metadata document is identical to the requested URI (RFC 9728 section 3.3). | `notification-service-challenge`, `protected-resource-metadata`, `protected-resource-metadata-data-resource` | *Not judged: untried here.* The session's protected resource metadata always names the URL requested, so no 401 tries the check. Servers are judged on it by `protected-resource-metadata`. |
-| `lws10-core/authz-client-resource-metadata-same-origin` | MUST | Server | The resource_metadata URL has the same scheme and authority as the requested URI. | `getContainer-private-unauthorized` | *Not judged: untried here.* The session serves everything from one origin, so none of its 401s names protected resource metadata elsewhere for a client to refuse. Servers are judged on it by `getContainer-private-unauthorized`. |
-| `lws10-core/authz-client-storage-root-same-origin` | MUST | Server | The client obtains the storage description of the storage the Link header names, whose StorageRoot serviceEndpoint has the same scheme and authority as the requested URI. | `storage-root-same-origin` | `client-token-after-discovery-checks` |
-| `lws10-core/authz-token-exchange-resource-param` | MUST | AuthorizationServer | The resource parameter is a required URI that populates aud, and is the URI of the storage that contains the requested resource, as the 401's Link header gave it; requests naming unknown or untrusted storages are rejected. | `authz-token-exchange-invalid-resource`, `authz-token-exchange-missing-resource`, `authz-token-exchange-valid` | `client-token-exchange-resource` |
-| `lws10-core/authz-token-exchange-subject-token-param` | MUST | AuthorizationServer | The subject_token parameter is required and carries a valid subject token such as an authentication credential. | `authz-token-exchange-missing-subject-token`, `authz-token-exchange-valid` | `client-token-exchange-subject-token` |
 | `lws10-core/capability-move-applies-to` | MUST | Server | The MoveResource appliesTo property is optional and, if present, a set of Storage Resource type names; absent, the capability covers data resources only. | `discovery-move-capability`, `move-container`, `move-container-refused-without-container-support` | *Not judged: unobservable.* As `capability-move-resource`: moving a container where only data resources move shows only as a refused patch of its linkset. |
 | `lws10-core/capability-move-preserves-identifier` | MUST | Server | The MoveResource preservesIdentifier property is optional and, if present, a boolean; absent, clients do not assume identifiers are preserved and rely on the update's response. | `discovery-move-capability`, `move-keeps-identifier-content-and-links` | *Not judged: unobservable.* Whether a client takes a moved resource's URI from the response shows only in what it requests next. The session's storage keeps identifiers, without saying so, so a client that assumes it is never caught out. |
 | `lws10-core/capability-move-resource` | MUST | Server | A storage that lets clients change the up link of a Storage Resource describes a MoveResource capability; clients do not assume the up link is modifiable without it. | `move-data-resource`, `move-refused-without-capability` | *Not judged: unobservable.* A client's assumption shows only as a patch of an up link the capability does not cover, a container's in a session, which the storage refuses; no rule yet tells such a patch from an edit of a container's other links. |
 | `lws10-core/client-no-assumed-methods-405-415` | MUST |  | Clients do not assume PUT or patch-format support unless advertised, and handle 405 and 415 gracefully. |  | `client-linkset-patch-format-advertised`, `client-linkset-put-only-when-advertised`, `client-no-repeat-after-405-415` |
-| `lws10-core/conformance-client-class` | MUST |  | An LWS Client is an HTTP client that complies with all relevant MUST statements, specifically those in the Operations section. |  | *Not judged: the conformance class.* The client conformance class itself: the session's verdict, which only MUST rules decide, answers for it. |
+| `lws10-core/conformance-client-class` | MUST |  | An LWS Client is an HTTP client that complies with all relevant MUST statements, specifically those in the Operations and the Authentication and Authorization sections. |  | *Not judged: the conformance class.* The client conformance class itself: the session's verdict, which only MUST rules decide, answers for it. |
 | `lws10-core/create-container-type-link` | MUST | Server | Creating a container is signalled by a request Link header rel=type pointing at lws#Container; the server materializes a container accordingly. | `createContainer` | `client-create-container-type-link` |
 | `lws10-core/create-post-not-idempotent` | SHOULD |  | POST is not idempotent; clients should avoid unintentional retries or use unique identifiers. | `create-post-twice-distinct` | `client-no-blind-retry-of-create` |
 | `lws10-core/create-server-managed-metadata-protected` | MUST | Server | On create, clients may supply user-managed metadata as Link headers, but server-managed metadata is generated by the server and must not be overridden. | `create-server-managed-links-protected` | `client-create-no-server-managed-links` |
@@ -486,6 +475,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/linkset-put-405-if-unsupported` | MUST | Server | PUT may replace the entire linkset if advertised; otherwise the server rejects it with 405 Method Not Allowed. | `linkset-put-405-when-unsupported` | `client-linkset-put-only-when-advertised` |
 | `lws10-core/move-identifier-preserved` | MUST | Server | Servers should preserve the identifier of a moved resource and should declare whether they do with preservesIdentifier; absent it, clients do not assume they do. | `move-keeps-identifier-content-and-links` | *Not judged: unobservable.* The clients' half restates `capability-move-preserves-identifier`, unobservable for the same reason. |
 | `lws10-core/move-request-json-patch` | MUST | Server | A move is a JSON Patch of the resource's linkset replacing the up target, which servers must accept; clients should send If-Match, and servers may answer an unconditional one with 428. | `move-data-resource` | `client-linkset-write-conditional` |
+| `lws10-core/oauth-profile-conformance` | MUST | Server | An LWS Server conforms to the requirements for a storage server, and an LWS Client to those for a client, in the LWS OAuth Profile. |  | *Not judged: the conformance class.* That a client conforms to the LWS OAuth Profile's client requirements: the session's verdict on the rules citing them answers for it, as for the conformance class. |
 | `lws10-core/pagination-first-page-flow` | MAY | Server | The composite resource URI yields the first page; servers may support direct access to specific pages. | `pagination-first-page` | *Not judged: a permission.* Its keyword lets servers offer direct access to pages. The flow it describes for clients, following the links given, is judged by `client-page-urls-issued`. |
 | `lws10-core/pagination-uris-opaque` | SHOULD |  | Pagination URIs are opaque; clients use the URIs the server provides. |  | `client-page-urls-issued` |
 | `lws10-core/policy-action-required` | MUST | Server | The action property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-action` |
@@ -500,7 +490,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/policy-type-required` | MUST | Server | The policy type property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-type` |
 | `lws10-core/prefer-link-relations-filtering` | MAY |  | Clients may use Prefer with lws#PreferLinkRelations to include or omit specific relations. |  | *Not judged: a permission.* A client may use the preference or not, and the draft leaves its syntax for naming relations open. |
 | `lws10-core/put-clients-use-conditional-requests` | SHOULD | Server | Clients SHOULD make PUT conditional (RFC 9110) to avoid overwriting concurrent changes; PUT is idempotent for existing resources. |  | `client-put-conditional` |
-| `lws10-core/subscription-create-post-lws-json` | MUST |  | A subscription is created by an authenticated POST to the NotificationService endpoint with an application/lws+json body. | `subscription-create` | `client-subscription-media-type` |
+| `lws10-core/subscription-create-post-lws-profile` | MUST |  | A subscription is created by an authenticated POST to the NotificationService endpoint whose body uses application/ld+json with the LWS profile and conforms to the profile. | `subscription-create` | `client-subscription-media-type` |
 | `lws10-core/subscription-request-additional-fields` | MAY |  | A subscription request may carry further fields required by its subscription type. | `subscription-create` | *Not judged: a permission.* A client may send the further fields a subscription type asks for; either way is allowed. |
 | `lws10-core/subscription-request-required-fields` | MUST |  | A subscription request contains the required subscription fields. | `subscription-create`, `subscription-missing-topic-refused`, `subscription-missing-type-refused` | `client-subscription-topic`, `client-subscription-type` |
 | `lws10-core/subscription-request-topic` | MUST |  | A subscription request carries a required topic: an array of URIs naming the resources in scope. | `subscription-create`, `subscription-missing-topic-refused` | `client-subscription-topic` |
@@ -523,6 +513,20 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-notifications-webhook/subscription-inbox-required` | MUST | Server | A webhook subscription request carries a required inbox: the URI notifications are delivered to. | `webhook-subscription-response` | `client-subscription-inbox` |
 | `lws10-notifications-webhook/subscription-type-and-fields` | MUST | Server | A webhook subscription request has type WebhookSubscription, and the server supports the webhook fields. | `webhook-subscription-expires-supported`, `webhook-subscription-response` | `client-subscription-type` |
 | `lws10-notifications-webhook/subscription-type-identifier` | MUST | Server | A webhook subscription uses the string WebhookSubscription as its subscription type with the NotificationService. | `webhook-subscription-response` | `client-subscription-type` |
+| `lws10-oauth/authn-audience-restriction-recommended` | SHOULD | IdentityProvider | Audience restriction is recommended and its list should include an authorization server identifier. | `authn-cid-didkey-audience-excludes-as` | `client-cid-audience-restricted` |
+| `lws10-oauth/authn-client-claim` | MUST | IdentityProvider | The client claim is required and should be a URI. | `authn-cid-didkey-missing-client-id`, `authn-oidc-missing-azp` | `client-cid-client-id-claim` |
+| `lws10-oauth/authn-credential-signed` | MUST | IdentityProvider | Authentication credentials are signed; asymmetric cryptography is recommended. | `authn-cid-alg-none`, `authn-cid-bad-signature`, `authn-cid-didkey-alg-none`, `authn-cid-didkey-invalid-signature`, `authn-oidc-alg-none`, `authn-oidc-bad-signature`, `authn-saml-invalid-signature`, `authn-saml-unsigned` | `client-cid-credential-signed` |
+| `lws10-oauth/authn-credential-tamper-evident-claims` | MUST | IdentityProvider | An authentication credential includes tamper-evident claims about a subject. | `authn-cid-didkey-missing-client-id`, `authn-cid-didkey-missing-issuer`, `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
+| `lws10-oauth/authn-issuer-claim-uri` | MUST | IdentityProvider | The issuer claim is required and its value is a URI. | `authn-cid-didkey-missing-issuer` | `client-cid-issuer-claim` |
+| `lws10-oauth/authn-subject-claim-uri` | MUST | IdentityProvider | The subject claim is required and its value is a URI. | `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
+| `lws10-oauth/authz-bearer-presentation-rfc6750` | MUST |  | Clients present access tokens via the Authorization header per RFC 6750. | `getContainer-authenticated-owner` | `client-token-in-authorization-header` |
+| `lws10-oauth/authz-client-discovery-validation` | MUST |  | Before requesting an access token a client performs the discovery checks against the requested URI, and does not use the discovered values if any check fails. |  | `client-token-after-discovery-checks` |
+| `lws10-oauth/authz-client-prm-resource-matches` | MUST | Server | The resource value of the protected resource metadata document is identical to the requested URI (RFC 9728 section 3.3). | `notification-service-challenge`, `protected-resource-metadata`, `protected-resource-metadata-data-resource` | *Not judged: untried here.* The session's protected resource metadata always names the URL requested, so no 401 tries the check. Servers are judged on it by `protected-resource-metadata`. |
+| `lws10-oauth/authz-client-resource-metadata-same-origin` | MUST | Server | The resource_metadata URL has the same scheme and authority as the requested URI. | `getContainer-private-unauthorized` | *Not judged: untried here.* The session serves everything from one origin, so none of its 401s names protected resource metadata elsewhere for a client to refuse. Servers are judged on it by `getContainer-private-unauthorized`. |
+| `lws10-oauth/authz-client-storage-root-same-origin` | MUST | Server | The client obtains the storage description of the storage the Link header names, whose StorageRoot serviceEndpoint has the same scheme and authority as the requested URI. | `storage-root-same-origin` | `client-token-after-discovery-checks` |
+| `lws10-oauth/authz-token-exchange-resource-param` | MUST | AuthorizationServer | The resource parameter is a required URI that populates aud, and is the URI of the storage that contains the requested resource, as the 401's Link header gave it; requests naming unknown or untrusted storages are rejected. | `authz-token-exchange-invalid-resource`, `authz-token-exchange-missing-resource`, `authz-token-exchange-valid` | `client-token-exchange-resource` |
+| `lws10-oauth/authz-token-exchange-subject-token-param` | MUST | AuthorizationServer | The subject_token parameter is required and carries a valid subject token such as an authentication credential. | `authz-token-exchange-missing-subject-token`, `authz-token-exchange-valid` | `client-token-exchange-subject-token` |
+| `lws10-oauth/conformance-product-classes` | MUST | Server, AuthorizationServer | The profile has three conformance classes, a client, an authorization server and a storage server; a product conforms if it complies with every MUST that applies to its class. |  | *Not judged: the conformance class.* The LWS OAuth Profile's conformance classes: for a client, the session's verdict on the rules citing the profile answers for it. |
 
 ## 5. Client rules
 
@@ -591,7 +595,7 @@ Each rule judges the exchanges an LWS client sends to a client session (definiti
 
 | Rule | Level | Area | Requirements |
 |---|---|---|---|
-| `client-subscription-media-type` | MUST | notifications | `subscription-create-post-lws-json` |
+| `client-subscription-media-type` | MUST | notifications | `subscription-create-post-lws-profile` |
 | `client-subscription-type` | MUST | notifications | `subscription-request-required-fields`, `subscription-request-type`, `subscription-type-and-fields`, `subscription-type-identifier` |
 | `client-subscription-topic` | MUST | notifications | `subscription-request-required-fields`, `subscription-request-topic` |
 | `client-subscription-inbox` | MUST | notifications | `subscription-inbox-required` |

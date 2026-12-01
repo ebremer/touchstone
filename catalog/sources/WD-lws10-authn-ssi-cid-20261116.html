@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="utf-8">
-<meta name="generator" content="ReSpec 37.4.1">
+<meta name="generator" content="ReSpec 37.5.1">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <style>
 span.example-title{text-transform:none}
@@ -8,6 +8,19 @@ span.example-title{text-transform:none}
 div.illegal-example{color:red}
 div.illegal-example p{color:#000}
 aside.example div.example{border-left-width:.1em;border-color:#999;background:#fff}
+</style>
+<style>
+.issue-label{text-transform:initial}
+.warning>p:first-child{margin-top:0}
+.warning{padding:.5em;border-left-width:.5em;border-left-style:solid}
+span.warning{padding:.1em .5em .15em}
+.issue.closed span.issue-number{text-decoration:line-through}
+.issue.closed span.issue-number::after{content:" (Closed)";font-size:smaller}
+.warning{border-color:#f11;border-color:var(--warning-border,#f11);border-width:.2em;border-style:solid;background:#fbe9e9;background:var(--warning-bg,#fbe9e9);color:#000;color:var(--text,#000)}
+.warning-title:before{content:"⚠";font-size:1.3em;float:left;padding-right:.3em;margin-top:-.3em}
+li.task-list-item{list-style:none}
+input.task-list-item-checkbox{margin:0 .35em .25em -1.6em;vertical-align:middle}
+.issue a.respec-gh-label{padding:5px;margin:0 2px 0 2px;font-size:10px;text-transform:none;text-decoration:none;font-weight:700;border-radius:4px;position:relative;bottom:2px;border:none;display:inline-block}
 </style>
 <style>
 dfn{cursor:pointer}
@@ -32,7 +45,7 @@ dfn{cursor:pointer}
 </style>
     
     
-<title>LWS 1.0 Authentication Suite: OpenID Connect</title>
+<title>LWS 1.0 Authentication Suite: Self-signed Identity using Controlled Identifiers</title>
     
 <style id="respec-mainstyle">
 @keyframes pop{
@@ -89,9 +102,9 @@ body:has(input[name=color-scheme][value=dark]:checked){color-scheme:dark}
     
   
 <meta name="color-scheme" content="light">
-<meta name="revision" content="688c11e8f2bed77dceac18734346e97fc92fa662">
-<meta name="description" content="This document defines an OpenID Connect-based authentication suite for the Linked Web Storage (LWS) protocol, enabling LWS applications to integrate with OpenID Providers.">
-<link rel="canonical" href="https://www.w3.org/TR/lws10-authn-openid/">
+<meta name="revision" content="c3538e8d5b2c5091497eb82b3fda2d74b530cb43">
+<meta name="description" content="This document defines an authentication suite for the Linked Web Storage (LWS) protocol, enabling clients that are able to sign their own identity tokens to integrate with LWS.">
+<link rel="canonical" href="https://www.w3.org/TR/lws10-authn-ssi-cid/">
 <style>
 .hljs,body:has(input[name=color-scheme][value=light]:checked) .hljs,head:not(:has(meta[name=color-scheme][content~=dark]))+body .hljs{--base:#fafafa;--mono-1:#383a42;--mono-2:#686b77;--mono-3:#717277;--hue-1:#0b76c5;--hue-2:#336ae3;--hue-3:#a626a4;--hue-4:#42803c;--hue-5:#ca4706;--hue-5-2:#c91243;--hue-6:#986801;--hue-6-2:#9a6a01}
 @media (prefers-color-scheme:dark){
@@ -163,8 +176,8 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
 </style>
 <script id="initialUserConfig" type="application/json">{
   "specStatus": "WD",
-  "shortName": "lws10-authn-openid",
-  "edDraftURI": "https://w3c.github.io/lws-protocol/lws10-authn-openid/",
+  "shortName": "lws10-authn-ssi-cid",
+  "edDraftURI": "https://w3c.github.io/lws-protocol/lws10-authn-ssi-cid/",
   "editors": [
     {
       "name": "Jesse Wright",
@@ -192,34 +205,41 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       "publisher": "W3C",
       "status": "FPWD",
       "id": "lws10-core"
+    },
+    "LWS10-OAUTH": {
+      "title": "Linked Web Storage OAuth Profile 1.0",
+      "href": "https://w3c.github.io/lws-protocol/lws10-oauth/",
+      "publisher": "W3C",
+      "status": "ED",
+      "id": "lws10-oauth"
     }
   },
-  "gitRevision": "688c11e8f2bed77dceac18734346e97fc92fa662",
-  "publishDate": "2026-10-15",
+  "gitRevision": "c3538e8d5b2c5091497eb82b3fda2d74b530cb43",
+  "publishDate": "2026-11-16",
   "previousMaturity": "WD",
-  "previousPublishDate": "2026-08-03",
-  "publishISODate": "2026-10-15T00:00:00.000Z",
-  "generatedSubtitle": "W3C Working Draft 15 October 2026"
+  "previousPublishDate": "2026-10-15",
+  "publishISODate": "2026-11-16T00:00:00.000Z",
+  "generatedSubtitle": "W3C Working Draft 16 November 2026"
 }</script>
 <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/W3C-WD">
 <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/dark.css" disabled=""></head>
   <body class="h-entry" data-cite="web-platform"><div class="head">
     <p class="logos"><a class="logo" href="https://www.w3.org/"><img crossorigin="" alt="W3C" height="48" src="https://www.w3.org/StyleSheets/TR/2021/logos/W3C" width="72">
   </a></p>
-    <h1 id="title" class="title">LWS 1.0 Authentication Suite: OpenID Connect</h1> 
-    <p id="w3c-state"><a href="https://www.w3.org/standards/types#WD">W3C Working Draft</a> <time class="dt-published" datetime="2026-10-15">15 October 2026</time></p>
+    <h1 id="title" class="title">LWS 1.0 Authentication Suite: Self-signed Identity using Controlled Identifiers</h1> 
+    <p id="w3c-state"><a href="https://www.w3.org/standards/types#WD">W3C Working Draft</a> <time class="dt-published" datetime="2026-11-16">16 November 2026</time></p>
     <details open="">
       <summary>More details about this document</summary>
       <dl>
         <dt>This version:</dt><dd>
-                  <a class="u-url" href="https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/">https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261015/</a>
+                  <a class="u-url" href="https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/">https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/</a>
                 </dd>
         <dt>Latest published version:</dt><dd>
-                  <a href="https://www.w3.org/TR/lws10-authn-openid/">https://www.w3.org/TR/lws10-authn-openid/</a>
+                  <a href="https://www.w3.org/TR/lws10-authn-ssi-cid/">https://www.w3.org/TR/lws10-authn-ssi-cid/</a>
                 </dd>
-        <dt>Latest editor's draft:</dt><dd><a href="https://w3c.github.io/lws-protocol/lws10-authn-openid/">https://w3c.github.io/lws-protocol/lws10-authn-openid/</a></dd>
+        <dt>Latest editor's draft:</dt><dd><a href="https://w3c.github.io/lws-protocol/lws10-authn-ssi-cid/">https://w3c.github.io/lws-protocol/lws10-authn-ssi-cid/</a></dd>
         <dt>History:</dt><dd>
-                        <a href="https://www.w3.org/standards/history/lws10-authn-openid/">https://www.w3.org/standards/history/lws10-authn-openid/</a>
+                        <a href="https://www.w3.org/standards/history/lws10-authn-ssi-cid/">https://www.w3.org/standards/history/lws10-authn-ssi-cid/</a>
                       </dd><dd>
                         <a href="https://github.com/w3c/lws-protocol/commits/">Commit history</a>
                       </dd>
@@ -266,7 +286,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
   </div>
     <section id="abstract" class="introductory"><h2>Abstract</h2>
       <p>
-        This document defines an OpenID Connect-based authentication suite for the Linked Web Storage (LWS) protocol, enabling LWS applications to integrate with OpenID Providers.
+        This document defines an authentication suite for the Linked Web Storage (LWS) protocol, enabling clients that are able to sign their own identity tokens to integrate with LWS.
       </p>
     </section>
     <section id="sotd" class="introductory"><h2>Status of This Document</h2><p><em>This section describes the status of this
@@ -315,11 +335,19 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
     <section id="introduction"><div class="header-wrapper"><h2 id="x1-introduction"><bdi class="secno">1. </bdi>Introduction</h2><a class="self-link" href="#introduction" aria-label="Permalink for Section 1."></a></div>
       
       <p>
-        OpenID Connect is a widely used mechanism for web-based authentication. This authentication suite describes how an OpenID Provider can be used with Linked Web Storage-conforming applications.
+        Self-issued identity is important for cases where applications act on their own behalf. This includes autonomous bots as well as server-side scripts, among others.
+        In these cases, the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a> is able to securely manage the private portion of a key pair, which it uses to generate signed JSON Web Tokens (JWT).
+        This specification describes how this class of <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agents</a> can generate <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credentials</a> that can be used with a Linked Web Storage.
       </p>
+
+      <div class="note" role="note" id="issue-container-generatedID"><div class="note-title marker" id="h-note"><span>Note</span></div><div class="">
+        <p>
+          This authentication suite is designed to work with subject identifiers that use HTTPS URIs as well as DID URIs. Since DID documents, as defined in Decentralized Identifiers (DIDs) 1.1 [<cite><a class="bibref" data-link-type="biblio" href="#bib-did-1-1" title="Decentralized Identifiers (DIDs) v1.1">DID-1.1</a></cite>] Section 5.1.2, extend controlled identifier documents [<cite><a class="bibref" data-link-type="biblio" href="#bib-cid-1-0" title="Controlled Identifiers v1.0">CID-1.0</a></cite>], they are compatible with the validation process described in this specification.
+        </p>
+      </div></div>
     </section>
     <section id="conformance"><div class="header-wrapper"><h2 id="x2-conformance"><bdi class="secno">2. </bdi>Conformance</h2><a class="self-link" href="#conformance" aria-label="Permalink for Section 2."></a></div><p>As well as sections marked as non-normative, all authoring guidelines, diagrams, examples, and notes in this specification are non-normative. Everything else in this specification is normative.</p><p>
-        The key words <em class="rfc2119">MUST</em>, <em class="rfc2119">MUST NOT</em>, and <em class="rfc2119">SHOULD</em> in this document
+        The key words <em class="rfc2119">MAY</em>, <em class="rfc2119">MUST</em>, and <em class="rfc2119">MUST NOT</em> in this document
         are to be interpreted as described in
         <a href="https://www.rfc-editor.org/info/bcp14">BCP 14</a>
         [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc2119" title="Key words for use in RFCs to Indicate Requirement Levels">RFC2119</a></cite>] [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8174" title="Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words">RFC8174</a></cite>]
@@ -335,15 +363,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       </p>
 
       <p>
-        The terms "OpenID Provider", "ID Token", "end-user", and "issuer" are defined by OpenID Connect Core 1.0 [<cite><a class="bibref" data-link-type="biblio" href="#bib-openid-connect-core" title="OpenID Connect Core 1.0 incorporating errata set 2">OPENID-CONNECT-CORE</a></cite>].
-      </p>
-
-      <p>
-        The term "OpenID Connect Discovery" is defined by OpenID Connect Discovery 1.0 [<cite><a class="bibref" data-link-type="biblio" href="#bib-openid-connect-discovery" title="OpenID Connect Discovery 1.0 incorporating errata set 2">OPENID-CONNECT-DISCOVERY</a></cite>].
-      </p>
-
-      <p>
-        The term "controlled identifier document" is defined by <abbr title="World Wide Web Consortium">W3C</abbr> Controlled Identifiers 1.0 [<cite><a class="bibref" data-link-type="biblio" href="#bib-cid-1-0" title="Controlled Identifiers v1.0">CID-1.0</a></cite>].
+        The terms "controlled identifier document" and "verification method" are defined by <abbr title="World Wide Web Consortium">W3C</abbr> Controlled Identifiers 1.0 [<cite><a class="bibref" data-link-type="biblio" href="#bib-cid-1-0" title="Controlled Identifiers v1.0">CID-1.0</a></cite>].
       </p>
 
       <p>
@@ -351,11 +371,11 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       </p>
 
       <p>
-        The term "JSON Web Key (JWK)" is defined by JSON Web Key [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc7517" title="JSON Web Key (JWK)">RFC7517</a></cite>].
+        The term "<dfn data-plurals="agents" id="dfn-agent" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a></dfn>" is defined by Linked Web Storage Protocol [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>].
       </p>
 
       <p>
-        The terms "<dfn id="dfn-agent" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a></dfn>", "<dfn id="dfn-authentication-credential" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a></dfn>", and "<dfn id="dfn-authentication-suite" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-authentication-suite">authentication suite</a></dfn>" are defined by Linked Web Storage Protocol [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>].
+        The terms "<dfn data-plurals="authentication credentials" id="dfn-authentication-credential" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a></dfn>" and "<dfn id="dfn-authentication-suite" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-suite">authentication suite</a></dfn>" are defined by Linked Web Storage OAuth Profile [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-oauth" title="Linked Web Storage OAuth Profile 1.0">LWS10-OAUTH</a></cite>].
       </p>
     </section>
 
@@ -363,55 +383,61 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       
 
       <p>
-        OpenID Connect defines a protocol for producing signed ID Tokens, which are used to describe an end-user.
-        An ID Token is serialized as a signed JSON Web Token (JWT). In order to use an ID Token as an LWS <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a>,
-        the following additional requirements apply.
+        A self-issued <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a> is serialized as a signed JSON Web Token (JWT). In order to use a JWT as an LWS <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a>, the following additional requirements apply.
       </p>
-
-      <ul>
-        <li>
-          The ID Token <em class="rfc2119">MUST NOT</em> use "none" as the signing algorithm.
-        </li>
-
-        <li>
-          The ID Token <em class="rfc2119">MUST</em> use the <code>sub</code> (subject) claim for the LWS subject identifier.
-        </li>
-
-        <li>
-          The ID Token <em class="rfc2119">MUST</em> use the <code>iss</code> (issuer) claim for the LWS issuer identifier.
-        </li>
-
-        <li>
-          The ID Token <em class="rfc2119">MUST</em> use the <code>azp</code> (authorized party) claim for the LWS client identifier.
-        </li>
-
-        <li>
-          Any audience restriction in the ID Token <em class="rfc2119">MUST</em> use the <code>aud</code> (audience) claim.
-          The <code>aud</code> claim <em class="rfc2119">SHOULD</em> include the client identifier and any additional target
-          audience such as an authorization server.
-        </li>
-      </ul>
 
       <p>
-        An example ID Token that is also an LWS <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> is included below.
+        The JWT <em class="rfc2119">MUST NOT</em> use "none" as the signing algorithm.
       </p>
 
-      <div class="example" id="example-id-token">
+      <p>
+        The JWT <em class="rfc2119">MUST</em> use the <code>sub</code> (subject) claim for the LWS subject identifier.
+      </p>
+
+      <p>
+        The JWT <em class="rfc2119">MUST</em> use the <code>iss</code> (issuer) claim for the LWS issuer identifier.
+      </p>
+
+      <p>
+        The JWT <em class="rfc2119">MUST</em> use the <code>client_id</code> (client ID) claim for the LWS client identifier.
+      </p>
+
+      <p>
+        The claims <code>sub</code>, <code>iss</code>, and <code>client_id</code> <em class="rfc2119">MUST</em> all use the same URI value.
+      </p>
+
+      <p>
+        Any audience restriction in the JWT <em class="rfc2119">MUST</em> use the <code>aud</code> (audience) claim. The <code>aud</code> claim <em class="rfc2119">MUST</em> include the target authorization server.
+      </p>
+
+      <p>
+        The JWT <em class="rfc2119">MUST</em> include an <code>exp</code> (expiration) claim, indicating the time the token expires.
+      </p>
+
+      <p>
+        The JWT <em class="rfc2119">MUST</em> include an <code>iat</code> (issued at) claim, indicating the time the token was issued.
+      </p>
+
+      <p>
+        An example JWT that is also an LWS <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a> is included below.
+      </p>
+
+      <div class="example" id="example-authentication-token">
         <div class="marker">
-    <a class="self-link" href="#example-id-token">Example<bdi> 1</bdi></a>
+    <a class="self-link" href="#example-authentication-token">Example<bdi> 1</bdi></a>
   </div> <pre aria-busy="false"><code class="hljs css">{
-  "typ": <span class="hljs-string">"JWT"</span>,
-  <span class="hljs-string">"kid"</span>: <span class="hljs-string">"12dbe73a"</span>,
+  "kid": <span class="hljs-string">"c1f52577"</span>,
   <span class="hljs-string">"kty"</span>: <span class="hljs-string">"EC"</span>,
   <span class="hljs-string">"alg"</span>: <span class="hljs-string">"ES256"</span>,
+  <span class="hljs-string">"typ"</span>: <span class="hljs-string">"JWT"</span>,
   <span class="hljs-string">"crv"</span>: <span class="hljs-string">"P-256"</span>
 }
 .
 {
-  "sub": <span class="hljs-string">"https://id.example/end-user"</span>,
-  <span class="hljs-string">"iss"</span>: <span class="hljs-string">"https://openid.example"</span>,
-  <span class="hljs-string">"azp"</span>: <span class="hljs-string">"https://client.example/17da1b"</span>,
-  <span class="hljs-string">"aud"</span>: [<span class="hljs-string">"https://client.example/17da1b"</span>, <span class="hljs-string">"https://as.example"</span>],
+  "sub": <span class="hljs-string">"https://id.example/agent"</span>,
+  <span class="hljs-string">"iss"</span>: <span class="hljs-string">"https://id.example/agent"</span>,
+  <span class="hljs-string">"client_id"</span>: <span class="hljs-string">"https://id.example/agent"</span>,
+  <span class="hljs-string">"aud"</span>: [<span class="hljs-string">"https://as.example"</span>],
   <span class="hljs-string">"iat"</span>: <span class="hljs-number">1761313600</span>,
   <span class="hljs-string">"exp"</span>: <span class="hljs-number">1761313900</span>
 }
@@ -424,24 +450,34 @@ signature</code></pre>
       
 
       <p>
-        For an ID Token to be valid as an LWS <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a>,
-        there must be a trust relationship between the verifier and the issuing party.
+        In order to validate a JWT as an LWS <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a>, there must be a trust relationship between the verifier and the issuing party.
       </p>
 
       <p>
-        In the absence of a pre-existing trust relationship, the validator <em class="rfc2119">MUST</em> dereference the <code>sub</code> (subject) claim in the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a>.
+        In the absence of a pre-existing trust relationship, the verifier <em class="rfc2119">MUST</em> dereference the <code>sub</code> (subject) claim in the <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a>.
         The resulting resource <em class="rfc2119">MUST</em> be formatted as a valid controlled identifier document [<cite><a class="bibref" data-link-type="biblio" href="#bib-cid-1-0" title="Controlled Identifiers v1.0">CID-1.0</a></cite>] with an <code>id</code> value equal to the subject identifier.
       </p>
 
       <p>
-        The verifier <em class="rfc2119">MUST</em> use the subject's controlled identifier document to locate a service object whose <code>serviceEndpoint</code> value
-        is equal to the value of the <code>iss</code> claim from the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a>, and whose <code>type</code> value is equal to <code>https://www.w3.org/ns/lws#OpenIdProvider</code>.
-        The verifier <em class="rfc2119">MUST</em> perform OpenID Connect Discovery to locate the public portion of the JSON Web Key (JWK) used to sign the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a>.
-        The JWT <em class="rfc2119">MUST</em> be validated as described by OpenID Connect Core Section 3.1.3.7 [<cite><a class="bibref" data-link-type="biblio" href="#bib-openid-connect-core" title="OpenID Connect Core 1.0 incorporating errata set 2">OPENID-CONNECT-CORE</a></cite>].
+        A verifier <em class="rfc2119">MUST</em> reject any tokens using an <code>alg</code> header parameter that equals "none".
       </p>
 
       <p>
-        An example Controlled Identifier Document for an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a> using OpenID Connect is included below.
+        A verifier <em class="rfc2119">MUST</em> validate all claims described by the <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a> data model.
+      </p>
+
+      <p>
+        The verifier <em class="rfc2119">MUST</em> use the <code>kid</code> (key ID) value from the signed JWT header to identify a verification method from the subject's controlled identifier document.
+        This process is described in [<cite><a class="bibref" data-link-type="biblio" href="#bib-cid-1-0" title="Controlled Identifiers v1.0">CID-1.0</a></cite>] Section 3.3.
+        Using the selected verification method from the controlled identifier document, the signature of the JWT <em class="rfc2119">MUST</em> be validated as described in [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc7515" title="JSON Web Signature (JWS)">RFC7515</a></cite>], Section 5.2.
+      </p>
+
+      <p>
+        A verifier <em class="rfc2119">MUST</em> ensure that the current time is before the time represented by the <code>exp</code> claim. Implementers <em class="rfc2119">MAY</em> provide for some small leeway to account for clock skew.
+      </p>
+
+      <p>
+        An example Controlled Identifier Document is included below.
       </p>
 
       <div class="example" id="example-cid">
@@ -449,12 +485,20 @@ signature</code></pre>
     <a class="self-link" href="#example-cid">Example<bdi> 2</bdi></a>
   </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
     <span class="hljs-attr">"@context"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-        <span class="hljs-string">"https://www.w3.org/ns/cid/v1"</span>
-    <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/end-user"</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">"service"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://www.w3.org/ns/lws#OpenIdProvider"</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">"serviceEndpoint"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://openid.example"</span>
+        <span class="hljs-string">"https://www.w3.org/ns/cid/v1"</span> <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"authentication"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent#c1f52577"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"JsonWebKey"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"controller"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"publicKeyJwk"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+            <span class="hljs-attr">"kid"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"c1f52577"</span><span class="hljs-punctuation">,</span>
+            <span class="hljs-attr">"kty"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"EC"</span><span class="hljs-punctuation">,</span>
+            <span class="hljs-attr">"crv"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"P-256"</span><span class="hljs-punctuation">,</span>
+            <span class="hljs-attr">"alg"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"ES256"</span><span class="hljs-punctuation">,</span>
+            <span class="hljs-attr">"x"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU"</span><span class="hljs-punctuation">,</span>
+            <span class="hljs-attr">"y"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"</span>
+        <span class="hljs-punctuation">}</span>
     <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
 <span class="hljs-punctuation">}</span></code></pre>
       </div>
@@ -464,7 +508,7 @@ signature</code></pre>
       
 
       <p>
-        An ID Token used as an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> <em class="rfc2119">MUST</em> use the <code>urn:ietf:params:oauth:token-type:id_token</code> URI when interacting with an authorization server.
+        A self-issued JSON Web Token used as an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a> <em class="rfc2119">MUST</em> use the <code>urn:ietf:params:oauth:token-type:jwt</code> URI when interacting with an authorization server.
       </p>
 
     </section>
@@ -473,74 +517,42 @@ signature</code></pre>
       
 
       <p>
-        All security considerations described in "Best Current Practice for OAuth 2.0 Security" [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9700" title="Best Current Practice for OAuth 2.0 Security">RFC9700</a></cite>] and "OpenID Connect Core 1.0" Section 16 [<cite><a class="bibref" data-link-type="biblio" href="#bib-openid-connect-core" title="OpenID Connect Core 1.0 incorporating errata set 2">OPENID-CONNECT-CORE</a></cite>] apply to this specification.
-      </p>
-
-      <p>
-        An OpenID Provider should support a mechanism to restrict the audience of an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> to a limited set of entities, including an authorization server.
-        One mechanism for achieving this is to use Resource Indicators for OAuth 2.0 [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8707" title="Resource Indicators for OAuth 2.0">RFC8707</a></cite>].
-        A client in possession of an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> with no audience restrictions should exchange this token for an equivalent audience-restricted token by using, for example, OAuth 2.0 Token Exchange [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8693" title="OAuth 2.0 Token Exchange">RFC8693</a></cite>].
-      </p>
-
-      <p>
-        An OpenID Provider should provide support for "OAuth 2.0 Authorization Server Issuer Identification" [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9207" title="OAuth 2.0 Authorization Server Issuer Identification">RFC9207</a></cite>] by including an <code>iss</code> parameter in the authorization response of an OAuth flow.
-      </p>
-
-      <p>
-        An OpenID Provider should provide support for end-user logout, such as RP-Initiated Logout 1.0.
-      </p>
-
-      <p>
-        The issuer of an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> is responsible for validating the client identifier.
-        The issuer may use mechanisms such as an OAuth Client ID Metadata Document, an OAuth 2.0 Client ID Prefix, or OpenID Federation.
-      </p>
-
-      <p>
-        It is recommended that OpenID Providers support WebAuthn [<cite><a class="bibref" data-link-type="biblio" href="#bib-webauthn-3" title="Web Authentication: An API for accessing Public Key Credentials - Level 3">WEBAUTHN-3</a></cite>] as a mechanism for authenticating users.
+        As authorization in the Linked Web Storage Protocol [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>] is based on the OAuth framework, this authentication suite is applied within the OAuth framework.
+        Therefore, all security considerations described in "Best Current Practice for OAuth 2.0 Security" [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9700" title="Best Current Practice for OAuth 2.0 Security">RFC9700</a></cite>] and "OpenID Connect Core 1.0" Section 16 [<cite><a class="bibref" data-link-type="biblio" href="#bib-openid-connect-core" title="OpenID Connect Core 1.0 incorporating errata set 2">OPENID-CONNECT-CORE</a></cite>] apply to this specification.
       </p>
     </section>
     <section id="privacy-considerations" class="informative"><div class="header-wrapper"><h2 id="x8-privacy-considerations"><bdi class="secno">8. </bdi>Privacy Considerations</h2><a class="self-link" href="#privacy-considerations" aria-label="Permalink for Section 8."></a></div><p><em>This section is non-normative.</em></p>
       
 
       <p>
-        All privacy considerations described in "OpenID Connect Core 1.0" Section 17 [<cite><a class="bibref" data-link-type="biblio" href="#bib-openid-connect-core" title="OpenID Connect Core 1.0 incorporating errata set 2">OPENID-CONNECT-CORE</a></cite>] apply to this specification.
-      </p>
-
-      <p>
-        An ID Token used as an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-authentication-credential">authentication credential</a> can contain claims that reveal
-        personally identifiable information about the end-user, such as email addresses,
-        names, or other profile attributes. OpenID Providers are encouraged to issue ID Tokens
-        that contain only the claims necessary for LWS authentication — specifically, the
-        <code>sub</code>, <code>iss</code>, <code>azp</code>, and <code>aud</code> claims —
-        and to avoid including additional identity attributes unless explicitly required.
-      </p>
-
-      <p>
-        Because the <code>sub</code> (subject) claim is used as the LWS subject identifier and
-        can be dereferenced during validation, the choice of subject identifier has privacy
-        implications. A persistent, globally unique subject identifier allows verifiers and
-        storage servers to correlate an end-user's activity across sessions and resources.
-        OpenID Providers that support pairwise subject identifiers (as described in
-        [<cite><a class="bibref" data-link-type="biblio" href="#bib-openid-connect-core" title="OpenID Connect Core 1.0 incorporating errata set 2">OPENID-CONNECT-CORE</a></cite>] Section 8) can reduce the potential for cross-provider
-        correlation, though the LWS validation model requires the subject identifier
-        to resolve to a controlled identifier document.
+        A self-issued <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-oauth/#dfn-authentication-credential">authentication credential</a> uses a subject identifier that
+        is both persistent and globally unique. Because the <code>sub</code>,
+        <code>iss</code>, and <code>client_id</code> claims all share the same URI value,
+        verifiers and storage servers can correlate all activity from a given <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a>
+        across sessions and resources.
       </p>
 
       <p>
         The validation process requires dereferencing the subject identifier to retrieve a
         controlled identifier document. This dereference operation can reveal to the hosting
-        server of that document which verifiers are validating credentials for a given subject,
-        including timing and frequency of access. Verifiers are encouraged to cache controlled
-        identifier documents to reduce unnecessary network requests and the associated metadata
-        leakage.
+        server of that document which verifiers are validating credentials for a given
+        <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a>, including timing and frequency of access. Verifiers are encouraged to
+        cache controlled identifier documents to reduce unnecessary network requests and the
+        associated metadata leakage.
       </p>
 
       <p>
-        Clients and relying parties are advised that an ID Token presented to a storage
-        server or authorization server can be read by those parties. Audience restriction
-        (via the <code>aud</code> claim) limits which parties the token is intended for but
-        does not prevent an intermediary from reading the token's contents in transit.
-        The use of TLS is essential for protecting authentication credentials during transmission.
+        Because the controlled identifier document contains the public key material used
+        for validation, the hosting server of that document is in a position to observe
+        which keys are being actively used. <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">Agents</a> that require stronger privacy
+        guarantees are encouraged to host their controlled identifier documents on
+        infrastructure they control.
+      </p>
+
+      <p>
+        Self-issued tokens presented to a storage server or authorization server can be
+        read by those parties. The use of TLS is essential for protecting authentication
+        credentials during transmission.
       </p>
     </section>
   
@@ -551,16 +563,14 @@ signature</code></pre>
       <a href="https://www.w3.org/TR/cid-1.0/"><cite>Controlled Identifiers v1.0</cite></a>. Michael Jones; Manu Sporny.  W3C. 15 May 2025. W3C Recommendation. URL: <a href="https://www.w3.org/TR/cid-1.0/">https://www.w3.org/TR/cid-1.0/</a>
     </dd><dt id="bib-lws10-core">[LWS10-CORE]</dt><dd>
       <a href="https://www.w3.org/TR/lws10-core/"><cite>Linked Web Storage Protocol 1.0</cite></a>.  W3C. FPWD. URL: <a href="https://www.w3.org/TR/lws10-core/">https://www.w3.org/TR/lws10-core/</a>
-    </dd><dt id="bib-openid-connect-core">[OPENID-CONNECT-CORE]</dt><dd>
-      <a href="https://openid.net/specs/openid-connect-core-1_0.html"><cite>OpenID Connect Core 1.0 incorporating errata set 2</cite></a>. N. Sakimura; J. Bradley; M. Jones; B. de Medeiros; C. Mortimore.  OpenID Foundation. 15 December 2023. Final. URL: <a href="https://openid.net/specs/openid-connect-core-1_0.html">https://openid.net/specs/openid-connect-core-1_0.html</a>
-    </dd><dt id="bib-openid-connect-discovery">[OPENID-CONNECT-DISCOVERY]</dt><dd>
-      <a href="https://openid.net/specs/openid-connect-discovery-1_0.html"><cite>OpenID Connect Discovery 1.0 incorporating errata set 2</cite></a>. N. Sakimura; J. Bradley; M. Jones; E. Jay.  OpenID Foundation. 15 December 2023. Final. URL: <a href="https://openid.net/specs/openid-connect-discovery-1_0.html">https://openid.net/specs/openid-connect-discovery-1_0.html</a>
+    </dd><dt id="bib-lws10-oauth">[LWS10-OAUTH]</dt><dd>
+      <a href="https://w3c.github.io/lws-protocol/lws10-oauth/"><cite>Linked Web Storage OAuth Profile 1.0</cite></a>.  W3C. W3C Editor's Draft. URL: <a href="https://w3c.github.io/lws-protocol/lws10-oauth/">https://w3c.github.io/lws-protocol/lws10-oauth/</a>
     </dd><dt id="bib-rfc2119">[RFC2119]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc2119/"><cite>Key words for use in RFCs to Indicate Requirement Levels</cite></a>. S. Bradner.  IETF. March 1997. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc2119/">https://www.rfc-editor.org/info/rfc2119/</a>
     </dd><dt id="bib-rfc6749">[RFC6749]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc6749/"><cite>The OAuth 2.0 Authorization Framework</cite></a>. D. Hardt, Ed. IETF. October 2012. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc6749/">https://www.rfc-editor.org/info/rfc6749/</a>
-    </dd><dt id="bib-rfc7517">[RFC7517]</dt><dd>
-      <a href="https://www.rfc-editor.org/info/rfc7517/"><cite>JSON Web Key (JWK)</cite></a>. M. Jones.  IETF. May 2015. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc7517/">https://www.rfc-editor.org/info/rfc7517/</a>
+    </dd><dt id="bib-rfc7515">[RFC7515]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc7515/"><cite>JSON Web Signature (JWS)</cite></a>. M. Jones; J. Bradley; N. Sakimura.  IETF. May 2015. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc7515/">https://www.rfc-editor.org/info/rfc7515/</a>
     </dd><dt id="bib-rfc7519">[RFC7519]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc7519/"><cite>JSON Web Token (JWT)</cite></a>. M. Jones; J. Bradley; N. Sakimura.  IETF. May 2015. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc7519/">https://www.rfc-editor.org/info/rfc7519/</a>
     </dd><dt id="bib-rfc8174">[RFC8174]</dt><dd>
@@ -568,16 +578,12 @@ signature</code></pre>
     </dd></dl>
   </section><section id="informative-references"><div class="header-wrapper"><h3 id="a-2-informative-references"><bdi class="secno">A.2 </bdi>Informative references</h3><a class="self-link" href="#informative-references" aria-label="Permalink for Appendix A.2"></a></div>
     
-    <dl class="bibliography"><dt id="bib-rfc8693">[RFC8693]</dt><dd>
-      <a href="https://www.rfc-editor.org/info/rfc8693/"><cite>OAuth 2.0 Token Exchange</cite></a>. M. Jones; A. Nadalin; B. Campbell, Ed.; J. Bradley; C. Mortimore.  IETF. January 2020. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc8693/">https://www.rfc-editor.org/info/rfc8693/</a>
-    </dd><dt id="bib-rfc8707">[RFC8707]</dt><dd>
-      <a href="https://www.rfc-editor.org/info/rfc8707/"><cite>Resource Indicators for OAuth 2.0</cite></a>. B. Campbell; J. Bradley; H. Tschofenig.  IETF. February 2020. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc8707/">https://www.rfc-editor.org/info/rfc8707/</a>
-    </dd><dt id="bib-rfc9207">[RFC9207]</dt><dd>
-      <a href="https://www.rfc-editor.org/info/rfc9207/"><cite>OAuth 2.0 Authorization Server Issuer Identification</cite></a>. K. Meyer zu Selhausen; D. Fett.  IETF. March 2022. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc9207/">https://www.rfc-editor.org/info/rfc9207/</a>
+    <dl class="bibliography"><dt id="bib-did-1-1">[DID-1.1]</dt><dd>
+      <a href="https://www.w3.org/TR/did-1.1/"><cite>Decentralized Identifiers (DIDs) v1.1</cite></a>. Manu Sporny; Dmitri Zagidulin.  W3C. 5 March 2026. W3C Candidate Recommendation. URL: <a href="https://www.w3.org/TR/did-1.1/">https://www.w3.org/TR/did-1.1/</a>
+    </dd><dt id="bib-openid-connect-core">[OPENID-CONNECT-CORE]</dt><dd>
+      <a href="https://openid.net/specs/openid-connect-core-1_0.html"><cite>OpenID Connect Core 1.0 incorporating errata set 2</cite></a>. N. Sakimura; J. Bradley; M. Jones; B. de Medeiros; C. Mortimore.  OpenID Foundation. 15 December 2023. Final. URL: <a href="https://openid.net/specs/openid-connect-core-1_0.html">https://openid.net/specs/openid-connect-core-1_0.html</a>
     </dd><dt id="bib-rfc9700">[RFC9700]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc9700/"><cite>Best Current Practice for OAuth 2.0 Security</cite></a>. T. Lodderstedt; J. Bradley; A. Labunets; D. Fett.  IETF. January 2025. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc9700/">https://www.rfc-editor.org/info/rfc9700/</a>
-    </dd><dt id="bib-webauthn-3">[WEBAUTHN-3]</dt><dd>
-      <a href="https://www.w3.org/TR/webauthn-3/"><cite>Web Authentication: An API for accessing Public Key Credentials - Level 3</cite></a>. Akshay Kumar; Emil Lundberg; Tim Cappalli; Nina Satragno; Matthew Miller; ㅤ Pascoe.  W3C. 25 August 2026. W3C Recommendation. URL: <a href="https://www.w3.org/TR/webauthn-3/">https://www.w3.org/TR/webauthn-3/</a>
     </dd></dl>
   </section></section><p role="navigation" id="back-to-top">
     <a href="#title"><abbr title="Back to Top">↑</abbr></a>

@@ -38,8 +38,9 @@ import org.apache.jena.sparql.util.IsoMatcher;
  * <p>Contexts ship with the harness and nothing is fetched (D-0026): the context IRI comes
  * from the server's response, which is untrusted input (DESIGN.md section 7.3).
  * {@code lws/v1} is the context the Working Group's CI builds from the LWS vocabulary
- * (w3c/lws-protocol 9a08ff6, 19 October 2026), since W3C still serves nothing at its IRI
- * (D-0100); {@code cid/v1} is the live W3C document.
+ * (w3c/lws-protocol 81768d3, 30 November 2026, which defines a data resource's
+ * representations), since W3C still serves nothing at its IRI (D-0100, D-0115);
+ * {@code cid/v1} is the live W3C document.
  */
 final class JsonLdGraphs {
 
@@ -77,8 +78,9 @@ final class JsonLdGraphs {
 
     /**
      * The RDF dataset a representation encodes, read by its media type's essence: JSON-LD for
-     * {@code application/lws+json}, {@code application/ld+json} and {@code application/json}
-     * (with the bundled contexts), and Turtle, TriG, N-Triples or N-Quads. Throws
+     * {@code application/ld+json} (the LWS profile's media type since the 23 November 2026
+     * draft), {@code application/lws+json} (its predecessor) and {@code application/json} (with
+     * the bundled contexts), and Turtle, TriG, N-Triples or N-Quads. Throws
      * IllegalArgumentException for any other media type, and a RuntimeException for a body that
      * does not parse.
      */

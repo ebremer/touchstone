@@ -220,7 +220,7 @@ final class TestExecution {
             target.putArray("value").add(resource.toString());
             String text = body.toString();
             List<Map.Entry<String, String>> headers = new ArrayList<>();
-            headers.add(Http.header("Content-Type", "application/lws+json"));
+            headers.add(Http.header("Content-Type", RunSession.LWS_PROFILE));
             scope.authorization("alice").forEach((k, v) -> headers.add(Http.header(k, v)));
             Req req = new Req("POST", URI.create(service), List.copyOf(headers), text.getBytes(StandardCharsets.UTF_8), text);
             Resp resp;

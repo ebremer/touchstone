@@ -10,18 +10,19 @@ coverage = requirements × tests, counted over the requirements a server run ans
 | File | Content |
 |---|---|
 | `vocab/touchstone-vocab.ttl` | the catalog vocabulary (subclass of EARL's TestRequirement) |
-| `lws10-core.ttl` | requirements for LWS Protocol 1.0 core (WD 2026-11-09) — 215 |
-| `lws10-authn-openid.ttl` | OpenID Connect authentication suite (WD 2026-10-15) — 8 |
-| `lws10-authn-ssi-cid.ttl` | Self-signed Identity using Controlled Identifiers (WD 2026-10-15) — 14 |
-| `lws10-authn-saml.ttl` | SAML 2.0 authentication suite (WD 2026-11-09) — 7 |
-| `lws10-notifications-webhook.ttl` | Webhook notification suite (editor's draft, not on /TR; snapshot rendered 2026-10-02) — 20 |
-| `lws10-index.ttl` | Search and Type Index Services (editor's draft, not on /TR; snapshot rendered 2026-10-02) — 57 |
+| `lws10-core.ttl` | requirements for LWS Protocol 1.0 core (WD 2026-11-23) — 180 |
+| `lws10-oauth.ttl` | LWS OAuth Profile 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-01) — 39 |
+| `lws10-authn-openid.ttl` | OpenID Connect authentication suite (WD 2026-11-16) — 8 |
+| `lws10-authn-ssi-cid.ttl` | Self-signed Identity using Controlled Identifiers (WD 2026-11-16) — 14 |
+| `lws10-authn-saml.ttl` | SAML 2.0 authentication suite (WD 2026-11-16) — 7 |
+| `lws10-notifications-webhook.ttl` | Webhook notification suite (editor's draft, not on /TR; snapshot rendered 2026-12-01) — 20 |
+| `lws10-index.ttl` | Search and Type Index Services (editor's draft, not on /TR; snapshot rendered 2026-12-01) — 57 |
 | `sources/` | archived spec snapshots + raw extraction output (provenance) |
 
-321 requirements across six spec modules: 253 MUST, 29 SHOULD, 39 MAY. By the roles they
-bind: Server 247, Client 81, AuthorizationServer 26, IdentityProvider 16, Receiver 4,
-Specification 2 (a clause binding several roles counts in each); 272 bind a server or an
-authorization server. The webhook
+325 requirements across seven spec modules: 257 MUST, 29 SHOULD, 39 MAY. By the roles they
+bind: Server 251, Client 83, AuthorizationServer 27, IdentityProvider 16, Receiver 4,
+Specification 2 (a clause binding several roles counts in each); 276 bind a server or an
+authorization server. The LWS OAuth Profile (D-0115), the webhook
 notification suite (D-0066) and the search and type index services (D-0067) are baselined on
 editor's drafts: W3C has not published them, so their entries are Draft and `check_published.py` watches for publication. The
 did:key suite, discontinued by W3C on 2026-09-29, is retired (D-0058).
@@ -76,3 +77,17 @@ Approved seed `create-post-missing-container-404` is retired without successor; 
 new MAY, to answer 404 instead of 403, is the Draft entry `status-404-instead-of-403`. Two
 blocks changed only their section references (#281). The module still holds 215
 requirements. The SAML draft's one change is to its example (#298): no clause changed.
+
+**Re-baselined 2026-12-01** onto the specifications as they stood on 30 November 2026
+(DECISIONS.md D-0115): the 23 November 2026 core WD, the 16 November 2026 OpenID Connect, CID and
+SAML WDs, and the editor's drafts of the webhook suite, the index services and a new document,
+the **LWS OAuth Profile** (`lws10-oauth.ttl`). The core draft moved its Authentication and
+Authorization sections into that profile (w3c/lws-protocol#299): their 38 entries left
+`lws10-core.ttl` and are catalogued in `lws10-oauth.ttl` under the same slugs, and a new core
+MUST, `oauth-profile-conformance`, has servers and clients conform to the profile. The core
+draft replaced `application/lws+json` with `application/ld+json` in the LWS profile and
+`application/lws+cid` with `application/cid` (#306, #307), and gave a data resource's media
+type and size to each of its representations (#277). The core module went from 215
+requirements to 180, 39 are the profile's, and the whole catalog from 321 to 325. The three
+authentication suites changed no clause; the webhook and index drafts changed four, for the
+new media types.

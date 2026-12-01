@@ -56,7 +56,7 @@ class PagedStepsTest {
         assertThat(result.outcome()).as(result.toString()).isEqualTo(Outcome.PASSED);
         assertThat(result.steps()).extracting(StepResult::name).contains("search (page 2)");
         // The next page is fetched with GET, with the step's Accept.
-        assertThat(accepts).containsEntry("GET /search?page=2", "application/lws+json");
+        assertThat(accepts).containsEntry("GET /search?page=2", "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"");
     }
 
     @Test
@@ -151,8 +151,8 @@ class PagedStepsTest {
                 StubTarget.answer(exchange, 404, Map.of(), null);
                 return true;
             }
-            Map<String, String> headers = page[1] == null ? Map.of("Content-Type", "application/lws+json")
-                    : Map.of("Content-Type", "application/lws+json", "Link", "<" + page[1] + ">; rel=\"next\"");
+            Map<String, String> headers = page[1] == null ? Map.of("Content-Type", "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"")
+                    : Map.of("Content-Type", "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"", "Link", "<" + page[1] + ">; rel=\"next\"");
             StubTarget.answer(exchange, 200, headers, page[0]);
             return true;
         }
@@ -160,7 +160,7 @@ class PagedStepsTest {
 
     private static StepDefinition step(boolean precondition, int pages, String expect) throws IOException {
         var request = Templates.JSON.readTree("""
-                {"method": "QUERY", "url": "${target.baseUrl}search", "accept": "application/lws+json",
+                {"method": "QUERY", "url": "${target.baseUrl}search", "accept": "application/ld+json; profile=\\"https://www.w3.org/ns/lws/v1\\"",
                  "contentType": "application/lws-query+json", "bodyJSON": {"type": ["urn:x:Alpha"]}}""");
         return new StepDefinition("search", null, precondition, request, Templates.JSON.readTree(expect), 0, 0, pages);
     }

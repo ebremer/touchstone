@@ -5111,3 +5111,178 @@ definition changes: the runs use D-0113's 220 tests and the 53 client rules.
   Server now challenges an unsubscribe without a token, and Factoidal's client verifies sparq-lws-core's
   deliveries. The conformance pages (`/lws/conformance` revision 747, `/lws/conformance/clients` 745,
   `/lws/interop` 746) show these runs.
+
+### D-0115 — the specifications of 30 November 2026: the LWS OAuth Profile, the LWS profile's media type, representations
+2026-12-01. Erich asked for Touchstone to be updated to the W3C LWS specification of 30 November 2026. W3C
+published nothing that day: `check_published.py` found the core draft of 23 November and the three
+authentication suites of 16 November on `/TR/`, and the w3c/lws-protocol commits of 30 November (`dbb9121`,
+`81768d3`) touch only the repository's tooling. So "the specification of 30 November 2026" is what stood that
+day: the latest Working Drafts, and the editor's drafts at `81768d3`, among them a new one, the **LWS OAuth
+Profile** (`lws10-oauth`), which the core draft now cites normatively.
+
+| Document | As of 30 November 2026 | Touchstone was on |
+|---|---|---|
+| LWS Protocol 1.0 | **WD 23 November 2026** | WD 9 November 2026 |
+| LWS OAuth Profile 1.0 | **editor's draft** (new; not on `/TR/`) | (its text was core's Authentication and Authorization sections) |
+| Authentication suites: OpenID Connect, CID, SAML 2.0 | **WD 16 November 2026** | WD 15 October 2026 (SAML 9 November) |
+| Webhook notifications, search and type index | editor's drafts, not on `/TR/` | renders of 2 October 2026 |
+
+The w3c/lws-protocol commits after `db64f56` (D-0111) that change a specification:
+- **#299** (`c3538e8`): the core draft's Authentication and Authorization sections, with their security,
+  privacy and IANA considerations, become a document of their own, the LWS OAuth Profile. The core draft keeps a
+  section *Authentication and Authorization* with two new sentences: "An LWS Server MUST conform to the
+  requirements for a storage server in [LWS10-OAUTH]. An LWS Client MUST conform to the requirements for a client
+  in [LWS10-OAUTH]", and "An LWS Server MAY support additional authorization mechanisms beyond this baseline".
+  The conformance classes now name that section beside *Operations*. Two sentences changed on the way: the 401's
+  storage Link cites the core draft's *Discovery and Binding*, and the create operation's "servers SHOULD include
+  a Link header with rel=lws#storage on 401 responses" is gone. The three authentication suites now cite the
+  profile for *authentication credential* and *authentication suite* (their WDs of 16 November); no clause of
+  theirs changed.
+- **#301** (`389d2cb`): a failed token validation's example error parameter is `invalid_token` alone, where it
+  listed `invalid_request` and `insufficient_scope` too.
+- **#307** (`fcea764`): `application/lws+json` is gone. A container representation, a subscription request and
+  response, a webhook delivery, the access endpoints' JSON-LD and the index services' default response use
+  `application/ld+json; profile="https://www.w3.org/ns/lws/v1"`, and "a JSON-LD document conforms to the LWS
+  profile if it is in compacted document form using the LWS JSON-LD context"; a representation in another RDF
+  media type conforms if it is RDF isomorphic to *that* one. "Servers MUST honor requests for
+  application/ld+json; profile=... on containers, and MUST set the Content-Type response header to the media type
+  of the selected representation, including any profile parameter."
+- **#306** (`b8cfdde`): a storage description's media type is `application/cid` (CID 1.0's own), where it was
+  `application/lws+cid`.
+- **#277** (`5612627`): "A media type and a size belong to a representation of a resource rather than to the
+  resource itself." A data resource's contained resource description "MUST also include: representations", an
+  array of representation descriptions, each with a `format` (MUST) and a `size` (SHOULD); "the array MUST
+  describe the representation in the media type with which a client most recently created or replaced the
+  resource, and MAY describe other representations that the server can produce through content negotiation". The
+  vocabulary gains `lws:Representation` and `lws:representations`, and the LWS context scopes `format` and `size`
+  to a representation.
+- #293 (`b1adf9d`) is editorial; #316 and #319 are the repository's tooling.
+
+**The catalog has seven modules.**
+- **`lws10-core.ttl` moves to WD-lws10-core-20261123** and holds **180 requirements** (139 MUST, 20 SHOULD, 21
+  MAY; it held 215). Of the 39 entries of the Authentication and Authorization sections, 38 are retired here;
+  the other, `authz-oauth2-baseline`, keeps its slug with the core's own MAY. Seven entries are **renamed** for the
+  media type they now require, as D-0086 renamed `linkset-patch-merge-patch`:
+  `storage-uri-returns-cid-document`, `storage-description-cid`, `cid-media-type-storage-description`,
+  `lws-profile-media-type-container-representation`, `conneg-lws-profile-honored`,
+  `subscription-create-post-lws-profile` and `subscription-response-lws-profile`. `conneg-lws-profile-isomorphic`
+  and `read-container-listing-member-metadata` keep their slugs with the new words, as do the two conformance
+  classes. `contained-format-for-dataresources` and `create-401-storage-link` are **retired**, the first for
+  the representation entries, the second without successor in core (the profile's MUST `authz-401-storage-link`
+  says more). Five entries are **new**: `oauth-profile-conformance` (MUST, Server and Client),
+  `contained-dataresource-representations`, `representations-include-stored-media-type`,
+  `representation-description-format` (MUST) and `representation-description-size` (SHOULD). Seventeen blocks
+  changed only their section numbers, since one section stands where two did, and keep their slugs. No seed
+  changed; the other blocks keep their entries, aligned by position.
+- **`lws10-oauth.ttl` is new**: the profile's editor's draft, rendered by W3C's spec generator on 1 December
+  (its text is that of `81768d3`, 30 November), **39 requirements** (34 MUST, 3 SHOULD, 2 MAY), every one Draft.
+  38 are the retired core entries under the same slugs in the module's namespace
+  (`https://example.org/touchstone/req/lws10-oauth/<slug>`), with the text the profile gives them; one is new,
+  `conformance-product-classes`. The header carries `editors-draft` and `shortname`, so `check_published.py`
+  renders the draft weekly and reports its publication on `/TR/`, as for the webhook and index suites (D-0066).
+- **The three authentication suites move to their WDs of 16 November**: their extractions are byte for byte the
+  previous ones, so only the snapshots, headers and `sourceDraft` IRIs change.
+- **The webhook and index suites are re-rendered** (1 December, text of `81768d3`). Four clauses changed for
+  #307 and #277: the index's `search-default-containerpage`, `not-acceptable-406` and `result-item-metadata` keep
+  their slugs with the new words; the webhook suite's `delivery-lws-json` is renamed `delivery-lws-profile`.
+
+The catalog holds **325 requirements** (257 MUST, 29 SHOULD, 39 MAY; was 321), 276 of which bind a server or an
+authorization server (was 272). `anchors.json` is rebuilt from the archived snapshots, the profile's included.
+
+**Format 0.17.0** (awaiting review). Turtle in the LWS profile must now be isomorphic to JSON-LD in the profile,
+`application/ld+json; profile="https://www.w3.org/ns/lws/v1"`, so a response's `rdfIsomorphicWith` may name a
+media type with parameters (schema `$id` `0-17-0`, `EXECUTION.md` section 7.11). Nothing else in the format
+changes; response `contentType` stays a bare media type, and where a test is about the profile parameter it
+checks the `Content-Type` header with a pattern, as D-0100's profile tests did, so a server that omits the
+parameter fails the tests about it and no others.
+
+**The bundled `lws/v1` context is the WG's build of 30 November** (`vocabulary.context.jsonld` after `81768d3`,
+Last-Modified 30 November 2026 17:15 GMT, unmodified; sha256
+`e9cbd524866c0434cea8249681cb498a0b162809946b8bb25117dd7bcc8ac9e0`): it defines `representations` on a
+DataResource, and `format` and `size` on a representation. `https://www.w3.org/ns/lws/v1` still answers 404.
+
+**The engine reads the drafts' media types, with their predecessors at a lower weight.** For its own purposes
+(the storage root, `${storage}`, `${service.<Type>}`, clearing a run, the fixture host's key lookup) it asks
+for `application/cid, application/lws+cid;q=0.5` and for `application/ld+json; profile="...",
+application/lws+json;q=0.5`, so a target still on an earlier draft can be tested at all, and fails only the
+tests about the media types. The tests themselves ask for the new media types alone. A grant it makes for a
+prerequisite is sent as JSON-LD in the profile.
+
+**The definitions follow the drafts: 221 server tests** (182 MUST, 28 SHOULD, 11 MAY; was 220), covering **245
+of the 276** requirements that bind a server or an authorization server (was 243 of 272).
+- Every citation of the 9 November core draft names the 23 November one, or the profile's editor's draft for an
+  anchor that moved there; every citation of the authentication suites names their 16 November WDs; every
+  requirement of the 38 moved entries names its `lws10-oauth` IRI, and every renamed one its new slug. The
+  manifests that cite the profile list it in `specification`. `core/storage_authorization` and
+  `core/authorization_server` are labelled *LWS OAuth Profile*, and keep their place, and test names, under
+  `core/`.
+- Every request asks for `application/ld+json; profile="https://www.w3.org/ns/lws/v1"` where it asked for
+  `application/lws+json`, and for `application/cid` where it asked for `application/lws+cid`; every POST of a
+  subscription or grant is sent as that; every response expected as `application/lws+json` is expected as
+  `application/ld+json`.
+- **Profile parameter.** `container-conneg` (MUST) now also requires the `Content-Type` to name the profile,
+  as does `subscription-create` for the subscription response and `type-search-by-type` for the default search
+  response; `webhook-delivery-lws-json` is renamed **`webhook-delivery-lws-profile`** and requires a delivery's
+  `Content-Type` to be `application/ld+json` naming the profile, and its body's `@context` to name the LWS
+  context.
+- **Representations.** `getContainer-containmentIntegrity`, `contained-resource-format`,
+  `contained-resource-size-modified` and `container-listing-filtered-metadata` read a member's `format` and `size`
+  from its `representations`, and cite the new entries. **New, `contained-resource-format-after-replace`** (MUST):
+  a member created as `text/csv` and replaced by a conditional PUT as `text/plain` has a representation whose
+  format is `text/plain` (the array may still describe the `text/csv` one).
+- **The LWS profile.** `container-lws-profile-ld-json` compared JSON-LD in the profile with
+  `application/lws+json`, which is gone; it now checks what the profile means for JSON-LD: the `@context` names
+  the LWS context, and the container and its members are the context's terms. `container-lws-profile-turtle`
+  compares Turtle in the profile with JSON-LD in the profile (a representation is a blank node, which RDF
+  isomorphism matches).
+- `container-conneg-vary` asks for Turtle where it asked for `application/ld+json`, now the default's own media
+  type; `type-search-vary-accept` asks for plain `application/json` for the same reason (the index services
+  define no RDF beyond the profile's JSON-LD, so Turtle would need invented IRIs).
+- `discovery-unauthorized-response-headers` no longer cites the retired `create-401-storage-link`.
+- The client rule `client-subscription-media-type` expects `application/ld+json` naming the profile, and an
+  `@context` naming the LWS context; the drive of `client-delete-container-depth` reads the container in the profile.
+- Comments that cite core section numbers follow the new numbering, or name the profile.
+
+**The reference deployment follows the drafts.** `RefLwsServer` serves a container as JSON-LD in the LWS
+profile, for `application/ld+json` with or without the profile, for any wildcard, and for
+`application/lws+json` (so a client written for the earlier drafts still reads it), with the profile named in
+`Content-Type`; plain JSON and Turtle as before, Turtle in the profile when asked. A data resource member has a
+`representations` array with the one representation it keeps, the one last created or replaced, with `format`
+and `size`; the Turtle says the same with a blank node. The storage description is `application/cid`, for an
+`Accept` naming it or `application/lws+cid`. Subscriptions accept a JSON-LD body (or `application/lws+json`) and
+answer in the profile; deliveries are posted and signed as `application/ld+json; profile=...`; the access
+services and the subscription listing answer in the profile and describe their members' representations. The
+index services answer in the profile, or as plain JSON for a client that prefers it. The reference client, its
+adapter and inbox, and the client sessions' proxy speak the new types (the proxy also recognises a description
+in `application/lws+cid`, for a server on an earlier draft).
+
+Verified:
+- `clause_hash.py --check` passes on all seven catalogs; `check_drift.py` reports no drift and no dead anchor
+  against each new snapshot; `check_published.py` reports every catalog current, the profile's editor's draft
+  among them;
+- `tools/definitions/check.py` passes 10 of 10 (lint: 0 errors, the 14 standing warnings);
+- `./mvnw -B clean verify` is green in all six modules (122, 24, 114, 76, 17 and 10 tests). That includes
+  `DefinitionsSelfTest`, where the secured reference deployment passes 218 of the 221 definitions and the other
+  three are inapplicable to it, as before; `ClientRulesSelfTest` and `ProxyRulesSelfTest`, where the reference
+  client passes every rule and each twin fails the rules aimed at it; and the CLI's and the MCP server's
+  end-to-end runs;
+- `touchstone coverage`: 245 of 276 covered by 221 tests (core MUST 124 of 132; the profile's MUST 25 of 26).
+
+**Not changed:** the target servers and the lws-client library. None of the seven target servers speaks the
+drafts of 23 November yet: each answers a container in `application/lws+json`, a storage description in
+`application/lws+cid`, and lists `format` and `size` on the member. Against this Touchstone they will fail the
+tests about the media types and representations until they move; the engine's fallbacks keep the rest of their
+runs meaningful. The deployed instances (vulcan, ebremer.com) still run D-0114's `3890870`.
+
+**Needs Erich's review before merge:**
+1. Taking "the specification of 30 November 2026" to be the latest WDs plus the editor's drafts at `81768d3`,
+   and cataloguing the LWS OAuth Profile, an editor's draft, as a module of its own (D-0066's way), moving the
+   38 entries to its namespace rather than keeping their `lws10-core` IRIs.
+2. Renaming the seven core entries and one webhook entry for their new media types (D-0086's rule for Draft
+   entries), which changes their IRIs, and the test `webhook-delivery-lws-json`.
+3. Format 0.17.0's one change (`rdfIsomorphicWith` with parameters), and the engine's lower-weight fallbacks to
+   the old media types, which no draft defines any more.
+4. Repurposing `container-lws-profile-ld-json` (it checks the compacted form with the LWS context) rather than
+   retiring it, and the reference server's answering `application/lws+json` with the profile's JSON-LD.
+
+Drafted by an agent; waits on branch `spec/2026-11-30`.

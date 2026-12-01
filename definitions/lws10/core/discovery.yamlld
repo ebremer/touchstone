@@ -1,4 +1,4 @@
-# Storage discovery (LWS 1.0 core sections 6 and 9.1).
+# Storage discovery (LWS 1.0 core sections 5 and 8.1, and the LWS OAuth Profile's 5.2.1).
 "@context":
   - ../context.jsonld
   - ../touchstone.jsonld
@@ -9,9 +9,11 @@ comment: >-
   How a client holding any resource URI finds the storage it belongs to, and what the
   storage description says about it. The 21 August 2026 draft replaced the
   rel="storageDescription" link with rel="https://www.w3.org/ns/lws#storage" pointing at
-  the canonical storage URI, which itself serves the description as application/lws+cid.
+  the canonical storage URI, which itself serves the description, as application/cid since the
+  23 November 2026 draft (application/lws+cid before it, w3c/lws-protocol#306).
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261109/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
+  - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
   - id: "#discovery-get-links-storageDescription"
@@ -26,8 +28,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-binding
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#metadata
     traits: [Get, Head, Discovery, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/storage-description-link-header
@@ -39,7 +41,7 @@ entries:
         request:
           method: GET
           url: "${test.container}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           linkHeaders:
@@ -65,8 +67,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-binding
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#metadata
     traits: [Get, Head, Discovery, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/storage-description-link-header
@@ -102,21 +104,21 @@ entries:
     label: The storage URI serves a controlled identifier document describing the storage
     comment: >-
       Follows the storage link rather than a path it assumed. The description is an
-      application/lws+cid document whose @context array starts with the CID and LWS
+      application/cid document whose @context array starts with the CID and LWS
       contexts, whose id is the storage URI, whose type includes Storage, and whose
       services include a StorageRoot. Services are matched by content, not position.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-binding
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-representation
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-services
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-representation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-services
     traits: [Get, Discovery, StorageDescription]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/storage-uri-returns-lws-cid-document
-      - https://example.org/touchstone/req/lws10-core/storage-description-lws-cid
-      - https://example.org/touchstone/req/lws10-core/lws-cid-media-type-storage-description
+      - https://example.org/touchstone/req/lws10-core/storage-uri-returns-cid-document
+      - https://example.org/touchstone/req/lws10-core/storage-description-cid
+      - https://example.org/touchstone/req/lws10-core/cid-media-type-storage-description
       - https://example.org/touchstone/req/lws10-core/storage-description-id-required
       - https://example.org/touchstone/req/lws10-core/storage-description-type-storage
       - https://example.org/touchstone/req/lws10-core/storage-service-property
@@ -129,10 +131,10 @@ entries:
     request:
       method: GET
       url: "${storage}"
-      accept: application/lws+cid
+      accept: application/cid
     response:
       statusCode: 200
-      contentType: application/lws+cid
+      contentType: application/cid
       json:
         - pointer: /@context
           jsonType: array
@@ -165,24 +167,26 @@ entries:
   - id: "#discovery-storage-description-default-media-type"
     type: ValidationTest
     name: discovery-storage-description-default-media-type
-    label: Without content negotiation the storage URI answers application/lws+cid
+    label: Without content negotiation the storage URI answers application/cid
     comment: >-
       The media type is required unless content negotiation asks for another, so a
-      request that negotiates nothing must receive application/lws+cid.
+      request that negotiates nothing must receive application/cid, the controlled
+      identifier document's own media type since the 23 November 2026 draft, where it was
+      application/lws+cid (w3c/lws-protocol#306).
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-binding
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#lws-media-type-0
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#lws-media-type-0
     traits: [Get, Discovery, StorageDescription]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/storage-uri-returns-lws-cid-document
+      - https://example.org/touchstone/req/lws10-core/storage-uri-returns-cid-document
     request:
       method: GET
       url: "${storage}"
     response:
       statusCode: 200
-      contentType: application/lws+cid
+      contentType: application/cid
 
   - id: "#discovery-unauthorized-response-headers"
     type: NegativeTest
@@ -192,22 +196,22 @@ entries:
       Lets a client that is refused learn which storage it needs a token for, and where the
       storage description is, without a hard-coded path. Until the 19 October 2026 draft the
       level was unclear: section 6.1.2 required the link on all GET and HEAD responses, while
-      the section 9.2 notes said servers SHOULD include it on 401 responses. Section 5.2.1 now
-      settles it: "The response MUST also include a Link header identifying the storage that
-      contains the requested resource", which is what a client then asks for a token for. The
-      401 challenge itself is tested by getContainer-private-unauthorized.
+      the section 9.2 notes said servers SHOULD include it on 401 responses. The 19 October
+      draft settled it: "The response MUST also include a Link header identifying the storage
+      that contains the requested resource", which is what a client then asks for a token for,
+      and the 23 November one dropped the create operation's SHOULD, leaving that MUST, which
+      the LWS OAuth Profile now holds (w3c/lws-protocol#299). The 401 challenge itself is
+      tested by getContainer-private-unauthorized.
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#authorization-server-discovery
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#create-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-binding
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-binding
     traits: [Get, Discovery, Private, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-core/authz-401-storage-link
-      - https://example.org/touchstone/req/lws10-core/create-401-storage-link
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-storage-link
     mirrors: lws10/manifest.jsonld#discovery-unauthorized-response-headers
     note: >-
       lws-test-suite's version also asserted the challenge (a MUST) and used
@@ -236,28 +240,29 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-services
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-services
     traits: [Get, Discovery, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/storage-description-storageroot-service
     note: >-
       From langsamu/LWS.net (manifest entry storage-root-is-container), which GETs "/" with no
       credentials and no Accept. That request is answered with the description (or a 401), not
-      the container, so this follows the StorageRoot service as alice with lws+json instead.
+      the container, so this follows the StorageRoot service as alice, asking for JSON-LD in the
+      LWS profile, instead.
     steps:
       - label: alice may read the storage root (otherwise this test does not apply)
         precondition: true
         request:
           method: GET
           url: "${service.StorageRoot}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
       - label: the storage root is typed and represented as a container
         request:
           method: GET
           url: "${service.StorageRoot}"
-          accept: application/lws+json
+          accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
         response:
           statusCode: 200
           linkHeaders:
@@ -278,7 +283,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261109/#storage-description-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-data-model
     traits: [Get, Discovery, StorageDescription]
     requirements:
       - https://example.org/touchstone/req/lws10-core/storage-service-id-optional
@@ -287,7 +292,7 @@ entries:
     request:
       method: GET
       url: "${storage}"
-      accept: application/lws+cid
+      accept: application/cid
     response:
       statusCode: 200
       json:
