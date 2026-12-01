@@ -43,6 +43,12 @@ import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
  *   <li>{@link Kind#TRAPPED}: the compliant deployment with every {@link Traps trap} a client
  *       session sets. Each is legal, so every definition must pass against it too.</li>
  * </ul>
+ *
+ * <p>Every storage it starts also takes SPARQL searches of one shape, an extension query format
+ * the type search may offer ({@link RefLwsServer#sparqlExtension}), so that the definition of what
+ * such an extension must uphold applies to it. Any of them can be configured further, or broken on
+ * purpose with a {@link com.ebremer.touchstone.fixtures.lws.Defect}, through {@link #storage()} and
+ * {@link #authorizationServer()} (D-0117).
  */
 public final class ReferenceScenario implements AutoCloseable {
 
@@ -68,6 +74,7 @@ public final class ReferenceScenario implements AutoCloseable {
         if (kind == Kind.OPEN) {
             RefLwsServer open = RefLwsServer.start(0);
             open.moves(false);
+            open.sparqlExtension(true);
             return new ReferenceScenario(null, open, Map.of(), List.of());
         }
         String fixtures = "http://localhost:" + freePort() + "/";
@@ -81,6 +88,7 @@ public final class ReferenceScenario implements AutoCloseable {
         if (kind == Kind.BROKEN_STORAGE) {
             RefAuthorizationServer minter = RefAuthorizationServer.start(0);
             RefLwsServer storage = RefLwsServer.startBroken(0);
+            storage.sparqlExtension(true);
             AccessTokens tokens = new AccessTokens(minter, storage.audience());
             // The broken storage checks no token, so their validity is beside the point; they are
             // real JWTs so the signature faults can be derived from them. They are minted expired
@@ -97,6 +105,7 @@ public final class ReferenceScenario implements AutoCloseable {
                 ? RefLwsServer.startLeakingNotifications(0, as, alice)
                 : RefLwsServer.startSecured(0, as, alice,
                         kind == Kind.TRAPPED ? Traps.all(TRAPPED_INDEX_LAG) : Traps.NONE);
+        storage.sparqlExtension(true);
         RSAKey idp = rsa("idp");
         try {
             as.trustSamlIdentityProvider(fixtures + "idp", idp.toRSAPublicKey());

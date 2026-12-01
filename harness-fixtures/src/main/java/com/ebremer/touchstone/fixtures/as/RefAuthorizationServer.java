@@ -59,6 +59,27 @@ import org.eclipse.jetty.util.Callback;
  */
 public final class RefAuthorizationServer implements AutoCloseable {
 
+    /**
+     * A way to break the reference authorization server on purpose, as {@code lws.Defect} breaks
+     * the storage: each is behaviour the drafts or the RFCs they rely on forbid (D-0117).
+     */
+    public enum Defect {
+        /** The metadata's grant_types_supported leaves token exchange out, as RFC 8414's default does. */
+        METADATA_WITHOUT_TOKEN_EXCHANGE,
+        /** The metadata names no subject token types. */
+        METADATA_WITHOUT_TOKEN_TYPES,
+        /** The metadata names its subject token types by short names, not URIs. */
+        METADATA_TOKEN_TYPES_NOT_URIS,
+        /** The metadata names no subject identifier types. */
+        METADATA_WITHOUT_IDENTIFIER_TYPES,
+        /** Access tokens are issued for the authorization server itself, not the storage asked for. */
+        ACCESS_TOKENS_FOR_WRONG_AUDIENCE,
+        /** Access tokens name a pairwise identifier of the server's own as their subject, not the subject the credential proved. */
+        ACCESS_TOKEN_SUBJECT_REWRITTEN,
+        /** A token request without a resource or a subject token is refused with invalid_grant, not invalid_request. */
+        MISSING_PARAMETERS_MISREPORTED
+    }
+
     static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
     static final String ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token";
     private static final JOSEObjectType AT_JWT = new JOSEObjectType("at+jwt");
@@ -78,6 +99,12 @@ public final class RefAuthorizationServer implements AutoCloseable {
     private final Map<String, PublicKey> samlIdps = new ConcurrentHashMap<>();
     private final SubjectTokens subjectTokens = new SubjectTokens(samlIdps);
     private volatile RSAKey current;
+    private final Set<Defect> defects = ConcurrentHashMap.newKeySet();
+
+    /** Breaks this authorization server on purpose: from now on it shows {@code defect} (D-0117). */
+    public void inject(Defect defect) {
+        defects.add(defect);
+    }
 
     private RefAuthorizationServer(boolean broken, URI issuer) {
         this.broken = broken;
@@ -319,10 +346,17 @@ public final class RefAuthorizationServer implements AutoCloseable {
             m.put("issuer", issuer());
             m.put("token_endpoint", tokenEndpoint().toString());
             m.put("jwks_uri", jwksUri().toString());
-            m.putArray("grant_types_supported").add(TOKEN_EXCHANGE);
-            m.putArray("subject_token_types_supported")
-                    .add(SubjectTokens.JWT).add(SubjectTokens.ID_TOKEN).add(SubjectTokens.SAML2);
-            m.putArray("subject_identifier_types_supported").add("https").add("did:key");
+            m.putArray("grant_types_supported")
+                    .add(defects.contains(Defect.METADATA_WITHOUT_TOKEN_EXCHANGE) ? "authorization_code" : TOKEN_EXCHANGE);
+            if (defects.contains(Defect.METADATA_TOKEN_TYPES_NOT_URIS)) {
+                m.putArray("subject_token_types_supported").add("jwt").add("id_token").add("saml2");
+            } else if (!defects.contains(Defect.METADATA_WITHOUT_TOKEN_TYPES)) {
+                m.putArray("subject_token_types_supported")
+                        .add(SubjectTokens.JWT).add(SubjectTokens.ID_TOKEN).add(SubjectTokens.SAML2);
+            }
+            if (!defects.contains(Defect.METADATA_WITHOUT_IDENTIFIER_TYPES)) {
+                m.putArray("subject_identifier_types_supported").add("https").add("did:key");
+            }
             m.putArray("token_endpoint_auth_methods_supported").add("none");
             return m.toString();
         }
@@ -339,12 +373,13 @@ public final class RefAuthorizationServer implements AutoCloseable {
             String subjectToken = form.get("subject_token");
             String type = form.get("subject_token_type");
             String resource = form.get("resource");
+            String missing = defects.contains(Defect.MISSING_PARAMETERS_MISREPORTED) ? "invalid_grant" : "invalid_request";
             if (subjectToken == null || subjectToken.isBlank() || type == null || type.isBlank()) {
-                error(response, callback, "invalid_request", "subject_token and subject_token_type are required");
+                error(response, callback, missing, "subject_token and subject_token_type are required");
                 return;
             }
             if (resource == null || resource.isBlank()) {
-                error(response, callback, "invalid_request", "resource is required");
+                error(response, callback, missing, "resource is required");
                 return;
             }
             SubjectTokens.Subject subject;
@@ -364,7 +399,10 @@ public final class RefAuthorizationServer implements AutoCloseable {
                 }
             }
             ObjectNode body = JSON.createObjectNode();
-            body.put("access_token", mint(subject.subject(), subject.clientId(), resource));
+            String sub = defects.contains(Defect.ACCESS_TOKEN_SUBJECT_REWRITTEN)
+                    ? "urn:uuid:" + UUID.nameUUIDFromBytes(subject.subject().getBytes(StandardCharsets.UTF_8)) : subject.subject();
+            body.put("access_token", mint(sub, subject.clientId(),
+                    defects.contains(Defect.ACCESS_TOKENS_FOR_WRONG_AUDIENCE) ? issuer() : resource));
             body.put("issued_token_type", ACCESS_TOKEN_TYPE);
             body.put("token_type", "Bearer");
             body.put("expires_in", 300);

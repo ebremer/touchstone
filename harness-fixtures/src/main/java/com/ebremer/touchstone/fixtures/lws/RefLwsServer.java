@@ -82,9 +82,17 @@ import org.eclipse.jetty.util.Callback;
  * 410 (the webhook suite's MAYs). Every read advertises the methods the resource supports in
  * {@code Allow}, and for a data resource the patch format in {@code Accept-Patch}.
  *
+ * <p>Recursive deletes and container moves are all or nothing: the agent must be allowed to delete
+ * everything the container holds, or nothing changes (sections 8.5 and 8.6). How moves are
+ * described ({@link #moveCapability}), how listings are paged ({@link #paging}) and whether the
+ * type search also takes SPARQL ({@link #sparqlExtension}) can be set to other legal choices; a
+ * storage that gives moved resources new identifiers answers their old ones with 301.
+ *
  * <p>It runs standalone on its own port, or {@linkplain #mounted mounted} under a path of another
  * server, as each client-testing session's storage is (CLIENT-TESTING.md section 4.2). It can set
- * {@link Traps}: legal behaviour a client must not assume away. Each request it handles carries
+ * {@link Traps}: legal behaviour a client must not assume away. It can also be {@linkplain #inject
+ * injected} with a {@link Defect}, behaviour the drafts forbid, which makes it a broken twin that
+ * the server definitions must catch (D-0117). Each request it handles carries
  * {@link #ROLE_ATTRIBUTE}, {@link #SUBJECT_ATTRIBUTE} and {@link #CLIENT_ATTRIBUTE}, which a
  * recorder wrapping it reads.
  *
@@ -222,6 +230,11 @@ public final class RefLwsServer implements AutoCloseable {
     }
     private static final String TYPE_SEARCH = "/_types/search";
     private static final String LWS_QUERY = "application/lws-query+json";
+    /** The type search's extension query format, when it takes one (sparqlExtension), and the one shape it understands. */
+    private static final String SPARQL_QUERY = "application/sparql-query";
+    private static final java.util.regex.Pattern SPARQL_TYPE_SELECT = java.util.regex.Pattern.compile(
+            "(?is)\\s*SELECT\\s+\\?(\\w+)\\s+WHERE\\s*\\{\\s*\\?\\1\\s+(?:a|<http://www\\.w3\\.org/1999/02/22-rdf-syntax-ns#type>)"
+                    + "\\s+<([^>\\s]+)>\\s*\\.?\\s*\\}\\s*");
     /** Groups a type search may hold before it is refused with 422 (lws10-index section 7.2). */
     static final int MAX_FILTER_GROUPS = 32;
     private static final String WEBHOOK = "WebhookSubscription";
@@ -312,6 +325,29 @@ public final class RefLwsServer implements AutoCloseable {
     private volatile boolean linksetPut;
     /** Whether clients may move resources by changing their up link (lws10-core section 9.6). */
     private volatile boolean moves = true;
+    /** Whether containers move too, as the MoveResource capability's appliesTo says. */
+    private volatile boolean containerMoves;
+    /**
+     * What the MoveResource capability says of identifiers: true, they are kept; false, a moved
+     * resource gets a new one, and the old answers 301 (D-0117); null, it says nothing, and they
+     * are kept.
+     */
+    private volatile Boolean preservesIdentifier;
+    /** Members per page of a container listing, and whether a listing that fits on one page still links its first and last page. */
+    private volatile int pageSize = PAGE_SIZE;
+    private volatile boolean linkSinglePages;
+    /** Whether the type search also takes SPARQL queries of one shape, an extension query format (D-0117). */
+    private volatile boolean sparqlExtension;
+    /** The defects injected: what makes this storage a broken twin (Defect, D-0117). */
+    private final Set<Defect> defects = ConcurrentHashMap.newKeySet();
+    /** Old path to new, for each resource and linkset a storage that does not keep identifiers moved. */
+    private final ConcurrentMap<String, String> redirects = new ConcurrentHashMap<>();
+    /** Linksets of deleted resources, by the linkset's path ({@link Defect#LINKSET_OUTLIVES_RESOURCE}). */
+    private final ConcurrentMap<String, ObjectNode> ghostLinksets = new ConcurrentHashMap<>();
+    /** Deleted resources and their types, by URI ({@link Defect#INDEX_KEEPS_DELETED}). */
+    private final ConcurrentMap<String, Set<String>> ghostIndex = new ConcurrentHashMap<>();
+    /** What each agent's searches have returned, by subject ({@link Defect#SEARCH_REMEMBERS_REVOKED}). */
+    private final ConcurrentMap<String, Set<String>> searched = new ConcurrentHashMap<>();
     /** The faults armed and not yet fired. */
     private final Set<Fault> armed = ConcurrentHashMap.newKeySet();
     /** Access tokens refused from now on, though otherwise valid: those the tokenExpired fault fired on. */
@@ -383,6 +419,22 @@ public final class RefLwsServer implements AutoCloseable {
         volatile String linksetToken;
         /** When the types or relations the index derives last changed (Traps#indexLag). */
         volatile Instant indexed = Instant.now();
+        /** The media type it was created with ({@link Defect#LISTING_KEEPS_FIRST_FORMAT}). */
+        volatile String firstContentType;
+        /** Members deleted from it ({@link Defect#TOTAL_ITEMS_COUNTS_DELETED}). */
+        final java.util.concurrent.atomic.AtomicInteger deletedMembers = new java.util.concurrent.atomic.AtomicInteger();
+        /** Whether its linkset is served yet ({@link Defect#LINKSET_CREATED_LAZILY}). */
+        volatile boolean linksetReady = true;
+        /** The linkset link a client sent on create ({@link Defect#CLIENT_LINKSET_LINK_HONOURED}). */
+        volatile String clientLinkset;
+        /** Up links a patch named that are no container ({@link Defect#UP_LINK_FORGEABLE}). */
+        volatile List<String> forgedUp = List.of();
+        /** Whether a patch took its up and type links away ({@link Defect#SERVER_LINKS_DROPPED_BY_PATCH}). */
+        volatile boolean serverLinksDropped;
+        /** The type links a patch gave it ({@link Defect#TYPE_LINK_WRITABLE}). */
+        volatile List<String> typeOverride;
+        /** A patched document that is no linkset, stored as it is ({@link Defect#LINKSET_PATCH_UNCHECKED}). */
+        volatile JsonNode rawLinkset;
 
         Node(boolean container) {
             this.container = container;
@@ -474,6 +526,8 @@ public final class RefLwsServer implements AutoCloseable {
         this.publicStorage = publicStorage;
         this.mount = publicStorage == null ? "" : publicStorage.getRawPath().replaceAll("/$", "");
         this.traps = traps;
+        this.containerMoves = !traps.dataMovesOnly();
+        this.preservesIdentifier = traps.dataMovesOnly() ? null : Boolean.TRUE;
         this.handler = new LwsHandler();
         if (publicStorage == null) {
             this.server = new Server();
@@ -573,6 +627,78 @@ public final class RefLwsServer implements AutoCloseable {
      */
     public void moves(boolean supported) {
         this.moves = supported;
+    }
+
+    /**
+     * What a storage that lets clients move resources describes, and does: whether containers
+     * move too, and whether a moved resource keeps its identifier (true), gets a new one (false),
+     * or the capability says nothing of it (null; identifiers are kept). A storage that gives a
+     * moved resource a new identifier answers the move with 200, the updated linkset anchored at
+     * it and a {@code Content-Location} naming the linkset's new URI, and answers the old
+     * identifiers of the resource and its linkset with 301 to whoever may read the resource, 404
+     * to anyone else (lws10-core section 8.6, D-0117).
+     */
+    public void moveCapability(boolean containers, Boolean preservesIdentifier) {
+        this.containerMoves = containers;
+        this.preservesIdentifier = preservesIdentifier;
+    }
+
+    /**
+     * How container listings are paged: {@code size} members a page, and whether a listing that
+     * fits on one page still says it is paginated, with {@code rel="first"} and {@code rel="last"}
+     * (lws10-core section 11.1.3: either is allowed). By default four, and no links on one page.
+     */
+    public void paging(int size, boolean linkSinglePage) {
+        if (size < 1) {
+            throw new IllegalArgumentException("a page holds at least one member");
+        }
+        this.pageSize = size;
+        this.linkSinglePages = linkSinglePage;
+    }
+
+    /**
+     * Lets the type search take SPARQL ({@code application/sparql-query}) too, advertised in
+     * {@code Accept-Query}: an extension query format, which lws10-index section 7.1 allows and
+     * section 8 holds to the same authorization filtering. Only one shape is understood,
+     * {@code SELECT ?x WHERE { ?x a <type> }}, answered as the same ContainerPage a baseline search
+     * on that type gets; any other query is refused with 400. Off by default (D-0117).
+     */
+    public void sparqlExtension(boolean supported) {
+        this.sparqlExtension = supported;
+    }
+
+    /**
+     * Breaks this storage on purpose: from now on it shows {@code defect}, which the drafts forbid,
+     * and is a broken twin of the reference (D-0117). Defects are never removed.
+     */
+    public void inject(Defect defect) {
+        defects.add(defect);
+        if (validator != null && (defect == Defect.AUDIENCE_UNCHECKED || defect == Defect.ISSUER_UNCHECKED
+                || defect == Defect.NOT_BEFORE_UNCHECKED || defect == Defect.ISSUED_AT_UNCHECKED)) {
+            Set<TokenValidator.Check> unchecked = java.util.EnumSet.noneOf(TokenValidator.Check.class);
+            if (defects.contains(Defect.AUDIENCE_UNCHECKED)) {
+                unchecked.add(TokenValidator.Check.AUDIENCE);
+            }
+            if (defects.contains(Defect.ISSUER_UNCHECKED)) {
+                unchecked.add(TokenValidator.Check.ISSUER);
+            }
+            if (defects.contains(Defect.NOT_BEFORE_UNCHECKED)) {
+                unchecked.add(TokenValidator.Check.NOT_BEFORE);
+            }
+            if (defects.contains(Defect.ISSUED_AT_UNCHECKED)) {
+                unchecked.add(TokenValidator.Check.ISSUED_AT);
+            }
+            validator = validator.without(unchecked);
+        }
+    }
+
+    /** The defects injected. */
+    public Set<Defect> defects() {
+        return Set.copyOf(defects);
+    }
+
+    private boolean broken(Defect defect) {
+        return defects.contains(defect);
     }
 
     /** Arms {@code fault}: it fires once, on the next request it applies to. */
@@ -894,6 +1020,17 @@ public final class RefLwsServer implements AutoCloseable {
                 return true;
             }
 
+            // A resource moved to a new identifier, or its linkset: 301 to whoever may read it.
+            String movedTo = redirects.get(path);
+            if (movedTo != null && !store.containsKey(path)) {
+                role(request, "moved");
+                if (refuse) {
+                    challenge(request, response, callback, "invalid_token");
+                } else {
+                    redirect(request, response, callback, movedTo, subject, client);
+                }
+                return true;
+            }
             String resourcePath = linksetSubject(path);
             boolean linkset = resourcePath != null;
             String target = linkset ? resourcePath : path;
@@ -949,7 +1086,7 @@ public final class RefLwsServer implements AutoCloseable {
                 case "POST" -> create(request, response, callback, path, subject);
                 case "PUT" -> update(request, response, callback, path);
                 case "PATCH" -> patch(request, response, callback, path);
-                case "DELETE" -> delete(request, response, callback, path);
+                case "DELETE" -> delete(request, response, callback, path, subject, client);
                 default -> methodNotAllowed(response, callback, "GET, HEAD, POST, PUT, PATCH, DELETE");
             }
             return true;
@@ -981,7 +1118,8 @@ public final class RefLwsServer implements AutoCloseable {
             }
             for (Record grant : grants.values()) {
                 for (Policy p : grant.policies()) {
-                    boolean assignee = p.assignee().equals(FOAF_AGENT) || p.assignee().equals(subject);
+                    boolean assignee = (p.assignee().equals(FOAF_AGENT)
+                            && !(subject == null && broken(Defect.PUBLIC_GRANTS_IGNORED))) || p.assignee().equals(subject);
                     // "When multiple constraint objects are present, all of them MUST be satisfied."
                     if (assignee && p.actions().contains(action) && p.targets().contains(uri)
                             && p.constraints().stream().allMatch(c -> c.satisfied(node, client))) {
@@ -1164,8 +1302,10 @@ public final class RefLwsServer implements AutoCloseable {
             // mechanisms such as entity tags (ETags) and date-based validators (like
             // If-Modified-Since headers)." Evaluated in RFC 9110 section 13.2.2's order: a date
             // validator only when the matching entity-tag validator is absent.
+            // A linkset is served once its resource has been read (Defect#LINKSET_CREATED_LAZILY).
+            node.linksetReady = true;
             Instant lastModified = node.modified.truncatedTo(ChronoUnit.SECONDS);
-            if (request.getHeaders().get("If-Match") == null) {
+            if (request.getHeaders().get("If-Match") == null && !broken(Defect.IGNORES_IF_UNMODIFIED_SINCE)) {
                 Instant unmodifiedSince = httpDate(request.getHeaders().get("If-Unmodified-Since"));
                 if (unmodifiedSince != null && lastModified.isAfter(unmodifiedSince)) {
                     status(request, response, callback, 412);
@@ -1174,17 +1314,23 @@ public final class RefLwsServer implements AutoCloseable {
             }
             String ifNoneMatch = request.getHeaders().get("If-None-Match");
             boolean notModified = ifNoneMatch != null
-                    ? ifNoneMatch.equals("*") || ifNoneMatch.equals(node.etag)
-                    : !isAfter(lastModified, modifiedSince(request.getHeaders().get("If-Modified-Since")));
+                    ? broken(Defect.NOT_MODIFIED_FOR_ANY_TAG)
+                            || (!broken(Defect.IGNORES_IF_NONE_MATCH) && (ifNoneMatch.equals("*") || ifNoneMatch.equals(node.etag)))
+                    : !broken(Defect.IGNORES_IF_MODIFIED_SINCE)
+                            && !isAfter(lastModified, modifiedSince(request.getHeaders().get("If-Modified-Since")));
+            boolean withoutEtag = node.container && broken(Defect.CONTAINER_WITHOUT_ETAG);
             if (notModified) {
-                response.getHeaders().put(HttpHeader.ETAG, node.etag);
+                if (!withoutEtag) {
+                    response.getHeaders().put(HttpHeader.ETAG, node.etag);
+                }
                 response.getHeaders().put(HttpHeader.LAST_MODIFIED, httpDate(lastModified));
                 addResourceLinks(request, response, path, node);
                 advertise(response, path, node);
                 status(request, response, callback, 304);
                 return;
             }
-            int pages = node.container ? Math.max(1, (node.children.size() + PAGE_SIZE - 1) / PAGE_SIZE) : 1;
+            int size = pageSize;
+            int pages = node.container ? Math.max(1, (node.children.size() + size - 1) / size) : 1;
             int page = !node.container ? 1 : explicitPage > 0 ? explicitPage : requestedPage(request);
             if (page < 1 || page > pages) {
                 status(request, response, callback, 404);
@@ -1192,6 +1338,7 @@ public final class RefLwsServer implements AutoCloseable {
             }
             byte[] body;
             String contentType;
+            boolean isListing = false;
             if (node.container) {
                 // "Requests for the storage URI MUST return a document that conforms to the
                 // storage description resource data model with a media type of
@@ -1204,23 +1351,30 @@ public final class RefLwsServer implements AutoCloseable {
                 }
                 // "When the selected representation depends on the request's Accept header,
                 // responses SHOULD include a Vary: Accept header."
-                response.getHeaders().put(HttpHeader.VARY, "Accept");
+                if (!broken(Defect.NO_VARY_ACCEPT)) {
+                    response.getHeaders().put(HttpHeader.VARY, "Accept");
+                }
                 if (chosen == null) {
-                    contentType = CID;
+                    contentType = broken(Defect.DESCRIPTION_DEFAULTS_TO_JSON) && (accept == null || accept.isBlank())
+                            ? "application/json" : CID;
                     body = storageDescription(request);
                 } else {
-                    contentType = chosen.contentType();
+                    contentType = broken(Defect.CONTAINER_PROFILE_DROPPED) && chosen.mediaType().equals(LD_JSON)
+                            ? LD_JSON : chosen.contentType();
                     ObjectNode listing = listing(request, path, node, page);
                     body = chosen.mediaType().equals(TURTLE) ? turtle(listing) : bytes(listing);
+                    isListing = true;
                 }
             } else {
-                contentType = node.contentType;
+                contentType = broken(Defect.CONTENT_TYPE_LOST) ? "application/octet-stream" : node.contentType;
                 body = node.bytes;
             }
             if (!node.container) {
                 // "Servers MUST support range requests per [RFC7233] for partial retrieval."
-                response.getHeaders().put("Accept-Ranges", "bytes");
-                String range = request.getHeaders().get("Range");
+                if (!broken(Defect.NO_ACCEPT_RANGES)) {
+                    response.getHeaders().put("Accept-Ranges", "bytes");
+                }
+                String range = broken(Defect.RANGES_IGNORED) ? null : request.getHeaders().get("Range");
                 if (range != null) {
                     long[] r = parseRange(range, body.length);
                     if (r == null) {
@@ -1247,13 +1401,18 @@ public final class RefLwsServer implements AutoCloseable {
             response.setStatus(200);
             response.getHeaders().put(HttpHeader.CONTENT_TYPE, contentType);
             // Each page is its own representation, so a later page has its own entity tag.
-            response.getHeaders().put(HttpHeader.ETAG, page == 1 ? node.etag
-                    : node.etag.substring(0, node.etag.length() - 1) + "-page" + page + '"');
+            if (!withoutEtag) {
+                response.getHeaders().put(HttpHeader.ETAG, page == 1 ? node.etag
+                        : node.etag.substring(0, node.etag.length() - 1) + "-page" + page + '"');
+            }
             response.getHeaders().put(HttpHeader.LAST_MODIFIED, httpDate(lastModified));
             addResourceLinks(request, response, path, node);
             advertise(response, path, node);
-            if (pages > 1) {
+            if (isListing && (pages > 1 || linkSinglePages)) {
                 addPageLinks(request, response, path, page, pages);
+            }
+            if (!withBody && broken(Defect.HEAD_WITHOUT_LINKS)) {
+                response.getHeaders().remove("Link");
             }
             send(response, callback, body, withBody);
         }
@@ -1324,10 +1483,10 @@ public final class RefLwsServer implements AutoCloseable {
          */
         private void addPageLinks(Request request, Response response, String path, int page, int pages) {
             response.getHeaders().add("Link", "<" + pageUri(request, path, 1) + ">; rel=\"first\"");
-            if (page > 1) {
-                response.getHeaders().add("Link", "<" + pageUri(request, path, page - 1) + ">; rel=\"prev\"");
+            if (page > 1 || broken(Defect.FIRST_PAGE_LINKS_BACK)) {
+                response.getHeaders().add("Link", "<" + pageUri(request, path, Math.max(1, page - 1)) + ">; rel=\"prev\"");
             }
-            if (page < pages) {
+            if (page < pages || broken(Defect.LAST_PAGE_LINKS_ON)) {
                 response.getHeaders().add("Link", "<" + pageUri(request, path, page + 1) + ">; rel=\"next\"");
             }
             response.getHeaders().add("Link", "<" + pageUri(request, path, pages) + ">; rel=\"last\"");
@@ -1453,18 +1612,34 @@ public final class RefLwsServer implements AutoCloseable {
                                      String subject, String client) throws Exception {
             Node node = store.get(path);
             if (node == null) {
+                ObjectNode ghost = ghostLinksets.get(linksetOf(path));
+                if (ghost != null && (method.equals("GET") || method.equals("HEAD"))) {
+                    response.setStatus(200);
+                    response.getHeaders().put(HttpHeader.CONTENT_TYPE, LINKSET_JSON);
+                    send(response, callback, mapper.writeValueAsBytes(ghost), method.equals("GET"));
+                    return;
+                }
+                status(request, response, callback, 404);
+                return;
+            }
+            if (!node.linksetReady) {
                 status(request, response, callback, 404);
                 return;
             }
             boolean puttable = linksetPut && !node.container;
             String allow = puttable ? "GET, HEAD, PUT, PATCH" : "GET, HEAD, PATCH";
             response.getHeaders().put(HttpHeader.ALLOW, allow);
-            response.getHeaders().put("Accept-Patch", JSON_PATCH);
+            if (!broken(Defect.LINKSET_WITHOUT_ACCEPT_PATCH)) {
+                response.getHeaders().put("Accept-Patch", JSON_PATCH);
+            }
+            boolean checkIfMatch = !broken(Defect.LINKSET_IGNORES_IF_MATCH);
             switch (method) {
                 case "GET", "HEAD" -> {
-                    byte[] body = mapper.writeValueAsBytes(linksetDocument(request, path, node));
+                    JsonNode doc = node.rawLinkset != null ? node.rawLinkset : linksetDocument(request, path, node);
+                    byte[] body = mapper.writeValueAsBytes(doc);
                     response.setStatus(200);
-                    response.getHeaders().put(HttpHeader.CONTENT_TYPE, LINKSET_JSON);
+                    response.getHeaders().put(HttpHeader.CONTENT_TYPE,
+                            broken(Defect.LINKSET_SERVED_AS_JSON) ? "application/json" : LINKSET_JSON);
                     response.getHeaders().put(HttpHeader.ETAG, node.linksetEtag);
                     send(response, callback, body, method.equals("GET"));
                 }
@@ -1475,7 +1650,7 @@ public final class RefLwsServer implements AutoCloseable {
                         return;
                     }
                     String ifMatch = request.getHeaders().get("If-Match");
-                    if (ifMatch != null && !ifMatch.equals("*") && !ifMatch.equals(node.linksetEtag)) {
+                    if (checkIfMatch && ifMatch != null && !ifMatch.equals("*") && !ifMatch.equals(node.linksetEtag)) {
                         status(request, response, callback, 412);
                         return;
                     }
@@ -1490,7 +1665,17 @@ public final class RefLwsServer implements AutoCloseable {
                         status(request, response, callback, 400);
                         return;
                     }
+                    if (broken(Defect.LINKSET_PATCH_DISCARDED)) {
+                        status(request, response, callback, 204);
+                        return;
+                    }
                     if (!patched.isObject() || !patched.path("linkset").isArray()) {
+                        if (broken(Defect.LINKSET_PATCH_UNCHECKED)) {
+                            node.rawLinkset = patched;
+                            node.linksetEtag = newEtag();
+                            status(request, response, callback, 204);
+                            return;
+                        }
                         status(request, response, callback, 422);
                         return;
                     }
@@ -1498,18 +1683,42 @@ public final class RefLwsServer implements AutoCloseable {
                     // not permitted to modify when applying a patch" (section 9.1.1).
                     String uri = absolute(request, path);
                     ObjectNode own = ownContext(patched, uri);
-                    if (own == null || !java.util.Objects.equals(own.get("type"), ownContext(rendered, uri).get("type"))) {
+                    if (broken(Defect.SERVER_LINKS_DROPPED_BY_PATCH) && (own == null || !own.has("type") || !own.has("up"))) {
+                        node.linkset = (ObjectNode) patched;
+                        node.serverLinksDropped = true;
+                        node.linksetEtag = newEtag();
+                        status(request, response, callback, 204);
+                        return;
+                    }
+                    if (own == null) {
                         status(request, response, callback, 409);
                         return;
                     }
-                    String destination = null;
-                    if (!java.util.Objects.equals(own.get("up"), ownContext(rendered, uri).get("up"))) {
-                        destination = moveDestination(request, path, own.get("up"));
-                        if (destination == null) {
+                    if (!java.util.Objects.equals(own.get("type"), ownContext(rendered, uri).get("type"))) {
+                        if (!broken(Defect.TYPE_LINK_WRITABLE)) {
                             status(request, response, callback, 409);
                             return;
                         }
-                        if (destination.equals(parentOf(path))) {
+                        List<String> types = new ArrayList<>();
+                        own.path("type").forEach(t -> types.add(t.path("href").asText()));
+                        node.typeOverride = List.copyOf(types);
+                    }
+                    String destination = null;
+                    boolean upChanged = !java.util.Objects.equals(own.get("up"), ownContext(rendered, uri).get("up"));
+                    if (upChanged) {
+                        destination = moveDestination(request, path, own.get("up"));
+                        if (destination == null && broken(Defect.UP_LINK_FORGEABLE)) {
+                            List<String> forged = new ArrayList<>();
+                            own.path("up").forEach(t -> forged.add(t.path("href").asText()));
+                            node.forgedUp = List.copyOf(forged);
+                        } else if (destination == null && broken(Defect.MOVE_ACCEPTS_ANY_DESTINATION)) {
+                            status(request, response, callback, 204);
+                            return;
+                        } else if (destination == null) {
+                            status(request, response, callback, 409);
+                            return;
+                        }
+                        if (destination != null && destination.equals(parentOf(path))) {
                             destination = null;
                         }
                     }
@@ -1522,20 +1731,45 @@ public final class RefLwsServer implements AutoCloseable {
                     }
                     own.remove("up");
                     own.remove("type");
+                    if (destination != null && broken(Defect.MOVE_IGNORED)) {
+                        destination = null;
+                    }
+                    String moved = path;
                     if (destination != null) {
-                        move(request, path, node, destination);
+                        moved = move(request, path, node, destination);
                     }
                     node.linkset = (ObjectNode) patched;
+                    if (!moved.equals(path)) {
+                        // A new identifier: the link context is anchored at it (section 8.6).
+                        own.put("anchor", absolute(request, moved));
+                    }
+                    if (destination != null && broken(Defect.MOVE_DROPS_LINKS)) {
+                        node.linkset = null;
+                        node.declaredLinks = Map.of();
+                    }
                     node.linksetEtag = newEtag();
                     node.indexed = Instant.now();
                     response.getHeaders().put(HttpHeader.ETAG, node.linksetEtag);
                     if (destination != null) {
                         response.getHeaders().add("Link", "<" + absolute(request, destination) + ">; rel=\"up\"");
                     }
+                    if (!moved.equals(path) && !broken(Defect.RENAMING_MOVE_ANSWERS_204)) {
+                        // "A server that does not preserve the identifier of a moved resource MUST
+                        // respond with 200 OK and a representation of the updated linkset resource
+                        // whose anchor is the new identifier of the resource, and MUST include a
+                        // Content-Location header field carrying the new identifier of the linkset
+                        // resource itself."
+                        response.setStatus(200);
+                        response.getHeaders().put(HttpHeader.CONTENT_TYPE, LINKSET_JSON);
+                        response.getHeaders().put(HttpHeader.CONTENT_LOCATION, absolute(request, linksetOf(moved)));
+                        response.write(true, ByteBuffer.wrap(mapper.writeValueAsBytes(linksetDocument(request, moved, node))),
+                                callback);
+                        return;
+                    }
                     status(request, response, callback, 204);
                 }
                 case "PUT" -> {
-                    if (!puttable) {
+                    if (!puttable && !broken(Defect.LINKSET_PUT_ACCEPTED_UNADVERTISED)) {
                         methodNotAllowed(response, callback, allow);
                         return;
                     }
@@ -1549,7 +1783,7 @@ public final class RefLwsServer implements AutoCloseable {
                         return;
                     }
                     String ifMatch = request.getHeaders().get("If-Match");
-                    if (ifMatch != null && !ifMatch.equals("*") && !ifMatch.equals(node.linksetEtag)) {
+                    if (checkIfMatch && ifMatch != null && !ifMatch.equals("*") && !ifMatch.equals(node.linksetEtag)) {
                         status(request, response, callback, 412);
                         return;
                     }
@@ -1602,7 +1836,12 @@ public final class RefLwsServer implements AutoCloseable {
             if (!path.equals(STORAGE_PATH)) {
                 own.putArray("up").addObject().put("href", absolute(request, parentOf(path)));
             }
-            own.putArray("type").addObject().put("href", LWS_NS + (node.container ? "Container" : "DataResource"));
+            ArrayNode type = own.putArray("type");
+            if (node.typeOverride != null) {
+                node.typeOverride.forEach(t -> type.addObject().put("href", t));
+            } else {
+                type.addObject().put("href", LWS_NS + (node.container ? "Container" : "DataResource"));
+            }
             return doc;
         }
 
@@ -1648,10 +1887,14 @@ public final class RefLwsServer implements AutoCloseable {
          */
         private int refuseMove(Request request, String path, Node node, String destination, String subject,
                                String client) {
-            if (!moves || (node.container && traps.dataMovesOnly())) {
+            if (!moves && !broken(Defect.MOVES_WITHOUT_CAPABILITY)) {
                 return 409;
             }
-            if (node.container && (destination.equals(path) || inside(destination, path))) {
+            if (node.container && !containerMoves && !broken(Defect.CONTAINER_MOVES_WITHOUT_CAPABILITY)) {
+                return 409;
+            }
+            if (node.container && !broken(Defect.MOVE_ALLOWS_CYCLES)
+                    && (destination.equals(path) || inside(destination, path))) {
                 return 409;
             }
             if (authMode != AuthMode.SECURED) {
@@ -1661,18 +1904,49 @@ public final class RefLwsServer implements AutoCloseable {
             if (!allowed("create", target, absolute(request, destination), subject, client)) {
                 return 403;
             }
+            // "the authorization required to move a container is the authorization required to
+            // delete it recursively ... A server MUST evaluate that authorization for the whole
+            // subtree before applying the change, and MUST NOT apply the change partially."
             List<String> subtree = new ArrayList<>();
-            subtree(path, subtree);
+            if (broken(Defect.MOVE_CHECKS_ONLY_THE_CONTAINER)) {
+                subtree.add(path);
+            } else {
+                subtree(path, subtree);
+            }
+            List<String> refused = new ArrayList<>();
             for (String member : subtree) {
                 Node m = store.get(member);
                 if (m != null && !allowed("delete", m, absolute(request, member), subject, client)) {
-                    return 403;
+                    refused.add(member);
                 }
             }
-            return 0;
+            if (refused.isEmpty()) {
+                return 0;
+            }
+            if (broken(Defect.MOVE_APPLIED_PARTIALLY) && !refused.contains(path)) {
+                // Moves the container, and leaves what the agent may not delete where it was.
+                String origin = parentOf(path);
+                synchronized (store) {
+                    for (String member : refused) {
+                        Node m = store.get(member);
+                        Node holder = store.get(parentOf(member));
+                        if (holder != null) {
+                            holder.children.remove(member);
+                        }
+                        store.get(origin).children.add(member);
+                        m.parent = origin;
+                    }
+                }
+                move(request, path, node, destination);
+            }
+            return 403;
         }
 
+        /** {@code path} and everything inside it, each once. */
         private void subtree(String path, List<String> out) {
+            if (out.contains(path)) {
+                return;
+            }
             out.add(path);
             Node node = store.get(path);
             if (node != null && node.container) {
@@ -1684,26 +1958,124 @@ public final class RefLwsServer implements AutoCloseable {
 
         /**
          * Moves {@code path} into {@code destination}, atomically: it leaves its parent's items and
-         * joins the destination's, both containers get a new ETag, and it keeps its identifier.
-         * Subscribers whose topic covered it before or covers it now hear one Move activity.
+         * joins the destination's, and both containers get a new ETag. It keeps its identifier,
+         * unless the storage says it does not keep them: then it and everything inside it get new
+         * ones under the destination, and the old ones redirect. Subscribers whose topic covered it
+         * before or covers it now hear one Move activity.
+         *
+         * @return the moved resource's path now
          */
-        private void move(Request request, String path, Node node, String destination) {
+        private String move(Request request, String path, Node node, String destination) {
             String origin = parentOf(path);
             Set<String> before = covering(request, path);
+            String now = path;
             synchronized (store) {
                 Node from = store.get(origin);
                 Node to = store.get(destination);
+                if (Boolean.FALSE.equals(preservesIdentifier)) {
+                    now = rename(request, path, destination);
+                }
                 if (from != null) {
                     from.children.remove(path);
-                    from.etag = newEtag();
+                    if (!broken(Defect.MOVE_KEEPS_CONTAINER_ETAGS)) {
+                        from.etag = newEtag();
+                    }
                     from.modified = now();
                 }
-                to.children.add(path);
-                to.etag = newEtag();
+                to.children.add(now);
+                if (!broken(Defect.MOVE_KEEPS_CONTAINER_ETAGS)) {
+                    to.etag = newEtag();
+                }
                 to.modified = now();
                 node.parent = destination;
+                if (node.container && broken(Defect.MOVE_CONTAINER_LOSES_MEMBERS)) {
+                    for (String child : List.copyOf(node.children)) {
+                        removeRecursively(request, child);
+                    }
+                    node.children.clear();
+                }
             }
-            announceMove(request, path, node, origin, destination, before);
+            if (!broken(Defect.MOVE_NOT_ANNOUNCED)) {
+                announceMove(request, now, node, origin, destination, before);
+            }
+            return now;
+        }
+
+        /**
+         * Gives the resource at {@code path}, and everything inside it, new identifiers under
+         * {@code destination}, its name kept where it is free; the old identifiers of each, and of
+         * each linkset, redirect to the new. The links stored with them are anchored at the new,
+         * and grants and subscriptions that name the old name the new. Called holding the store.
+         *
+         * @return the resource's new path
+         */
+        private String rename(Request request, String path, String destination) {
+            boolean container = path.endsWith("/");
+            String trimmed = container ? path.substring(0, path.length() - 1) : path;
+            String name = trimmed.substring(trimmed.lastIndexOf('/') + 1);
+            String renamed = destination + unique(destination, name, container) + (container ? "/" : "");
+            List<String> subtree = new ArrayList<>();
+            subtree(path, subtree);
+            Map<String, String> paths = new LinkedHashMap<>();
+            for (String old : subtree) {
+                paths.put(old, renamed + old.substring(path.length()));
+            }
+            Map<String, String> uris = new java.util.HashMap<>();
+            paths.forEach((old, now) -> uris.put(absolute(request, old), absolute(request, now)));
+            paths.forEach((old, now) -> {
+                String oldLinkset = linksetOf(old);
+                Node n = store.remove(old);
+                store.put(now, n);
+                redirects.put(old, now);
+                redirects.put(oldLinkset, linksetOf(now));
+                if (n.parent != null && paths.containsKey(n.parent)) {
+                    n.parent = paths.get(n.parent);
+                }
+                Set<String> children = new LinkedHashSet<>(n.children);
+                n.children.clear();
+                children.forEach(c -> n.children.add(paths.getOrDefault(c, c)));
+                if (n.linkset != null) {
+                    for (JsonNode context : n.linkset.path("linkset")) {
+                        String anchor = context.path("anchor").asText(null);
+                        if (anchor != null && uris.containsKey(anchor)) {
+                            ((ObjectNode) context).put("anchor", uris.get(anchor));
+                        }
+                    }
+                }
+                if (n.linksetToken != null) {
+                    linksetRefs.put(n.linksetToken, now);
+                }
+            });
+            grants.replaceAll((id, grant) -> new Record(grant.id(), grant.document(), grant.policies().stream()
+                    .map(p -> new Policy(p.actions(), p.assignee(),
+                            Set.copyOf(p.targets().stream().map(t -> uris.getOrDefault(t, t)).toList()), p.constraints()))
+                    .toList(), grant.author(), grant.etag()));
+            subscriptions.replaceAll((id, s) -> new Subscription(s.id(), s.subscriber(), s.client(),
+                    s.topics().stream().map(t -> uris.getOrDefault(t, t)).toList(), s.inbox(), s.expires()));
+            return renamed;
+        }
+
+        /**
+         * The answer at an identifier a resource or linkset had before it was moved and given a new
+         * one: 301 to it, for whoever may read the resource there, as for the resource itself; 404 to
+         * anyone else, so the redirect discloses nothing (lws10-core section 16.3).
+         */
+        private void redirect(Request request, Response response, Callback callback, String now, String subject,
+                              String client) {
+            String resource = linksetSubject(now);
+            Node node = store.get(resource != null ? resource : now);
+            if (node == null || broken(Defect.OLD_IDENTIFIERS_FORGOTTEN)) {
+                status(request, response, callback, 404);
+                return;
+            }
+            boolean readable = authMode != AuthMode.SECURED || broken(Defect.REDIRECTS_DISCLOSED)
+                    || allowed("read", node, absolute(request, resource != null ? resource : now), subject, client);
+            if (!readable) {
+                status(request, response, callback, 404);
+                return;
+            }
+            response.getHeaders().put(HttpHeader.LOCATION, absolute(request, now));
+            status(request, response, callback, 301);
         }
 
         // ---- create ----
@@ -1731,23 +2103,50 @@ public final class RefLwsServer implements AutoCloseable {
                 }
                 String contentType = request.getHeaders().get("Content-Type");
                 child.contentType = contentType != null ? contentType : "application/octet-stream";
+                child.firstContentType = child.contentType;
+                if (broken(Defect.SAME_BODY_SAME_RESOURCE)) {
+                    for (String sibling : parent.children) {
+                        Node existing = store.get(sibling);
+                        if (existing != null && !existing.container && java.util.Arrays.equals(existing.bytes, child.bytes)) {
+                            response.setStatus(201);
+                            response.getHeaders().put(HttpHeader.LOCATION, absolute(request, sibling));
+                            callback.succeeded();
+                            return;
+                        }
+                    }
+                }
             }
             child.parent = path;
+            child.linksetReady = !broken(Defect.LINKSET_CREATED_LAZILY);
+            if (broken(Defect.CLIENT_LINKSET_LINK_HONOURED)) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("<([^>]*)>\\s*;[^,<]*\\brel=\"?linkset\"?")
+                        .matcher(String.join(", ", request.getHeaders().getValuesList("Link")));
+                if (m.find()) {
+                    child.clientLinkset = m.group(1);
+                }
+            }
             synchronized (store) {
                 childPath = traps.flatResourceUris()
                         ? FLAT_PREFIX + UUID.randomUUID() + (isContainer ? "/" : "")
                         : path + unique(path, slug, isContainer) + (isContainer ? "/" : "");
                 store.put(childPath, child);
+                // A name a moved resource left behind is a new resource's now, and so is its linkset's.
+                redirects.remove(childPath);
+                redirects.remove(linksetOf(childPath));
             }
             if (!isContainer) {
                 child.linkTypes = linkTypes(request);
                 child.declaredTypes = declaredTypes(absolute(request, childPath), child);
                 child.declaredLinks = declaredLinks(request, absolute(request, childPath));
             }
-            parent.children.add(childPath);
+            if (!broken(Defect.CREATED_NOT_LISTED)) {
+                parent.children.add(childPath);
+            }
             parent.etag = newEtag();
             parent.modified = now();
-            announce(request, "Create", childPath, child, "target", path);
+            if (!broken(Defect.CREATES_NOT_ANNOUNCED)) {
+                announce(request, "Create", childPath, child, "target", path);
+            }
             if (fire(request, Fault.LOST_CREATE_RESPONSE)) {
                 // Created, but the client never learns it: no Location, a server error.
                 response.getHeaders().put(HttpHeader.RETRY_AFTER, "1");
@@ -1758,11 +2157,19 @@ public final class RefLwsServer implements AutoCloseable {
             response.setStatus(201);
             response.getHeaders().put(HttpHeader.LOCATION, absolute(request, childPath));
             response.getHeaders().put(HttpHeader.ETAG, child.etag);
-            response.getHeaders().add("Link", "<" + absolute(request, path) + ">; rel=\"up\"");
-            response.getHeaders().add("Link", "<" + LWS_NS + (isContainer ? "Container" : "DataResource")
-                    + ">; rel=\"type\"");
-            response.getHeaders().add("Link", "<" + absolute(request, linksetOf(childPath))
-                    + ">; rel=\"linkset\"; type=\"" + LINKSET_JSON + "\"");
+            if (!broken(Defect.CREATE_WITHOUT_SERVER_LINKS)) {
+                response.getHeaders().add("Link", "<" + absolute(request, path) + ">; rel=\"up\"");
+            }
+            if (!broken(Defect.CREATE_WITHOUT_TYPE_LINK)) {
+                response.getHeaders().add("Link", "<" + LWS_NS + (isContainer ? "Container" : "DataResource")
+                        + ">; rel=\"type\"");
+            }
+            if (child.clientLinkset != null) {
+                response.getHeaders().add("Link", "<" + child.clientLinkset + ">; rel=\"linkset\"");
+            } else if (!broken(Defect.CREATE_WITHOUT_SERVER_LINKS)) {
+                response.getHeaders().add("Link", "<" + absolute(request, linksetOf(childPath))
+                        + ">; rel=\"linkset\"; type=\"" + LINKSET_JSON + "\"");
+            }
             callback.succeeded();
         }
 
@@ -1787,9 +2194,14 @@ public final class RefLwsServer implements AutoCloseable {
                 methodNotAllowed(response, callback, dataResourceMethods(node));
                 return;
             }
-            String ifMatch = request.getHeaders().get("If-Match");
-            if (ifMatch != null && !ifMatch.equals("*") && !ifMatch.equals(node.etag)) {
+            if (stale(request, node)) {
                 status(request, response, callback, 412);
+                return;
+            }
+            if (broken(Defect.PUT_IGNORED)) {
+                response.setStatus(204);
+                response.getHeaders().put(HttpHeader.ETAG, node.etag);
+                callback.succeeded();
                 return;
             }
             try (InputStream in = Content.Source.asInputStream(request)) {
@@ -1805,14 +2217,19 @@ public final class RefLwsServer implements AutoCloseable {
             // supports combined updates on PUT, and says so with Preference-Applied (RFC 7240),
             // unless Traps#noCombinedUpdates has it ignore the preference, as the draft allows.
             boolean combined = !traps.noCombinedUpdates() && prefersSetLinkset(request);
-            if (combined) {
+            boolean reindexed = !broken(Defect.INDEX_STALE_AFTER_UPDATE);
+            if (combined && reindexed) {
                 node.linkTypes = linkTypes(request);
                 node.declaredLinks = declaredLinks(request, absolute(request, path));
             }
-            node.declaredTypes = declaredTypes(absolute(request, path), node);
+            if (reindexed) {
+                node.declaredTypes = declaredTypes(absolute(request, path), node);
+            }
             node.indexed = Instant.now();
             touch(path, node);
-            announce(request, "Update", path, node, null, null);
+            if (!broken(Defect.UPDATES_NOT_ANNOUNCED)) {
+                announce(request, "Update", path, node, null, null);
+            }
             response.setStatus(204);
             response.getHeaders().put(HttpHeader.ETAG, node.etag);
             if (combined) {
@@ -1821,9 +2238,18 @@ public final class RefLwsServer implements AutoCloseable {
             callback.succeeded();
         }
 
+        /** Whether a request's {@code If-Match} names an entity tag the resource no longer has. */
+        private boolean stale(Request request, Node node) {
+            String ifMatch = request.getHeaders().get("If-Match");
+            return !broken(Defect.IGNORES_IF_MATCH) && ifMatch != null && !ifMatch.equals("*")
+                    && !ifMatch.equals(node.etag);
+        }
+
         /** A changed member changes its own validator and time, and its container's. */
         private void touch(String path, Node node) {
-            node.etag = newEtag();
+            if (!broken(Defect.ETAG_UNCHANGED_BY_UPDATE)) {
+                node.etag = newEtag();
+            }
             node.modified = now();
             Node parent = store.get(parentOf(path));
             if (parent != null) {
@@ -1851,13 +2277,13 @@ public final class RefLwsServer implements AutoCloseable {
                 return;
             }
             String contentType = request.getHeaders().get("Content-Type");
-            if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith(JSON_PATCH)) {
+            if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith(JSON_PATCH)
+                    || broken(Defect.JSON_PATCH_REFUSED)) {
                 response.getHeaders().put("Accept-Patch", JSON_PATCH);
                 status(request, response, callback, 415);
                 return;
             }
-            String ifMatch = request.getHeaders().get("If-Match");
-            if (ifMatch != null && !ifMatch.equals("*") && !ifMatch.equals(node.etag)) {
+            if (stale(request, node)) {
                 status(request, response, callback, 412);
                 return;
             }
@@ -1877,7 +2303,23 @@ public final class RefLwsServer implements AutoCloseable {
             }
             JsonNode patched;
             try {
-                patched = JsonPatch.apply(target, mapper.readTree(body));
+                JsonNode operations = mapper.readTree(body);
+                if (broken(Defect.PATCH_NOT_ATOMIC) && operations != null && operations.isArray()) {
+                    // One operation at a time, each kept: what came before a failure stays applied.
+                    patched = target;
+                    for (JsonNode op : operations) {
+                        try {
+                            patched = JsonPatch.apply(patched, mapper.createArrayNode().add(op));
+                        } catch (JsonPatch.Failure e) {
+                            node.bytes = mapper.writeValueAsBytes(patched);
+                            node.contentType = "application/json";
+                            touch(path, node);
+                            throw e;
+                        }
+                    }
+                } else {
+                    patched = JsonPatch.apply(target, operations);
+                }
             } catch (JsonPatch.Failure e) {
                 status(request, response, callback, e.status());
                 return;
@@ -1889,7 +2331,9 @@ public final class RefLwsServer implements AutoCloseable {
             node.bytes = mapper.writeValueAsBytes(patched);
             node.contentType = "application/json";
             touch(path, node);
-            announce(request, "Update", path, node, null, null);
+            if (!broken(Defect.UPDATES_NOT_ANNOUNCED)) {
+                announce(request, "Update", path, node, null, null);
+            }
             response.setStatus(204);
             response.getHeaders().put(HttpHeader.ETAG, node.etag);
             callback.succeeded();
@@ -1897,7 +2341,14 @@ public final class RefLwsServer implements AutoCloseable {
 
         // ---- delete ----
 
-        private void delete(Request request, Response response, Callback callback, String path) {
+        /**
+         * Deletes a resource, or a container with all it holds when the request asks for it with
+         * {@code Depth: infinity}. A recursive delete is all or nothing: "the client has permissions
+         * for all contents" or nothing is deleted (lws10-core section 8.5), since an operation
+         * "either succeeds completely or fails without partial side effects" (section 8).
+         */
+        private void delete(Request request, Response response, Callback callback, String path, String subject,
+                            String client) {
             Node node = store.get(path);
             if (node == null) {
                 status(request, response, callback, 404);
@@ -1907,39 +2358,83 @@ public final class RefLwsServer implements AutoCloseable {
                 methodNotAllowed(response, callback, "GET, HEAD, POST");
                 return;
             }
-            String ifMatch = request.getHeaders().get("If-Match");
-            if (ifMatch != null && !ifMatch.equals("*") && !ifMatch.equals(node.etag)) {
+            if (stale(request, node)) {
                 status(request, response, callback, 412);
                 return;
             }
-            if (node.container && !node.children.isEmpty()) {
+            boolean recursive = node.container && !node.children.isEmpty();
+            if (recursive && !broken(Defect.DELETES_NON_EMPTY_CONTAINERS)) {
                 String depth = request.getHeaders().get("Depth");
                 if (!"infinity".equalsIgnoreCase(depth)) {
                     status(request, response, callback, 409);
                     return;
                 }
             }
+            if (recursive && authMode == AuthMode.SECURED && !broken(Defect.RECURSIVE_DELETE_UNCHECKED)) {
+                List<String> subtree = new ArrayList<>();
+                subtree(path, subtree);
+                List<String> refused = subtree.stream().filter(m -> store.get(m) != null
+                        && !allowed("delete", store.get(m), absolute(request, m), subject, client)).toList();
+                if (!refused.isEmpty()) {
+                    if (broken(Defect.RECURSIVE_DELETE_PARTIAL)) {
+                        // What may go goes; the rest stays, and the client is told 403.
+                        for (String m : subtree) {
+                            Node member = store.get(m);
+                            if (member != null && !refused.contains(m) && (!member.container || member.children.isEmpty())) {
+                                removeRecursively(request, m);
+                                Node holder = store.get(parentOf(m));
+                                if (holder != null) {
+                                    holder.children.remove(m);
+                                }
+                            }
+                        }
+                    }
+                    status(request, response, callback, 403);
+                    return;
+                }
+            }
             // Announced before the resource goes, while who may read it can still be decided.
             String parentPath = parentOf(path);
-            announce(request, "Delete", path, node, "origin", parentPath);
-            removeRecursively(path);
+            if (!broken(Defect.DELETES_NOT_ANNOUNCED)) {
+                announce(request, "Delete", path, node, "origin", parentPath);
+            }
+            if (broken(Defect.RECURSIVE_DELETE_ORPHANS_MEMBERS)) {
+                store.remove(path);
+            } else {
+                removeRecursively(request, path);
+            }
             Node parent = store.get(parentPath);
             if (parent != null) {
-                parent.children.remove(path);
-                parent.etag = newEtag();
+                if (!broken(Defect.DELETED_STILL_LISTED)) {
+                    parent.children.remove(path);
+                }
+                parent.deletedMembers.incrementAndGet();
+                if (!broken(Defect.CONTAINER_ETAG_UNCHANGED_BY_DELETE)) {
+                    parent.etag = newEtag();
+                }
                 parent.modified = now();
             }
             status(request, response, callback, 204);
         }
 
-        private void removeRecursively(String path) {
+        private void removeRecursively(Request request, String path) {
+            Node existing = store.get(path);
+            if (existing != null && broken(Defect.LINKSET_OUTLIVES_RESOURCE)) {
+                ghostLinksets.put(linksetOf(path), linksetDocument(request, path, existing));
+            }
+            if (existing != null && !existing.container && broken(Defect.INDEX_KEEPS_DELETED)) {
+                Set<String> types = new LinkedHashSet<>();
+                types.add(LWS_NS + "DataResource");
+                types.addAll(existing.declaredTypes);
+                ghostIndex.put(absolute(request, path), types);
+            }
             Node node = store.remove(path);
             if (node != null && node.linksetToken != null) {
                 linksetRefs.remove(node.linksetToken);
             }
             if (node != null && node.container) {
                 for (String child : List.copyOf(node.children)) {
-                    removeRecursively(child);
+                    removeRecursively(request, child);
                 }
             }
         }
@@ -1954,45 +2449,60 @@ public final class RefLwsServer implements AutoCloseable {
             ObjectNode root = mapper.createObjectNode();
             // The context is sent by IRI, as the draft's own example does and as a real server
             // does; harness-core resolves it from its bundled copy, offline (D-0026).
-            root.put("@context", LWS_CONTEXT);
+            if (!broken(Defect.LISTING_WITHOUT_CONTEXT)) {
+                root.put("@context", LWS_CONTEXT);
+            }
             root.put("id", absolute(request, path));
-            root.put("type", "Container");
+            root.put("type", path.equals(STORAGE_PATH) && broken(Defect.STORAGE_ROOT_NOT_A_CONTAINER) ? "Storage" : "Container");
             List<String> children = new ArrayList<>(node.children);
             // The decoy comes first, so a client reading only the first page still meets it.
             children.sort(java.util.Comparator.comparing((String c) -> !c.equals(DECOY))
                     .thenComparing(java.util.Comparator.naturalOrder()));
+            int size = pageSize;
+            int shown = broken(Defect.PAGES_REPEAT_THE_FIRST) ? 1 : page;
             int total = 0;
             List<String> onPage = new ArrayList<>();
             for (String childPath : children) {
-                if (store.containsKey(childPath)) {
-                    if (total >= (page - 1) * PAGE_SIZE && total < page * PAGE_SIZE) {
+                if (store.containsKey(childPath) || broken(Defect.DELETED_STILL_LISTED)) {
+                    if (total >= (shown - 1) * size && total < shown * size) {
                         onPage.add(childPath);
                     }
                     total++;
                 }
             }
+            Object reader = request.getAttribute(SUBJECT_ATTRIBUTE);
+            boolean filtered = broken(Defect.FILTERED_LISTING_WITHOUT_METADATA) && authMode == AuthMode.SECURED
+                    && (reader == null || !reader.equals(storageOwner));
             ArrayNode items = mapper.createArrayNode();
             for (String childPath : onPage) {
                 Node child = store.get(childPath);
                 if (child == null) {
+                    // Only a defect lists what is gone (Defect#DELETED_STILL_LISTED).
+                    ObjectNode ghost = items.addObject();
+                    ghost.put("id", absolute(request, childPath));
+                    ghost.put("type", childPath.endsWith("/") ? "Container" : "DataResource");
                     continue;
                 }
                 ObjectNode item = items.addObject();
                 item.put("id", absolute(request, childPath));
-                item.put("type", child.container ? "Container" : "DataResource");
-                if (!child.container) {
+                item.put("type", child.container && !broken(Defect.LISTING_MISTYPES_CONTAINERS) ? "Container" : "DataResource");
+                if (!child.container && !filtered && !broken(Defect.LISTING_WITHOUT_REPRESENTATIONS)) {
                     // "The description of a data resource MUST also include: representations",
                     // which "MUST describe the representation in the media type with which a
                     // client most recently created or replaced the resource": the only one kept
                     // here. A representation description MUST include its format and SHOULD its
                     // size (section 7.1.3).
                     ObjectNode representation = item.putArray("representations").addObject();
-                    representation.put("format", child.contentType);
+                    representation.put("format", broken(Defect.LISTING_KEEPS_FIRST_FORMAT) && child.firstContentType != null
+                            ? child.firstContentType : child.contentType);
                     representation.put("size", child.bytes == null ? 0 : child.bytes.length);
                 }
-                item.put("modified", child.modified.toString());
+                if (!filtered) {
+                    item.put("modified", child.modified.toString());
+                }
             }
-            root.put("totalItems", total);
+            root.put("totalItems", broken(Defect.TOTAL_ITEMS_PER_PAGE) ? items.size()
+                    : total + (broken(Defect.TOTAL_ITEMS_COUNTS_DELETED) ? node.deletedMembers.get() : 0));
             root.set("items", items);
             return root;
         }
@@ -2005,7 +2515,9 @@ public final class RefLwsServer implements AutoCloseable {
             String storage = absolute(request, STORAGE_PATH);
             ObjectNode root = mapper.createObjectNode();
             ArrayNode context = root.putArray("@context");
-            context.add(CID_CONTEXT);
+            if (!broken(Defect.DESCRIPTION_WITHOUT_CID_CONTEXT)) {
+                context.add(CID_CONTEXT);
+            }
             context.add(LWS_CONTEXT);
             root.put("id", storage);
             root.put("type", "Storage");
@@ -2014,21 +2526,42 @@ public final class RefLwsServer implements AutoCloseable {
                 // type equals MoveResource" (section 6.1.3).
                 ObjectNode move = root.putArray("capability").addObject();
                 move.put("type", "MoveResource");
-                if (!traps.dataMovesOnly()) {
-                    move.putArray("appliesTo").add("DataResource").add("Container");
-                    move.put("preservesIdentifier", true);
+                if (broken(Defect.MOVE_CAPABILITY_MALFORMED)) {
+                    move.put("appliesTo", containerMoves ? "DataResource Container" : "DataResource");
+                    move.put("preservesIdentifier", String.valueOf(preservesIdentifier));
+                } else {
+                    // appliesTo is left out where only data resources move: absent, the capability
+                    // covers data resources only (section 6.1.3).
+                    if (containerMoves) {
+                        move.putArray("appliesTo").add("DataResource").add("Container");
+                    }
+                    if (preservesIdentifier != null) {
+                        move.put("preservesIdentifier", preservesIdentifier);
+                    }
                 }
             }
+            String prefix = broken(Defect.DESCRIPTION_IDS_NOT_URIS) ? "" : storage + "#";
             ArrayNode services = root.putArray("service");
-            service(services, storage + "#storage-root", "StorageRoot", storage);
-            service(services, storage + "#access-grants", "AccessGrantService", absolute(request, GRANTS))
+            service(services, prefix + "storage-root", "StorageRoot", storage);
+            service(services, prefix + "access-grants", "AccessGrantService", absolute(request, GRANTS))
                     .putArray("conformsTo").add(LWS_NS + "AccessProfile");
-            service(services, storage + "#access-requests", "AccessRequestService", absolute(request, REQUESTS))
+            service(services, prefix + "access-requests", "AccessRequestService", absolute(request, REQUESTS))
                     .putArray("conformsTo").add(LWS_NS + "AccessProfile");
-            service(services, storage + "#notifications", "NotificationService", absolute(request, SUBSCRIPTIONS))
-                    .putArray("subscriptionType").add(WEBHOOK);
-            service(services, storage + "#type-index", "TypeIndexService", absolute(request, TYPE_INDEX));
-            service(services, storage + "#type-search", "TypeSearchService", absolute(request, TYPE_SEARCH));
+            ObjectNode notifications = service(services, prefix + "notifications", "NotificationService",
+                    absolute(request, SUBSCRIPTIONS));
+            if (!broken(Defect.NOTIFICATION_SERVICE_WITHOUT_TYPES)) {
+                notifications.putArray("subscriptionType").add(WEBHOOK);
+            }
+            service(services, prefix + "type-index", "TypeIndexService", absolute(request, TYPE_INDEX));
+            ObjectNode search = service(services, prefix + "type-search", "TypeSearchService", absolute(request, TYPE_SEARCH));
+            if (broken(Defect.DESCRIPTION_ENUMERATES_RELATIONS)) {
+                search.putArray("indexedRelations").add("describedby");
+            }
+            if (broken(Defect.INDEX_SERVICE_WITHOUT_ENDPOINT)) {
+                ObjectNode second = services.addObject();
+                second.put("id", prefix + "type-index-2");
+                second.put("type", "TypeIndexService");
+            }
             // The key deliveries are signed with, as the webhook suite requires: a verification
             // method in verificationMethod, referenced from authentication.
             ObjectNode vm = root.putArray("verificationMethod").addObject();
@@ -2053,19 +2586,33 @@ public final class RefLwsServer implements AutoCloseable {
         }
 
         private void addResourceLinks(Request request, Response response, String path, Node node) {
-            if (!path.equals(STORAGE_PATH)) {
-                response.getHeaders().add("Link", "<" + absolute(request, parentOf(path)) + ">; rel=\"up\"");
+            if (!path.equals(STORAGE_PATH) && !node.serverLinksDropped) {
+                String up = broken(Defect.UP_LINK_NAMES_STORAGE_ROOT) ? STORAGE_PATH : parentOf(path);
+                response.getHeaders().add("Link", "<" + absolute(request, up) + ">; rel=\"up\"");
+            }
+            for (String forged : node.forgedUp) {
+                response.getHeaders().add("Link", "<" + forged + ">; rel=\"up\"");
             }
             // "All responses to GET and HEAD requests targeting storage resources MUST include a
             // Link header whose target is the canonical URI of the storage".
-            response.getHeaders().add("Link", storageLink(request));
-            response.getHeaders().add("Link", "<" + LWS_NS + (node.container ? "Container" : "DataResource")
-                    + ">; rel=\"type\"");
+            if (node.container || !broken(Defect.STORAGE_LINK_MISSING_ON_DATA_RESOURCES)) {
+                response.getHeaders().add("Link", storageLink(request));
+            }
+            if (!node.serverLinksDropped) {
+                List<String> types = node.typeOverride != null ? node.typeOverride
+                        : List.of(LWS_NS + (path.equals(STORAGE_PATH) && broken(Defect.STORAGE_ROOT_NOT_A_CONTAINER) ? "Storage"
+                                : node.container ? "Container" : "DataResource"));
+                types.forEach(t -> response.getHeaders().add("Link", "<" + t + ">; rel=\"type\""));
+            }
             // The creation clause names rel="linkset" beside rel="up", and a client has no other
             // way to find where a resource's metadata is edited: there is no path convention it
             // is entitled to assume.
-            response.getHeaders().add("Link", "<" + absolute(request, linksetOf(path))
-                    + ">; rel=\"linkset\"; type=\"" + LINKSET_JSON + "\"");
+            if (node.clientLinkset != null) {
+                response.getHeaders().add("Link", "<" + node.clientLinkset + ">; rel=\"linkset\"");
+            } else {
+                response.getHeaders().add("Link", "<" + absolute(request, linksetOf(path))
+                        + ">; rel=\"linkset\"; type=\"" + LINKSET_JSON + "\"");
+            }
         }
 
         /**
@@ -2134,6 +2681,9 @@ public final class RefLwsServer implements AutoCloseable {
                     ranges.add(new String[] {type, profile, Double.toString(q)});
                 }
             }
+            if (broken(Defect.ACCEPT_WEIGHTS_IGNORED) && ranges.size() > 1) {
+                ranges = ranges.subList(0, 1);
+            }
             ranges.sort(java.util.Comparator.comparingDouble((String[] r) -> -Double.parseDouble(r[2])));
             for (String[] r : ranges) {
                 String type = r[0];
@@ -2184,8 +2734,10 @@ public final class RefLwsServer implements AutoCloseable {
             ttl.append("@prefix dcterms: <http://purl.org/dc/terms/> .\n");
             ttl.append("@prefix schema: <http://schema.org/> .\n");
             ttl.append("@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n");
-            ttl.append(iri(listing.get("id").asText())).append(" a lws:Container ;\n");
-            ttl.append("  lws:totalItems ").append(listing.get("totalItems").asLong());
+            ttl.append(iri(listing.get("id").asText())).append(" a lws:Container");
+            if (!broken(Defect.TURTLE_LISTING_INCOMPLETE)) {
+                ttl.append(" ;\n  lws:totalItems ").append(listing.get("totalItems").asLong());
+            }
             List<String> members = new ArrayList<>();
             listing.get("items").forEach(item -> members.add(iri(item.get("id").asText())));
             if (!members.isEmpty()) {
@@ -2322,6 +2874,12 @@ public final class RefLwsServer implements AutoCloseable {
                 callback.succeeded();
                 return;
             }
+            if (broken(Defect.ERRORS_WITHOUT_PROBLEM_DETAILS)) {
+                response.getHeaders().put(HttpHeader.CONTENT_TYPE, "text/plain");
+                response.write(true, ByteBuffer.wrap(org.eclipse.jetty.http.HttpStatus.getMessage(code)
+                        .getBytes(StandardCharsets.UTF_8)), callback);
+                return;
+            }
             ObjectNode problem = mapper.createObjectNode();
             problem.put("type", "about:blank");
             problem.put("title", org.eclipse.jetty.http.HttpStatus.getMessage(code));
@@ -2332,7 +2890,9 @@ public final class RefLwsServer implements AutoCloseable {
 
         private void methodNotAllowed(Response response, Callback callback, String allow) {
             response.setStatus(405);
-            response.getHeaders().put(HttpHeader.ALLOW, allow);
+            if (!broken(Defect.METHOD_NOT_ALLOWED_WITHOUT_ALLOW)) {
+                response.getHeaders().put(HttpHeader.ALLOW, allow);
+            }
             callback.succeeded();
         }
 
@@ -2422,10 +2982,14 @@ public final class RefLwsServer implements AutoCloseable {
         private Set<String> relationTargets(String uri, Node node, String rel) {
             String key = rel.contains(":") ? rel : rel.toLowerCase(Locale.ROOT);
             if (STRUCTURAL_RELATIONS.contains(key)) {
+                if (key.equals("up") && node.parent != null && broken(Defect.STRUCTURAL_RELATIONS_INDEXED)) {
+                    return Set.of(URI.create(uri).resolve(node.parent).toString());
+                }
                 return Set.of();
             }
-            Set<String> out = new LinkedHashSet<>(node.declaredLinks.getOrDefault(key, Set.of()));
-            ObjectNode linkset = node.linkset;
+            Set<String> out = new LinkedHashSet<>(broken(Defect.LINK_HEADER_RELATIONS_NOT_INDEXED)
+                    ? Set.of() : node.declaredLinks.getOrDefault(key, Set.of()));
+            ObjectNode linkset = broken(Defect.LINKSET_RELATIONS_NOT_INDEXED) ? null : node.linkset;
             if (linkset != null) {
                 for (JsonNode entry : linkset.path("linkset")) {
                     if (!uri.equals(entry.path("anchor").asText())) {
@@ -2470,10 +3034,11 @@ public final class RefLwsServer implements AutoCloseable {
                     throws Exception {
                 boolean search = path.equals(TYPE_SEARCH);
                 String allow = search ? "OPTIONS, QUERY" : "GET, HEAD, OPTIONS";
+                String acceptQuery = sparqlExtension ? LWS_QUERY + ", " + SPARQL_QUERY : LWS_QUERY;
                 if (method.equals("OPTIONS")) {
                     response.getHeaders().put(HttpHeader.ALLOW, allow);
-                    if (search) {
-                        response.getHeaders().put("Accept-Query", LWS_QUERY);
+                    if (search && !broken(Defect.NO_ACCEPT_QUERY)) {
+                        response.getHeaders().put("Accept-Query", acceptQuery);
                     }
                     response.setStatus(204);
                     callback.succeeded();
@@ -2484,8 +3049,8 @@ public final class RefLwsServer implements AutoCloseable {
                 String q = search ? queryParam(request, "q") : null;
                 boolean pageLink = q != null && (method.equals("GET") || method.equals("HEAD"));
                 if (!pageLink && (search ? !method.equals("QUERY") : !(method.equals("GET") || method.equals("HEAD")))) {
-                    if (search) {
-                        response.getHeaders().put("Accept-Query", LWS_QUERY);
+                    if (search && !broken(Defect.NO_ACCEPT_QUERY)) {
+                        response.getHeaders().put("Accept-Query", acceptQuery);
                     }
                     methodNotAllowed(response, callback, allow);
                     return;
@@ -2493,6 +3058,8 @@ public final class RefLwsServer implements AutoCloseable {
                 List<List<String>> typeGroups = List.of();
                 java.util.Map<String, List<List<String>>> relationGroups = new java.util.LinkedHashMap<>();
                 byte[] filterBytes = null;
+                boolean sparql = false;
+                boolean matchNothing = false;
                 if (pageLink && fire(request, Fault.PAGE_GONE)) {
                     status(request, response, callback, 410);
                     return;
@@ -2501,24 +3068,42 @@ public final class RefLwsServer implements AutoCloseable {
                     try {
                         filterBytes = java.util.Base64.getUrlDecoder().decode(q);
                     } catch (IllegalArgumentException e) {
-                        status(request, response, callback, 404);
-                        return;
+                        if (!broken(Defect.UNKNOWN_PAGE_LINKS_ANSWERED)) {
+                            status(request, response, callback, 404);
+                            return;
+                        }
+                        filterBytes = new byte[0];
                     }
                 }
                 if (search && !pageLink) {
                     String contentType = request.getHeaders().get("Content-Type");
-                    if (contentType == null || contentType.isBlank()) {
+                    if ((contentType == null || contentType.isBlank()) && !broken(Defect.QUERY_WITHOUT_CONTENT_TYPE_ACCEPTED)) {
                         status(request, response, callback, 400);
                         return;
                     }
-                    String essence = contentType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
-                    if (!essence.equals(LWS_QUERY)) {
-                        response.getHeaders().put("Accept-Query", LWS_QUERY);
+                    String essence = contentType == null ? LWS_QUERY : contentType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+                    sparql = sparqlExtension && essence.equals(SPARQL_QUERY);
+                    if (!essence.equals(LWS_QUERY) && !sparql && !broken(Defect.ANY_QUERY_FORMAT_ACCEPTED)) {
+                        if (!broken(Defect.NO_ACCEPT_QUERY)) {
+                            response.getHeaders().put("Accept-Query", acceptQuery);
+                        }
                         status(request, response, callback, 415);
                         return;
                     }
                     try (InputStream in = Content.Source.asInputStream(request)) {
                         filterBytes = in.readAllBytes();
+                    }
+                    if (sparql) {
+                        // The one SPARQL shape the extension understands, as the baseline filter
+                        // it means; its page links are that filter's.
+                        java.util.regex.Matcher select = SPARQL_TYPE_SELECT.matcher(new String(filterBytes, StandardCharsets.UTF_8));
+                        if (!select.matches() || !ABSOLUTE_IRI.matcher(select.group(2)).matches()) {
+                            status(request, response, callback, 400);
+                            return;
+                        }
+                        ObjectNode equivalent = mapper.createObjectNode();
+                        equivalent.putArray("type").add(select.group(2));
+                        filterBytes = bytes(equivalent);
                     }
                 }
                 if (search) {
@@ -2526,7 +3111,7 @@ public final class RefLwsServer implements AutoCloseable {
                     try {
                         filter = filterBytes.length == 0 ? mapper.createObjectNode() : mapper.readTree(filterBytes);
                     } catch (Exception e) {
-                        filter = null;
+                        filter = broken(Defect.MALFORMED_QUERY_ACCEPTED) ? mapper.createObjectNode() : null;
                     }
                     if (filter == null || !filter.isObject()) {
                         status(request, response, callback, 400);
@@ -2535,7 +3120,7 @@ public final class RefLwsServer implements AutoCloseable {
                     int groups = 0;
                     List<List<String>> types = new ArrayList<>();
                     for (var field : (Iterable<java.util.Map.Entry<String, JsonNode>>) filter::fields) {
-                        if (field.getKey().startsWith("@")) {
+                        if (field.getKey().startsWith("@") && !broken(Defect.AT_MEMBERS_CONSTRAIN)) {
                             continue;
                         }
                         List<List<String>> parsed = groups(field.getValue());
@@ -2548,19 +3133,36 @@ public final class RefLwsServer implements AutoCloseable {
                             types.addAll(parsed);
                         } else if (!parsed.isEmpty()) {
                             relationGroups.computeIfAbsent(field.getKey(), k -> new ArrayList<>()).addAll(parsed);
+                        } else if (broken(Defect.EMPTY_KEYS_MATCH_NOTHING)) {
+                            matchNothing = true;
                         }
                     }
                     if (groups > MAX_FILTER_GROUPS) {
-                        status(request, response, callback, 422);
-                        return;
+                        if (!broken(Defect.COMPLEX_FILTERS_NARROWED)) {
+                            status(request, response, callback, 422);
+                            return;
+                        }
+                        // Cut down to the first group, silently, and paged as that filter.
+                        types = new ArrayList<>(types.subList(0, Math.min(types.size(), 1)));
+                        relationGroups.clear();
+                        ObjectNode narrowed = mapper.createObjectNode();
+                        ArrayNode kept = narrowed.putArray("type");
+                        types.forEach(g -> {
+                            ArrayNode group = kept.addArray();
+                            g.forEach(group::add);
+                        });
+                        filterBytes = bytes(narrowed);
                     }
                     typeGroups = types;
                 }
                 String accept = request.getHeaders().get("Accept");
-                String mediaType = indexMediaType(accept);
+                String mediaType = broken(Defect.SEARCH_IGNORES_ACCEPT) && search ? LWS_JSONLD : indexMediaType(accept);
                 if (mediaType == null) {
                     status(request, response, callback, 406);
                     return;
+                }
+                if (search && mediaType.equals(LWS_JSONLD) && broken(Defect.SEARCH_PROFILE_DROPPED)) {
+                    mediaType = LD_JSON;
                 }
                 // JSON-LD in the LWS profile, or the same document as plain JSON for a client that
                 // prefers application/json: the response is negotiated, so it varies on Accept
@@ -2571,37 +3173,72 @@ public final class RefLwsServer implements AutoCloseable {
                 if (search) {
                     doc.put("type", "ContainerPage");
                     java.util.TreeMap<String, Set<String>> matches = new java.util.TreeMap<>();
-                    readable(request).forEach((uri, types) -> matches.put(uri, types));
+                    readable(request, sparql && broken(Defect.EXTENSION_FORMAT_UNFILTERED))
+                            .forEach((uri, types) -> matches.put(uri, types));
+                    if (broken(Defect.UNINDEXED_RELATIONS_IGNORED)) {
+                        // A relation no resource here has a target for is no constraint at all.
+                        relationGroups.keySet().removeIf(rel -> matches.keySet().stream().noneMatch(uri -> {
+                            String p = pathOf(request, uri);
+                            Node n = p == null ? null : store.get(p);
+                            return n != null && !relationTargets(uri, n, rel).isEmpty();
+                        }));
+                    }
+                    final List<List<String>> typeFilter = typeGroups;
+                    boolean nothing = matchNothing;
                     for (var e : matches.entrySet()) {
                         String matchPath = pathOf(request, e.getKey());
                         Node node = matchPath == null ? null : store.get(matchPath);
-                        boolean all = typeGroups.stream().allMatch(g -> g.stream().anyMatch(e.getValue()::contains))
+                        java.util.function.Predicate<List<String>> typeMatch = g -> g.stream().anyMatch(e.getValue()::contains)
+                                || (broken(Defect.NATIVE_CLASSES_IGNORED) && g.stream().anyMatch(v -> v.startsWith(LWS_NS)));
+                        boolean typesHold = broken(Defect.TYPE_GROUPS_ORED) && !typeFilter.isEmpty()
+                                ? typeFilter.stream().anyMatch(typeMatch) : typeFilter.stream().allMatch(typeMatch);
+                        boolean all = !nothing && typesHold
                                 && relationGroups.entrySet().stream().allMatch(r -> {
                                     Set<String> targets = node == null ? Set.of() : relationTargets(e.getKey(), node, r.getKey());
-                                    return r.getValue().stream().allMatch(g -> g.stream().anyMatch(targets::contains));
+                                    java.util.function.Predicate<List<String>> held = g -> g.stream().anyMatch(targets::contains);
+                                    return broken(Defect.RELATION_GROUPS_ORED) ? r.getValue().stream().anyMatch(held)
+                                            : r.getValue().stream().allMatch(held);
                                 });
                         if (all) {
                             ObjectNode item = items.addObject();
                             item.put("id", e.getKey());
                             ArrayNode t = item.putArray("type");
                             e.getValue().forEach(v -> t.add(v.startsWith(LWS_NS) ? v.substring(LWS_NS.length()) : v));
+                            if (subject != null && broken(Defect.SEARCH_REMEMBERS_REVOKED)) {
+                                searched.computeIfAbsent(subject, k -> ConcurrentHashMap.newKeySet()).add(e.getKey());
+                            }
+                            if (node != null && broken(Defect.SEARCH_NOT_SAFE)) {
+                                Node holder = store.get(parentOf(matchPath));
+                                if (holder != null) {
+                                    holder.etag = newEtag();
+                                }
+                            }
                         }
+                    }
+                    if (items.isEmpty() && broken(Defect.NO_MATCH_IS_404)) {
+                        status(request, response, callback, 404);
+                        return;
                     }
                 } else {
                     doc.put("type", "TypeIndex");
                     java.util.TreeSet<String> types = new java.util.TreeSet<>();
-                    readable(request).values().forEach(types::addAll);
+                    if (!broken(Defect.TYPE_INDEX_EMPTY)) {
+                        readable(request, false).values().forEach(types::addAll);
+                    }
                     types.forEach(v -> items.addObject().put("id", v));
                 }
                 doc.put("totalItems", items.size());
                 ArrayNode shown = items;
                 if (search) {
                     // PAGE_SIZE results a page, so the paging definition spans pages here.
-                    int page = pageLink ? requestedPage(request) : 1;
+                    int page = pageLink && !broken(Defect.SEARCH_PAGES_REPEAT) ? requestedPage(request) : 1;
                     int pages = Math.max(1, (items.size() + PAGE_SIZE - 1) / PAGE_SIZE);
                     if (page < 1 || page > pages) {
-                        status(request, response, callback, 404);
-                        return;
+                        if (!broken(Defect.UNKNOWN_PAGE_LINKS_ANSWERED)) {
+                            status(request, response, callback, 404);
+                            return;
+                        }
+                        page = 1;
                     }
                     String token = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(filterBytes);
                     String base = absolute(request, TYPE_SEARCH) + "?q=" + token + "&page=";
@@ -2627,15 +3264,19 @@ public final class RefLwsServer implements AutoCloseable {
                 response.setStatus(200);
                 response.getHeaders().put(HttpHeader.CONTENT_TYPE, mediaType);
                 // authorization-filtered, so never to be reused for another client (section 8)
-                response.getHeaders().put(HttpHeader.CACHE_CONTROL, "private, no-store");
-                response.getHeaders().put(HttpHeader.VARY, "Authorization, Accept");
+                response.getHeaders().put(HttpHeader.CACHE_CONTROL,
+                        broken(Defect.INDEX_RESPONSES_SHAREABLE) ? "public, max-age=60" : "private, no-store");
+                response.getHeaders().put(HttpHeader.VARY,
+                        search && broken(Defect.SEARCH_VARY_WITHOUT_ACCEPT) ? "Authorization" : "Authorization, Accept");
                 send(response, callback, bytes(doc), !method.equals("HEAD"));
             }
 
             /** A key's value as CNF groups, or null when it breaks the grammar (section 7.2). */
             private List<List<String>> groups(JsonNode value) {
+                boolean lenient = broken(Defect.FILTER_GRAMMAR_UNCHECKED);
                 if (!value.isArray()) {
-                    return null;
+                    // A lenient parser takes a lone string for a one-element array.
+                    return lenient && value.isTextual() ? List.of(List.of(value.asText())) : lenient ? List.of() : null;
                 }
                 List<List<String>> out = new ArrayList<>();
                 for (JsonNode element : value) {
@@ -2645,27 +3286,39 @@ public final class RefLwsServer implements AutoCloseable {
                     } else if (element.isArray() && !element.isEmpty()) {
                         for (JsonNode member : element) {
                             if (!member.isTextual()) {
+                                if (lenient) {
+                                    continue;
+                                }
                                 return null;
                             }
                             group.add(member.asText());
                         }
+                    } else if (lenient) {
+                        continue;
                     } else {
                         return null;
                     }
-                    if (!group.stream().allMatch(v -> ABSOLUTE_IRI.matcher(v).matches())) {
+                    if (!lenient && !group.stream().allMatch(v -> ABSOLUTE_IRI.matcher(v).matches())) {
                         return null;
                     }
-                    if (!out.contains(group)) {
+                    if (out.contains(group) && broken(Defect.DUPLICATE_GROUPS_REFUSED)) {
+                        return null;
+                    }
+                    if (!group.isEmpty() && !out.contains(group)) {
                         out.add(group);
                     }
                 }
                 return out;
             }
 
-            /** Every resource the client may read now, with its types. */
-            private java.util.Map<String, Set<String>> readable(Request request) {
+            /**
+             * Every resource the client may read now, with its types; with {@code anyone}, every
+             * resource, read or not, which is what a broken extension does.
+             */
+            private java.util.Map<String, Set<String>> readable(Request request, boolean anyone) {
                 java.util.Map<String, Set<String>> out = new java.util.HashMap<>();
                 Instant settled = Instant.now().minus(traps.indexLag());
+                Set<String> remembered = subject == null ? Set.of() : searched.getOrDefault(subject, Set.of());
                 store.forEach((path, node) -> {
                     // The decoy is a trap for listings, not for the index; a write the index has
                     // not caught up with yet (Traps#indexLag) is left out, never shown stale.
@@ -2673,13 +3326,22 @@ public final class RefLwsServer implements AutoCloseable {
                         return;
                     }
                     String uri = absolute(request, path);
-                    if (authMode != AuthMode.SECURED || allowed("read", node, uri, subject, client)) {
+                    if (anyone || authMode != AuthMode.SECURED || allowed("read", node, uri, subject, client)
+                            || remembered.contains(uri)) {
                         Set<String> types = new LinkedHashSet<>();
                         types.add(LWS_NS + (node.container ? "Container" : "DataResource"));
-                        types.addAll(node.declaredTypes);
+                        Set<String> declared = new LinkedHashSet<>(node.declaredTypes);
+                        if (broken(Defect.LINK_TYPES_NOT_INDEXED)) {
+                            declared.removeAll(node.linkTypes);
+                        }
+                        if (broken(Defect.CONTENT_TYPES_NOT_INDEXED)) {
+                            declared.retainAll(node.linkTypes);
+                        }
+                        types.addAll(declared);
                         out.put(uri, types);
                     }
                 });
+                ghostIndex.forEach(out::putIfAbsent);
                 return out;
             }
 
@@ -2769,6 +3431,10 @@ public final class RefLwsServer implements AutoCloseable {
                     continue;
                 }
                 ObjectNode activity = activity(type, uri, node);
+                if (broken(Defect.ACTOR_DISCLOSED)) {
+                    Object actor = request.getAttribute(SUBJECT_ATTRIBUTE);
+                    activity.put("actor", actor == null ? FOAF_AGENT : actor.toString());
+                }
                 if (relation != null) {
                     activity.put(relation, absolute(request, related));
                 }
@@ -2813,7 +3479,14 @@ public final class RefLwsServer implements AutoCloseable {
                 if (t.equals(uri)) {
                     return true;
                 }
+                if (!t.endsWith("/") && broken(Defect.TOPICS_COVER_SIBLINGS)) {
+                    String topicPath = pathOf(request, t);
+                    return topicPath != null && parentOf(topicPath).equals(parentOf(path));
+                }
                 String topic = t.endsWith("/") ? pathOf(request, t) : null;
+                if (topic != null && broken(Defect.TOPICS_SHALLOW)) {
+                    return parentOf(path).equals(topic);
+                }
                 return topic != null && inside(path, topic);
             });
         }
@@ -2851,7 +3524,9 @@ public final class RefLwsServer implements AutoCloseable {
             ObjectNode envelope = mapper.createObjectNode();
             envelope.putArray("@context").add(LWS_CONTEXT).add(AS_CONTEXT);
             envelope.put("type", "Notification");
-            envelope.put("storage", absolute(request, STORAGE_PATH));
+            if (!broken(Defect.ENVELOPE_WITHOUT_STORAGE)) {
+                envelope.put("storage", absolute(request, STORAGE_PATH));
+            }
             envelope.set("activity", activity);
             try {
                 URI target = URI.create(inbox);
@@ -2861,7 +3536,7 @@ public final class RefLwsServer implements AutoCloseable {
                 byte[] body = bytes(envelope);
                 Fault forgery = nextForgery();
                 String storage = absolute(request, STORAGE_PATH);
-                String keyid = forgery == Fault.FORGED_KEYID_WITHOUT_FRAGMENT ? storage
+                String keyid = forgery == Fault.FORGED_KEYID_WITHOUT_FRAGMENT || broken(Defect.KEYID_WITHOUT_FRAGMENT) ? storage
                         : forgery == Fault.FORGED_FOREIGN_KEY_DOCUMENT ? absolute(request, FOREIGN_KEYS) + "#notify-key"
                         : storage + "#notify-key";
                 attempt(target, body, keyid, subscription, 1, forgery);
@@ -2882,10 +3557,12 @@ public final class RefLwsServer implements AutoCloseable {
                         .getBytes(StandardCharsets.UTF_8);
             }
             Map<String, String> headers = new LinkedHashMap<>();
-            headers.put("Content-Type", LWS_JSONLD);
+            headers.put("Content-Type", broken(Defect.DELIVERIES_AS_PLAIN_JSON) ? "application/json" : LWS_JSONLD);
             headers.put("Content-Digest", signed.contentDigest());
-            headers.put("Signature-Input", signed.signatureInput());
-            headers.put("Signature", signed.signature());
+            if (!broken(Defect.DELIVERIES_UNSIGNED)) {
+                headers.put("Signature-Input", signed.signatureInput());
+                headers.put("Signature", signed.signature());
+            }
             courier.send(new Delivery(target, headers, sent, forgery)).whenComplete((answered, error) -> {
                 int status = answered == null ? 0 : answered;
                 if (status / 100 == 2) {
@@ -2894,7 +3571,10 @@ public final class RefLwsServer implements AutoCloseable {
                     }
                     return;
                 }
-                boolean retryable = status == 0 || status / 100 == 5;
+                if (broken(Defect.SUBSCRIPTIONS_NEVER_DEACTIVATED)) {
+                    return;
+                }
+                boolean retryable = (status == 0 || status / 100 == 5) && !broken(Defect.DELIVERIES_NOT_RETRIED);
                 if (retryable && attempt < DELIVERY_ATTEMPTS) {
                     java.util.concurrent.CompletableFuture.delayedExecutor(1, java.util.concurrent.TimeUnit.SECONDS)
                             .execute(() -> attempt(target, body, keyid, subscription, attempt + 1, forgery));
@@ -2923,12 +3603,14 @@ public final class RefLwsServer implements AutoCloseable {
             try {
                 String digest = "sha-256=:" + java.util.Base64.getEncoder().encodeToString(
                         java.security.MessageDigest.getInstance("SHA-256").digest(body)) + ":";
-                String params = "(\"@method\" \"@scheme\" \"@authority\" \"@path\" \"content-type\" \"content-digest\")"
+                boolean digested = !broken(Defect.SIGNATURE_OMITS_DIGEST);
+                String params = "(\"@method\" \"@scheme\" \"@authority\" \"@path\" \"content-type\""
+                        + (digested ? " \"content-digest\")" : ")")
                         + ";created=" + Instant.now().getEpochSecond() + ";keyid=\"" + keyid + "\";alg=\"ecdsa-p256-sha256\"";
                 String path = target.getRawPath() == null || target.getRawPath().isEmpty() ? "/" : target.getRawPath();
                 String base = "\"@method\": POST\n\"@scheme\": " + target.getScheme() + "\n\"@authority\": "
                         + target.getRawAuthority() + "\n\"@path\": " + path + "\n\"content-type\": " + LWS_JSONLD
-                        + "\n\"content-digest\": " + digest + "\n\"@signature-params\": " + params;
+                        + (digested ? "\n\"content-digest\": " + digest : "") + "\n\"@signature-params\": " + params;
                 java.security.Signature s = java.security.Signature.getInstance("SHA256withECDSAinP1363Format");
                 s.initSign(key.toECPrivateKey());
                 s.update(base.getBytes(StandardCharsets.UTF_8));
@@ -2991,7 +3673,9 @@ public final class RefLwsServer implements AutoCloseable {
                     send(response, callback, bytes(subscriptionDocument(request, sub)), method.equals("GET"));
                 }
                 case "DELETE" -> {
-                    subscriptions.remove(id);
+                    if (!broken(Defect.CANCELLED_SUBSCRIPTIONS_KEPT)) {
+                        subscriptions.remove(id);
+                    }
                     status(request, response, callback, 204);
                 }
                 default -> methodNotAllowed(response, callback, "GET, HEAD, DELETE");
@@ -3017,13 +3701,18 @@ public final class RefLwsServer implements AutoCloseable {
             // type and topic are REQUIRED, type one of the advertised subscription types, topic an
             // array of URIs; a WebhookSubscription also needs the inbox it delivers to.
             JsonNode topic = body == null ? null : body.path("topic");
-            if (body == null || !body.isObject() || !WEBHOOK.equals(body.path("type").asText(null))
-                    || !topic.isArray() || topic.isEmpty() || !isUri(body.path("inbox"))) {
+            boolean unchecked = broken(Defect.SUBSCRIPTION_REQUESTS_UNCHECKED);
+            if (body == null || !body.isObject() || !isUri(body.path("inbox"))
+                    || (!unchecked && (!WEBHOOK.equals(body.path("type").asText(null)) || !topic.isArray() || topic.isEmpty()))) {
+                status(request, response, callback, 400);
+                return;
+            }
+            if (broken(Defect.EXPIRES_REFUSED) && body.has("expires")) {
                 status(request, response, callback, 400);
                 return;
             }
             List<String> topics = new ArrayList<>();
-            for (JsonNode t : topic) {
+            for (JsonNode t : topic.isArray() ? topic : List.<JsonNode>of()) {
                 if (!isUri(t)) {
                     status(request, response, callback, 400);
                     return;
@@ -3033,7 +3722,7 @@ public final class RefLwsServer implements AutoCloseable {
             // "If a subscriber does not have the equivalent of read access to all resources
             // listed in the topic array, the server MUST reject the subscription request." The
             // broken twin forbids nothing, so it subscribes anyone to anything.
-            if (authMode == AuthMode.SECURED) {
+            if (authMode == AuthMode.SECURED && !broken(Defect.SUBSCRIBE_WITHOUT_READ_CHECK)) {
                 for (String t : topics) {
                     String topicPath = pathOf(request, t);
                     Node node = topicPath == null ? null : store.get(topicPath);
@@ -3051,7 +3740,8 @@ public final class RefLwsServer implements AutoCloseable {
             response.getHeaders().put(HttpHeader.LOCATION, absolute(request, SUBSCRIPTIONS + id));
             // "The response to a successful subscription creation request MUST use the
             // application/ld+json; profile="https://www.w3.org/ns/lws/v1" media type"
-            response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
+            response.getHeaders().put(HttpHeader.CONTENT_TYPE,
+                    broken(Defect.SUBSCRIPTION_ANSWERED_AS_JSON) ? "application/json" : LWS_JSONLD);
             response.write(true, ByteBuffer.wrap(bytes(subscriptionDocument(request, sub))), callback);
         }
 
@@ -3068,6 +3758,7 @@ public final class RefLwsServer implements AutoCloseable {
             root.put("type", "Container");
             ArrayNode items = root.putArray("items");
             subscriptions.values().stream()
+                    .filter(s -> !broken(Defect.SUBSCRIPTIONS_UNLISTED))
                     .filter(s -> owner || (subject != null && subject.equals(s.subscriber())))
                     .map(Subscription::id).sorted()
                     .forEach(id -> {
@@ -3087,7 +3778,7 @@ public final class RefLwsServer implements AutoCloseable {
         private ObjectNode subscriptionDocument(Request request, Subscription sub) {
             ObjectNode doc = mapper.createObjectNode();
             doc.putArray("@context").add(LWS_CONTEXT);
-            doc.put("type", WEBHOOK);
+            doc.put("type", broken(Defect.SUBSCRIPTION_MISTYPED) ? "Subscription" : WEBHOOK);
             doc.put("subscription", absolute(request, SUBSCRIPTIONS + sub.id()));
             ArrayNode topics = doc.putArray("topic");
             sub.topics().forEach(topics::add);
@@ -3137,7 +3828,8 @@ public final class RefLwsServer implements AutoCloseable {
                             container(request, response, callback, method.equals("GET"));
                         }
                         case "POST" -> {
-                            if (secured && (subject == null || (grantsService && !owner))) {
+                            if (secured && (subject == null || (grantsService && !owner)
+                                    || (!grantsService && !owner && broken(Defect.ACCESS_REQUESTS_REFUSED)))) {
                                 deny(request, response, callback, subject);
                                 return;
                             }
@@ -3163,12 +3855,18 @@ public final class RefLwsServer implements AutoCloseable {
                 }
                 switch (method) {
                     case "GET", "HEAD" -> {
+                        ObjectNode document = record.document();
+                        if (broken(Defect.GRANT_READ_BACK_INCOMPLETE)) {
+                            document = document.deepCopy();
+                            document.remove("@context");
+                            document.remove("storage");
+                        }
                         response.setStatus(200);
                         response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
                         response.getHeaders().put(HttpHeader.ETAG, record.etag());
                         response.getHeaders().add("Link", "<" + absolute(request, base) + ">; rel=\"up\"");
                         response.getHeaders().add("Link", storageLink(request));
-                        send(response, callback, bytes(record.document()), method.equals("GET"));
+                        send(response, callback, bytes(document), method.equals("GET"));
                     }
                     case "DELETE" -> {
                         records.remove(id);
@@ -3191,8 +3889,9 @@ public final class RefLwsServer implements AutoCloseable {
                 ObjectNode root = mapper.createObjectNode();
                 root.put("@context", LWS_CONTEXT);
                 root.put("id", absolute(request, base));
-                root.put("type", "Container");
-                ArrayNode items = root.putArray("items");
+                boolean container = !broken(Defect.GRANT_SERVICE_NOT_A_CONTAINER);
+                root.put("type", container ? "Container" : "Collection");
+                ArrayNode items = root.putArray(container ? "items" : "member");
                 records.keySet().stream().sorted().forEach(id -> {
                     ObjectNode item = items.addObject();
                     item.put("id", absolute(request, base + id));
@@ -3203,7 +3902,9 @@ public final class RefLwsServer implements AutoCloseable {
                 response.setStatus(200);
                 response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
                 response.getHeaders().put(HttpHeader.ETAG, grantsService ? grantsEtag : requestsEtag);
-                response.getHeaders().add("Link", "<" + LWS_NS + "Container>; rel=\"type\"");
+                if (container) {
+                    response.getHeaders().add("Link", "<" + LWS_NS + "Container>; rel=\"type\"");
+                }
                 response.getHeaders().add("Link", storageLink(request));
                 send(response, callback, bytes(root), withBody);
             }
@@ -3224,7 +3925,8 @@ public final class RefLwsServer implements AutoCloseable {
                         || !body.path("storage").isTextual()
                         || (body.has("inbox") && !isUri(body.path("inbox")))
                         ? null : policies(body.path("access"));
-                if (policies == null) {
+                if (policies == null || (broken(Defect.UNKNOWN_GRANT_PROPERTIES_REFUSED) && !java.util.Set.of(
+                        "@context", "id", "type", "storage", "access", "inbox").containsAll(fieldNames(body)))) {
                     status(request, response, callback, 400);
                     return;
                 }
@@ -3235,7 +3937,7 @@ public final class RefLwsServer implements AutoCloseable {
                 bump();
                 // "When an inbox property is present on an access request or access grant, the server
                 // SHOULD deliver notifications to that endpoint" (section 11.6).
-                if (grantsService && body.path("inbox").isTextual()) {
+                if (grantsService && body.path("inbox").isTextual() && !broken(Defect.GRANT_INBOX_IGNORED)) {
                     ObjectNode activity = mapper.createObjectNode();
                     activity.putArray("type").add("Create");
                     ObjectNode object = activity.putObject("object");
@@ -3312,12 +4014,19 @@ public final class RefLwsServer implements AutoCloseable {
                 for (JsonNode c : constraint) {
                     String left = c.path("leftOperand").asText("");
                     String op = c.path("operator").asText("");
-                    if (!LEFT_OPERANDS.contains(left) || !OPERATORS.contains(op) || !c.has("rightOperand")) {
+                    if (!LEFT_OPERANDS.contains(left) || !OPERATORS.contains(op) || !c.has("rightOperand")
+                            || (left.equals("purpose") && broken(Defect.PURPOSE_CONSTRAINTS_REFUSED))) {
                         return null;
                     }
                     out.add(new Constraint(left, op, c.get("rightOperand")));
                 }
                 return out;
+            }
+
+            private Set<String> fieldNames(JsonNode body) {
+                Set<String> names = new LinkedHashSet<>();
+                body.fieldNames().forEachRemaining(names::add);
+                return names;
             }
 
             private boolean hasType(JsonNode type, String wanted) {

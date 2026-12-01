@@ -921,6 +921,98 @@ entries:
                 - pointer: /id
                   equalsIri: "${outer}"
 
+  - id: "#delete-container-recursive-needs-every-member"
+    type: NegativeTest
+    name: delete-container-recursive-needs-every-member
+    label: A recursive DELETE by an agent who may not delete every member deletes nothing
+    comment: >-
+      A recursive delete needs the client to have "permissions for all contents" (section 8.5,
+      its example), and operations are handled "atomically and consistently, meaning each
+      operation either succeeds completely or fails without partial side effects" (section 8).
+      bob may delete the container and one of its two members, but not the other: his
+      recursive DELETE is refused, and both members and the container are still there, none
+      deleted on the way. alice's recursive DELETE of another container first shows the storage
+      deletes recursively at all; a storage that does not makes the test inapplicable.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#operations
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
+    traits: [Delete, Get, Container, Authz, AccessGrants]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/operations-core-four-atomic
+      - https://example.org/touchstone/req/lws10-core/delete-401-403-404-semantics
+    prereqs:
+      hierarchy:
+        - container: probe
+        - dataResource: probeMember
+          in: probe
+          contentType: text/plain
+          body: deleted with its container
+        - container: box
+          authorization:
+            read: [bob]
+            delete: [bob]
+        - dataResource: deletable
+          in: box
+          contentType: text/plain
+          body: bob may delete this
+          authorization:
+            read: [bob]
+            delete: [bob]
+        - dataResource: kept
+          in: box
+          contentType: text/plain
+          body: bob may read this, not delete it
+          authorization:
+            read: [bob]
+    steps:
+      - label: alice's recursive DELETE of another container is accepted (otherwise the storage does not delete recursively, and this test does not apply)
+        precondition: true
+        request:
+          method: DELETE
+          url: "${probe}"
+          ifMatch: current
+          otherHeaders:
+            - headerName: Depth
+              headerValue: infinity
+        response:
+          statusCode: 204
+      - label: bob's recursive DELETE of the container is refused
+        as: bob
+        request:
+          method: DELETE
+          url: "${box}"
+          ifMatch: current
+          otherHeaders:
+            - headerName: Depth
+              headerValue: infinity
+        response:
+          statusCode: "4xx"
+      - label: the member bob may not delete is still there
+        request:
+          method: GET
+          url: "${kept}"
+        response:
+          statusCode: 200
+      - label: and so is the one he may, since nothing was deleted
+        request:
+          method: GET
+          url: "${deletable}"
+        response:
+          statusCode: 200
+      - label: and the container still lists both
+        request:
+          method: GET
+          url: "${box}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              count: 2
+
   - id: "#containment-hierarchy-consistent"
     type: ValidationTest
     name: containment-hierarchy-consistent

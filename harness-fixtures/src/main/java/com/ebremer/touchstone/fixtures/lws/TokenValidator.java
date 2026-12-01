@@ -34,8 +34,17 @@ public final class TokenValidator {
         }
     }
 
+    /**
+     * A check a broken twin of the reference storage leaves out ({@link Defect}): each is one a
+     * compliant storage must make.
+     */
+    public enum Check { AUDIENCE, ISSUER, NOT_BEFORE, ISSUED_AT }
+
     private final DefaultJWTProcessor<SecurityContext> processor;
+    private final String issuer;
+    private final JWKSource<SecurityContext> jwks;
     private final String audience;
+    private final Set<Check> unchecked;
 
     /** @param audience the storage URI, which a valid token's {@code aud} includes */
     public TokenValidator(String issuer, URL jwksUri, String audience) {
@@ -48,16 +57,31 @@ public final class TokenValidator {
 
     /** With the keys from {@code jwks} directly, for an authorization server in the same process. */
     public TokenValidator(String issuer, JWKSource<SecurityContext> jwks, String audience) {
+        this(issuer, jwks, audience, Set.of());
+    }
+
+    private TokenValidator(String issuer, JWKSource<SecurityContext> jwks, String audience, Set<Check> unchecked) {
+        this.issuer = issuer;
+        this.jwks = jwks;
         this.audience = audience;
+        this.unchecked = Set.copyOf(unchecked);
         this.processor = new DefaultJWTProcessor<>();
         // RFC 9068 access tokens carry typ=at+jwt; the default verifier only allows JWT.
         processor.setJWSTypeVerifier(new DefaultJOSEObjectTypeVerifier<>(
                 new JOSEObjectType("at+jwt"), JOSEObjectType.JWT, null));
         processor.setJWSKeySelector(new JWSVerificationKeySelector<>(JWSAlgorithm.RS256, jwks));
-        processor.setJWTClaimsSetVerifier(new DefaultJWTClaimsVerifier<>(
-                audience,
-                new JWTClaimsSet.Builder().issuer(issuer).build(),
-                Set.of("sub", "iss", "aud", "exp")));
+        DefaultJWTClaimsVerifier<SecurityContext> claims = new DefaultJWTClaimsVerifier<>(
+                unchecked.contains(Check.AUDIENCE) ? null : audience,
+                unchecked.contains(Check.ISSUER) ? new JWTClaimsSet.Builder().build()
+                        : new JWTClaimsSet.Builder().issuer(issuer).build(),
+                Set.of("sub", "iss", "aud", "exp"));
+        processor.setJWTClaimsSetVerifier(!unchecked.contains(Check.NOT_BEFORE) ? claims
+                : (set, context) -> claims.verify(new JWTClaimsSet.Builder(set).notBeforeTime(null).build(), context));
+    }
+
+    /** This validator with {@code checks} left out: what a broken twin of the reference storage uses. */
+    TokenValidator without(Set<Check> checks) {
+        return new TokenValidator(issuer, jwks, audience, checks);
     }
 
     /** @return the validated subject (sub claim) */
@@ -76,7 +100,7 @@ public final class TokenValidator {
         // Nimbus accepts a token whose aud includes the storage, which is what the 19 October 2026
         // draft asks ("Verify the aud claim includes the URI of the storage"), and does not look at
         // iat. A token issued in the future was not issued.
-        if (claims.getIssueTime() != null
+        if (!unchecked.contains(Check.ISSUED_AT) && claims.getIssueTime() != null
                 && claims.getIssueTime().toInstant().isAfter(java.time.Instant.now().plusSeconds(60))) {
             throw new InvalidTokenException("iat lies in the future");
         }

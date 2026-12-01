@@ -676,15 +676,18 @@ entries:
       descendants, as this would introduce a cycle in the containment hierarchy", and such an
       update is rejected with a 4xx. Only a storage that moves containers is asked; one that
       does not refuses any container move, which move-container-refused-without-container-support
-      checks.
+      checks. Such a move is the one way a client could make "a container ... directly or
+      indirectly contain itself", which section 6 forbids outright.
     status: Proposed
     level: MUST
     source:
       - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#moving-resources
       - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#security-moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#containment-integrity
     traits: [Patch, Get, Linkset, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-containment-integrity-cycles
+      - https://example.org/touchstone/req/lws10-core/containment-no-cycles
     prereqs:
       hierarchy:
         - container: outer
@@ -1254,3 +1257,561 @@ entries:
           url: "${subscription}"
         response:
           statusCode: ["2xx", "4xx"]
+
+  - id: "#move-container-needs-delete-of-subtree"
+    type: NegativeTest
+    name: move-container-needs-delete-of-subtree
+    label: An agent who may not delete everything a container holds cannot move it
+    comment: >-
+      "The authorization required to move a container is the authorization required to delete
+      it recursively ... together with the authorization to create in the destination
+      container. A server MUST evaluate that authorization for the whole subtree before applying
+      the change, and MUST NOT apply the change partially." bob may read, modify and delete the
+      container and create in the destination, but not delete the data resource the container
+      holds. The move is refused, and afterwards nothing has moved: the container is where it
+      was and still holds the resource, and the destination is empty.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#security-moving-resources
+    traits: [Patch, Get, Linkset, Container, Authz, AccessGrants]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/move-container-subtree-authorization
+      - https://example.org/touchstone/req/lws10-core/security-move-container-subtree
+    prereqs:
+      hierarchy:
+        - container: destination
+          authorization:
+            read: [bob]
+            create: [bob]
+        - container: moved
+          authorization:
+            read: [bob]
+            modify: [bob]
+            delete: [bob]
+        - dataResource: held
+          in: moved
+          contentType: text/plain
+          body: bob may read this, not delete it
+          authorization:
+            read: [bob]
+    steps:
+      - label: the storage moves containers (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /appliesTo
+                  hasValue: Container
+      - label: bob finds the container's linkset
+        as: bob
+        request:
+          method: GET
+          url: "${moved}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the container's link context comes first, and its up link first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${moved}"
+            - pointer: /linkset/0/up/0/href
+              equalsIri: "${test.container}"
+      - label: bob's move of the container into the destination is refused
+        as: bob
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/up/0/href
+              value: "${destination}"
+        response:
+          statusCode: "4xx"
+      - label: the container is still in the test container
+        request:
+          method: GET
+          url: "${moved}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: up
+              href: "${test.container}"
+      - label: and still holds the resource bob may not delete
+        request:
+          method: GET
+          url: "${moved}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${held}"
+      - label: and the destination is empty
+        request:
+          method: GET
+          url: "${destination}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              equals: []
+
+  - id: "#move-capability-keeps-type-link"
+    type: ValidationTest
+    name: move-capability-keeps-type-link
+    label: A storage that lets clients change up links still keeps a resource's type link
+    comment: >-
+      "Describing a MoveResource capability makes the up link, which servers otherwise maintain
+      themselves, writable by clients. Servers ... MUST continue to preserve the links a client
+      is not permitted to modify." The type link is the server's: a patch that would make a data
+      resource a Container may be refused or ignored, and either way the resource and its
+      linkset still say DataResource.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#security-moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#metadata-0
+    traits: [Patch, Get, Linkset, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/security-move-capability-restraint
+      - https://example.org/touchstone/req/lws10-core/linkset-restricted-links-preserved
+    prereqs:
+      hierarchy:
+        - dataResource: typed
+          contentType: text/plain
+          body: a data resource it stays
+    steps:
+      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${typed}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: its link context comes first, and its type link first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${typed}"
+            - pointer: /linkset/0/type/0/href
+              equals: https://www.w3.org/ns/lws#DataResource
+      - label: try to make it a Container through its linkset (refusal and acceptance are both allowed)
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/type/0/href
+              value: https://www.w3.org/ns/lws#Container
+        response:
+          statusCode: ["2xx", "4xx"]
+      - label: the resource is still typed a DataResource, and not a Container
+        request:
+          method: GET
+          url: "${typed}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: type
+              href: https://www.w3.org/ns/lws#DataResource
+            - rel: type
+              href: https://www.w3.org/ns/lws#Container
+              absent: true
+      - label: and so is its linkset
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              some:
+                - pointer: /anchor
+                  equalsIri: "${typed}"
+                - pointer: /type
+                  some:
+                    - pointer: /href
+                      equals: https://www.w3.org/ns/lws#DataResource
+                - pointer: /type
+                  none:
+                    - pointer: /href
+                      equals: https://www.w3.org/ns/lws#Container
+
+  - id: "#move-new-identifier-response"
+    type: ValidationTest
+    name: move-new-identifier-response
+    label: A storage that gives a moved resource a new identifier answers with the linkset anchored at it
+    comment: >-
+      "A server that does not preserve the identifier of a moved resource MUST respond with 200
+      OK and a representation of the updated linkset resource whose anchor is the new identifier
+      of the resource, and MUST include a Content-Location header field carrying the new
+      identifier of the linkset resource itself." Only a storage whose MoveResource says
+      preservesIdentifier false is asked: one that leaves the property out may keep identifiers,
+      and then the clause does not apply to it, but a test cannot tell which it does before the
+      move it would judge. The new identifiers are then followed: the linkset at the
+      Content-Location is anchored at the new identifier, which serves the content, linked up to
+      the destination, and which the destination lists.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-capabilities
+    traits: [Patch, Get, Linkset, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/move-new-identifier-response
+    prereqs:
+      hierarchy:
+        - container: source
+        - container: destination
+        - dataResource: moved
+          in: source
+          contentType: text/plain
+          body: content under a new name
+    steps:
+      - label: the storage says moved resources get new identifiers (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: false
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the resource's link context comes first, and its up link first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${moved}"
+            - pointer: /linkset/0/up/0/href
+              equalsIri: "${source}"
+      - label: the move is answered 200 with the linkset, its new URI in Content-Location
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/up/0/href
+              value: "${destination}"
+        response:
+          statusCode: 200
+          contentType: application/linkset+json
+          otherHeaders:
+            - headerName: Content-Location
+              present: true
+              capture: newLinkset
+          json:
+            - pointer: /linkset/0/anchor
+              jsonType: string
+              capture: renamed
+            - pointer: /linkset/0/up
+              some:
+                - pointer: /href
+                  equalsIri: "${destination}"
+      - label: the linkset at the Content-Location is anchored at the new identifier
+        request:
+          method: GET
+          url: "${newLinkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              some:
+                - pointer: /anchor
+                  equalsIri: "${renamed}"
+                - pointer: /up
+                  some:
+                    - pointer: /href
+                      equalsIri: "${destination}"
+      - label: the new identifier serves the content, linked up to the destination
+        request:
+          method: GET
+          url: "${renamed}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: up
+              href: "${destination}"
+          bodyMatches: '^content under a new name$'
+      - label: and the destination lists it
+        request:
+          method: GET
+          url: "${destination}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${renamed}"
+
+  - id: "#move-old-identifier-redirects"
+    type: ValidationTest
+    name: move-old-identifier-redirects
+    label: A moved resource's old identifiers, and its linkset's, redirect to the new ones
+    comment: >-
+      "Such a server SHOULD respond to subsequent requests on the previous identifiers of the
+      resource and of its auxiliary resources with 301 Moved Permanently, including a Location
+      header field pointing at the new identifier." The SHOULD half of the clause
+      move-new-identifier-response checks; the linkset is the auxiliary resource every resource
+      has. Redirects are never followed (EXECUTION.md section 4.2), so the 301 is what is judged.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#moving-resources
+    traits: [Patch, Get, Linkset, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/move-new-identifier-response
+    prereqs:
+      hierarchy:
+        - container: source
+        - container: destination
+        - dataResource: moved
+          in: source
+          contentType: text/plain
+          body: content that left a forwarding address
+    steps:
+      - label: the storage says moved resources get new identifiers (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: false
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the resource's link context comes first, and its up link first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${moved}"
+            - pointer: /linkset/0/up/0/href
+              equalsIri: "${source}"
+      - label: the move names the new identifiers (otherwise move-new-identifier-response fails, and this test does not apply)
+        precondition: true
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/up/0/href
+              value: "${destination}"
+        response:
+          statusCode: 200
+          otherHeaders:
+            - headerName: Content-Location
+              present: true
+              capture: newLinkset
+          json:
+            - pointer: /linkset/0/anchor
+              jsonType: string
+              capture: renamed
+      - label: the old identifier redirects to the new one
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 301
+          otherHeaders:
+            - headerName: Location
+              headerValue: "${renamed}"
+      - label: and so does the old identifier of its linkset
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 301
+          otherHeaders:
+            - headerName: Location
+              headerValue: "${newLinkset}"
+
+  - id: "#move-redirect-access-controlled"
+    type: NegativeTest
+    name: move-redirect-access-controlled
+    label: The redirect a moved resource leaves behind is not given to agents who may not read it
+    comment: >-
+      "A 301 Moved Permanently response left behind at a previous identifier discloses the new
+      identifier of a resource to agents that may not be authorized to access it ... Servers
+      SHOULD apply the same access control to such responses as to the moved resource itself, and
+      MAY respond with 404 Not Found instead." alice moves a resource nobody else may read; an
+      anonymous request and bob's at its old identifier are refused (401, 403 or 404), not
+      redirected.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#privacy-moving-resources
+    traits: [Patch, Get, Linkset, DataResource, Private, Authz]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/privacy-move-redirect-access-control
+    prereqs:
+      hierarchy:
+        - container: source
+        - container: destination
+        - dataResource: moved
+          in: source
+          contentType: text/plain
+          body: for alice alone, wherever it is
+    steps:
+      - label: the storage says moved resources get new identifiers (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: false
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the resource's link context comes first, and its up link first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${moved}"
+            - pointer: /linkset/0/up/0/href
+              equalsIri: "${source}"
+      - label: alice moves it
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/up/0/href
+              value: "${destination}"
+        response:
+          statusCode: "2xx"
+      - label: an anonymous request at the old identifier is refused, not redirected
+        as: anonymous
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: [401, 403, 404]
+      - label: and so is bob's
+        as: bob
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: [403, 404]

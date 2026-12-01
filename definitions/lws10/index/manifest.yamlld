@@ -3208,3 +3208,177 @@ entries:
         response:
           statusCode: ["2xx", "4xx"]
           bodyMatches: '^(?![\s\S]*#ContentLocationProtectedSecret)'
+
+  - id: "#type-search-relations-not-enumerated"
+    type: ValidationTest
+    name: type-search-relations-not-enumerated
+    label: The storage description does not list the relations the search indexes
+    comment: >-
+      "A server MUST NOT enumerate its set of additional indexed relations — not in the storage
+       description nor elsewhere", since which relations are indexed is to stay unobservable
+       (section 8). Once a search by describedby has shown the server indexes it, the storage
+       description must not name it. Elsewhere is not a place a test can search; the storage
+       description is the one the clause names, and accept-query-no-disclosure covers
+       Accept-Query. Applies when the server indexes describedby.
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-index/#type-search-query
+    traits: [Discovery, Post]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-index/relations-not-enumerated
+    prereqs:
+      hierarchy:
+        - dataResource: described
+          contentType: text/turtle
+          body: "<> a <${test.container}#Alpha> ."
+          linkHeaders:
+            - rel: type
+              href: "${test.container}#Alpha"
+            - rel: describedby
+              href: "${test.container}#ShapeOne"
+    steps:
+      - label: the storage offers a Type Search Service (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              some:
+                - pointer: /type
+                  hasValue: TypeSearchService
+      - label: "[Alpha] with describedby [ShapeOne] finds the resource (otherwise describedby is not indexed, and this test does not apply)"
+        precondition: true
+        poll: {within: 60, every: 3}
+        request:
+          method: QUERY
+          url: "${service.TypeSearchService}"
+          contentType: "${media.typeQuery}"
+          bodyJSON:
+            type: ["${test.container}#Alpha"]
+            describedby: ["${test.container}#ShapeOne"]
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${described}"
+      - label: the storage description names no indexed relation
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          bodyMatches: '(?i)^(?![\s\S]*describedby)'
+
+  - id: "#type-search-extension-format-filtered"
+    type: ValidationTest
+    name: type-search-extension-format-filtered
+    label: A SPARQL search, where the server takes one, is filtered by authorization like a baseline search
+    comment: >-
+      "Any extension query mechanism a server exposes over the storage — for example an
+       alternative query format accepted by the TypeSearchService ... MUST uphold these
+       authorization-filtering requirements". Which extensions a server offers is its own choice,
+       so only one the harness can speak is tried: SPARQL (application/sparql-query, the
+       specification's own example), when Accept-Query names it, and a SELECT of the resources
+       of one type, answered as a ContainerPage (the service "still uses" the LWS profile "for its
+       responses"). alice's search finds both Alpha resources; bob's finds the one he may read,
+       counts one, and does not name the other. A server whose extension answers in another form
+       makes the test inapplicable.
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-index/#security-authorization
+      - https://w3c.github.io/lws-protocol/lws10-index/#type-search-query
+    traits: [Discovery, Private, Authz, AccessGrants]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-index/extensions-uphold-authorization
+    prereqs:
+      hierarchy:
+        - dataResource: visible
+          contentType: text/turtle
+          body: "<> a <${test.container}#Alpha> ."
+          linkHeaders:
+            - rel: type
+              href: "${test.container}#Alpha"
+          authorization:
+            read: [bob]
+        - dataResource: hidden
+          contentType: text/turtle
+          body: "<> a <${test.container}#Alpha> ."
+          linkHeaders:
+            - rel: type
+              href: "${test.container}#Alpha"
+    steps:
+      - label: the storage offers a Type Search Service (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              some:
+                - pointer: /type
+                  hasValue: TypeSearchService
+      - label: the search takes SPARQL (otherwise the server offers no extension the harness speaks, and this test does not apply)
+        precondition: true
+        request:
+          method: OPTIONS
+          url: "${service.TypeSearchService}"
+        response:
+          statusCode: "2xx"
+          otherHeaders:
+            - headerName: Accept-Query
+              matches: '(?i)(^|[\s,])application/sparql-query\s*($|[,;])'
+      - label: alice's SPARQL search for Alpha answers a ContainerPage naming both (otherwise this test does not apply)
+        precondition: true
+        poll: {within: 60, every: 3}
+        request:
+          method: QUERY
+          url: "${service.TypeSearchService}"
+          contentType: application/sparql-query
+          accept: "${media.lws}"
+          body: "SELECT ?r WHERE { ?r a <${test.container}#Alpha> }"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${visible}"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${hidden}"
+      - label: bob's finds only the one he may read, and counts one
+        as: bob
+        request:
+          method: QUERY
+          url: "${service.TypeSearchService}"
+          contentType: application/sparql-query
+          accept: "${media.lws}"
+          body: "SELECT ?r WHERE { ?r a <${test.container}#Alpha> }"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${visible}"
+            - pointer: /items
+              none:
+                - pointer: /id
+                  equalsIri: "${hidden}"
+            - pointer: /totalItems
+              equals: 1

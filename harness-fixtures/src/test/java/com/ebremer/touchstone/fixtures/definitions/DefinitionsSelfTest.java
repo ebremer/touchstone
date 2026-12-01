@@ -54,11 +54,75 @@ class DefinitionsSelfTest {
      * deployment, not the trapped one.
      */
     private static final List<String> FULL_MOVES = List.of("core/moving#move-keeps-identifier-content-and-links",
-            "core/moving#move-container", "core/moving#move-container-into-itself-refused");
+            "core/moving#move-container", "core/moving#move-container-into-itself-refused",
+            "core/moving#move-container-needs-delete-of-subtree");
     /** Every test that needs a MoveResource capability and nothing the open deployment lacks. */
     private static final List<String> ANY_MOVES = List.of("core/moving#discovery-move-capability",
             "core/moving#move-data-resource", "core/moving#move-updates-container-etags",
-            "core/moving#move-invalid-destination-refused");
+            "core/moving#move-invalid-destination-refused", "core/moving#move-capability-keeps-type-link");
+    /** For a storage that says a moved resource gets a new identifier: the renaming deployment (D-0117). */
+    private static final List<String> RENAMING_MOVES = List.of("core/moving#move-new-identifier-response",
+            "core/moving#move-old-identifier-redirects", "core/moving#move-redirect-access-controlled");
+    /** For a storage that says it keeps identifiers: every deployment but the renaming one. */
+    private static final String KEEPS_IDENTIFIERS = "core/moving#move-keeps-identifier-content-and-links";
+    /** What the storage twin that never challenges and never forbids must fail. */
+    static final List<String> BROKEN_STORAGE_CATCHES = List.of(
+            "core/discovery#discovery-unauthorized-response-headers",
+            "core/storage_authorization#getContainer-private-unauthorized",
+            "core/storage_authorization#protected-resource-metadata",
+            "core/storage_authorization#protected-resource-metadata-data-resource",
+            "core/storage_authorization#storage-root-same-origin",
+            "core/storage_authorization#notification-service-challenge",
+            "core/storage_authorization#createDataResource-unauthorized",
+            "core/storage_authorization#updateDataResource-unauthorized",
+            "core/storage_authorization#deleteDataResource-unauthorized",
+            "core/storage_authorization#authz-non-owner-read-rejected",
+            "core/storage_authorization#authz-non-owner-write-rejected",
+            "core/storage_authorization#authz-non-owner-delete-rejected",
+            "core/storage_authorization#authz-expired-token-rejected",
+            "core/storage_authorization#authz-token-bad-signature-rejected",
+            "core/storage_authorization#authz-token-alg-none-rejected",
+            "core/storage_authorization#authz-token-unknown-key-rejected",
+            "core/access_grants#access-grant-revoke",
+            "core/access_grants#access-grant-authenticated-agent",
+            "core/access_grants#access-grant-incomplete-refused",
+            "core/access_grants#access-grant-constraints-all-satisfied",
+            "core/access_grants#access-grant-constraint-format",
+            "core/access_grants#access-grant-constraint-type",
+            "core/access_grants#access-grant-constraint-client",
+            "core/moving#move-needs-create-in-destination",
+            "core/moving#move-needs-delete-of-resource",
+            "core/moving#move-container-needs-delete-of-subtree",
+            "core/containers#delete-container-recursive-needs-every-member",
+            "core/notifications#subscription-unreadable-topic-refused",
+            "index/manifest#type-index-omits-unreadable-type",
+            "index/manifest#type-search-authorization-filtered",
+            "index/manifest#type-search-content-types-identical",
+            "index/manifest#type-search-content-location-protected",
+            "index/manifest#type-search-extension-format-filtered");
+    /** What the storage twin that tells every subscriber everything, signed with a key it never published, must fail. */
+    static final List<String> LEAKING_NOTIFICATIONS_CATCHES = List.of(
+            "core/notifications#notification-not-delivered-for-unreadable-resource",
+            "core/notifications#notification-stops-after-revocation",
+            "notifications/webhook/manifest#webhook-signature-verifies");
+
+    /** What the authorization server twin that exchanges anything must fail: every negative test of the suites, and one more. */
+    static Set<String> brokenAuthorizationServerCatches(Definitions definitions) {
+        Set<String> expected = definitions.tests().stream()
+                .filter(t -> t.module().equals("auth") && t.type().equals("NegativeTest"))
+                .map(TestDefinition::id).collect(Collectors.toCollection(TreeSet::new));
+        expected.add("core/authorization_server#authz-token-exchange-invalid-resource");
+        return expected;
+    }
+
+    /** Every definition a whole-run twin of this class fails (BrokenTwinsSelfTest#everyServerDefinitionIsCaughtBySomeTwin). */
+    static Set<String> caughtByWholeRunTwins(Definitions definitions) {
+        Set<String> caught = new TreeSet<>(brokenAuthorizationServerCatches(definitions));
+        caught.addAll(BROKEN_STORAGE_CATCHES);
+        caught.addAll(LEAKING_NOTIFICATIONS_CATCHES);
+        return caught;
+    }
+
     private static Definitions definitions;
 
     @BeforeAll
@@ -74,7 +138,9 @@ class DefinitionsSelfTest {
             RunResult run = run(scenario);
 
             assertThat(run.results()).hasSize(definitions.tests().size());
-            assertThat(notPassed(run)).as(details(run)).containsOnlyKeys(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES);
+            Set<String> expected = new TreeSet<>(RENAMING_MOVES);
+            expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES));
+            assertThat(notPassed(run).keySet()).as(details(run)).isEqualTo(expected);
             assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
             assertThat(run.conformant()).isTrue();
             // Every test container, grant and access request is gone, and the run root with them.
@@ -94,6 +160,7 @@ class DefinitionsSelfTest {
             RunResult run = run(scenario);
 
             Set<String> expected = new TreeSet<>(FULL_MOVES);
+            expected.addAll(RENAMING_MOVES);
             expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, "index/manifest#type-search-reflects-update"));
             assertThat(notPassed(run).keySet()).as(details(run)).isEqualTo(expected);
             assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
@@ -117,10 +184,50 @@ class DefinitionsSelfTest {
             // It moves nothing, so only the test of a storage that moves nothing applies.
             expected.addAll(ANY_MOVES);
             expected.addAll(FULL_MOVES);
+            expected.addAll(RENAMING_MOVES);
             expected.add(NO_CONTAINER_MOVES);
             assertThat(notPassed(run).keySet()).as(details(run)).isEqualTo(expected);
             assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
             assertThat(scenario.storage().residue()).isEmpty();
+        }
+    }
+
+    /**
+     * A storage that gives a moved resource a new identifier, and says so, is as compliant as one
+     * that keeps it (lws10-core section 8.6): every definition passes against it, those of a
+     * storage that keeps identifiers aside (D-0117).
+     */
+    @Test
+    void everyDefinitionPassesAgainstARenamingReferenceDeployment() {
+        try (ReferenceScenario scenario = ReferenceScenario.start(Kind.SECURED)) {
+            scenario.storage().moveCapability(true, false);
+            RunResult run = run(scenario);
+
+            assertThat(notPassed(run).keySet()).as(details(run))
+                    .isEqualTo(new TreeSet<>(List.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES, KEEPS_IDENTIFIERS)));
+            assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
+            assertThat(scenario.storage().residue()).as("left on the storage").isEmpty();
+        }
+    }
+
+    /**
+     * A storage that pages at eight members and still links the one page of a five-member listing:
+     * the single-page definition applies to it and passes, and those of a listing split into pages
+     * do not apply (D-0117).
+     */
+    @Test
+    void theSinglePageDefinitionPassesAgainstAStorageWithLongPages() {
+        try (ReferenceScenario scenario = ReferenceScenario.start(Kind.SECURED)) {
+            scenario.storage().paging(8, true);
+            List<TestDefinition> pagination = definitions.tests().stream()
+                    .filter(t -> t.id().startsWith("core/pagination#")).toList();
+            Target target = new Target("reference", scenario.storageBaseUri(), "env", scenario.properties(),
+                    new LinkedHashSet<>(scenario.capabilities()));
+            RunResult run = Engine.run(target, definitions, pagination, Engine.ProgressListener.NONE);
+
+            assertThat(run.results()).filteredOn(r -> r.outcome() == Outcome.PASSED).extracting(TestResult::testId)
+                    .as(details(run)).containsExactly(SINGLE_PAGE);
+            assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
         }
     }
 
@@ -130,10 +237,7 @@ class DefinitionsSelfTest {
         try (ReferenceScenario scenario = ReferenceScenario.start(Kind.BROKEN_AUTHORIZATION_SERVER)) {
             RunResult run = run(scenario);
 
-            Set<String> expected = definitions.tests().stream()
-                    .filter(t -> t.module().equals("auth") && t.type().equals("NegativeTest"))
-                    .map(TestDefinition::id).collect(Collectors.toCollection(TreeSet::new));
-            expected.add("core/authorization_server#authz-token-exchange-invalid-resource");
+            Set<String> expected = brokenAuthorizationServerCatches(definitions);
             assertThat(failed(run)).as(details(run)).isEqualTo(expected);
             assertThat(expected).hasSize(27);
             assertThat(notPassed(run)).doesNotContainValue(Outcome.CANT_TELL);
@@ -146,37 +250,7 @@ class DefinitionsSelfTest {
         try (ReferenceScenario scenario = ReferenceScenario.start(Kind.BROKEN_STORAGE)) {
             RunResult run = run(scenario);
 
-            assertThat(failed(run)).as(details(run)).containsExactlyInAnyOrder(
-                    "core/discovery#discovery-unauthorized-response-headers",
-                    "core/storage_authorization#getContainer-private-unauthorized",
-                    "core/storage_authorization#protected-resource-metadata",
-                    "core/storage_authorization#protected-resource-metadata-data-resource",
-                    "core/storage_authorization#storage-root-same-origin",
-                    "core/storage_authorization#notification-service-challenge",
-                    "core/storage_authorization#createDataResource-unauthorized",
-                    "core/storage_authorization#updateDataResource-unauthorized",
-                    "core/storage_authorization#deleteDataResource-unauthorized",
-                    "core/storage_authorization#authz-non-owner-read-rejected",
-                    "core/storage_authorization#authz-non-owner-write-rejected",
-                    "core/storage_authorization#authz-non-owner-delete-rejected",
-                    "core/storage_authorization#authz-expired-token-rejected",
-                    "core/storage_authorization#authz-token-bad-signature-rejected",
-                    "core/storage_authorization#authz-token-alg-none-rejected",
-                    "core/storage_authorization#authz-token-unknown-key-rejected",
-                    "core/access_grants#access-grant-revoke",
-                    "core/access_grants#access-grant-authenticated-agent",
-                    "core/access_grants#access-grant-incomplete-refused",
-                    "core/access_grants#access-grant-constraints-all-satisfied",
-                    "core/access_grants#access-grant-constraint-format",
-                    "core/access_grants#access-grant-constraint-type",
-                    "core/access_grants#access-grant-constraint-client",
-                    "core/moving#move-needs-create-in-destination",
-                    "core/moving#move-needs-delete-of-resource",
-                    "core/notifications#subscription-unreadable-topic-refused",
-                    "index/manifest#type-index-omits-unreadable-type",
-                    "index/manifest#type-search-authorization-filtered",
-                    "index/manifest#type-search-content-types-identical",
-                    "index/manifest#type-search-content-location-protected");
+            assertThat(failed(run)).as(details(run)).containsExactlyInAnyOrderElementsOf(BROKEN_STORAGE_CATCHES);
             // It reveals no authorization server, so everything that needs one is inapplicable,
             // not failed: the harness cannot tell what it cannot reach.
             assertThat(notPassed(run)).doesNotContainValue(Outcome.CANT_TELL);
@@ -193,10 +267,7 @@ class DefinitionsSelfTest {
         try (ReferenceScenario scenario = ReferenceScenario.start(Kind.BROKEN_NOTIFICATIONS)) {
             RunResult run = run(scenario);
 
-            assertThat(failed(run)).as(details(run)).containsExactlyInAnyOrder(
-                    "core/notifications#notification-not-delivered-for-unreadable-resource",
-                    "core/notifications#notification-stops-after-revocation",
-                    "notifications/webhook/manifest#webhook-signature-verifies");
+            assertThat(failed(run)).as(details(run)).containsExactlyInAnyOrderElementsOf(LEAKING_NOTIFICATIONS_CATCHES);
             assertThat(notPassed(run)).doesNotContainValue(Outcome.CANT_TELL);
         }
     }
