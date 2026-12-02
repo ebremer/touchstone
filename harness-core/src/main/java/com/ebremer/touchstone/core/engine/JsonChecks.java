@@ -102,6 +102,32 @@ final class JsonChecks {
                     expected = "a JSON " + arg.asText();
                     ok = type(selected).equals(arg.asText());
                 }
+                case "minus" -> {
+                    continue;
+                }
+                case "minimum", "maximum" -> {
+                    // Since 0.19.0: a number bound, inclusive, on the selected number, or with
+                    // minus on the selected number less the one minus selects in the same root.
+                    String minus = e.path("minus").asText(null);
+                    JsonNode subtrahend = minus == null ? null : root.at(JsonPointer.compile(minus));
+                    String quantity = minus == null ? "" : " minus " + minus;
+                    expected = (name.equals("minimum") ? "at least " : "at most ") + arg.decimalValue().toPlainString();
+                    if (!selected.isNumber() || subtrahend != null && !subtrahend.isNumber()) {
+                        String description = label + quantity + " " + name;
+                        return fail(results, description, "a number " + expected,
+                                abbreviate(selected) + (subtrahend == null ? "" : " and " + abbreviate(subtrahend)));
+                    }
+                    java.math.BigDecimal value = subtrahend == null ? selected.decimalValue()
+                            : selected.decimalValue().subtract(subtrahend.decimalValue());
+                    int order = value.compareTo(arg.decimalValue());
+                    ok = name.equals("minimum") ? order >= 0 : order <= 0;
+                    String description = label + quantity + " " + name;
+                    if (!ok) {
+                        return fail(results, description, expected, value.toPlainString());
+                    }
+                    results.add(AssertionResult.ok(description, expected, value.toPlainString()));
+                    continue;
+                }
                 case "some", "every", "none" -> {
                     expected = name + " element satisfies " + arg;
                     ok = quantified(name, what, selected, arg, resolver, requestUrl, capture);

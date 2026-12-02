@@ -1,7 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.18.0 (2026-12-01, DECISIONS.md D-0116), proposed, awaiting review;
-0.17.0 (D-0115, the same day) awaits review too; 0.16.0
+**Status: format version 0.19.0 (2026-12-01, DECISIONS.md D-0122), proposed, awaiting review;
+0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
 (D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
 was frozen on 2026-10-05 (D-0083).** The
 context, vocabulary, schema and `EXECUTION.md` are fixed: changing any of them bumps the
@@ -364,6 +364,14 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.19.0 (2026-12-01, D-0122, proposed, awaiting review) gives a JSON expectation
+number bounds: `minimum` and `maximum`, inclusive, on the selected number, and `minus`, a second
+pointer into the same document whose number is subtracted first (`EXECUTION.md` section 7,
+item 8). `authz-access-token-short-lived` uses it to judge an access token's lifetime from its
+own claims, `exp` less `iat`, where it read the token response's `expires_in` before. The
+operators apply wherever JSON expectations do: a response's `json`, a `jwt`'s header and claims,
+and a client rule's `credential` and `form`. No older definition changes meaning.
 
 Format version 0.18.0 (2026-12-01, D-0116, proposed, awaiting review) names the media types the
 LWS specifications define for themselves: `${media.lws}`, JSON-LD in the LWS profile;

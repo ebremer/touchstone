@@ -1,12 +1,15 @@
 # Executing the LWS test definitions
 
-**Status: format 0.18.0 (2026-12-01, DECISIONS.md D-0116, proposed, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.19.0 (2026-12-01, DECISIONS.md D-0122, proposed, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
 2026-09-23, D-0053).** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
 0.10.0 let them judge token requests, 0.11.0 the notifications a client's inbox receives, and
 0.12.0 the assertions of a session's SAML identity provider, and 0.16.0 gave them a drive
 (`OBSERVATION.md` section 12); none changes anything in this document.
+0.19.0 gives a `json` expectation number bounds, `minimum` and `maximum`, and `minus`, which
+subtracts another value of the same document first (section 7, item 8), so that a definition
+can compare an access token's `exp` with its `iat`. No older definition changes meaning.
 0.18.0 names the media types the LWS specifications define for themselves, which change with the
 drafts: `${media.lws}`, `${media.storageDescription}` and `${media.typeQuery}` (section 3). A
 request's `accept` and `contentType`, a prerequisite's `contentType`, and a response's
@@ -615,6 +618,11 @@ passes:
      matched as its compact JSON text.
    - `count`: the array's length, or the object's number of members.
    - `jsonType`: one of string, number, boolean, null, array, object.
+   - `minimum`, `maximum` (since 0.19.0): the selected value is a number, at least or at most
+     the given one, inclusive. With `minus`, a pointer into the same document (the element,
+     inside `some`, `every` or `none`), the number it selects is subtracted first, and both
+     must be numbers: `{pointer: /exp, minus: /iat, maximum: 300}` holds when `exp` is at most
+     300 more than `iat`. `minus` alone checks nothing; the schema requires a bound beside it.
    - `some`, `every`, `none`: apply the nested expectations to each array element, with
      pointers relative to the element; the selected value must be an array. `some`
      needs one element satisfying all nested expectations; `every` needs all elements to;

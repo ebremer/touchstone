@@ -135,6 +135,21 @@ class EnginePartsTest {
         assertThat(captured).containsEntry("s", "text").containsEntry("t", "{\"k\":true}");
     }
 
+    /** Since 0.19.0: inclusive number bounds, on a number or on its difference from another (D-0122). */
+    @Test
+    void jsonNumberBoundsCompareAValueOrADifference() {
+        JsonNode token = json("{\"iat\":1764633600,\"exp\":1764633900,\"name\":\"t\",\"items\":[{\"n\":3},{\"n\":7}]}");
+        assertThat(passes(token, "[{\"pointer\":\"/exp\",\"minus\":\"/iat\",\"minimum\":1,\"maximum\":300}]")).isTrue();
+        assertThat(passes(token, "[{\"pointer\":\"/exp\",\"minus\":\"/iat\",\"maximum\":299}]")).isFalse();
+        assertThat(passes(token, "[{\"pointer\":\"/iat\",\"minus\":\"/exp\",\"minimum\":1}]")).isFalse();
+        assertThat(passes(token, "[{\"pointer\":\"/exp\",\"minimum\":1764633900,\"maximum\":1764633900.5}]")).isTrue();
+        assertThat(passes(token, "[{\"pointer\":\"/name\",\"minimum\":0}]")).as("not a number").isFalse();
+        assertThat(passes(token, "[{\"pointer\":\"/exp\",\"minus\":\"/missing\",\"maximum\":300}]"))
+                .as("nothing to subtract").isFalse();
+        assertThat(passes(token, "[{\"pointer\":\"/items\",\"every\":[{\"pointer\":\"/n\",\"minimum\":3}]}]")).isTrue();
+        assertThat(passes(token, "[{\"pointer\":\"/items\",\"every\":[{\"pointer\":\"/n\",\"maximum\":5}]}]")).isFalse();
+    }
+
     // ------------------------------------------------------------------ credentials (5)
 
     @Test

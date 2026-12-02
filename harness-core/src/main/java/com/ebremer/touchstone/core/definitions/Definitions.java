@@ -18,7 +18,7 @@ public final class Definitions {
     public static final String FORMAT_VERSION = "0.18.0";
 
     /** The schema {@code $id} of that format; definitions whose schema names another are refused. */
-    public static final String SCHEMA_ID = "https://example.org/touchstone/schema/definitions/0-18-0";
+    public static final String SCHEMA_ID = "https://example.org/touchstone/schema/definitions/0-19-0";
 
     /**
      * Base of every definition IRI: a manifest's IRI is this plus its path under

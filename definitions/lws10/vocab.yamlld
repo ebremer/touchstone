@@ -1144,6 +1144,30 @@
       The selected value's JSON type: string, number, boolean, null, array or object.
     range: xsd:string
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1
+  - id: lwst:minimum
+    type: rdf:Property
+    label: "minimum"
+    comment: >-
+      The selected number, less the number minus selects where minus is given, is at least
+      this (since format 0.19.0).
+    range: xsd:decimal
+    isDefinedBy: https://www.w3.org/ns/lws-tests/v1
+  - id: lwst:maximum
+    type: rdf:Property
+    label: "maximum"
+    comment: >-
+      The selected number, less the number minus selects where minus is given, is at most
+      this (since format 0.19.0).
+    range: xsd:decimal
+    isDefinedBy: https://www.w3.org/ns/lws-tests/v1
+  - id: lwst:minus
+    type: rdf:Property
+    label: "minus"
+    comment: >-
+      A JSON pointer into the same document as pointer, to a number subtracted from the
+      selected one before minimum and maximum compare it (since format 0.19.0).
+    range: xsd:string
+    isDefinedBy: https://www.w3.org/ns/lws-tests/v1
   - id: lwst:capture
     type: rdf:Property
     label: "capture"

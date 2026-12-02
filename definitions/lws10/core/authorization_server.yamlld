@@ -246,17 +246,19 @@ entries:
     name: authz-access-token-short-lived
     label: Access tokens are issued for 300 seconds or less
     comment: >-
-      "Authorization servers SHOULD issue tokens with short lifetimes (RECOMMENDED: 300 seconds
-      or less) to limit exposure from token theft." A definition cannot subtract an access
-      token's iat from its exp, so the lifetime is read from the token response's expires_in,
-      which RFC 6749 and RFC 8693 RECOMMEND: it must be a whole number of seconds from 1 to
-      300. A response without expires_in states no lifetime, and fails.
+      "exp (expiration) — REQUIRED. Authorization servers SHOULD issue tokens with short lifetimes
+      (RECOMMENDED: 300 seconds or less) to limit exposure from token theft." The token's own
+      claims say how long it lives: its exp less its iat, both REQUIRED, must be from 1 to 300
+      seconds. Until format 0.19.0 a definition could not subtract one claim from another, and
+      the test read the token response's expires_in instead, failing a response that left it
+      out (D-0121); expires_in is RFC 6749's to RECOMMEND, not this requirement's. A token that
+      is not a JWT with a numeric exp and iat is judged by authz-token-exchange-valid, and this
+      test does not apply to it. The signature is that test's too.
     status: Proposed
     level: SHOULD
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response
-      - https://www.rfc-editor.org/rfc/rfc6749#section-5.1
-      - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.1
+      - https://www.rfc-editor.org/rfc/rfc9068#section-2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication]
     as: anonymous
@@ -277,7 +279,8 @@ entries:
             - pointer: /subject_token_types_supported
               optional: true
               hasValue: urn:ietf:params:oauth:token-type:jwt
-      - label: exchange a did:key credential; the token is given 300 seconds or less
+      - label: it issues a JWT access token with a numeric exp and iat (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${as.tokenEndpoint}"
@@ -289,9 +292,38 @@ entries:
         response:
           statusCode: 200
           json:
-            - pointer: /expires_in
-              jsonType: number
-              matches: '^(?:[1-9][0-9]?|[12][0-9]{2}|300)$'
+            - pointer: /access_token
+              jsonType: string
+              capture: firstToken
+          jwt:
+            token: "${firstToken}"
+            claims:
+              - pointer: /exp
+                jsonType: number
+              - pointer: /iat
+                jsonType: number
+      - label: and the token it issues lives 300 seconds or less
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.didkey}"
+            subject_token_type: urn:ietf:params:oauth:token-type:jwt
+        response:
+          statusCode: 200
+          json:
+            - pointer: /access_token
+              jsonType: string
+              capture: accessToken
+          jwt:
+            token: "${accessToken}"
+            claims:
+              - pointer: /exp
+                minus: /iat
+                minimum: 1
+                maximum: 300
 
   - id: "#authz-token-exchange-invalid-resource"
     type: NegativeTest

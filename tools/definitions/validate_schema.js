@@ -105,6 +105,10 @@ const controls = {
   'client rule with an unknown delivery signature': [ruleDelivery, t => { t.observe.deliverySignature = 'forged'; }],
   'inboxShared that is not a boolean': [ruleDelivery, t => { t.expect.inboxShared = 'no'; }],
   'task arming the dropped stale-created forgery': [ruleTask, t => { t.task.arm = 'forgedStaleCreated'; }],
+  // Number bounds (format 0.19.0).
+  'minus without a bound': [ruleCredential, t => { t.expect.credential.claims = [{ pointer: '/exp', minus: '/iat' }]; }],
+  'maximum that is not a number': [ruleCredential, t => { t.expect.credential.claims = [{ pointer: '/exp', maximum: '300' }]; }],
+  'minus that is not a pointer': [ruleCredential, t => { t.expect.credential.claims = [{ pointer: '/exp', minus: 'iat', maximum: 300 }]; }],
   // Paged steps (format 0.13.0).
   'pages of one': [flow, t => { t.steps[0].pages = 1; }],
   'pages that is not a number': [flow, t => { t.steps[0].pages = 'all'; }],

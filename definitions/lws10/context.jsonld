@@ -144,6 +144,9 @@
     "exists":    {"@id": "lwst:exists", "@type": "xsd:boolean"},
     "count":     {"@id": "lwst:count", "@type": "xsd:integer"},
     "jsonType":  {"@id": "lwst:jsonType"},
+    "minimum":   {"@id": "lwst:minimum"},
+    "maximum":   {"@id": "lwst:maximum"},
+    "minus":     {"@id": "lwst:minus"},
     "capture":   {"@id": "lwst:capture"},
     "cleanup":   {"@id": "lwst:cleanup", "@type": "xsd:boolean"},
 

@@ -167,7 +167,7 @@ an operation may delete what it names.
 | Prompt | Argument | Purpose |
 |---|---|---|
 | `triage_run` | `run_id` | Walks the agent through triage: counts, failures, the clause behind each failure, the trace, then grouping by root cause and proposing the smallest server fix. |
-| `draft_test` | `requirement_iri` | Drafts a YAML-LD test definition for one requirement. The prompt states the rules of format 0.18.0, among them naming the LWS media types by their variables, and that the draft must pass the definition checks, run green against the reference deployment and arrive as a pull request before it is committed. |
+| `draft_test` | `requirement_iri` | Drafts a YAML-LD test definition for one requirement. The prompt states the rules of format 0.19.0, among them naming the LWS media types by their variables, and that the draft must pass the definition checks, run green against the reference deployment and arrive as a pull request before it is committed. |
 
 ### Resources
 

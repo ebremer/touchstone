@@ -190,6 +190,9 @@ V = [
     ("exists", P, None, "exists", "When true, the pointer selects a value; when false, it selects nothing.", None, "xsd:boolean"),
     ("count", P, None, "count", "The selected array has this many elements (an object, this many members).", None, "xsd:integer"),
     ("jsonType", P, None, "jsonType", "The selected value's JSON type: string, number, boolean, null, array or object.", None, "xsd:string"),
+    ("minimum", P, None, "minimum", "The selected number, less the number minus selects where minus is given, is at least this (since format 0.19.0).", None, "xsd:decimal"),
+    ("maximum", P, None, "maximum", "The selected number, less the number minus selects where minus is given, is at most this (since format 0.19.0).", None, "xsd:decimal"),
+    ("minus", P, None, "minus", "A JSON pointer into the same document as pointer, to a number subtracted from the selected one before minimum and maximum compare it (since format 0.19.0).", None, "xsd:string"),
     ("capture", P, None, "capture", "Binds a variable, for later steps, to the value this expectation located: a Link target (absolute), a header value, an auth-param value, the Location (absolute), or a JSON value. (A prerequisite resource binds its variable through container or dataResource.)", None, "xsd:string"),
     ("cleanup", P, None, "cleanup", "When true, the captured Location is deleted, as the same identity, when the test ends.", "lwst:LocationExpectation", "xsd:boolean"),
 
