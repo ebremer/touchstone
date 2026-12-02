@@ -26,14 +26,31 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-01 — the PreferLinkRelations preference, and what a server may add (D-0124)
+
+- [x] **Server test** `prefer-link-relations-tolerated` (MAY): a GET or HEAD carrying the preference, in LDP's
+  syntax, is answered with the content. Twin `PREFER_LINK_RELATIONS_REFUSED`; 261 server tests, 166 twins.
+  → **Done (D-0124).**
+- [x] **Trap** `extensions`: an extra challenge parameter, an extra first service and property in the storage
+  description, and an Activity Streams `Add` beside each `Create`. **Client rules**
+  `client-challenge-extra-params-tolerated`, `client-services-found-by-type` and
+  `client-inbox-acknowledges-unlisted-activity` (MAY), each with a twin; 58 client rules, 59 client twins.
+  → **Done (D-0124).**
+- [ ] **Schema gap:** the client-rule `role` enum lacks `decoyStorage` and `protectedResourceMetadata`, which
+  OBSERVATION.md section 4.2 has listed since format 0.14.0 and the recorder assigns. Adding them is a format change.
+- [ ] **Not testable as asked:** what a server that applies `PreferLinkRelations` sends back, until the draft says
+  how a request names relations; a question for the working group.
+
+---
+
 ## 2026-12-01 — tests for the MAYs a test can check (D-0123)
 
 - [x] **Four MAY tests:** an unconditional linkset PATCH applied or refused with 428; an extended grant accepted;
   extra listed types as URIs; a listed JSON-LD representation served. The reference lists declared types. 260
   server tests, 165 twins. → **Done (D-0123).**
-- [ ] **Possible with more work:** `Prefer` with `lws#PreferLinkRelations` (the reference would support it first);
+- [x] **Possible with more work:** `Prefer` with `lws#PreferLinkRelations` (the reference would support it first);
   clients that cope with what a server MAY add (extra challenge parameters, unknown activity types, extra services),
-  which needs client-session traps and rules.
+  which needs client-session traps and rules. → **Done (D-0124),** the first as a tolerance test only.
 - [ ] **Erich: decide** on the cross-storage move refusal (`move-cross-storage-may-reject`): a second storage in a
   run and a format change (D-0118).
 

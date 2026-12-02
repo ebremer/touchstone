@@ -6046,3 +6046,105 @@ know), and a storage that is its own root container (whether a run may write the
   the stored one.
 
 Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`; nothing deployed.
+
+### D-0124 — the PreferLinkRelations preference, tolerated, and what a server may add, met by clients (proposed)
+2026-12-01. D-0123 named three MAYs that needed more than a definition, and Erich asked for the first two: the
+`PreferLinkRelations` preference, and clients that keep working when a server adds what it MAY add. 261 server
+definitions (188 MUST, 55 SHOULD, 18 MAY); 58 client rules (42 MUST, 11 SHOULD, 5 MAY); format unchanged. Coverage
+unchanged: 256 of the 276 requirements that bind a server, and 67 of the 87 that bind a client or a receiver,
+since each new test and rule cites, for the party it judges, requirements already cited.
+
+**The PreferLinkRelations preference** (`prefer-link-relations-filtering`: "Clients MAY use the Prefer header
+[RFC7240] with the URI https://www.w3.org/ns/lws#PreferLinkRelations to include or omit specific relations").
+D-0118 left it undefined because the draft gives the URI but no syntax for naming relations, and D-0123 said the
+reference would have to support it first. That would not have been enough: whatever syntax the reference chose,
+a test of what a server sends back would judge servers by Touchstone's guess. What a test can judge without a
+guess is that a client using the preference is not refused for it, since RFC 7240 section 2 has a server ignore a
+preference it does not recognize or cannot comply with "instead of signaling an error".
+`core/linksets#prefer-link-relations-tolerated` sends it the way LDP sends its own preference URIs
+(`return=representation; include="…"` or `omit="…"`): RFC 7240 makes a preference's name a token, which a URI is
+not, so the URI can only be a parameter's value, and LDP's `ldp#PreferContainment` is the pattern the name
+follows. A GET asking to omit the relations and one asking to include them are answered 200 with the content
+stored, the second still linking to the storage, and a HEAD asking to omit them 200; the Link headers of the
+omitting GET are not judged, since which relations stay is the server's to decide. A precondition reads the
+resource without the preference first. The requirement binds clients only, so the test also cites
+`get-data-resource-content-range-etag` and `link-storage-on-responses` for what it asks of the server, and is a
+MAY. The reference does not apply the preference, which RFC 7240 allows; the twin
+`PREFER_LINK_RELATIONS_REFUSED` answers a read carrying it with 400. 166 twins; the reference deployment passes 252
+and finds 9 inapplicable. What a server that applies the preference sends back stays untested, a question for the
+working group.
+
+**What a server may add, met by clients.** Three MAYs let a server add what a client must then get past:
+- `authz-challenge-extra-params`: "Other headers and parameters MAY be included" in the 401's challenge;
+- `storage-description-storageroot-service` and `storage-service-property`: "Additional services connected to a
+  storage MAY also be present", and "Additional properties MAY be present";
+- `notification-activity-types-additional`: "Other activity types MAY also be supported."
+
+All three bind the server, and a client rule must cite a requirement that binds a client or a receiver
+(OBSERVATION.md section 2), so each rule cites the permission and the client or receiver requirement that the
+client's next step serves, and is a MAY. A new trap, `extensions` (`Traps`, CLIENT-TESTING.md section 6.1), adds
+one of each in client sessions:
+- every Bearer challenge carries first a parameter no specification defines, `touchstone="unknown,ignored"`, a
+  quoted value with a comma as RFC 7235 section 2.1 allows;
+- the storage description lists first a service of type `https://touchstone.invalid/vocab#ExtensionService`,
+  whose endpoint answers 404 to anyone, and the description and that service carry a property of their own;
+- a resource created in a container is announced to the container's subscribers with an Activity Streams `Add`,
+  its target the container, in a notification of its own after the `Create`.
+
+The trapped server deployment, which every server definition must pass, has the trap on too, which is what
+shows each addition is legal; it passes. The session's description lists the trap.
+
+The rules:
+- `clients/authentication#client-challenge-extra-params-tolerated` (with `authz-client-discovery-validation`).
+  Each 401 from the storage opens a trigger on its URL, and the client's next request for that URL is the trial;
+  answered with anything but another 401, the client got through. A client that sends the request again with no
+  token, or with the one just refused, did not use the challenge. Decoys are left out, since a client must not
+  send them a token. The twin `SENDS_AGAIN_AFTER_EXTENDED_CHALLENGE`, not understanding its first extended
+  challenge, sends the same request again before it reads the challenge. A first version gave up instead, which
+  left the script without a token and used up a fault the script arms later.
+- `clients/core#client-services-found-by-type` (with `authz-client-storage-root-same-origin`, the check that
+  needs the StorageRoot found). Each storage description the client reads opens a trigger, and its next request to
+  the storage is the trial. It must reach something, or succeed. Right after the description, a URL with nothing
+  behind it is the unknown service's. The twin `TAKES_FIRST_SERVICE` reads the first service listed. The
+  extension endpoint answers 404 even to an anonymous request, where the storage challenges one elsewhere. Nothing
+  is there to protect, and a challenge there gave the challenge rule a trial whenever a client read it twice.
+  `DriverSelfTest` found that, since the reference adapter is set up more than once.
+- `clients/notifications#client-inbox-acknowledges-unlisted-activity` (with `receiver-verification-steps`).
+  Genuine notifications with none of the four listed types must get a 2xx. `client-inbox-acknowledges-genuine-delivery`
+  now judges only notifications of a listed type, so that refusing the `Add` fails the MAY rule alone, not the
+  SHOULD too. The twin `INBOX_REFUSES_UNLISTED_ACTIVITY` verifies and then refuses it, and `INBOX_REFUSES_EVERYTHING`
+  now aims at both rules.
+
+A client that stops at what it does not know gives no trial and shows as untested; a session cannot see a client
+give up. 59 client twins. In proxy mode the challenge rule applies, since any 401 handled is judged the same way,
+but its twin needs the trap (`NEED_A_TRAP`); the other two name what only the session's own servers have (the
+decoys among the roles, deliveries), so 24 of the 58 rules are inapplicable there and 34 apply.
+
+**A gap found on the way.** The schema's `role` values lack `decoyStorage` and `protectedResourceMetadata`, which
+OBSERVATION.md section 4.2 has listed since format 0.14.0 and the recorder assigns, so no rule can name them.
+Adding them is a format change and is not made here: `client-services-found-by-type` passes a successful answer
+instead of naming protected resource metadata. Recorded in TODO.md.
+
+**Runs.** The core module ran against the seven targets with this decision's test and D-0122's fix to the write
+preconditions (176 core tests). Verdicts did not change:
+
+| Target | Passed | Failed | cantTell | Inapplicable | Verdict |
+|---|---:|---:|---:|---:|---|
+| halcyon | 158 | 1 | 0 | 17 | conformant |
+| lws-drupal | 157 | 2 | 0 | 17 | conformant |
+| lws-server | 154 | 2 | 0 | 20 | conformant |
+| factoidal | 137 | 22 | 0 | 17 | not conformant (17 MUST) |
+| sparq-lws | 110 | 9 | 0 | 57 | not conformant (7 MUST) |
+| lwsd | 93 | 19 | 0 | 64 | not conformant (13 MUST) |
+| css | 92 | 10 | 23 | 51 | not conformant (23 MUST) |
+
+- `prefer-link-relations-tolerated` passes on all seven: none refuses a read carrying the preference.
+- D-0122's fix did what it said: `conditional-put-if-unmodified-since-412` and `conditional-put-if-none-match-412`
+  no longer apply to lws-server and lwsd, which answer an unconditional PUT with 428. lws-server had passed the
+  If-None-Match test; that test no longer applies to it either. No other outcome changed.
+- The client rules are judged in client sessions, not against the targets; the client self-tests are their runs.
+
+**Not done.** The refusal of a move into another storage (`move-cross-storage-may-reject`), as D-0118 left it
+for Erich.
+
+Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`; nothing deployed.
