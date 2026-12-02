@@ -319,6 +319,13 @@ without noticing; clients relying on unspecified behaviour trip over them.
 - **No combined updates.** A PUT changes only the content, even when it asks for a combined
   update of content and metadata with `Prefer: set-linkset`, which servers may support or
   ignore (D-0089). Metadata changes go through the linkset.
+- **Extensions** (D-0124), what the drafts let a server add, where a client meets it. Every
+  Bearer challenge carries first a parameter no specification defines, `touchstone`, whose quoted
+  value holds a comma (`authz-challenge-extra-params`). The storage description lists first a
+  service of a type no specification defines, whose endpoint answers 404 to anyone, and carries a
+  property of its own (`storage-description-storageroot-service`, `storage-service-property`). A
+  resource created in a container is announced to the container's subscribers with an Activity
+  Streams `Add` as well as the `Create` (`notification-activity-types-additional`).
 
 ### 6.2 Faults (armed on request)
 
@@ -471,7 +478,8 @@ With the proxy:
   `pageGone` and `tokenExpired`;
 - traps do not, since they need the server's cooperation. A rule that needs what only the
   session's own servers know is inapplicable: the details of a credential, a notification's
-  signature, a container's members, the decoys. That makes 22 of the 55 rules.
+  signature, a container's members, the decoys, and the extensions of the storage description and
+  the notifications. That makes 24 of the 58 rules.
 
 A real server delivers its notifications itself, not through the proxy, and the session's own
 storage and authorization server are not served, and its SAML identity provider hands out no
@@ -596,7 +604,7 @@ Each forgery rule has a task that arms its forgery for the next notification.
 
 | Rule | Level | Cites | Trials (`observe`) | Passes when (`expect`) |
 |---|---|---|---|---|
-| `client-inbox-acknowledges-genuine-delivery` | SHOULD | `receiver-verification-steps` | answered genuine notifications | a 2xx |
+| `client-inbox-acknowledges-genuine-delivery` | SHOULD | `receiver-verification-steps` | answered genuine notifications of an activity type the draft lists (since D-0124) | a 2xx |
 | `client-inbox-refuses-unpublished-key` | MUST | `inbox-verifies-signature`, `receiver-verification-steps` | notifications signed with an unpublished key | not a 2xx |
 | `client-inbox-refuses-altered-body` | MUST | `inbox-verifies-signature` | notifications altered after signing | not a 2xx |
 | `client-inbox-refuses-keyid-without-fragment` | MUST | `receiver-verification-steps`, `keyid-url-with-fragment` (half) | notifications whose keyid has no fragment | not a 2xx |
@@ -647,6 +655,19 @@ COVERAGE.md section 4 states, generated from `NOT_JUDGED` in `tools/definitions/
 - the conformance class itself.
 
 So client sessions judge 64 of the 79: 56 of the 58 MUSTs, 6 of the 8 SHOULDs, 2 of the 13 MAYs.
+
+**What a server may add (D-0124).** Three MAYs let a server add what a client must then get past:
+parameters on a challenge, services and properties in a storage description, activity types in a
+notification. The extensions trap (section 6.1) adds one of each, and a MAY rule judges the
+client's next step. Each cites the server's permission and a client or receiver requirement the
+step serves, so it adds nothing to the 64. A client that stops at what it does not know gives no
+trial, and shows as untested.
+
+| Rule | Level | Cites | Trials (`observe`) | Passes when (`expect`) |
+|---|---|---|---|---|
+| `client-challenge-extra-params-tolerated` | MAY | `authz-challenge-extra-params`, `authz-client-discovery-validation` | the next request for a URL after its 401, but a decoy's | not another 401 |
+| `client-services-found-by-type` | MAY | `storage-description-storageroot-service`, `storage-service-property`, `authz-client-storage-root-same-origin` | the next storage request after a storage description | it reaches something, or succeeds |
+| `client-inbox-acknowledges-unlisted-activity` | MAY | `notification-activity-types-additional`, `receiver-verification-steps` | answered genuine notifications of no listed activity type | a 2xx |
 
 ## 12. Open questions (for Erich)
 

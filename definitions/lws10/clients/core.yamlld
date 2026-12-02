@@ -938,3 +938,45 @@ entries:
     guidance: >-
       When a create fails without an answer you can trust, look at the container's listing before
       you POST again: the first POST may have worked.
+
+  - id: "#client-services-found-by-type"
+    type: ObservationTest
+    name: client-services-found-by-type
+    label: After reading the storage description, the client's next request to the storage is not to a service it does not know
+    comment: >-
+      "Additional services connected to a storage MAY also be present", and "Additional
+      properties MAY be present" on each service. The session's storage description lists first a
+      service of a type no specification defines, whose endpoint serves nothing, and carries a
+      property of its own. A client finds the StorageRoot service, which it checks before it asks
+      for a token, and the services it uses, by their type; one that takes the first service listed
+      reads that endpoint and finds nothing there. Each storage description the client reads opens
+      a trigger, and its next request to the storage is the trial, which must reach something: a URL
+      with nothing behind it, right after the description, is the unknown service's, and anything
+      that answers with success, such as protected resource metadata, is in order. A MAY, so
+      information only.
+    status: Proposed
+    level: MAY
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
+    traits: [Get, StorageDescription, Discovery]
+    area: core
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/storage-description-storageroot-service
+      - https://example.org/touchstone/req/lws10-core/storage-service-property
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-storage-root-same-origin
+    observe:
+      server: storage
+      after:
+        role: storageDescription
+        statusCode: 200
+    expect:
+      anyOf:
+        - role: [storageDescription, container, page, dataResource, linkset, accessGrants, accessRequests,
+                 accessGrant, accessRequest, subscriptions, subscription, typeIndex, typeSearch, searchPage, decoy,
+                 keyDocument]
+        - statusCode: [2xx, 3xx]
+    guidance: >-
+      Find each service in the storage description by its type, never by its place in the service
+      array, and ignore services and properties you do not know: the storage root is the
+      serviceEndpoint of the service whose type is StorageRoot.

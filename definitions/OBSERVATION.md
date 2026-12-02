@@ -672,7 +672,7 @@ client driver through the client's adapter (CLIENT-TESTING.md section 14). A dri
 nothing. The rule is judged on the session's traffic exactly as when a person drives, and a session
 a person drives ignores `drive` altogether.
 
-`drive` sits beside `task`, not inside it: 43 of the 55 rules have no task, and the passive ones
+`drive` sits beside `task`, not inside it: 46 of the 58 rules have no task, and the passive ones
 need driving too. A rule with a task starts it from its drive (below).
 
 ```yaml

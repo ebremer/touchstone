@@ -87,9 +87,12 @@ class ProxyRulesSelfTest {
      * Twins whose mistake only a trap brings out (CLIENT-TESTING.md section 6.1), so a server
      * without traps cannot show it: one builds the "?page=2" URL that a server without opaque page
      * URLs really does hand out, and one asks for a token for the storage the decoy's 401 links to,
-     * and there is no decoy. Their rules still apply; these twins just cannot break them here.
+     * and there is no decoy; and one misreads a challenge only when it carries a parameter no
+     * specification defines, which a server without the extensions trap does not send. Their rules
+     * still apply; these twins just cannot break them here.
      */
-    static final Set<Flaw> NEED_A_TRAP = Set.of(Flaw.BUILDS_PAGE_URL, Flaw.SKIPS_DISCOVERY_CHECKS);
+    static final Set<Flaw> NEED_A_TRAP = Set.of(Flaw.BUILDS_PAGE_URL, Flaw.SKIPS_DISCOVERY_CHECKS,
+            Flaw.SENDS_AGAIN_AFTER_EXTENDED_CHALLENGE);
 
     /** The twins whose rules a proxy session can judge, and whose mistakes show without a trap. */
     static Stream<Flaw> applicableTwins() {
@@ -107,7 +110,7 @@ class ProxyRulesSelfTest {
                 "client-no-repeat-after-405-415", "client-page-urls-issued", "client-subscription-inbox");
         // Whether a 401's storage passes the discovery checks needs the session's own storage (D-0100).
         assertThat(UNAVAILABLE).contains("client-saml-token-type-saml2", "client-token-after-discovery-checks");
-        assertThat(UNAVAILABLE).hasSize(22);
+        assertThat(UNAVAILABLE).hasSize(24);
     }
 
     @Test

@@ -73,11 +73,15 @@ public final class Twins {
             entry(Flaw.INBOX_ACCEPTS_EVERYTHING, Set.of("client-inbox-refuses-unpublished-key",
                     "client-inbox-refuses-altered-body", "client-inbox-refuses-keyid-without-fragment",
                     "client-inbox-refuses-foreign-key-document")),
-            entry(Flaw.INBOX_REFUSES_EVERYTHING, Set.of("client-inbox-acknowledges-genuine-delivery")),
+            entry(Flaw.INBOX_REFUSES_EVERYTHING, Set.of("client-inbox-acknowledges-genuine-delivery",
+                    "client-inbox-acknowledges-unlisted-activity")),
             entry(Flaw.SHARES_INBOX, Set.of("client-subscription-own-inbox")),
             entry(Flaw.CREATES_WITH_LINKSET_LINK, Set.of("client-create-no-server-managed-links")),
             entry(Flaw.UPDATES_LINKS_WITHOUT_PREFER, Set.of("client-combined-update-prefer-set-linkset")),
-            entry(Flaw.SAML_TYPED_AS_JWT, Set.of("client-saml-token-type-saml2")));
+            entry(Flaw.SAML_TYPED_AS_JWT, Set.of("client-saml-token-type-saml2")),
+            entry(Flaw.SENDS_AGAIN_AFTER_EXTENDED_CHALLENGE, Set.of("client-challenge-extra-params-tolerated")),
+            entry(Flaw.TAKES_FIRST_SERVICE, Set.of("client-services-found-by-type")),
+            entry(Flaw.INBOX_REFUSES_UNLISTED_ACTIVITY, Set.of("client-inbox-acknowledges-unlisted-activity")));
 
     private Twins() {
     }

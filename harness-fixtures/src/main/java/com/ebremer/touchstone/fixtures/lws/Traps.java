@@ -28,13 +28,21 @@ import java.time.Duration;
  * @param dataMovesOnly the MoveResource capability covers data resources only, and does not say
  *     whether a moved resource keeps its identifier: a client may not move a container, and must
  *     take a moved resource's identifier from the response (lws10-core sections 6.1.3 and 9.6)
+ * @param extensions what a server may add where a client meets it (D-0124): every Bearer challenge
+ *     carries first an auth-param no specification defines, whose quoted value holds a comma (LWS
+ *     OAuth Profile: "Other headers and parameters MAY be included"); the storage description lists
+ *     first a service of a type no specification defines, whose endpoint serves nothing, and carries
+ *     a property of its own (lws10-core: "Additional services connected to a storage MAY also be
+ *     present"); and a resource created in a container is announced to the container's subscribers
+ *     with an Activity Streams Add as well as the Create (lws10-core: "Other activity types MAY also
+ *     be supported")
  */
 public record Traps(boolean opaquePageUrls, boolean flatResourceUris, boolean opaqueLinksetUrls,
                     boolean putOnlyForText, boolean decoy, Duration indexLag, boolean noCombinedUpdates,
-                    boolean dataMovesOnly) {
+                    boolean dataMovesOnly, boolean extensions) {
 
     /** None: the reference behaviour the self-test's compliant deployment has always had. */
-    public static final Traps NONE = new Traps(false, false, false, false, false, Duration.ZERO, false, false);
+    public static final Traps NONE = new Traps(false, false, false, false, false, Duration.ZERO, false, false, false);
 
     public Traps {
         indexLag = indexLag == null ? Duration.ZERO : indexLag;
@@ -42,6 +50,6 @@ public record Traps(boolean opaquePageUrls, boolean flatResourceUris, boolean op
 
     /** Every trap, with {@code indexLag} for the index. */
     public static Traps all(Duration indexLag) {
-        return new Traps(true, true, true, true, true, indexLag, true, true);
+        return new Traps(true, true, true, true, true, indexLag, true, true, true);
     }
 }

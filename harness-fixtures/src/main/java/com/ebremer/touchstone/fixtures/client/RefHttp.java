@@ -57,6 +57,11 @@ final class RefHttp {
     private static final String ID_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:id_token";
     private static final String SAML2_TYPE = "urn:ietf:params:oauth:token-type:saml2";
     private static final Pattern RESOURCE_METADATA = Pattern.compile("(?i)\\bresource_metadata\\s*=\\s*\"([^\"]*)\"");
+    /** An auth-param of a challenge (RFC 7235 section 2.1): its name, and a token or quoted-string value. */
+    private static final Pattern AUTH_PARAM = Pattern.compile("([A-Za-z0-9_.!#$%&'*+^`|~-]+)\\s*=\\s*(?:\"(?:[^\"\\\\]|\\\\.)*\"|[^\\s,]*)");
+    /** The auth-params of a Bearer challenge that RFC 6750, RFC 9728 and the LWS OAuth Profile define. */
+    private static final Set<String> KNOWN_PARAMS = Set.of("realm", "scope", "error", "error_description", "error_uri",
+            "resource_metadata");
     private static final Pattern REQUEST_HANDLE = Pattern.compile("name=\"request\" value=\"([^\"]*)\"");
     static final Pattern LINK = Pattern.compile("<([^>]*)>\\s*((?:;[^,<]*)*)");
     static final Pattern REL = Pattern.compile("(?i)\\brel\\s*=\\s*\"?([^\";,]+)\"?");
@@ -178,6 +183,18 @@ final class RefHttp {
     }
 
     Map<String, URI> services(Reply description) throws IOException {
+        if (flaw == Flaw.TAKES_FIRST_SERVICE && !flawShown && description.status() == 200) {
+            JsonNode first = json.readTree(description.body()).path("service").path(0).path("serviceEndpoint");
+            if (first.isTextual()) {
+                flawShown = true;
+                try {
+                    raw("GET", description.url().resolve(first.asText()), null, null, null, "application/ld+json", Map.of());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException(e);
+                }
+            }
+        }
         Map<String, URI> out = new HashMap<>();
         for (JsonNode s : json.readTree(description.body()).path("service")) {
             JsonNode types = s.path("type");
@@ -203,6 +220,17 @@ final class RefHttp {
             return r;
         }
         String challenge = r.header("WWW-Authenticate");
+        if (flaw == Flaw.SENDS_AGAIN_AFTER_EXTENDED_CHALLENGE && !flawShown && challenge != null
+                && hasUnknownParameter(challenge)) {
+            // Not understanding the challenge, it sends the same request again; then it reads the
+            // 401 that one draws as the reference does.
+            flawShown = true;
+            r = raw(method, url, tokens.get(as.cidUrl()), contentType, body, accept, headers);
+            if (r.status() != 401) {
+                return r;
+            }
+            challenge = r.header("WWW-Authenticate");
+        }
         Matcher metadata = challenge == null ? null : RESOURCE_METADATA.matcher(challenge);
         URI storageLinked = r.link(LWS + "storage");
         if (metadata == null || !metadata.find() || storageLinked == null) {
@@ -269,6 +297,17 @@ final class RefHttp {
             storageRoots.put(storage.toString(), root);
         }
         return new Discovery(issuer, storage.toString(), resource, root.isPresent() && sameOrigin(root.get(), requested));
+    }
+
+    /** Whether a challenge carries an auth-param that {@link #KNOWN_PARAMS} does not name. */
+    private static boolean hasUnknownParameter(String challenge) {
+        Matcher m = AUTH_PARAM.matcher(challenge);
+        while (m.find()) {
+            if (!KNOWN_PARAMS.contains(m.group(1).toLowerCase(java.util.Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean sameOrigin(URI a, URI b) {

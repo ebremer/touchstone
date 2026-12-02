@@ -158,7 +158,19 @@ public final class RefLwsClient {
         /** Answers the task to update a note's content and metadata together with Link headers but no Prefer: set-linkset. */
         UPDATES_LINKS_WITHOUT_PREFER,
         /** Presents its first SAML assertion with the jwt token type. */
-        SAML_TYPED_AS_JWT
+        SAML_TYPED_AS_JWT,
+        /**
+         * Does not understand its first 401 whose challenge carries a parameter it does not know: it
+         * sends the same request again, and only then reads the challenge.
+         */
+        SENDS_AGAIN_AFTER_EXTENDED_CHALLENGE,
+        /**
+         * Takes the first service the first storage description it reads lists for the storage root,
+         * whatever its type, and reads it once.
+         */
+        TAKES_FIRST_SERVICE,
+        /** Its inbox refuses a genuine notification whose activity has none of the types the draft lists. */
+        INBOX_REFUSES_UNLISTED_ACTIVITY
     }
 
 

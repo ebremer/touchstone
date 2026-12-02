@@ -157,10 +157,31 @@ public final class RefInbox implements AutoCloseable {
             return "this inbox refuses everything";
         }
         try {
-            return check(inbox, method, header, body, flaw, http);
+            String problem = check(inbox, method, header, body, flaw, http);
+            if (problem == null && flaw == Flaw.INBOX_REFUSES_UNLISTED_ACTIVITY && unlistedActivity(body)) {
+                return "this inbox does not know the activity's type";
+            }
+            return problem;
         } catch (Exception e) {
             return "cannot verify: " + e.getMessage();
         }
+    }
+
+    /** Whether an envelope's activity, or every activity of a batch, has none of the types lws10-core lists. */
+    private static boolean unlistedActivity(byte[] body) throws java.io.IOException {
+        JsonNode activity = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).path("activity");
+        java.util.Set<String> listed = java.util.Set.of("Create", "Update", "Delete", "Move");
+        boolean unlisted = false;
+        for (JsonNode a : activity.isArray() ? activity : List.of(activity)) {
+            JsonNode types = a.path("type");
+            for (JsonNode t : types.isArray() ? types : List.of(types)) {
+                if (listed.contains(t.asText())) {
+                    return false;
+                }
+            }
+            unlisted = true;
+        }
+        return unlisted;
     }
 
     private static String check(URI inbox, String httpMethod, Function<String, String> header, byte[] body, Flaw flaw,

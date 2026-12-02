@@ -27,7 +27,7 @@ Four processes take part, all of them on your machine:
 | your agent | calls the MCP tools, reads the findings, edits your client |
 | Touchstone's MCP server (`harness-mcp`, stdio profile) | starts your adapter, sends it the operations of each rule's drive, starts tasks and arms faults, hosts the inbox your client subscribes with, and reads the session's results |
 | your adapter, with your client in it | a small program in your client's language that speaks [`touchstone-driver/1`](https://github.com/ebremer/touchstone/blob/master/driver/PROTOCOL.md) on its standard streams and runs each operation with your client |
-| a client-session service (`harness-clients`) | plays the storage, its authorization server, the identity providers and the notification service, records every request and judges it against the 55 client rules |
+| a client-session service (`harness-clients`) | plays the storage, its authorization server, the identity providers and the notification service, records every request and judges it against the 58 client rules |
 
 The MCP server runs only what you registered in `adapters.yaml`. The agent names a client by its id,
 never by a command.

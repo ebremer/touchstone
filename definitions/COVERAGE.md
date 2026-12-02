@@ -8,7 +8,7 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 ## Summary
 
 - **261 tests**: 188 MUST, 55 SHOULD, 18 MAY; 174 validation tests, 87 negative tests.
-- **55 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 42 MUST, 11 SHOULD, 2 MAY. They cite 67 of the 87 requirements that bind a client or a receiver; the other 20 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
+- **58 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 42 MUST, 11 SHOULD, 5 MAY. They cite 67 of the 87 requirements that bind a client or a receiver; the other 20 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **296 catalog requirements** cited, 256 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
 - **manifests/ (retired, D-0055):** 30 of its 33 tests have a successor; the other 3 were dropped because the specification no longer says what they tested (table 2).
@@ -457,7 +457,7 @@ client sessions ([CLIENT-TESTING.md](../CLIENT-TESTING.md)) answer for the Clien
 
 | Role | Requirements | MUST | SHOULD | MAY | Cited by a test | Cited by a client rule |
 |---|---:|---:|---:|---:|---:|---:|
-| Server | 251 | 195 | 23 | 33 | 232 | 33 |
+| Server | 251 | 195 | 23 | 33 | 232 | 37 |
 | AuthorizationServer | 27 | 23 | 2 | 2 | 24 | 2 |
 | Client | 83 | 64 | 6 | 13 | 70 | 63 |
 | IdentityProvider | 16 | 15 | 1 | 0 | 16 | 6 |
@@ -547,7 +547,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-notifications-webhook/inbox-verifies-signature` | MUST |  | An inbox receiving a signed delivery verifies the signature with the notification server's public key from the storage description. (A receiver obligation.) | `webhook-signature-verifies` | `client-inbox-refuses-altered-body`, `client-inbox-refuses-unpublished-key` |
 | `lws10-notifications-webhook/keyid-url-with-fragment` | MUST | Server | The keyid is a URL with a fragment component; without the fragment it is the storage identifier. | `webhook-signing-key-published` | `client-inbox-refuses-keyid-without-fragment` |
 | `lws10-notifications-webhook/per-subscription-inbox-urls` | MAY |  | Subscribers may use unique per-subscription inbox URLs to limit correlation. (A subscriber option.) |  | `client-subscription-own-inbox` |
-| `lws10-notifications-webhook/receiver-verification-steps` | MUST |  | A receiver verifies a webhook signature by the steps the suite gives. (A receiver obligation.) | `webhook-signature-verifies` | `client-inbox-acknowledges-genuine-delivery`, `client-inbox-refuses-foreign-key-document`, `client-inbox-refuses-keyid-without-fragment`, `client-inbox-refuses-unpublished-key` |
+| `lws10-notifications-webhook/receiver-verification-steps` | MUST |  | A receiver verifies a webhook signature by the steps the suite gives. (A receiver obligation.) | `webhook-signature-verifies` | `client-inbox-acknowledges-genuine-delivery`, `client-inbox-acknowledges-unlisted-activity`, `client-inbox-refuses-foreign-key-document`, `client-inbox-refuses-keyid-without-fragment`, `client-inbox-refuses-unpublished-key` |
 | `lws10-notifications-webhook/storage-description-id-matches` | MUST | Server | The storage description dereferenced from the keyid has a top-level id equal to the storage identifier. | `webhook-signing-key-published` | `client-inbox-refuses-foreign-key-document` |
 | `lws10-notifications-webhook/subscription-expires-optional` | MAY | Server | A webhook subscription request may carry an expires datetime. | `webhook-subscription-expires-supported` | *Not judged: a permission.* A client may ask for an expiry or not; either is allowed. |
 | `lws10-notifications-webhook/subscription-inbox-required` | MUST | Server | A webhook subscription request carries a required inbox: the URI notifications are delivered to. | `webhook-subscription-response` | `client-subscription-inbox` |
@@ -560,10 +560,10 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-oauth/authn-issuer-claim-uri` | MUST | IdentityProvider | The issuer claim is required and its value is a URI. | `authn-cid-didkey-missing-issuer` | `client-cid-issuer-claim` |
 | `lws10-oauth/authn-subject-claim-uri` | MUST | IdentityProvider | The subject claim is required and its value is a URI. | `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
 | `lws10-oauth/authz-bearer-presentation-rfc6750` | MUST |  | Clients present access tokens via the Authorization header per RFC 6750. | `getContainer-authenticated-owner` | `client-token-in-authorization-header` |
-| `lws10-oauth/authz-client-discovery-validation` | MUST |  | Before requesting an access token a client performs the discovery checks against the requested URI, and does not use the discovered values if any check fails. |  | `client-token-after-discovery-checks`, `client-token-after-metadata-check` |
+| `lws10-oauth/authz-client-discovery-validation` | MUST |  | Before requesting an access token a client performs the discovery checks against the requested URI, and does not use the discovered values if any check fails. |  | `client-challenge-extra-params-tolerated`, `client-token-after-discovery-checks`, `client-token-after-metadata-check` |
 | `lws10-oauth/authz-client-prm-resource-matches` | MUST | Server | The resource value of the protected resource metadata document is identical to the requested URI (RFC 9728 section 3.3). | `notification-service-challenge`, `protected-resource-metadata`, `protected-resource-metadata-data-resource` | `client-token-after-metadata-check` |
 | `lws10-oauth/authz-client-resource-metadata-same-origin` | MUST | Server | The resource_metadata URL has the same scheme and authority as the requested URI. | `getContainer-private-unauthorized` | *Not judged: untried here.* The session serves everything from one origin, so none of its 401s names protected resource metadata elsewhere for a client to refuse. Servers are judged on it by `getContainer-private-unauthorized`. |
-| `lws10-oauth/authz-client-storage-root-same-origin` | MUST | Server | The client obtains the storage description of the storage the Link header names, whose StorageRoot serviceEndpoint has the same scheme and authority as the requested URI. | `storage-root-same-origin` | `client-token-after-discovery-checks` |
+| `lws10-oauth/authz-client-storage-root-same-origin` | MUST | Server | The client obtains the storage description of the storage the Link header names, whose StorageRoot serviceEndpoint has the same scheme and authority as the requested URI. | `storage-root-same-origin` | `client-services-found-by-type`, `client-token-after-discovery-checks` |
 | `lws10-oauth/authz-token-exchange-resource-param` | MUST | AuthorizationServer | The resource parameter is a required URI that populates aud, and is the URI of the storage that contains the requested resource, as the 401's Link header gave it; requests naming unknown or untrusted storages are rejected. | `authz-token-exchange-invalid-resource`, `authz-token-exchange-missing-resource`, `authz-token-exchange-valid` | `client-token-exchange-resource` |
 | `lws10-oauth/authz-token-exchange-subject-token-param` | MUST | AuthorizationServer | The subject_token parameter is required and carries a valid subject token such as an authentication credential. | `authz-token-exchange-missing-subject-token`, `authz-token-exchange-valid` | `client-token-exchange-subject-token` |
 | `lws10-oauth/conformance-product-classes` | MUST | Server, AuthorizationServer | The profile has three conformance classes, a client, an authorization server and a storage server; a product conforms if it complies with every MUST that applies to its class. |  | *Not judged: the conformance class.* The LWS OAuth Profile's conformance classes: for a client, the session's verdict on the rules citing the profile answers for it. |
@@ -581,6 +581,7 @@ Each rule judges the exchanges an LWS client sends to a client session (definiti
 | `client-token-exchange-subject-token` | MUST | authentication | `authz-token-exchange-subject-token-param` |
 | `client-token-after-discovery-checks` | MUST | authentication | `authz-client-discovery-validation`, `authz-client-storage-root-same-origin` |
 | `client-token-after-metadata-check` | MUST | authentication | `authz-client-prm-resource-matches`, `authz-client-discovery-validation` |
+| `client-challenge-extra-params-tolerated` | MAY | authentication | `authz-challenge-extra-params`, `authz-client-discovery-validation` |
 | `client-cid-token-type-jwt` | MUST | authentication | `token-type-jwt` |
 | `client-cid-credential-signed` | MUST | authentication | `alg-not-none`, `authn-credential-signed` |
 | `client-cid-credential-asymmetric` | SHOULD | authentication | `authn-credential-signed` |
@@ -624,6 +625,7 @@ Each rule judges the exchanges an LWS client sends to a client session (definiti
 | `client-combined-update-prefer-set-linkset` | MUST | core | `update-content-vs-metadata-prefer-set-linkset` |
 | `client-no-repeat-after-405-415` | MUST | core | `client-no-assumed-methods-405-415` |
 | `client-no-blind-retry-of-create` | SHOULD | core | `create-post-not-idempotent` |
+| `client-services-found-by-type` | MAY | core | `storage-description-storageroot-service`, `storage-service-property`, `authz-client-storage-root-same-origin` |
 
 ### `clients/index`
 
@@ -643,6 +645,7 @@ Each rule judges the exchanges an LWS client sends to a client session (definiti
 | `client-subscription-inbox` | MUST | notifications | `subscription-inbox-required` |
 | `client-subscription-own-inbox` | MAY | notifications | `per-subscription-inbox-urls` |
 | `client-inbox-acknowledges-genuine-delivery` | SHOULD | notifications | `receiver-verification-steps` |
+| `client-inbox-acknowledges-unlisted-activity` | MAY | notifications | `notification-activity-types-additional`, `receiver-verification-steps` |
 | `client-inbox-refuses-unpublished-key` | MUST | notifications | `inbox-verifies-signature`, `receiver-verification-steps` |
 | `client-inbox-refuses-altered-body` | MUST | notifications | `inbox-verifies-signature` |
 | `client-inbox-refuses-keyid-without-fragment` | MUST | notifications | `receiver-verification-steps`, `keyid-url-with-fragment` |

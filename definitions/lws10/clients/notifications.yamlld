@@ -184,7 +184,9 @@ entries:
     comment: >-
       A notification the session signed with its published key verifies by the steps of section
       5.2, and "a 2xx response indicates successful receipt". An inbox may refuse one for reasons
-      of its own, such as a 410 to end a subscription, so a refusal is a warning, not a failure.
+      of its own, such as a 410 to end a subscription, so a refusal is a warning, not a failure. A
+      notification of an activity type the draft does not list is
+      client-inbox-acknowledges-unlisted-activity's (D-0124).
     status: Proposed
     level: SHOULD
     source:
@@ -198,12 +200,55 @@ entries:
       role: delivery
       deliverySignature: genuine
       statusCode: [2xx, 3xx, 4xx, 5xx]
+      json:
+        - pointer: /activity/type
+          some:
+            - pointer: ""
+              matches: '^(Create|Update|Delete|Move)$'
     expect:
       statusCode: 2xx
     guidance: >-
       Answer a notification whose signature verifies with a 2xx. If your inbox refuses genuine
       notifications, check how it rebuilds the signature base: the components are @method, @scheme,
       @authority and @path of the inbox URL as subscribed, then content-type and content-digest.
+
+  - id: "#client-inbox-acknowledges-unlisted-activity"
+    type: ObservationTest
+    name: client-inbox-acknowledges-unlisted-activity
+    label: The client's inbox acknowledges a genuine notification of an activity type the draft does not list
+    comment: >-
+      The draft lists Create, Update, Delete and Move, and "Other activity types MAY also be
+      supported." When a resource is created in a container, the session announces it to the
+      container's subscribers twice: with a Create, and with an Activity Streams Add whose target is
+      the container, in a notification of its own. An inbox that verifies the signature and then
+      refuses an activity it does not know will refuse the next type a server adds.
+      client-inbox-acknowledges-genuine-delivery judges notifications of the listed types, so that a
+      refusal is this rule's alone. A MAY, so information only.
+    status: Proposed
+    level: MAY
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#activity-types
+      - https://w3c.github.io/lws-protocol/lws10-notifications-webhook/#webhook-delivery
+    traits: [Post, Notifications]
+    area: notifications
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/notification-activity-types-additional
+      - https://example.org/touchstone/req/lws10-notifications-webhook/receiver-verification-steps
+    observe:
+      role: delivery
+      deliverySignature: genuine
+      statusCode: [2xx, 3xx, 4xx, 5xx]
+      json:
+        - pointer: /activity/type
+          none:
+            - pointer: ""
+              matches: '^(Create|Update|Delete|Move)$'
+    expect:
+      statusCode: 2xx
+    guidance: >-
+      Acknowledge a notification whose signature verifies with a 2xx, whatever its activity type,
+      and ignore the types you do not handle: a server may add types to Create, Update, Delete and
+      Move.
 
   - id: "#client-inbox-refuses-unpublished-key"
     type: ObservationTest

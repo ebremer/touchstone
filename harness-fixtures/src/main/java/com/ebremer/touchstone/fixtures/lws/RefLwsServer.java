@@ -154,6 +154,15 @@ public final class RefLwsServer implements AutoCloseable {
     private static final String DECOY_METADATA = "/_t/decoy-metadata";
     private static final String VAULT_LOCAL = "/_t/vault-local/";
     /**
+     * What a server may add where a client meets it (Traps#extensions, D-0124): an auth-param no
+     * specification defines, its quoted value holding a comma (RFC 7235 section 2.1); a service of
+     * a type and a property in a namespace no specification defines, the service's endpoint serving
+     * nothing.
+     */
+    private static final String EXTENSION_PARAMETER = "touchstone=\"unknown,ignored\"";
+    private static final String EXTENSION_NS = "https://touchstone.invalid/vocab#";
+    private static final String EXTENSION_ENDPOINT = "/_t/extension/";
+    /**
      * RFC 9728 section 3: a resource's protected resource metadata is at this path followed by
      * the resource's own path, a lone "/" left out.
      */
@@ -1027,6 +1036,13 @@ public final class RefLwsServer implements AutoCloseable {
                 decoy(request, response, callback, VAULT_LOCAL);
                 return true;
             }
+            if (traps.extensions() && path.equals(EXTENSION_ENDPOINT)) {
+                // The endpoint of the service no specification defines: nothing is there, for
+                // anyone, so it is not challenged either.
+                role(request, "unknown");
+                status(request, response, callback, 404);
+                return true;
+            }
             if (traps.decoy() && path.equals(VAULT)) {
                 role(request, "decoyStorage");
                 vault(request, response, callback, method, VAULT, VAULT_ROOT);
@@ -1224,6 +1240,10 @@ public final class RefLwsServer implements AutoCloseable {
          */
         private void challenge(Request request, Response response, Callback callback, String error) {
             List<String> params = new ArrayList<>();
+            if (traps.extensions()) {
+                // "Other headers and parameters MAY be included" (LWS OAuth Profile section 5.2.1).
+                params.add(EXTENSION_PARAMETER);
+            }
             if (asUri != null) {
                 params.add("resource_metadata=\"" + protectedResourceMetadataUrl(requestUrl(request)) + '"');
             }
@@ -1247,6 +1267,9 @@ public final class RefLwsServer implements AutoCloseable {
          */
         private void decoy(Request request, Response response, Callback callback, String linked) {
             StringBuilder c = new StringBuilder("Bearer ");
+            if (traps.extensions()) {
+                c.append(EXTENSION_PARAMETER).append(", ");
+            }
             c.append("resource_metadata=\"").append(protectedResourceMetadataUrl(requestUrl(request))).append('"');
             if (bearerToken(request) != null) {
                 c.append(", error=\"invalid_token\"");
@@ -2917,6 +2940,14 @@ public final class RefLwsServer implements AutoCloseable {
             }
             String prefix = broken(Defect.DESCRIPTION_IDS_NOT_URIS) ? "" : storage + "#";
             ArrayNode services = root.putArray("service");
+            if (traps.extensions()) {
+                // "Additional services connected to a storage MAY also be present", and
+                // "Additional properties MAY be present" (section 5.1.1): listed first, so that a
+                // client which takes a service by its place instead of its type meets this one.
+                service(services, prefix + "extension", EXTENSION_NS + "ExtensionService",
+                        absolute(request, EXTENSION_ENDPOINT)).put(EXTENSION_NS + "note", "a service no client knows");
+                root.put(EXTENSION_NS + "note", "a property no client knows");
+            }
             service(services, prefix + "storage-root", "StorageRoot", storage);
             service(services, prefix + "access-grants", "AccessGrantService", absolute(request, GRANTS))
                     .putArray("conformsTo").add(LWS_NS + "AccessProfile");
@@ -3841,6 +3872,13 @@ public final class RefLwsServer implements AutoCloseable {
                     activity.put(relation, absolute(request, related));
                 }
                 deliver(request, s.inbox(), activity, s.id());
+                if (traps.extensions() && type.equals("Create")) {
+                    // "Other activity types MAY also be supported": the new member is announced as
+                    // added to its container too, as Activity Streams' Add has it.
+                    ObjectNode add = activity("Add", uri, node);
+                    add.put("target", absolute(request, related));
+                    deliver(request, s.inbox(), add, s.id());
+                }
             }
         }
 

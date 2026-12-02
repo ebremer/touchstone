@@ -992,6 +992,7 @@ public final class ClientLab implements AutoCloseable {
             traps.put("indexLagSeconds", s.traps.indexLag().toSeconds());
             traps.put("noCombinedUpdates", s.traps.noCombinedUpdates());
             traps.put("dataMovesOnly", s.traps.dataMovesOnly());
+            traps.put("extensions", s.traps.extensions());
             }
             ObjectNode limits = body.putObject("limits");
             limits.put("idleTimeout", config.idleTimeout().toString());

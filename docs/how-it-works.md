@@ -255,7 +255,7 @@ written to `harness-fixtures/target/broken-twins.txt`.
 
 `ClientRulesSelfTest` does the same for the client rules. In client sessions of their own,
 `RefLwsClient`, a scripted client that does what the rules ask and starts every task, passes all
-55. Each of its 56 broken twins gets one thing wrong and fails exactly the rules aimed at it.
+58. Each of its 59 broken twins gets one thing wrong and fails exactly the rules aimed at it.
 `DriverSelfTest` drives the same client and twins through the reference adapter, with the same
 result.
 
