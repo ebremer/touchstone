@@ -8,6 +8,6 @@
     "node": ">=22.12"
   },
   "dependencies": {
-    "@factoidal/core": "0.40.0"
+    "@factoidal/core": "0.41.0"
   }
 }

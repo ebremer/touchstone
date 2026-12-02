@@ -20,12 +20,12 @@ below is reachable as soon as it starts. A second set can be published beside th
 | `css` | Community Solid Server with LWS | [jeswr/CommunitySolidServer PR #126](https://github.com/jeswr/CommunitySolidServer/pull/126) `ed404e9` | `/targets/css/touchstone/` | `/data/files/.internal/lws/keys/lws-jwks$.json` |
 | `lws-drupal` | lws-drupal (Drupal 11) | [ebremer/lws-drupal](https://github.com/ebremer/lws-drupal) `main` `5a4b5a5` | `/targets/lws-drupal/lws/touchstone/` | the newest `/data/private/lws_authz/keys/*.jwk` |
 | `lwsd` | lwsd (JavaScriptSolidServer with lwsd's lws plugin) | [linkedwebstorage/lwsd](https://github.com/linkedwebstorage/lwsd) `v0.0.7` `c7fb260` | `/targets/lwsd/` | `/data/as-key.json` |
-| `factoidal` | Factoidal, `factoidal lws-serve --authz` (Lean 4 compiled to wasm, in Node.js) | [danbri/factoidal-core](https://github.com/danbri/factoidal-core), as the npm package `@factoidal/core` 0.40.0 (tagged `v0.40.0`) | `/` of its own origin (see below) | a JWK Set: `factoidal authz-keys /data/as --private` |
+| `factoidal` | Factoidal, `factoidal lws-serve --authz` (Lean 4 compiled to wasm, in Node.js) | [danbri/factoidal-core](https://github.com/danbri/factoidal-core), as the npm package `@factoidal/core` 0.41.0 (tagged `v0.41.0`) | `/` of its own origin (see below) | a JWK Set: `factoidal authz-keys /data/as --private` |
 
 The key paths are inside each container's `/data` volume. A deployment that lets Touchstone mint its own tokens
 (`HarnessIssuedTokens`) reads the key from there, for example with `docker compose exec`.
 
-Factoidal writes root-relative references (`Location: /x/`, `Link: </>; rel="up"`, `</x/.acl>`; 0.18.0 and 0.26.0 did, and the changelogs of 0.34.0 to 0.40.0 name no change to it), which
+Factoidal writes root-relative references (`Location: /x/`, `Link: </>; rel="up"`, `</x/.acl>`; 0.18.0 and 0.26.0 did, and the changelogs of 0.34.0 to 0.41.0 name no change to it), which
 are right only when its storage is at the root of an origin: behind the router at `/targets/factoidal/` they lose the
 prefix, and it answers 404 to a prefixed path, so no `$prefix_mode` helps. `run-all.sh` and `interop-all.sh` test it at
 `http://factoidal:8080/` on their network instead (its `touchstone.env`, `TS_URL`; `compose.local.yaml`), and a

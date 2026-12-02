@@ -7,7 +7,7 @@ client session. It speaks [`touchstone-driver/1`](../../PROTOCOL.md), and is bui
 because Factoidal's own adapter (`deploy/lws-client-adapter` in its repository) speaks lws-client's
 earlier protocol, `lws-driver/1` (D-0109).
 
-The client is the package `@factoidal/core` 0.40.0 (tagged `v0.40.0` in factoidal-core), pinned with
+The client is the package `@factoidal/core` 0.41.0 (tagged `v0.41.0` in factoidal-core), pinned with
 its integrity in `package-lock.json`, the same package as the Factoidal target server
 (`targetservers/factoidal`). Its module `@factoidal/core/lws/client` is a socket around a Lean state
 machine (`formal/lean4/L4Factoidal/LWS/Client/` there), which chooses and builds every request: the
@@ -33,15 +33,19 @@ touchstone drive --client factoidal
 `FACTOIDAL_CLIENT_MODULE` names another copy of `lws/client.mjs`, a local build of Factoidal's
 `npm/factoidal` for one; the version in the hello is read from the `package.json` above it.
 
-Results on 2026-12-01, with 0.40.0, against the local client-session service, with the rules of the
-drafts of 30 November 2026 (54 rules; D-0115, D-0119):
+Results on 2026-12-02, with 0.41.0, against the local client-session service with a second origin
+(`--second-origin`, D-0126), with the rules of the drafts of 30 November 2026 (59 rules):
 - `touchstone driver check`: 34 of 34;
-- `touchstone drive --client factoidal`: 52 rules passed, one failed, one untested. It fails
+- `touchstone drive --client factoidal`: 57 rules passed, one failed, one untested. It fails
   `client-subscription-media-type` (MUST): it still posts a subscription as `application/lws+json`, the
   media type before the 23 November 2026 draft, which now names JSON-LD in the LWS profile. The
   untested one is `client-query-baseline-after-415`, which has no drive (a client that sends only the
-  baseline query format never meets the 415). Both decoy rules pass: it refuses the first decoy for
-  its storage root's origin and the second for its metadata's resource.
+  baseline query format never meets the 415). The three decoy rules pass: it refuses the first decoy
+  for its storage root's origin, the second for its metadata's resource and the third for its
+  metadata's origin (`resourceMetadataOrigin`).
+
+On 2026-12-01, with 0.40.0 and the 54 rules of then, the same: 52 passed, the same one failed and the
+same one untested; 0.41.0's changelog names no change to the LWS client.
 
 On 2026-11-11, with 0.35.1 and the rules of the 9 November drafts, it passed 52 rules and failed none.
 
