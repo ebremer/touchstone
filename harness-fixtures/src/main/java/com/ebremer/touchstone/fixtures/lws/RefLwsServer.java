@@ -1479,8 +1479,13 @@ public final class RefLwsServer implements AutoCloseable {
                 // storage description resource data model with a media type of
                 // application/cid, unless content negotiation requires a different format."
                 String accept = request.getHeaders().get("Accept");
-                Negotiated chosen = STORAGE_PATH.equals(path) && describes(accept) ? null : negotiate(accept);
-                if (chosen == null && !(STORAGE_PATH.equals(path) && describes(accept))) {
+                // Defect: only the earlier media type names the description; application/cid alone
+                // gets the root container, whatever the Accept says.
+                boolean earlierTypeOnly = STORAGE_PATH.equals(path) && broken(Defect.DESCRIPTION_ONLY_AS_LWS_CID)
+                        && accept != null && accept.contains(CID) && !accept.contains(LEGACY_CID);
+                boolean describe = STORAGE_PATH.equals(path) && describes(accept) && !earlierTypeOnly;
+                Negotiated chosen = describe ? null : negotiate(earlierTypeOnly ? null : accept);
+                if (chosen == null && !describe) {
                     status(request, response, callback, 406);
                     return;
                 }
@@ -1491,7 +1496,7 @@ public final class RefLwsServer implements AutoCloseable {
                 }
                 if (chosen == null) {
                     contentType = broken(Defect.DESCRIPTION_DEFAULTS_TO_JSON) && (accept == null || accept.isBlank())
-                            ? "application/json" : CID;
+                            ? "application/json" : broken(Defect.DESCRIPTION_ONLY_AS_LWS_CID) ? LEGACY_CID : CID;
                     body = storageDescription(request);
                 } else {
                     contentType = broken(Defect.CONTAINER_PROFILE_DROPPED) && chosen.mediaType().equals(LD_JSON)

@@ -1138,7 +1138,11 @@ entries:
       "A server that does not allow it MUST reject the request with an appropriate 4xx status
       code, such as 409 Conflict, and MUST NOT describe a MoveResource capability." The test
       applies to a storage that describes none, and points a data resource's up link at another
-      container that exists, so the refusal can only be for the move itself.
+      container that exists, so the refusal can only be for the move itself. What answers the
+      storage URI must be a storage description for its silence to count: a server that does not
+      serve application/cid may answer with its root container instead, which describes no
+      capability whatever the storage's description says, so then the test does not apply
+      (D-0125).
     status: Proposed
     level: MUST
     source:
@@ -1155,7 +1159,7 @@ entries:
           contentType: text/plain
           body: a resource that stays put
     steps:
-      - label: the storage describes no MoveResource capability (otherwise this test does not apply)
+      - label: the storage URI answers with a storage description, which describes no MoveResource capability (otherwise this test does not apply)
         precondition: true
         request:
           method: GET
@@ -1164,6 +1168,8 @@ entries:
         response:
           statusCode: 200
           json:
+            - pointer: /type
+              hasValue: Storage
             - pointer: /capability
               optional: true
               none:

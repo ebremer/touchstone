@@ -25,6 +25,7 @@ import com.ebremer.touchstone.core.results.RunResult;
 import com.ebremer.touchstone.core.results.TestResult;
 import com.ebremer.touchstone.fixtures.ReferenceScenario;
 import com.ebremer.touchstone.fixtures.ReferenceScenario.Kind;
+import com.ebremer.touchstone.fixtures.lws.Defect;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -256,6 +257,30 @@ class DefinitionsSelfTest {
             assertThat(run.results()).filteredOn(r -> r.outcome() == Outcome.PASSED).extracting(TestResult::testId)
                     .as(details(run)).containsExactly(SINGLE_PAGE);
             assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
+        }
+    }
+
+    /**
+     * A storage that serves its description only as application/lws+cid, the media type before the
+     * 23 November 2026 draft, and answers a request for application/cid alone with its root container
+     * (RFC 9110 section 12.5.1 lets a server disregard Accept), as lwsd 0.0.7 does. The root container
+     * describes no capability, which says nothing of the storage's: the reference still moves
+     * resources and describes a MoveResource capability, so the definition for a storage that
+     * describes none must not apply, where it once failed (D-0125). No moving definition fails it.
+     */
+    @Test
+    void aRootContainerIsNotTakenForAStorageDescriptionThatDescribesNoMoves() {
+        try (ReferenceScenario scenario = ReferenceScenario.start(Kind.SECURED)) {
+            scenario.storage().inject(Defect.DESCRIPTION_ONLY_AS_LWS_CID);
+            List<TestDefinition> moving = definitions.tests().stream()
+                    .filter(t -> t.id().startsWith("core/moving#")).toList();
+            Target target = new Target("reference", scenario.storageBaseUri(), "env", scenario.properties(),
+                    new LinkedHashSet<>(scenario.capabilities()));
+            RunResult run = Engine.run(target, definitions, moving, Engine.ProgressListener.NONE);
+
+            assertThat(notPassed(run)).as(details(run)).containsEntry(NO_MOVES, Outcome.INAPPLICABLE);
+            assertThat(failed(run)).as(details(run)).isEmpty();
+            assertThat(notPassed(run)).as(details(run)).doesNotContainValue(Outcome.CANT_TELL);
         }
     }
 

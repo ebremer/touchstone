@@ -294,6 +294,10 @@ The full list is in [`definitions/README.md`]({% include src.html path="definiti
 - **Negative tests prove the refusal.** After the 4xx, check that nothing changed.
 - **Optional features never fail a server.** Gate them with a `precondition` step, a
   `${service.*}` variable or `requires`.
+- **An absence counts only in the right document.** A precondition that applies a test because
+  the storage description does not say something first checks that it got one (`/type` has
+  `Storage`): a server that cannot serve `application/cid` may answer with its root container,
+  which says nothing of the storage's capabilities (D-0125).
 - **No example hosts.** `storage.example` can never match a live server, and the lint
   rejects it in anything the engine sends or compares.
 - **Name the LWS media types.** `${media.lws}`, never the media type written out.

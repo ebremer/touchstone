@@ -181,7 +181,9 @@ could not say:
 9. **Negative tests prove the refusal.** After the 4xx, the test checks the refused
    request had no effect.
 10. **Optional features never fail a server.** A feature the draft makes optional is
-    gated with a `precondition` step, a `${service.*}` variable, or `requires`.
+    gated with a `precondition` step, a `${service.*}` variable, or `requires`. A
+    precondition that applies a test because the storage description lacks something
+    first checks that the document is one (`/type` has `Storage`, D-0125).
 11. **Catalog citations.** `requirements` cites a catalog IRI only when its clause still
     holds in the snapshot the test's `source` names. Otherwise, add a `note` explaining
     why it is not cited.

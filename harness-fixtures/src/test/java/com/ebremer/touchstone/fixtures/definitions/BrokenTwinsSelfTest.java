@@ -22,6 +22,7 @@ import com.ebremer.touchstone.core.definitions.DefinitionLoader;
 import com.ebremer.touchstone.core.definitions.Definitions;
 import com.ebremer.touchstone.core.definitions.TestDefinition;
 import com.ebremer.touchstone.core.engine.Engine;
+import com.ebremer.touchstone.core.exec.ProvisioningException;
 import com.ebremer.touchstone.core.exec.Target;
 import com.ebremer.touchstone.core.results.Outcome;
 import com.ebremer.touchstone.core.results.Results;
@@ -181,6 +182,8 @@ class BrokenTwinsSelfTest {
             storage(Defect.STORAGE_LINK_MISSING_ON_DATA_RESOURCES, DISCOVERY + "discovery-link-storage-on-data-resource"),
             storage(Defect.DESCRIPTION_WITHOUT_CID_CONTEXT, DISCOVERY + "discovery-storage-description"),
             storage(Defect.DESCRIPTION_DEFAULTS_TO_JSON, DISCOVERY + "discovery-storage-description-default-media-type"),
+            storage(Defect.DESCRIPTION_ONLY_AS_LWS_CID, DISCOVERY + "discovery-storage-description",
+                    DISCOVERY + "discovery-storage-description-default-media-type"),
             storage(Defect.STORAGE_ROOT_NOT_A_CONTAINER, DISCOVERY + "discovery-storage-root-is-container"),
             storage(Defect.DESCRIPTION_IDS_NOT_URIS, DISCOVERY + "discovery-storage-description-ids-are-uris"),
             // linksets
@@ -368,6 +371,22 @@ class BrokenTwinsSelfTest {
 
     /** What went otherwise than failing, against {@code twin}, of the {@code tests} aimed at it. */
     private static List<String> misses(Twin twin, List<TestDefinition> tests) {
+        // The fixture host binds a port the scenario found free a moment before, and with twins in
+        // parallel another twin's server can take it first: such a twin runs again, on a new port (D-0125).
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return attempt(twin, tests);
+            } catch (ProvisioningException e) {
+                if (attempt == 3 || !String.valueOf(e.getMessage()).contains("Address already in use")) {
+                    return List.of(twin.name() + ": " + e);
+                }
+            } catch (RuntimeException e) {
+                return List.of(twin.name() + ": " + e);
+            }
+        }
+    }
+
+    private static List<String> attempt(Twin twin, List<TestDefinition> tests) {
         try (ReferenceScenario scenario = ReferenceScenario.start(Kind.SECURED)) {
             twin.deployment().apply(scenario.storage());
             twin.breaks().accept(scenario);
@@ -385,8 +404,6 @@ class BrokenTwinsSelfTest {
                 }
             }
             return out;
-        } catch (RuntimeException e) {
-            return List.of(twin.name() + ": " + e);
         }
     }
 

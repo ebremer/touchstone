@@ -120,6 +120,12 @@ public enum Defect {
     DESCRIPTION_WITHOUT_CID_CONTEXT,
     /** Without an {@code Accept}, the storage URI answers {@code application/json}. */
     DESCRIPTION_DEFAULTS_TO_JSON,
+    /**
+     * The storage description is served only as {@code application/lws+cid}, its media type before the
+     * 23 November 2026 draft, and a request for {@code application/cid} alone gets the root container,
+     * the {@code Accept} disregarded (RFC 9110 section 12.5.1), as lwsd 0.0.7 does (D-0125).
+     */
+    DESCRIPTION_ONLY_AS_LWS_CID,
     /** The storage root says it is a Storage, not a Container. */
     STORAGE_ROOT_NOT_A_CONTAINER,
     /** The storage description's service ids are bare fragments, not URIs. */
