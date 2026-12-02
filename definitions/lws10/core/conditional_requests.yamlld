@@ -395,7 +395,9 @@ entries:
       conditional-get-if-unmodified-since-412 asks the date validator of a GET; this asks it of a
       write, where it is the guard a client without an entity tag has. The date is in 2000,
       before the resource was created, and no If-Match is sent, which RFC 9110 would let take
-      precedence.
+      precedence. A server that requires If-Match on every PUT, answering 428 without it, does not
+      apply: RFC 9110 section 13.2.1 has a server ignore the preconditions of a request that would
+      not succeed without them, so its 428 is what that request gets.
     status: Proposed
     level: SHOULD
     source:
@@ -410,6 +412,15 @@ entries:
           contentType: text/plain
           body: original content
     steps:
+      - label: the storage takes a PUT with no condition (otherwise, by RFC 9110 section 13.2.1, it ignores the condition, and this test does not apply)
+        precondition: true
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: original content
+        response:
+          statusCode: "2xx"
       - label: a PUT conditional on no change since 2000 is refused
         request:
           method: PUT
@@ -436,7 +447,8 @@ entries:
     comment: >-
       The same SHOULD. If-None-Match: * asks that the method be performed only where the target
       has no current representation (RFC 9110 section 13.1.2), the guard a client puts on a
-      write that must not overwrite anything. The resource exists, so the PUT is refused.
+      write that must not overwrite anything. The resource exists, so the PUT is refused. As in
+      conditional-put-if-unmodified-since-412, a server that requires If-Match does not apply.
     status: Proposed
     level: SHOULD
     source:
@@ -451,6 +463,15 @@ entries:
           contentType: text/plain
           body: original content
     steps:
+      - label: the storage takes a PUT with no condition (otherwise, by RFC 9110 section 13.2.1, it ignores the condition, and this test does not apply)
+        precondition: true
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: original content
+        response:
+          statusCode: "2xx"
       - label: a PUT that must not overwrite anything is refused
         request:
           method: PUT
