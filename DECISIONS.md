@@ -6206,3 +6206,68 @@ engine's fallback would test them further, against features the drafts have sinc
 they lack is the drafts of 23 and 30 November.
 
 Made by an agent at Erich's request; deployed to vulcan and ebremer.com (`7d3cc2e`), not pushed.
+
+### D-0126 — client sessions try the resource_metadata origin check: a second origin (proposed)
+2026-12-02. Erich asked for item 4 of D-0118, starting locally. Client sessions never tried
+`authz-client-resource-metadata-same-origin` (a client MUST: "The resource_metadata URL MUST have the same scheme and
+authority as the requested URI"): a session serves everything from one origin, so none of its 401s could name
+protected resource metadata elsewhere for a client to refuse (`COVERAGE.md`: "untried here").
+
+- **A second origin.** `--second-origin` names another origin that reaches the client service, and `--second-port`
+  a port to listen on for it (`ClientLabConfig.secondOrigin`, `secondPort`). It serves one thing, the protected
+  resource metadata a session's third decoy names there, at `/.well-known/oauth-protected-resource` followed by the
+  public base path, and answers anything else 404, unrecorded. Its requests are recorded in the session at the
+  origin they came to. Without a port of its own, as behind a reverse proxy, it reaches the service's port and is
+  told apart by its `Host` header.
+- **The trap.** With a second origin, every session's root lists a third decoy, `_t/decoy-origin`, after the other
+  two. Its 401 links to a storage (`_t/vault-origin/`) whose root is on the session's origin, and the metadata it
+  names is in order (its `resource` is the decoy's URL, its authorization server the session's), but it is on the
+  second origin. So the origin check is the only one that fails: a client that skips it can fetch the metadata there
+  and ask for a token for that storage. The check needs only the URL, so a client that makes it fetches nothing
+  there. The recorder's `discoveryValid` has compared the resource_metadata URL's origin since D-0100; now a 401
+  gives it something to find.
+- **A rule of its own**, `client-token-after-metadata-origin-check` (MUST, citing the requirement and
+  `authz-client-discovery-validation`), with its own task and drive, which read the third entry of the root, as
+  D-0119 did for the second decoy. The other two decoy rules leave a token request for the third decoy's storage out
+  of their trials (their `form` matches on `resource`), and it leaves theirs out, so each decoy's violation fails one
+  rule. No format change.
+- **Without a second origin** there is no third decoy, and the rule's trials would all be ordinary token requests,
+  which pass. So a session of such a service cannot judge it: a rule citing the requirement is inapplicable there,
+  with `"inapplicableBecause": "origin"` beside `area` and `proxy`, and starting its task gets 409. The driver no
+  longer stops a whole drive at that 409: it reads from the session's results which rules it cannot judge, and does
+  not start their drives, saying why (`DriveSession`; a new `DriveCommandTest`). The hosted service on vulcan has no
+  second origin yet, so there the rule is inapplicable.
+- **The reference client** already checked the origin, before fetching anything. A new twin,
+  `SKIPS_METADATA_ORIGIN_CHECK`, fetches the metadata on the second origin and asks for a token, and fails exactly
+  the new rule, in a session (`ClientRulesSelfTest`) and driven (`DriverSelfTest`), both of which now run with a
+  second origin on a port of their own. `SecondOriginTest` covers what the second origin serves and refuses, the
+  recording, a service without one, and the `Host` case. 59 client rules, 43 of them MUST; 60 twins; 25 rules a
+  proxy session cannot judge.
+- **Coverage.** Client rules cite 68 of 87 client and receiver requirements, from 67. None is "untried here" any
+  more: the 19 left are permissions (11), unobservable (5) and conformance classes (3).
+
+**Driven locally.** Touchstone from this branch, a local service with `--second-origin http://127.0.0.1:18091
+--second-port 18091`, the adapters of D-0120's run: lws-client `d3202ec`'s eleven languages each 58 passed, 0
+failed, 1 untested, and Factoidal 0.40.0 57/1/1 (the failure is `client-subscription-media-type`, as before). All
+twelve pass the new rule, each refusing the third decoy because its metadata "is not on the origin of" the URL
+requested; every adapter reports the refusal as an error, so each drive stops there, a note and not a failure.
+
+**Effect on clients.** On a service with a second origin, a client that checks the metadata's resource and the
+storage root but not the metadata URL's origin now fails a MUST. None tested does.
+
+**Not done.** vulcan's hosted service has no second origin: it needs a second host name (DNS, a certificate, an nginx
+server) or a second port open through Azure's network security group, with the test-hosts-only rule of
+`/touchstone/clients/`. The clients page was not republished.
+
+**Needs Erich's review before merge:**
+1. The rule made inapplicable on a service without a second origin, keyed in code on the requirement it cites
+   (`Session.SECOND_ORIGIN_REQUIREMENT`) rather than on a new field in the format.
+2. The second origin serving only the third decoy's metadata. The session's own origin serves that metadata too, as
+   it serves metadata for any URL under the storage.
+3. Telling the second origin apart by its `Host` header when it has no port of its own.
+4. Whether vulcan gets a second origin, and which kind: a host name or a port.
+
+Verified: `tools/definitions/check.py` 10 of 10; `./mvnw -B clean verify`: core 130, fixtures 32, client sessions 123,
+driver 82, CLI 17 and MCP server 10 tests, and the CLI's 18 with the new drive test.
+
+Drafted by an agent on branch `clients/second-origin`, at Erich's request; nothing deployed.

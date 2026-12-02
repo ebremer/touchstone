@@ -26,6 +26,21 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-02 — the resource_metadata origin check, with a second origin (D-0126)
+
+- [x] **A second origin for client sessions** (`--second-origin`, `--second-port`): a third decoy whose 401 names
+  protected resource metadata there; rule `client-token-after-metadata-origin-check` (MUST,
+  `authz-client-resource-metadata-same-origin`), its twin, and `inapplicableBecause: origin` where a service has
+  none. 59 client rules; client rules cite 68 of 87 client and receiver requirements. → **Done (D-0126),** locally.
+- [ ] **Erich: review** D-0126 (proposed), and its review points.
+- [ ] **vulcan:** give the hosted client service a second origin (a second host name or port through Azure and
+  nginx, its own certificate, and the test-hosts-only rule of `/touchstone/clients/`); until then the rule is
+  inapplicable there.
+- [x] **Rerun** lws-client and Factoidal against it, locally: all twelve pass the new rule. → **Done (D-0126).**
+- [ ] **Republish** the clients page with the new rule, once Erich has reviewed D-0126.
+
+---
+
 ## 2026-12-01 — the PreferLinkRelations preference, and what a server may add (D-0124)
 
 - [x] **Server test** `prefer-link-relations-tolerated` (MAY): a GET or HEAD carrying the preference, in LDP's
@@ -124,8 +139,8 @@ Erich asked for tests for the requirements still untested that a test can check.
   items carry modified and representations. Two more twins, 148. → **Done (D-0118).**
 - [ ] **Upstream:** the draft gives a grant no way to name the access request it answers, so
   `access-notify-grant-created` cannot be tested; raise it with the WG?
-- [ ] **Erich: decide** on the cross-storage move test (needs a second storage and a format change) and the
-  client check of the resource_metadata URL's origin (needs a second origin).
+- [ ] **Erich: decide** on the cross-storage move test (needs a second storage and a format change). The client
+  check of the resource_metadata URL's origin (needs a second origin) → **Done (D-0126),** at the user's request.
 - [x] **The metadata check in client sessions** (`authz-client-prm-resource-matches`): a second decoy.
   → **Done (D-0119).** Rerun lws-client and Factoidal against it.
 
