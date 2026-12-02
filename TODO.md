@@ -37,7 +37,8 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
   nginx, its own certificate, and the test-hosts-only rule of `/touchstone/clients/`); until then the rule is
   inapplicable there.
 - [x] **Rerun** lws-client and Factoidal against it, locally: all twelve pass the new rule. → **Done (D-0126).**
-- [ ] **Republish** the clients page with the new rule, once Erich has reviewed D-0126.
+- [x] **Republish** the clients page with the new rule. → **Done** 2026-12-02: revision 752, from a local service with
+  a second origin (all twelve pass it); D-0126 merged into master the same day.
 
 ---
 
@@ -124,8 +125,11 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
   with all three in every language.
 - [ ] **Waiting on upstream:** the Community Solid Server (PR #126), sparq-lws-core, lwsd and Factoidal are not on
   the drafts of 23 and 30 November yet; re-pin when they move. Factoidal's recursive DELETE removes members the
-  agent may not delete (`delete-container-recursive-needs-every-member`): worth reporting.
-- [ ] **Deploy:** vulcan and ebremer.com still run master `aeeff3c` and the old target pins; nothing was deployed.
+  agent may not delete (`delete-container-recursive-needs-every-member`): worth reporting. Factoidal 0.41.0
+  (2026-12-02) is not either: its server, client and interop results are 0.40.0's.
+- [x] **Deploy:** vulcan and ebremer.com still run master `aeeff3c` and the old target pins; nothing was deployed.
+  → **Done:** master `97af2b2` on both on 2026-12-01 (vulcan's target servers at its pins), `7d3cc2e` and `c98ff68` on
+  2026-12-02.
 
 ---
 
@@ -161,7 +165,8 @@ definitions had never been shown able to fail, and 8 testable MUSTs had no test.
 - [ ] **Erich: review D-0117's six points** (aimed-only twin runs; the SPARQL extension test; relations checked in
   the storage description only; renaming tested only where declared; atomicity through recursive delete only; the
   reference fix and the two extra SHOULD tests).
-- [ ] **Target servers:** rerun them; the new definitions have not met a real server yet.
+- [x] **Target servers:** rerun them; the new definitions have not met a real server yet. → **Done:** all seven on
+  2026-12-01 and again on 2026-12-02, with the live deployments.
 
 ---
 
