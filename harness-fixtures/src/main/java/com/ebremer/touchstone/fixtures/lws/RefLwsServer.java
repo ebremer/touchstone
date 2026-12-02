@@ -41,7 +41,8 @@ import org.eclipse.jetty.util.Callback;
  * <ul>
  *   <li>containers with {@code items}/{@code totalItems} listings, each member's
  *       {@code modified} and, for a data resource, its {@code representations}, the one in the
- *       media type it was last created or replaced with, with {@code format} and {@code size};
+ *       media type it was last created or replaced with, with {@code format} and {@code size},
+ *       and beside {@code DataResource} the types a client declared for it with Link headers;
  *       served as JSON-LD in the LWS profile (also for application/lws+json, the drafts' media
  *       type before 23 November, and for any wildcard), as plain JSON (the same document), and
  *       as Turtle, in the LWS profile when it is asked for, with {@code Vary: Accept};</li>
@@ -1409,7 +1410,8 @@ public final class RefLwsServer implements AutoCloseable {
             // representation depends on the request's Accept header, responses SHOULD include a
             // Vary: Accept header", whichever of the two is chosen.
             byte[] jsonLd = node.container ? null : jsonLd(absolute(request, path), node);
-            boolean asJsonLd = jsonLd != null && prefersJsonLd(request.getHeaders().get("Accept"));
+            boolean asJsonLd = jsonLd != null && prefersJsonLd(request.getHeaders().get("Accept"))
+                    && !broken(Defect.LISTS_UNSERVED_REPRESENTATION);
             String etag = asJsonLd ? node.etag.substring(0, node.etag.length() - 1) + "-jsonld\"" : node.etag;
             if (jsonLd != null && !broken(Defect.CONVERTED_DATA_WITHOUT_VARY)) {
                 response.getHeaders().put(HttpHeader.VARY, "Accept");
@@ -1956,7 +1958,8 @@ public final class RefLwsServer implements AutoCloseable {
                         return;
                     }
                     String ifMatch = request.getHeaders().get("If-Match");
-                    if (checkIfMatch && ifMatch != null && !ifMatch.equals("*") && !ifMatch.equals(node.linksetEtag)) {
+                    if (checkIfMatch && ifMatch != null && !ifMatch.equals("*") && !ifMatch.equals(node.linksetEtag)
+                            || ifMatch == null && broken(Defect.UNCONDITIONAL_LINKSET_PATCH_412)) {
                         status(request, response, callback, 412);
                         return;
                     }
@@ -2831,6 +2834,15 @@ public final class RefLwsServer implements AutoCloseable {
                 ObjectNode item = items.addObject();
                 item.put("id", absolute(request, childPath));
                 item.put("type", child.container && !broken(Defect.LISTING_MISTYPES_CONTAINERS) ? "Container" : "DataResource");
+                // "Servers MAY include additional user-defined types as URIs (e.g., ["DataResource",
+                // "http://example.org/customType"])": the types a client declared with Link headers.
+                if (!child.container && !filtered && !child.linkTypes.isEmpty()) {
+                    ArrayNode types = item.putArray("type").add("DataResource");
+                    for (String declared : new java.util.TreeSet<>(child.linkTypes)) {
+                        types.add(broken(Defect.LISTING_EXTRA_TYPES_NOT_URIS)
+                                ? declared.replaceFirst("^.*[#/]", "") : declared);
+                    }
+                }
                 if (!child.container && !filtered && !broken(Defect.LISTING_WITHOUT_REPRESENTATIONS)) {
                     // "The description of a data resource MUST also include: representations",
                     // which "MUST describe the representation in the media type with which a
@@ -3109,6 +3121,11 @@ public final class RefLwsServer implements AutoCloseable {
                     continue;
                 }
                 ttl.append(" a lws:DataResource");
+                for (JsonNode type : item.path("type")) {
+                    if (ABSOLUTE_IRI.matcher(type.asText()).matches()) {
+                        ttl.append(", ").append(iri(type.asText()));
+                    }
+                }
                 for (JsonNode representation : item.path("representations")) {
                     ttl.append(" ;\n  lws:representations [");
                     String sep = "";
@@ -4342,7 +4359,8 @@ public final class RefLwsServer implements AutoCloseable {
                         || (body.has("inbox") && !isUri(body.path("inbox")))
                         ? null : policies(body.path("access"));
                 if (policies == null || (broken(Defect.UNKNOWN_GRANT_PROPERTIES_REFUSED) && !java.util.Set.of(
-                        "@context", "id", "type", "storage", "access", "inbox").containsAll(fieldNames(body)))) {
+                        "@context", "id", "type", "storage", "access", "inbox").containsAll(fieldNames(body)))
+                        || broken(Defect.ACCESS_EXTENSIONS_REFUSED) && extended(body)) {
                     status(request, response, callback, 400);
                     return;
                 }
@@ -4437,6 +4455,27 @@ public final class RefLwsServer implements AutoCloseable {
                     out.add(new Constraint(left, op, c.get("rightOperand")));
                 }
                 return out;
+            }
+
+            /**
+             * Whether an access document uses an extension the draft allows (Defect#ACCESS_EXTENSIONS_REFUSED):
+             * a @context entry beside the LWS context, or a type value beside the required one, on the
+             * document or a policy.
+             */
+            private boolean extended(JsonNode body) {
+                JsonNode context = body.path("@context");
+                if (context.isArray() && context.size() > 1 || context.isObject()) {
+                    return true;
+                }
+                if (body.path("type").isArray() && body.path("type").size() > 1) {
+                    return true;
+                }
+                for (JsonNode p : body.path("access")) {
+                    if (p.path("type").isArray() && p.path("type").size() > 1) {
+                        return true;
+                    }
+                }
+                return false;
             }
 
             private Set<String> fieldNames(JsonNode body) {

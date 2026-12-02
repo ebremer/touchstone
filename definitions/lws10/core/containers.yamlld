@@ -348,6 +348,69 @@ entries:
                 - pointer: /type
                   hasValue: DataResource
 
+  - id: "#contained-resource-extra-types-are-uris"
+    type: ValidationTest
+    name: contained-resource-extra-types-are-uris
+    label: A listing gives a member's additional types as URIs
+    comment: >-
+      "Servers MAY include additional user-defined types as URIs (e.g., ["DataResource",
+      "http://example.org/customType"])." The test declares a type of its own with a Link
+      header when it creates a member; a listing that gives the member one type does not apply.
+      Where it gives more, every one beside DataResource or Container is an absolute URI, the
+      one a client declared, and not a bare name a client cannot resolve.
+    status: Proposed
+    level: MAY
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#contained-resource-description
+    traits: [Get, Post, Container, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/contained-resource-type-values
+    steps:
+      - label: create a member, declaring a type of Touchstone's own
+        request:
+          method: POST
+          url: "${test.container}"
+          contentType: text/plain
+          body: a member with a type of its own
+          linkHeaders:
+            - rel: type
+              href: https://touchstone.invalid/vocab#Note
+        response:
+          statusCode: 201
+          location:
+            capture: created
+      - label: the listing gives the member more than one type (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${created}"
+                - pointer: /type/1
+                  exists: true
+      - label: and every type beside DataResource or Container is an absolute URI
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${created}"
+                - pointer: /type
+                  every:
+                    - pointer: ""
+                      matches: '^(DataResource|Container|[A-Za-z][A-Za-z0-9+.-]*:\S+)$'
+
   - id: "#contained-resource-format"
     type: ValidationTest
     name: contained-resource-format
@@ -568,6 +631,54 @@ entries:
                     - pointer: /size
                       jsonType: number
                       matches: '^[0-9]+$'
+
+  - id: "#contained-representation-producible"
+    type: ValidationTest
+    name: contained-representation-producible
+    label: A representation a listing describes beside the stored one is served when asked for
+    comment: >-
+      A listing "MAY describe other representations that the server can produce through
+      content negotiation": one it describes, the server produces. The test stores one
+      statement as Turtle; where the listing describes it in JSON-LD too, a GET asking for
+      JSON-LD gets JSON-LD. A listing that does not describe JSON-LD does not apply.
+    status: Proposed
+    level: MAY
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#representation-description
+    traits: [Get, Container, DataResource, Conneg]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/representations-include-stored-media-type
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/turtle
+          body: '<> <http://www.w3.org/2000/01/rdf-schema#label> "producible" .'
+    steps:
+      - label: the listing describes the member in JSON-LD too (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${created}"
+                - pointer: /representations
+                  some:
+                    - pointer: /format
+                      matches: '^application/ld\+json\s*(;|$)'
+      - label: so a GET asking for JSON-LD gets it
+        request:
+          method: GET
+          url: "${created}"
+          accept: application/ld+json
+        response:
+          statusCode: 200
+          contentType: application/ld+json
 
   - id: "#container-conneg"
     type: ValidationTest

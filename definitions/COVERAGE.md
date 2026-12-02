@@ -7,7 +7,7 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **256 tests**: 188 MUST, 55 SHOULD, 13 MAY; 169 validation tests, 87 negative tests.
+- **260 tests**: 188 MUST, 55 SHOULD, 17 MAY; 173 validation tests, 87 negative tests.
 - **55 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 42 MUST, 11 SHOULD, 2 MAY. They cite 67 of the 87 requirements that bind a client or a receiver; the other 20 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **295 catalog requirements** cited, 256 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
@@ -18,13 +18,13 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `auth/cid/manifest` | 22 | 22 | 0 | 0 |
 | `auth/oidc/manifest` | 6 | 6 | 0 | 0 |
 | `auth/saml/manifest` | 3 | 3 | 0 | 0 |
-| `core/access_grants` | 19 | 13 | 4 | 2 |
+| `core/access_grants` | 20 | 13 | 4 | 3 |
 | `core/authorization_server` | 10 | 7 | 3 | 0 |
 | `core/conditional_requests` | 13 | 4 | 9 | 0 |
-| `core/containers` | 22 | 15 | 5 | 2 |
+| `core/containers` | 24 | 15 | 5 | 4 |
 | `core/data_resources` | 24 | 9 | 14 | 1 |
 | `core/discovery` | 8 | 7 | 1 | 0 |
-| `core/linksets` | 11 | 9 | 2 | 0 |
+| `core/linksets` | 12 | 9 | 2 | 1 |
 | `core/moving` | 22 | 15 | 7 | 0 |
 | `core/notifications` | 17 | 14 | 2 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
@@ -165,6 +165,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `readDataResource-public-read` | Validation | MUST | Authentication | readDataResource |
 | `access-grant-authenticated-agent` | Validation | MUST | Authentication |  |
 | `access-grant-extra-properties-accepted` | Validation | MAY | Authentication |  |
+| `access-grant-extensions-accepted` | Validation | MAY | Authentication |  |
 | `access-grant-inbox-notified` | Validation | SHOULD | Authentication, ReachableFixtures |  |
 | `access-request-create` | Validation | MUST | Authentication |  |
 | `access-request-cancel` | Validation | SHOULD | Authentication |  |
@@ -221,10 +222,12 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `getContainer-containmentIntegrity` | Validation | MUST |  | getContainer-containmentIntegrity |
 | `container-total-items-accurate` | Validation | SHOULD |  |  |
 | `contained-resource-type-values` | Validation | MUST |  |  |
+| `contained-resource-extra-types-are-uris` | Validation | MAY |  |  |
 | `contained-resource-format` | Validation | MUST |  |  |
 | `contained-resource-format-after-replace` | Validation | MUST |  |  |
 | `contained-resource-size-modified` | Validation | SHOULD |  |  |
 | `contained-representations-sized` | Validation | SHOULD |  |  |
+| `contained-representation-producible` | Validation | MAY |  |  |
 | `container-conneg` | Validation | MUST |  |  |
 | `container-conneg-vary` | Validation | SHOULD |  |  |
 | `container-conneg-weighted` | Validation | MUST |  |  |
@@ -288,6 +291,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `linkset-advertises-patch` | Validation | MUST |  |  |
 | `linkset-conditional-412` | Negative | MUST |  |  |
 | `linkset-conneg-vary` | Validation | SHOULD |  |  |
+| `linkset-unconditional-patch` | Validation | MAY |  |  |
 | `linkset-put-405-when-unsupported` | Negative | MUST |  |  |
 | `linkset-removed-with-resource` | Validation | MUST |  |  |
 | `linkset-ready-at-create` | Validation | MUST |  |  |
@@ -491,11 +495,11 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/access-extra-properties-allowed` | MAY | Server | Other properties may be present on access requests and access grants. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may add properties or not; either is allowed. |
 | `lws10-core/access-inbox-optional` | MAY | Server | The inbox property is optional. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may leave the inbox out. One it gives is judged by `client-access-document-inbox`. |
 | `lws10-core/access-inbox-uri` | MUST | Server | The inbox property value is a URI. | `access-grant-incomplete-refused` | `client-access-document-inbox` |
-| `lws10-core/access-jsonld-context-lws-v1` | MUST | Server | Access request/grant JSON-LD documents include an @context ordered set containing https://www.w3.org/ns/lws/v1; extension contexts are allowed. | `access-grant-document-shape` | `client-access-document-context` |
+| `lws10-core/access-jsonld-context-lws-v1` | MUST | Server | Access request/grant JSON-LD documents include an @context ordered set containing https://www.w3.org/ns/lws/v1; extension contexts are allowed. | `access-grant-document-shape`, `access-grant-extensions-accepted` | `client-access-document-context` |
 | `lws10-core/access-storage-required` | MUST | Server | The storage property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-document-storage` |
 | `lws10-core/access-storage-uri` | MUST | Server | The storage property value is a URI. | `access-grant-create` | `client-access-document-storage` |
 | `lws10-core/access-type-required` | MUST | Server | The type property on access requests and grants is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-grant-type`, `client-access-request-type` |
-| `lws10-core/access-type-values` | MUST | Server | The type value includes AccessRequest for requests or AccessGrant for grants; additional types are allowed. | `access-grant-create`, `access-request-create` | `client-access-grant-type`, `client-access-request-type` |
+| `lws10-core/access-type-values` | MUST | Server | The type value includes AccessRequest for requests or AccessGrant for grants; additional types are allowed. | `access-grant-create`, `access-grant-extensions-accepted`, `access-request-create` | `client-access-grant-type`, `client-access-request-type` |
 | `lws10-core/capability-move-applies-to` | MUST | Server | The MoveResource appliesTo property is optional and, if present, a set of Storage Resource type names; absent, the capability covers data resources only. | `discovery-move-capability`, `move-container`, `move-container-refused-without-container-support` | *Not judged: unobservable.* As `capability-move-resource`: moving a container where only data resources move shows only as a refused patch of its linkset. |
 | `lws10-core/capability-move-preserves-identifier` | MUST | Server | The MoveResource preservesIdentifier property is optional and, if present, a boolean; absent, clients do not assume identifiers are preserved and rely on the update's response. | `discovery-move-capability`, `move-keeps-identifier-content-and-links` | *Not judged: unobservable.* Whether a client takes a moved resource's URI from the response shows only in what it requests next. The session's storage keeps identifiers, without saying so, so a client that assumes it is never caught out. |
 | `lws10-core/capability-move-resource` | MUST | Server | A storage that lets clients change the up link of a Storage Resource describes a MoveResource capability; clients do not assume the up link is modifiable without it. | `move-data-resource`, `move-refused-without-capability` | *Not judged: unobservable.* A client's assumption shows only as a patch of an up link the capability does not cover, a container's in a session, which the storage refuses; no rule yet tells such a patch from an edit of a container's other links. |
@@ -509,7 +513,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/linkset-precondition-failed-412` | MUST | Server | A conditional PUT or PATCH on a linkset whose precondition fails is rejected with 412 Precondition Failed; servers and clients SHOULD use conditional requests there. | `linkset-conditional-412` | `client-linkset-write-conditional` |
 | `lws10-core/linkset-put-405-if-unsupported` | MUST | Server | PUT may replace the entire linkset if advertised; otherwise the server rejects it with 405 Method Not Allowed. | `linkset-put-405-when-unsupported` | `client-linkset-put-only-when-advertised` |
 | `lws10-core/move-identifier-preserved` | MUST | Server | Servers should preserve the identifier of a moved resource and should declare whether they do with preservesIdentifier; absent it, clients do not assume they do. | `move-capability-declares-preserves-identifier`, `move-keeps-identifier-content-and-links`, `move-preserves-identifier` | *Not judged: unobservable.* The clients' half restates `capability-move-preserves-identifier`, unobservable for the same reason. |
-| `lws10-core/move-request-json-patch` | MUST | Server | A move is a JSON Patch of the resource's linkset replacing the up target, which servers must accept; clients should send If-Match, and servers may answer an unconditional one with 428. | `move-data-resource` | `client-linkset-write-conditional` |
+| `lws10-core/move-request-json-patch` | MUST | Server | A move is a JSON Patch of the resource's linkset replacing the up target, which servers must accept; clients should send If-Match, and servers may answer an unconditional one with 428. | `linkset-unconditional-patch`, `move-data-resource` | `client-linkset-write-conditional` |
 | `lws10-core/oauth-profile-conformance` | MUST | Server | An LWS Server conforms to the requirements for a storage server, and an LWS Client to those for a client, in the LWS OAuth Profile. |  | *Not judged: the conformance class.* That a client conforms to the LWS OAuth Profile's client requirements: the session's verdict on the rules citing them answers for it, as for the conformance class. |
 | `lws10-core/pagination-first-page-flow` | MAY | Server | The composite resource URI yields the first page; servers may support direct access to specific pages. | `pagination-first-page` | *Not judged: a permission.* Its keyword lets servers offer direct access to pages. The flow it describes for clients, following the links given, is judged by `client-page-urls-issued`. |
 | `lws10-core/pagination-uris-opaque` | SHOULD |  | Pagination URIs are opaque; clients use the URIs the server provides. |  | `client-page-urls-issued` |
@@ -521,7 +525,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/policy-constraint-optional` | MAY | Server | The constraint property is optional. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may leave constraints out. Those it gives are judged by `client-access-policy-constraint`. |
 | `lws10-core/policy-target-object` | MUST | Server | The target property is an object containing the defined properties. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-target` |
 | `lws10-core/policy-target-optional` | MAY | Server | The target property is optional. |  | *Not judged: a permission.* A client may leave the target out. One it gives is judged by `client-access-policy-target`. |
-| `lws10-core/policy-type-access-policy` | MUST | Server | A policy type includes AccessPolicy; additional types are allowed. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-type` |
+| `lws10-core/policy-type-access-policy` | MUST | Server | A policy type includes AccessPolicy; additional types are allowed. | `access-grant-document-shape`, `access-grant-extensions-accepted`, `access-grant-incomplete-refused` | `client-access-policy-type` |
 | `lws10-core/policy-type-required` | MUST | Server | The policy type property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-type` |
 | `lws10-core/prefer-link-relations-filtering` | MAY |  | Clients may use Prefer with lws#PreferLinkRelations to include or omit specific relations. |  | *Not judged: a permission.* A client may use the preference or not, and the draft leaves its syntax for naming relations open. |
 | `lws10-core/put-clients-use-conditional-requests` | SHOULD | Server | Clients SHOULD make PUT conditional (RFC 9110) to avoid overwriting concurrent changes; PUT is idempotent for existing resources. |  | `client-put-conditional` |

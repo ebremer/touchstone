@@ -54,6 +54,10 @@ public enum Defect {
     LISTING_WITHOUT_REPRESENTATIONS,
     /** A listing describes a member's JSON-LD representation, beside the stored one, without its size. */
     EXTRA_REPRESENTATIONS_UNSIZED,
+    /** A listing describes a member's JSON-LD representation that a GET asking for JSON-LD does not get. */
+    LISTS_UNSERVED_REPRESENTATION,
+    /** A listing gives a member's declared types as bare names, not the URIs they were declared with. */
+    LISTING_EXTRA_TYPES_NOT_URIS,
     /** A listing keeps describing a member in the media type it was created with after a PUT in another. */
     LISTING_KEEPS_FIRST_FORMAT,
     /** A container served as JSON-LD in the LWS profile says {@code application/ld+json} without the profile. */
@@ -125,6 +129,8 @@ public enum Defect {
     LINKSET_SERVED_AS_JSON,
     /** A linkset, served as application/linkset or application/linkset+json as asked, carries no {@code Vary: Accept}. */
     LINKSET_WITHOUT_VARY,
+    /** An unconditional linkset PATCH is refused with 412, not the 428 a server that requires a condition uses. */
+    UNCONDITIONAL_LINKSET_PATCH_412,
     /** A linkset advertises no {@code Accept-Patch}. */
     LINKSET_WITHOUT_ACCEPT_PATCH,
     /** {@code If-Match} on a linkset is ignored. */
@@ -235,6 +241,8 @@ public enum Defect {
     PUBLIC_GRANTS_IGNORED,
     /** A grant carrying a property the draft does not define is refused. */
     UNKNOWN_GRANT_PROPERTIES_REFUSED,
+    /** An access grant or request whose @context adds an entry, or whose type or a policy's type adds a value, is refused. */
+    ACCESS_EXTENSIONS_REFUSED,
     /** An access request from anyone but the storage owner is refused. */
     ACCESS_REQUESTS_REFUSED,
     /** An access request cannot be cancelled: DELETE on one is refused with 405. */

@@ -247,6 +247,53 @@ entries:
             - headerName: Vary
               matches: '(?i)(^|[\s,])accept($|[\s,])'
 
+  - id: "#linkset-unconditional-patch"
+    type: ValidationTest
+    name: linkset-unconditional-patch
+    label: An unconditional linkset PATCH is applied, or refused with 428
+    comment: >-
+      "As for any modification of a linkset resource, clients SHOULD make the request
+      conditional ...; servers MAY require a conditional request and reject an unconditional
+      one with 428 Precondition Required." A server may apply a linkset PATCH that carries no
+      If-Match, or require one, but one that requires it says so with 428 (RFC 6585), which
+      tells a client to read the ETag and retry, and not with a 412, which says a condition it
+      was not sent failed, or a 400.
+    status: Proposed
+    level: MAY
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#moving-resources
+      - https://www.rfc-editor.org/rfc/rfc6585#section-3
+    traits: [Patch, Linkset, Conditional]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/move-request-json-patch
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: a resource whose metadata is patched without a condition
+    steps:
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: a PATCH without If-Match is applied, or refused with 428
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          bodyJSON:
+            - op: add
+              path: /linkset/0/license
+              value:
+                - href: https://creativecommons.org/licenses/by/4.0/
+        response:
+          statusCode: [200, 204, 428]
+
   - id: "#linkset-put-405-when-unsupported"
     type: NegativeTest
     name: linkset-put-405-when-unsupported

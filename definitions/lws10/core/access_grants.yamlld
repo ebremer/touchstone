@@ -355,6 +355,66 @@ entries:
           statusCode: 200
           bodyMatches: '^shared by a grant with an extra property$'
 
+  - id: "#access-grant-extensions-accepted"
+    type: ValidationTest
+    name: access-grant-extensions-accepted
+    label: A grant with an extension context entry and extra type values is accepted and takes effect
+    comment: >-
+      "Additional context entries MAY be included to define extension terms", and on the
+      grant and on its policy "Additional type values MAY be included". The grant's @context
+      adds an inline entry defining a term, the grant's type and the policy's add a value each,
+      and the grant uses the term; access-grant-extra-properties-accepted sends an extra
+      property alone. A server that refuses the extensions rejects a conforming document, and
+      the grant must also take effect: bob can then read what it names.
+    status: Proposed
+    level: MAY
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-data-model
+    traits: [Post, Get, DataResource, AccessGrants, Authz]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/access-jsonld-context-lws-v1
+      - https://example.org/touchstone/req/lws10-core/access-type-values
+      - https://example.org/touchstone/req/lws10-core/policy-type-access-policy
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: shared by an extended grant
+    steps:
+      - label: grant bob read access, extended with a term, a grant type and a policy type of Touchstone's own
+        request:
+          method: POST
+          url: "${service.AccessGrantService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            "@context":
+              - https://www.w3.org/ns/lws/v1
+              - grantedBy: https://touchstone.invalid/vocab#grantedBy
+            type: [AccessGrant, "https://touchstone.invalid/vocab#TrialGrant"]
+            storage: "${storage}"
+            grantedBy: the Touchstone conformance suite
+            access:
+              - type: [AccessPolicy, "https://touchstone.invalid/vocab#TrialPolicy"]
+                action: [read]
+                assignee: "${identity.bob.cidUrl}"
+                target:
+                  type: StorageResource
+                  value: ["${created}"]
+        response:
+          statusCode: 201
+          location:
+            capture: grant
+            cleanup: true
+      - label: the grant takes effect
+        as: bob
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          bodyMatches: '^shared by an extended grant$'
+
   - id: "#access-grant-inbox-notified"
     type: ValidationTest
     name: access-grant-inbox-notified
