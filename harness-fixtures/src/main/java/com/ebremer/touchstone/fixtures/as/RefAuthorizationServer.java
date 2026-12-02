@@ -119,7 +119,10 @@ public final class RefAuthorizationServer implements AutoCloseable {
             this.connector = new ServerConnector(server);
             connector.setAcceptQueueSize(256);
             server.addConnector(connector);
-            server.setHandler(endpoints);
+            // Every request's content is read before it is handled, so that an answer given
+            // before reading it never leaves Jetty to close the connection (RefLwsServer, D-0122).
+            server.setHandler(new org.eclipse.jetty.server.handler.EagerContentHandler(endpoints,
+                    new org.eclipse.jetty.server.handler.EagerContentHandler.RetainedContentLoaderFactory()));
         } else {
             this.publicIssuer = issuer.toString().replaceAll("/$", "");
             this.mount = URI.create(publicIssuer).getRawPath();

@@ -550,7 +550,13 @@ public final class RefLwsServer implements AutoCloseable {
             // A run opens many connections at once; the OS default backlog refused some of them.
             connector.setAcceptQueueSize(256);
             server.addConnector(connector);
-            server.setHandler(handler);
+            // Every request's content is read before it is handled. A handler that answers
+            // before reading it (a 401, 405, 412 or 415) would leave it unread, and Jetty then
+            // closes the connection once the response is sent, too late to say Connection: close;
+            // a client that pooled the connection sends its next request into the close, and the
+            // JDK client retries no POST, PUT or PATCH that fails so (D-0122).
+            server.setHandler(new org.eclipse.jetty.server.handler.EagerContentHandler(handler,
+                    new org.eclipse.jetty.server.handler.EagerContentHandler.RetainedContentLoaderFactory()));
         } else {
             this.server = null;
             this.connector = null;

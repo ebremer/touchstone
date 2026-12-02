@@ -266,7 +266,7 @@ class DefinitionsSelfTest {
             Set<String> expected = brokenAuthorizationServerCatches(definitions);
             assertThat(failed(run)).as(details(run)).isEqualTo(expected);
             assertThat(expected).hasSize(27);
-            assertThat(notPassed(run)).doesNotContainValue(Outcome.CANT_TELL);
+            assertThat(notPassed(run)).as(details(run)).doesNotContainValue(Outcome.CANT_TELL);
         }
     }
 
@@ -279,7 +279,7 @@ class DefinitionsSelfTest {
             assertThat(failed(run)).as(details(run)).containsExactlyInAnyOrderElementsOf(BROKEN_STORAGE_CATCHES);
             // It reveals no authorization server, so everything that needs one is inapplicable,
             // not failed: the harness cannot tell what it cannot reach.
-            assertThat(notPassed(run)).doesNotContainValue(Outcome.CANT_TELL);
+            assertThat(notPassed(run)).as(details(run)).doesNotContainValue(Outcome.CANT_TELL);
         }
     }
 
@@ -294,7 +294,7 @@ class DefinitionsSelfTest {
             RunResult run = run(scenario);
 
             assertThat(failed(run)).as(details(run)).containsExactlyInAnyOrderElementsOf(LEAKING_NOTIFICATIONS_CATCHES);
-            assertThat(notPassed(run)).doesNotContainValue(Outcome.CANT_TELL);
+            assertThat(notPassed(run)).as(details(run)).doesNotContainValue(Outcome.CANT_TELL);
         }
     }
 
