@@ -26,18 +26,62 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-01 — tests for the MAYs a test can check (D-0123)
+
+- [x] **Four MAY tests:** an unconditional linkset PATCH applied or refused with 428; an extended grant accepted;
+  extra listed types as URIs; a listed JSON-LD representation served. The reference lists declared types. 260
+  server tests, 165 twins. → **Done (D-0123).**
+- [ ] **Possible with more work:** `Prefer` with `lws#PreferLinkRelations` (the reference would support it first);
+  clients that cope with what a server MAY add (extra challenge parameters, unknown activity types, extra services),
+  which needs client-session traps and rules.
+- [ ] **Erich: decide** on the cross-storage move refusal (`move-cross-storage-may-reject`): a second storage in a
+  run and a format change (D-0118).
+
+---
+
+## 2026-12-01 — SHOULDs that a test covered in one place only (D-0122)
+
+- [x] **Client rule** `client-cid-credential-asymmetric` (SHOULD): a self-issued credential is not signed with an
+  HMAC. Twin `CID_SYMMETRIC`; 55 client rules. → **Done (D-0122).**
+- [x] **Server test** `data-resource-conneg-vary` (SHOULD): a Turtle data resource also served as JSON-LD says
+  `Vary: Accept` on both. The reference serves simple Turtle as JSON-LD; twin `CONVERTED_DATA_WITHOUT_VARY`.
+  → **Done (D-0122).**
+- [x] **Server test** `discovery-storage-description-vary` (SHOULD): a storage URI that also answers as JSON-LD
+  says `Vary: Accept` on that and on its `application/cid` response. → **Done (D-0122).**
+- [x] **Server tests** `error-problem-details-405`, `-409`, `-412`, `-415`, `-416`, `-401`, `-403`, `-406` (SHOULD):
+  problem details beyond the 404. The reference's 405s now carry them. → **Done (D-0122).**
+- [x] **Server test** `move-old-linkset-redirects` (SHOULD): where a move changed the linkset's URL, the old one
+  answers 301. Twin `OLD_LINKSETS_FORGOTTEN`. → **Done (D-0122).**
+- [x] **Server test** `move-linkset-redirect-access-controlled` (SHOULD): that 301 is not given to agents who may
+  not read the resource. → **Done (D-0122).**
+- [x] **Server test** `conditional-patch-stale-if-match-412` (SHOULD): a JSON Patch with a stale tag gets 412. Twin
+  `PATCH_IGNORES_IF_MATCH`. → **Done (D-0122).**
+- [x] **Server test** `conditional-delete-container-if-match-412` (SHOULD): the same for a container's DELETE.
+  → **Done (D-0122).**
+- [x] **Server tests** `conditional-put-if-unmodified-since-412`, `conditional-put-if-none-match-412`,
+  `linkset-conneg-vary`, `contained-representations-sized` (SHOULD), with the reference grown to support them:
+  write preconditions beyond If-Match, linksets as application/linkset, listings describing the JSON-LD.
+  256 server tests, 161 twins. → **Done (D-0122).**
+- [ ] **Not a SHOULD, but untested:** no server test presents a credential signed with HS256, keyed with the
+  identity's public key (the algorithm-confusion attack the ssi-cid signature MUST rules out). Needs the engine
+  to mint one.
+
+---
+
 ## 2026-12-01 — tests for the SHOULDs a test can check (D-0121)
 
 - [x] **Seven SHOULD tests:** cancelling an access request, `conformsTo` on the access services, declaring and
   keeping identifiers on a move, totalItems after a move, a subscription that survives a partial revocation, and
   short-lived access tokens; a twin for each. Two citations fixed. 238 server tests. → **Done (D-0121).**
-- [ ] **Gate D, if wanted:** a numeric comparison in the format would let `authz-access-token-short-lived` check
-  `exp` − `iat` instead of `expires_in`.
+- [x] **Gate D, if wanted:** a numeric comparison in the format would let `authz-access-token-short-lived` check
+  `exp` − `iat` instead of `expires_in`. → **Done as format 0.19.0 (D-0122), proposed: Erich to review.**
 - [ ] **Waiting on upstream:** how a grant names its access request, before `access-notify-grant-created` can be
   tested; where the storage controller is told of a new access request (`access-notify-request-created`).
-- [ ] **A flaky self-test:** twice on 1 December a prerequisite POST in `DefinitionsSelfTest` ended cantTell with
-  "HTTP/1.1 header parser received no bytes" and passed on a rerun. Likely a keep-alive race between the JDK client
-  and the reference server's Jetty idle timeout; worth fixing before it fails CI.
+- [x] **A flaky self-test:** four times on 1 December a write in `DefinitionsSelfTest` ended cantTell with
+  "HTTP/1.1 header parser received no bytes". Not the idle timeout D-0121 guessed: the reference answered some
+  requests (401, 405, 412, 415) before reading their bodies, Jetty closed those connections after the response, and
+  the JDK client sent its next POST, PUT or PATCH into the close. The reference now reads every body first, and the
+  self-test prints each cantTell's reason. → **Done (D-0122).**
 
 ---
 

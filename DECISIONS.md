@@ -5779,3 +5779,270 @@ keep-alive connection that Jetty closed at its idle timeout, since the JDK retri
 itself. Not fixed here; recorded in TODO.md.
 
 Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`; nothing deployed.
+
+### D-0122 — SHOULDs that a test covered in one place only, format 0.19.0, and the flaky self-test (proposed)
+2026-12-01. Asked again, after D-0121, for every SHOULD a test can check. D-0121 counted a SHOULD as tested once some
+test cited it; three more passes over the 53 catalog clauses that say SHOULD or RECOMMENDED asked instead where
+each applies, and found six places that no test reached. Erich asked for all six. Format unchanged; 245 server
+definitions (188 MUST, 44 SHOULD, 13 MAY), from 238; coverage unchanged, 256 of 276, since every new
+test cites a requirement already cited; 55 client rules (42 MUST, 11 SHOULD, 2 MAY). A fourth pass, asked for after
+the first six were written, found two more that Erich also asked for (the linkset redirect's access control, and
+problem details on four more statuses), two minor ones he asked for too (a container's conditional DELETE, and
+problem details on a 406), and three that needed the reference to grow first, which he asked for as well (date and
+If-None-Match preconditions on writes, a linkset's Vary, and the size of every listed representation): 256 server
+definitions in all (188 MUST, 55 SHOULD, 13 MAY). Last, he asked for the one that needed the format to change: an
+access token's lifetime judged from its own claims. That is format 0.19.0, proposed and awaiting his review like
+0.17.0 and 0.18.0.
+
+**A recommendation a client rule judged half of.**
+- `clients/authentication#client-cid-credential-asymmetric` (`authn-credential-signed`): "An authentication
+  credential MUST be signed. It is RECOMMENDED that the signature uses asymmetric cryptography."
+  `client-cid-credential-signed` judges the MUST and rejects only `alg: none`; the new rule rejects an HMAC (`HS256`,
+  `HS384`, `HS512`), the only symmetric JWS algorithm, and lets `none` through to the MUST so that each twin fails one
+  rule. The reference client's flaw `CID_SYMMETRIC` signs its first self-issued credential HS256 with a random secret
+  and then presents a good one, as the other credential flaws do; 56 client twins. A client that did this would not
+  authenticate anywhere the signature is checked, so the rule mostly names the fault. The proxy mode cannot judge it,
+  as it cannot judge the other credential rules: 22 of the 55 rules are inapplicable there (`ProxyRulesSelfTest`
+  counted 21), and the same 33 apply.
+
+**`Vary: Accept` wherever a response is negotiated** (`conneg-vary-accept`: "When the selected representation
+depends on the request's Accept header, responses SHOULD include a Vary: Accept header"). It was asked of a test
+container and of the type search service.
+- `core/data_resources#data-resource-conneg-vary`. Since the draft of 23 November "a server can make a data resource
+  available in more than one media type through content negotiation". The test stores one statement as Turtle and
+  asks for it as JSON-LD (without a profile, which names a container representation). A server that answers with
+  the Turtle, or 406, does not negotiate and the test does not apply; one that answers with JSON-LD must say
+  `Vary: Accept` on the JSON-LD response and on the Turtle one.
+- `core/discovery#discovery-storage-description-vary`. The storage URI serves the description as `application/cid`
+  "unless content negotiation requires a different format". The test asks the storage URI for JSON-LD first; one
+  that answers with JSON-LD, the description or the root container's listing, must say `Vary: Accept` on that
+  response and on the `application/cid` one, which a shared cache would otherwise hand to every client. A first
+  run against the targets failed it on three servers that do not serve `application/cid` at the storage URI at all
+  (the Community Solid Server answers 501, lwsd a container, sparq-lws-core 406), which `discovery-storage-description`
+  already fails; serving `application/cid` is now a precondition too, so the test judges only `Vary`.
+
+**Problem details on errors other than a 404** (`error-rfc9457-problem-details`: "Servers SHOULD use the standard
+format defined in [RFC9457] for structured error responses"). `error-problem-details` asks it of a 404 only.
+`core/data_resources#error-problem-details-405`, `-409`, `-412`, `-415`, `-416`, `-401`, `-403` and `-406` ask it of the 405
+refusing a POST to a data resource, the 409 refusing a non-recursive DELETE of a non-empty container, the 412
+refusing a PUT whose If-Match names a tag the resource does not have, the 415 refusing a PATCH in a format nobody
+supports, the 416 answering a range beyond the end, the 401 refusing an anonymous request for a protected container,
+the 403 refusing bob's valid token for alice's, and the 406 a container answers to a request that accepts only an
+image. Each first makes sure the server answers with that status (a
+precondition), so that a server answering otherwise is judged by the test of that status (`post-to-non-container-405`,
+`delete-non-empty-container-409`, `conditional-put-stale-if-match-412`, `data-resource-range-unsatisfiable`,
+`getContainer-private-unauthorized`, `authz-non-owner-read-rejected`) and not here; the 403 test does not apply to a
+server that answers 404, as it MAY, nor the 406 one to a server that ignores Accept, as RFC 9110 lets it. One test a status, so that one status a server does not use does not hide the
+others.
+
+**A moved resource's linkset** (`move-new-identifier-response`: such a server "SHOULD respond to subsequent requests
+on the previous identifiers of the resource and of its auxiliary resources with 301"). `move-old-identifier-redirects`
+leaves the linkset aside, since an opaque linkset URL may survive the move.
+`core/moving#move-old-linkset-redirects` asks only where the move changed it: after the move the old linkset URL no
+longer serves the linkset (a precondition: 301, 302, 303, 307, 308, 404 or 410), and there it must answer 301.
+`move-old-identifier-redirects` is relabelled: its label claimed the linkset's redirect, which its comment said it
+did not ask. And that redirect discloses the new identifier as the resource's does (`privacy-move-redirect-access-control`:
+"Servers SHOULD apply the same access control to such responses as to the moved resource itself"):
+`core/moving#move-linkset-redirect-access-controlled` applies where alice is redirected from the linkset's old URL,
+and there an anonymous request and bob's are refused (401, 403 or 404), not redirected. `move-redirect-access-controlled`
+asks it of the resource only.
+
+**A stale If-Match on a data resource's PATCH** (`conditional-requests-supported`).
+`conditional-put-stale-if-match-412`, `conditional-delete-stale-if-match-412` and `linkset-conditional-412` covered
+PUT, DELETE and a linkset's PATCH. `core/conditional_requests#conditional-patch-stale-if-match-412` asks a JSON Patch
+to a data resource with a stale tag for 412, and checks that nothing changed.
+`core/conditional_requests#conditional-delete-container-if-match-412` asks a DELETE of an empty container whose
+If-Match names a tag it does not have for 412, where `conditional-delete-stale-if-match-412` asked it of a data
+resource only; the container is empty so that nothing but the precondition can refuse the DELETE.
+`core/conditional_requests#conditional-put-if-unmodified-since-412` and `#conditional-put-if-none-match-412` ask the
+other two write preconditions: a PUT with an If-Unmodified-Since of 2000, and one with If-None-Match: * to a resource
+that exists, are refused with 412 and change nothing. `conditional-get-if-unmodified-since-412` asked the date
+validator of a GET only, and nothing asked If-None-Match of a write.
+
+**A linkset's representations** (`conneg-vary-accept` again). `core/linksets#linkset-conneg-vary`: a linkset served
+as RFC 9264's `application/linkset` as well as `application/linkset+json` says `Vary: Accept` on both; one served as
+JSON whatever is asked does not apply, nor one not served as JSON when asked.
+
+**The size of every listed representation** (`representation-description-size`: "A representation description
+SHOULD include: size"). `contained-resource-size-modified` asks it of the stored representation.
+`core/containers#contained-representations-sized` stores one statement as Turtle and, where the listing describes
+the member in more than one media type, asks every description for a size in bytes; a listing that describes one
+does not apply.
+
+**The reference.**
+- It did not negotiate data resources, and does now: a Turtle data resource is served also as expanded JSON-LD where
+  the Accept header prefers it (by the q value of the most specific range matching each, RFC 9110 section 12.5.1; a
+  tie keeps the Turtle), with `Vary: Accept` on every response for it and an entity tag of its own (the Turtle's with
+  `-jsonld`), which `If-None-Match` honours. The listing still describes only the stored representation, which the
+  draft allows. It converts only Turtle it reads without an RDF library: one statement a line, of IRIs, `a` and
+  literals with a language tag or a datatype, with comments and blank lines between; anything else (a prefix, a
+  blank node, a list) is served as stored and does not vary. That keeps its rule, stated where it writes a
+  container's Turtle, that its RDF is written by hand so the harness's conversion (Jena) is checked against an
+  independent one; adding Jena to harness-fixtures was the other way, and was not taken. No definition asked a Turtle
+  data resource for plain JSON-LD before, so no other test sees the change. `RefLwsServerTest` checks the
+  conversion, the negotiation, the entity tag and the 304.
+- Its 405s had no body, so no problem details; they have them now, as its other errors do, except to HEAD.
+- Writes (PUT, PATCH, DELETE) evaluated If-Match alone; they now evaluate If-Unmodified-Since (without If-Match) and
+  If-None-Match too, in RFC 9110 section 13.2.2's order.
+- A linkset is served also as `application/linkset` where the Accept header prefers it (one link a line, its context
+  as anchor), with an entity tag of its own, and every linkset response says `Vary: Accept`.
+- A listing describes, after the stored representation, the JSON-LD the reference serves for Turtle it reads, with
+  its size.
+- Twins: `CONVERTED_DATA_WITHOUT_VARY` (the JSON-LD without `Vary`), `PATCH_IGNORES_IF_MATCH`, and in the renaming
+  deployment `OLD_LINKSETS_FORGOTTEN` (the resource redirects, its linkset answers 404). `NO_VARY_ACCEPT`, which
+  drops `Vary` from the description as well as from containers, now aims at the storage URI test too,
+  `ERRORS_WITHOUT_PROBLEM_DETAILS` at the eight error tests, `REDIRECTS_DISCLOSED` at the linkset's redirect too,
+  and `IGNORES_IF_MATCH` at the container's DELETE. New twins `WRITES_IGNORE_DATE_AND_NONE_MATCH`,
+  `LINKSET_WITHOUT_VARY` and `EXTRA_REPRESENTATIONS_UNSIZED`. 161 twins.
+- The reference deployment passes 247 and finds 9 inapplicable: `move-old-linkset-redirects` and
+  `move-linkset-redirect-access-controlled` join the renaming deployment's tests.
+
+**Not tested, and why.** `authn-client-claim` ("This SHOULD be a URI"): two MUST rules already require it of a
+self-issued credential (`sub` is a URI and `client_id` equals it), so a SHOULD rule could never fail alone.
+`operations-core-four-atomic` ("responses SHOULD provide enough detail for agents to understand the issue without
+leaking sensitive information"): enough is a judgement; the error tests check the structure. With these, every
+SHOULD a test can check has one wherever it applies.
+
+**Format 0.19.0: number bounds** (proposed, awaiting review). D-0121 judged `authz-access-token-exp-short-lived`
+("Authorization servers SHOULD issue tokens with short lifetimes (RECOMMENDED: 300 seconds or less)") from the token
+response's `expires_in`, since a definition could not subtract the token's `iat` from its `exp`, and so failed a
+response without `expires_in`, which only RFC 6749 RECOMMENDS. A JSON expectation now takes `minimum` and `maximum`,
+inclusive number bounds on the selected value, and `minus`, a second pointer into the same document (the element,
+inside `some`, `every` and `none`) whose number is subtracted first; the schema requires a bound beside `minus`.
+They apply wherever JSON expectations do, so a `jwt`'s claims and a client rule's `credential` and `form` too, since
+client rules share the engine's `JsonChecks` (EXECUTION.md section 7, item 8). The schema's `$id` is
+`definitions/0-19-0`; three negative controls reject `minus` without a bound, a bound that is not a number and a
+`minus` that is not a pointer; the vocabulary gains `lwst:minimum`, `lwst:maximum` and `lwst:minus`. No older
+definition changes meaning. `authz-access-token-short-lived` now exchanges a credential once to see that the access
+token is a JWT with a numeric `exp` and `iat` (a precondition: `authz-token-exchange-valid` judges a token that is
+not), then again, and judges the second token's `exp` less its `iat` to be from 1 to 300 seconds; `expires_in` is no
+longer asked. The compliant reference issues tokens for 300 seconds and passes; `ACCESS_TOKENS_LONG_LIVED`, an hour,
+fails.
+
+**Runs.** The core module ran against the seven targets twice: after the first six tests, and with every test of
+this decision and D-0123 (175 core tests). Verdicts did not change. The second run:
+
+| Target | Passed | Failed | cantTell | Inapplicable | Verdict |
+|---|---:|---:|---:|---:|---|
+| halcyon | 157 | 1 | 0 | 17 | conformant |
+| lws-drupal | 156 | 2 | 0 | 17 | conformant |
+| lws-server | 154 | 3 | 0 | 18 | conformant |
+| factoidal | 136 | 22 | 0 | 17 | not conformant (17 MUST) |
+| sparq-lws | 109 | 9 | 0 | 57 | not conformant (7 MUST) |
+| lwsd | 92 | 21 | 0 | 62 | not conformant (13 MUST) |
+| css | 91 | 10 | 23 | 51 | not conformant (23 MUST) |
+
+- **Problem details.** The 405, 409, 412 and 415 are problem details on all seven. lws-drupal, lws-server and lwsd
+  answer the 416 in text/plain, and the Community Solid Server its 401 and 403 in JSON-LD. The 406 test applies to
+  halcyon, lws-drupal and sparq-lws-core, which pass; the others serve the container whatever is asked (or 501).
+  The 403 test does not apply to halcyon and lws-server, which answer bob with 404.
+- **Write preconditions.** `conditional-patch-stale-if-match-412` passes on all seven. lwsd deletes a container
+  whose If-Match is stale (204), the one failure of `conditional-delete-container-if-match-412`. The date and
+  If-None-Match tests failed lws-server (If-Unmodified-Since) and lwsd (both) with 428, and the tests were wrong:
+  both servers require If-Match on every PUT, and RFC 9110 section 13.2.1 has a server ignore the preconditions of a
+  request that would not succeed without them, so a 428 is the right answer to a PUT that carries only another
+  condition. Each test now first makes an unconditional PUT (a precondition: 2xx), so a server that requires If-Match
+  does not apply; the twin `WRITES_IGNORE_DATE_AND_NONE_MATCH` still fails both. Halcyon, lws-drupal, Factoidal,
+  sparq-lws-core and the Community Solid Server pass them.
+- **Vary.** `data-resource-conneg-vary` passes on the Community Solid Server and lws-server, the two that serve
+  Turtle as JSON-LD; the others serve it as stored. `discovery-storage-description-vary` passes on halcyon,
+  lws-drupal and lws-server; with the `application/cid` precondition, the three it failed in the first run now do not
+  apply, and Factoidal, which serves no JSON-LD at the storage URI, does not either. `linkset-conneg-vary` applies
+  nowhere: no target serves `application/linkset`.
+- **Moves.** `move-old-linkset-redirects` and `move-linkset-redirect-access-controlled` pass on Factoidal, halcyon
+  and lws-server. lws-drupal keeps a moved resource's linkset URL, so neither applies; the other three describe no
+  move.
+- **Sizes.** `contained-representations-sized` applies nowhere: no target's listing describes a second representation.
+- **Token lifetime.** `authz-access-token-short-lived`, now judged from `exp` and `iat`, passes on all seven, as it
+  did from `expires_in`.
+
+**Not a SHOULD, but untested.** No server test presents a credential signed with HS256 keyed with the identity's
+public key, the algorithm-confusion attack that the CID suite's signature MUST (validate with the verification
+method the kid names) rules out. It needs the engine to mint such a credential; recorded in TODO.md.
+
+**The flaky self-test, found and fixed.** Two more runs of `DefinitionsSelfTest` ended a storage-authorization test
+cantTell (`createDataResource-unauthorized`, then `authz-non-owner-write-rejected`), four in a day with D-0120's and
+D-0121's, and Erich asked for the fix. D-0121 guessed a keep-alive race with Jetty's idle timeout; that was wrong, since
+every run opens its own client and starts its own servers, and one failure came in a run of five seconds. A loop of
+the secured and broken-authorization-server runs, with each cantTell's reason printed, caught it at once, and more
+often with this decision's tests in: 5 cantTells in 32 runs, every one "HTTP/1.1 header parser received no bytes" on a
+POST, PUT or PATCH, most of them the second of two identical refused requests (`error-problem-details-405`'s POST,
+`-415`'s PATCH). Jetty's debug log named the cause, `close(... Unconsumed)`, 88 times in 40 runs, each on a
+connection whose last request was answered before its body was read: a 401 to an unauthenticated write, a 405, a
+412 to a stale If-Match, a 415. Jetty cannot then keep the connection, and since the response is already committed
+it cannot say Connection: close either, so it closes the connection after it. The JDK client has pooled the
+connection by then; the next request sent on it meets the close, and the JDK retries only idempotent requests by
+itself, so a POST, PUT or PATCH fails. A standalone reproduction did not show it because its bodies arrived with
+their headers. The reference storage and authorization server now read every request's content before handling it
+(Jetty's `EagerContentHandler` with its `RetainedContentLoaderFactory`, which hands the handler the same bytes), so
+no answer leaves content unread: 0 such closes and 0 cantTells in the same 40 runs. Where the storage is mounted in
+another server (the client lab), nothing changes. `DefinitionsSelfTest`'s three assertions that no test ends
+cantTell now print each result's reason, which they did not, so that a failure says why.
+
+The engine is not changed. A server that closes a connection after answering without reading the body is legal, and
+a real target could do the same; retrying a POST the harness cannot know was not processed could create twice. A run
+against such a target can end a test cantTell for it, which says what happened.
+
+Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`; nothing deployed.
+
+### D-0123 — tests for the MAYs a test can check (proposed)
+2026-12-01. Erich asked for every MAY a test can check. Of the 80 catalog clauses that say MAY or OPTIONAL, most
+grant a permission a server cannot fail, and the MAYs that come with a condition or a consequence were already
+tested (the last-page link, batched notifications, 404 in place of 403, 410 on delete, recursive deletion, the
+combined update, moves, filtered listings, the index services' options, webhook retries and expiry). Four more have
+a consequence a test can check, and he asked for all four. 260 server definitions (188 MUST, 55 SHOULD, 17 MAY);
+coverage unchanged, 256 of 276, since each cites a requirement already cited. Format unchanged.
+
+- `core/linksets#linkset-unconditional-patch` (`move-request-json-patch`: "servers MAY require a conditional request
+  and reject an unconditional one with 428 Precondition Required"). A linkset PATCH without If-Match is applied, or
+  refused with 428 (RFC 6585), which tells a client to read the ETag and retry; a 412, which says that a condition it
+  was not sent failed, or a 400, fails.
+- `core/access_grants#access-grant-extensions-accepted` (`access-jsonld-context-lws-v1`: "Additional context entries
+  MAY be included to define extension terms"; `access-type-values` and `policy-type-access-policy`: "Additional type
+  values MAY be included"). A grant whose @context adds an inline entry defining a term it then uses, and whose type
+  and policy's type add a URI each, is accepted (201) and takes effect. `access-grant-extra-properties-accepted` sends
+  an extra property alone.
+- `core/containers#contained-resource-extra-types-are-uris` (`contained-resource-type-values`: "Servers MAY include
+  additional user-defined types as URIs"). The test declares a type of its own with a Link header when it creates a
+  member; where the listing gives the member more than one type, each beside DataResource or Container is an
+  absolute URI. A listing that gives one does not apply.
+- `core/containers#contained-representation-producible` (`representations-include-stored-media-type`: the array "MAY
+  describe other representations that the server can produce through content negotiation"). The test stores Turtle;
+  where the listing describes it in JSON-LD too, a GET asking for JSON-LD gets JSON-LD. The format cannot put a
+  captured media type in place of a response's content type (0.18.0 allows only a media variable there), so the test
+  names JSON-LD, the representation a server is likeliest to produce from Turtle, and does not apply to a listing
+  that describes another.
+
+**The reference.** It already applied unconditional linkset patches and accepted extended grants, and lists the
+JSON-LD it serves for Turtle (D-0122). Its listings gave every data resource the one type DataResource; they now add
+the types a client declared with Link headers, as URIs (`["DataResource", "https://..."]`, the draft's own example),
+and the Turtle form of a listing writes them too. Four twins: `UNCONDITIONAL_LINKSET_PATCH_412`,
+`ACCESS_EXTENSIONS_REFUSED` (a @context entry beside the LWS context, or a type value beside the required one, gets
+400), `LISTING_EXTRA_TYPES_NOT_URIS` (the declared types listed by their local names) and
+`LISTS_UNSERVED_REPRESENTATION` (the JSON-LD listed but never served). 165 twins.
+
+**Not tested.** Three could be, with more work: a server that applies `Prefer` with
+`https://www.w3.org/ns/lws#PreferLinkRelations` includes or omits the relations named
+(`prefer-link-relations-filtering`; the reference does not support it); clients that keep working when a server
+adds what it MAY add (parameters on a 401 challenge, `authz-challenge-extra-params`; activity types and properties
+in a notification, `notification-activity-types-additional`; services and properties in a storage description),
+which needs new traps in the client sessions and rules to judge them; and the refusal of a move into another
+storage (`move-cross-storage-may-reject`), which needs a second storage in a run and a format change, as D-0118
+left it for Erich. The rest are permissions with nothing for a test to observe: other serializations and
+authorization mechanisms, notifications for other events, an approximate totalItems, client hints in URIs, a
+configurable actor, out-of-band trust in an issuer, leeway for clock skew (either answer is legal), eventual
+consistency (the index tests poll for it), other query formats (a test cannot write a query in a format it does not
+know), and a storage that is its own root container (whether a run may write there is the deployment's to grant).
+
+**Runs.** In the core module's second run of D-0122 (175 tests), verdicts unchanged:
+- `linkset-unconditional-patch` passes on all seven: each applies the patch or answers 428.
+- `access-grant-extensions-accepted` passes on Factoidal, halcyon, lws-drupal, lws-server and sparq-lws-core. lwsd
+  refuses the grant with 400, "type must include AccessGrant", for a type of `["AccessGrant", <a URI>]`; a MAY, so its
+  verdict stands. On the Community Solid Server it is cantTell, as every test that reads the storage description
+  (501).
+- `contained-resource-extra-types-are-uris` passes on halcyon, lws-drupal and lws-server, which list the type a
+  client declared as a URI beside DataResource; the other four list one type and the test does not apply.
+- `contained-representation-producible` applies nowhere: no target's listing describes a representation besides
+  the stored one.
+
+Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`; nothing deployed.
