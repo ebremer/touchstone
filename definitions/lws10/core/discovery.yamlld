@@ -188,6 +188,72 @@ entries:
       statusCode: 200
       contentType: "${media.storageDescription}"
 
+  - id: "#discovery-storage-description-vary"
+    type: ValidationTest
+    name: discovery-storage-description-vary
+    label: A storage URI that negotiates says that its responses vary by Accept
+    comment: >-
+      The storage URI serves the description as application/cid "unless content negotiation
+      requires a different format", and "when the selected representation depends on the
+      request's Accept header, responses SHOULD include a Vary: Accept header."
+      container-conneg-vary asks it of a test container; this asks it of the storage URI. The
+      test asks for JSON-LD first: a storage URI that answers with application/cid, or 406,
+      whatever is asked does not negotiate, and the test does not apply to it; nor does it to one
+      that does not serve application/cid when asked, which discovery-storage-description fails
+      already. One that answers
+      with JSON-LD, the description or the root container's listing, says Vary: Accept on that
+      response and on the application/cid one, or a shared cache can hand a client looking for
+      the storage description something else.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#content-negotiation
+    traits: [Get, Discovery, StorageDescription, Conneg]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/conneg-vary-accept
+    steps:
+      - label: the storage URI also answers as JSON-LD (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: application/ld+json
+        response:
+          statusCode: 200
+          contentType: application/ld+json
+      - label: and as application/cid (otherwise discovery-storage-description fails, and this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          contentType: "${media.storageDescription}"
+      - label: so its application/cid response says that it varies by Accept
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          contentType: "${media.storageDescription}"
+          otherHeaders:
+            - headerName: Vary
+              matches: '(?i)(^|[\s,])accept($|[\s,])'
+      - label: and so does its JSON-LD response
+        request:
+          method: GET
+          url: "${storage}"
+          accept: application/ld+json
+        response:
+          statusCode: 200
+          contentType: application/ld+json
+          otherHeaders:
+            - headerName: Vary
+              matches: '(?i)(^|[\s,])accept($|[\s,])'
+
   - id: "#discovery-unauthorized-response-headers"
     type: NegativeTest
     name: discovery-unauthorized-response-headers

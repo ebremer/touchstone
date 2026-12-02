@@ -147,7 +147,7 @@ or an authorization server) at least one test cites:
 
 ```text
 $ touchstone coverage
-Requirements coverage: 256 of 276 covered by 238 test(s)
+Requirements coverage: 256 of 276 covered by 256 test(s)
 
 module                   level    covered/total
 lws10-authn-openid       MUST     2/2

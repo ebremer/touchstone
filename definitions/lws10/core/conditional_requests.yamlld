@@ -282,6 +282,194 @@ entries:
           statusCode: 200
           bodyMatches: '^changed content$'
 
+  - id: "#conditional-patch-stale-if-match-412"
+    type: NegativeTest
+    name: conditional-patch-stale-if-match-412
+    label: A PATCH carrying a stale entity tag is refused with 412 and changes nothing
+    comment: >-
+      Servers SHOULD support conditional requests (RFC 9110), and RFC 9110 forbids performing
+      the method when If-Match fails. conditional-put-stale-if-match-412 and
+      conditional-delete-stale-if-match-412 ask it of PUT and DELETE, and linkset-conditional-412
+      of a PATCH to a linkset; this asks it of a JSON Patch to a data resource, the patch format
+      every server must understand.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
+      - https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1
+    traits: [Patch, Put, DataResource, Conditional]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/conditional-requests-supported
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: application/json
+          bodyJSON:
+            title: original
+    steps:
+      - label: read it and keep the validator that is about to go stale
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          otherHeaders:
+            - headerName: ETag
+              present: true
+              capture: stale
+      - label: change it, so the validator goes stale
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: application/json
+          bodyJSON:
+            title: changed
+          ifMatch: "${stale}"
+        response:
+          statusCode: [200, 204]
+      - label: a PATCH with the stale validator is refused
+        request:
+          method: PATCH
+          url: "${created}"
+          contentType: application/json-patch+json
+          ifMatch: "${stale}"
+          bodyJSON:
+            - {op: replace, path: /title, value: patched}
+        response:
+          statusCode: 412
+      - label: the refused PATCH left the resource untouched
+        request:
+          method: GET
+          url: "${created}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /title
+              equals: changed
+
+  - id: "#conditional-delete-container-if-match-412"
+    type: NegativeTest
+    name: conditional-delete-container-if-match-412
+    label: A DELETE of a container whose If-Match names a tag it does not have is refused with 412 and deletes nothing
+    comment: >-
+      The same SHOULD as conditional-delete-stale-if-match-412, which asks it of a data resource;
+      this asks it of an empty container, so that nothing but the precondition can refuse the
+      DELETE. RFC 9110 forbids performing the method when If-Match fails, and the container must
+      survive.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
+      - https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1
+    traits: [Delete, Container, Conditional]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/delete-if-match-optional
+      - https://example.org/touchstone/req/lws10-core/conditional-requests-supported
+    prereqs:
+      hierarchy:
+        - container: emptied
+    steps:
+      - label: a DELETE whose If-Match names a tag the container does not have is refused
+        request:
+          method: DELETE
+          url: "${emptied}"
+          ifMatch: '"touchstone-stale-etag"'
+        response:
+          statusCode: 412
+      - label: the refused DELETE left the container in place
+        request:
+          method: GET
+          url: "${emptied}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+
+  - id: "#conditional-put-if-unmodified-since-412"
+    type: NegativeTest
+    name: conditional-put-if-unmodified-since-412
+    label: A PUT whose If-Unmodified-Since precedes the resource's last change is refused with 412 and changes nothing
+    comment: >-
+      Servers SHOULD support conditional requests as defined in RFC 9110, "including mechanisms
+      such as entity tags (ETags) and date-based validators (like If-Modified-Since headers)".
+      conditional-get-if-unmodified-since-412 asks the date validator of a GET; this asks it of a
+      write, where it is the guard a client without an entity tag has. The date is in 2000,
+      before the resource was created, and no If-Match is sent, which RFC 9110 would let take
+      precedence.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
+      - https://www.rfc-editor.org/rfc/rfc9110#section-13.1.4
+    traits: [Put, DataResource, Conditional]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/conditional-requests-supported
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: original content
+    steps:
+      - label: a PUT conditional on no change since 2000 is refused
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: must not land
+          otherHeaders:
+            - headerName: If-Unmodified-Since
+              headerValue: Sat, 01 Jan 2000 00:00:00 GMT
+        response:
+          statusCode: 412
+      - label: the refused PUT left the resource untouched
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          bodyMatches: '^original content$'
+
+  - id: "#conditional-put-if-none-match-412"
+    type: NegativeTest
+    name: conditional-put-if-none-match-412
+    label: "A PUT with If-None-Match: * to a resource that exists is refused with 412 and changes nothing"
+    comment: >-
+      The same SHOULD. If-None-Match: * asks that the method be performed only where the target
+      has no current representation (RFC 9110 section 13.1.2), the guard a client puts on a
+      write that must not overwrite anything. The resource exists, so the PUT is refused.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
+      - https://www.rfc-editor.org/rfc/rfc9110#section-13.1.2
+    traits: [Put, DataResource, Conditional]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/conditional-requests-supported
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: original content
+    steps:
+      - label: a PUT that must not overwrite anything is refused
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: must not land
+          otherHeaders:
+            - headerName: If-None-Match
+              headerValue: "*"
+        response:
+          statusCode: 412
+      - label: the refused PUT left the resource untouched
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          bodyMatches: '^original content$'
+
   - id: "#update-changes-strong-etag"
     type: ValidationTest
     name: update-changes-strong-etag

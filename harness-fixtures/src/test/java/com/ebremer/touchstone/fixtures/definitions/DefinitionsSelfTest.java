@@ -65,7 +65,9 @@ class DefinitionsSelfTest {
             "core/moving#move-preserves-identifier");
     /** For a storage that says a moved resource gets a new identifier: the renaming deployment (D-0117). */
     private static final List<String> RENAMING_MOVES = List.of("core/moving#move-new-identifier-response",
-            "core/moving#move-old-identifier-redirects", "core/moving#move-redirect-access-controlled");
+            "core/moving#move-old-identifier-redirects", "core/moving#move-old-linkset-redirects",
+            "core/moving#move-redirect-access-controlled",
+            "core/moving#move-linkset-redirect-access-controlled");
     /** For a storage that sends notifications in batches: the batching deployment (D-0118). */
     private static final String BATCHES = "core/notifications#notification-batched-activities-well-formed";
     /** For a storage that says it keeps identifiers: every deployment but the renaming one. */

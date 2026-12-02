@@ -224,10 +224,10 @@ provides both.
 
 `./mvnw verify` runs the loop in `DefinitionsSelfTest`:
 
-- against the secured deployment, all 238 definitions run, and every one passes except seven
+- against the secured deployment, all 256 definitions run, and every one passes except nine
   that are inapplicable: the single-page pagination test, because the reference splits that
   container into pages; the two move tests for a storage that moves less than the reference,
-  which moves data resources and containers and keeps their URIs; the three for a storage
+  which moves data resources and containers and keeps their URIs; the five for a storage
   that gives moved resources new URIs; and the one for a storage that batches notifications;
 - against the same deployment with every trap set, the same holds, except that the test that
   needs a combined update, which one trap takes away, and the move tests that need containers
@@ -247,7 +247,7 @@ provides both.
 - against a storage that leaks notifications, the two delivery-authorization tests and the
   signature test fail.
 
-`BrokenTwinsSelfTest` covers the rest. Each of its 155 twins is the reference with one defect, or
+`BrokenTwinsSelfTest` covers the rest. Each of its 161 twins is the reference with one defect, or
 a legal variant of it that does not do what a SHOULD asks, and the definitions aimed at that defect must fail against it. They run 24 twins at a time, in
 about 70 seconds. The test also checks that every server definition is aimed at by some twin, here
 or above, so a new definition needs a twin that fails it. Why each twin failed each definition is
@@ -255,7 +255,7 @@ written to `harness-fixtures/target/broken-twins.txt`.
 
 `ClientRulesSelfTest` does the same for the client rules. In client sessions of their own,
 `RefLwsClient`, a scripted client that does what the rules ask and starts every task, passes all
-54. Each of its 55 broken twins gets one thing wrong and fails exactly the rules aimed at it.
+55. Each of its 56 broken twins gets one thing wrong and fails exactly the rules aimed at it.
 `DriverSelfTest` drives the same client and twins through the reference adapter, with the same
 result.
 

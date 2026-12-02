@@ -471,7 +471,7 @@ With the proxy:
   `pageGone` and `tokenExpired`;
 - traps do not, since they need the server's cooperation. A rule that needs what only the
   session's own servers know is inapplicable: the details of a credential, a notification's
-  signature, a container's members, the decoys. That makes 21 of the 54 rules.
+  signature, a container's members, the decoys. That makes 22 of the 55 rules.
 
 A real server delivers its notifications itself, not through the proxy, and the session's own
 storage and authorization server are not served, and its SAML identity provider hands out no

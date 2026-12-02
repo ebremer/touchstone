@@ -391,6 +391,64 @@ entries:
         - headerName: Accept-Ranges
           matches: '(?i)\bbytes\b'
 
+  - id: "#data-resource-conneg-vary"
+    type: ValidationTest
+    name: data-resource-conneg-vary
+    label: A data resource served in more than one media type says that its responses vary by Accept
+    comment: >-
+      "When the selected representation depends on the request's Accept header, responses
+      SHOULD include a Vary: Accept header." container-conneg-vary asks it of containers, but "a
+      server can make a data resource available in more than one media type through content
+      negotiation" too. The test stores one statement as Turtle and asks for it as JSON-LD; a
+      server that serves the Turtle whatever is asked does not negotiate, and the test does not
+      apply to it. Where it does, the JSON-LD and the Turtle responses both say Vary: Accept,
+      or a shared cache can hand one client the representation another asked for.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#content-negotiation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#representation-description
+    traits: [Get, DataResource, Conneg]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/conneg-vary-accept
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/turtle
+          body: '<> <http://www.w3.org/2000/01/rdf-schema#label> "negotiated" .'
+    steps:
+      - label: the Turtle is also served as JSON-LD (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${created}"
+          accept: application/ld+json
+        response:
+          statusCode: 200
+          contentType: application/ld+json
+      - label: so the JSON-LD response says that it varies by Accept
+        request:
+          method: GET
+          url: "${created}"
+          accept: application/ld+json
+        response:
+          statusCode: 200
+          contentType: application/ld+json
+          otherHeaders:
+            - headerName: Vary
+              matches: '(?i)(^|[\s,])accept($|[\s,])'
+      - label: and so does the Turtle response
+        request:
+          method: GET
+          url: "${created}"
+          accept: text/turtle
+        response:
+          statusCode: 200
+          contentType: text/turtle
+          otherHeaders:
+            - headerName: Vary
+              matches: '(?i)(^|[\s,])accept($|[\s,])'
+
   - id: "#updateDataResource"
     type: ValidationTest
     name: updateDataResource
@@ -679,3 +737,370 @@ entries:
         - pointer: /status
           optional: true
           equals: 404
+
+  - id: "#error-problem-details-405"
+    type: ValidationTest
+    name: error-problem-details-405
+    label: A 405 carries RFC 9457 problem details
+    comment: >-
+      "Servers SHOULD use the standard format defined in [RFC9457] for structured error
+      responses", every one of them, not only the 404 error-problem-details asks for. This asks
+      it of the 405 that refuses a POST to a data resource; a server that answers that POST
+      some other way is judged by post-to-non-container-405, and this test does not apply to it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9457#section-3
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#create-resource
+    traits: [Post, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/error-rfc9457-problem-details
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: not a container
+    steps:
+      - label: a POST to the data resource is refused with 405 (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: POST
+          url: "${created}"
+          contentType: text/plain
+          body: should be refused
+        response:
+          statusCode: 405
+      - label: and the 405 is problem details
+        request:
+          method: POST
+          url: "${created}"
+          contentType: text/plain
+          body: should be refused
+        response:
+          statusCode: 405
+          contentType: application/problem+json
+          json:
+            - pointer: ""
+              jsonType: object
+            - pointer: /status
+              optional: true
+              equals: 405
+
+  - id: "#error-problem-details-409"
+    type: ValidationTest
+    name: error-problem-details-409
+    label: A 409 carries RFC 9457 problem details
+    comment: >-
+      The same SHOULD, asked of the 409 that refuses a non-recursive DELETE of a non-empty
+      container. A server that answers that DELETE some other way is judged by
+      delete-non-empty-container-409, and this test does not apply to it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9457#section-3
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
+    traits: [Delete, Container]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/error-rfc9457-problem-details
+    prereqs:
+      hierarchy:
+        - container: occupied
+        - dataResource: occupant
+          in: occupied
+          contentType: text/plain
+          body: occupant
+    steps:
+      - label: a plain DELETE of the non-empty container is refused with 409 (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: DELETE
+          url: "${occupied}"
+          ifMatch: current
+        response:
+          statusCode: 409
+      - label: and the 409 is problem details
+        request:
+          method: DELETE
+          url: "${occupied}"
+          ifMatch: current
+        response:
+          statusCode: 409
+          contentType: application/problem+json
+          json:
+            - pointer: ""
+              jsonType: object
+            - pointer: /status
+              optional: true
+              equals: 409
+
+  - id: "#error-problem-details-412"
+    type: ValidationTest
+    name: error-problem-details-412
+    label: A 412 carries RFC 9457 problem details
+    comment: >-
+      The same SHOULD, asked of the 412 that refuses a PUT whose If-Match names an entity tag
+      the resource does not have. A server that answers that PUT some other way is judged by
+      conditional-put-stale-if-match-412, and this test does not apply to it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9457#section-3
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
+    traits: [Put, DataResource, Conditional]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/error-rfc9457-problem-details
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: original content
+    steps:
+      - label: a PUT with an entity tag the resource does not have is refused with 412 (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: must not land
+          ifMatch: '"touchstone-stale-etag"'
+        response:
+          statusCode: 412
+      - label: and the 412 is problem details
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: must not land
+          ifMatch: '"touchstone-stale-etag"'
+        response:
+          statusCode: 412
+          contentType: application/problem+json
+          json:
+            - pointer: ""
+              jsonType: object
+            - pointer: /status
+              optional: true
+              equals: 412
+
+  - id: "#error-problem-details-415"
+    type: ValidationTest
+    name: error-problem-details-415
+    label: A 415 carries RFC 9457 problem details
+    comment: >-
+      The same SHOULD, asked of the 415 that refuses a PATCH in a format the server does not
+      support, here one nobody does. A server that refuses it with another status is not
+      asked, and this test does not apply to it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9457#section-3
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
+    traits: [Patch, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/error-rfc9457-problem-details
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: application/json
+          bodyJSON:
+            title: original
+    steps:
+      - label: a PATCH in a format nobody supports is refused with 415 (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: PATCH
+          url: "${created}"
+          contentType: application/x-touchstone-unsupported-patch
+          ifMatch: current
+          body: "replace the title"
+        response:
+          statusCode: 415
+      - label: and the 415 is problem details
+        request:
+          method: PATCH
+          url: "${created}"
+          contentType: application/x-touchstone-unsupported-patch
+          ifMatch: current
+          body: "replace the title"
+        response:
+          statusCode: 415
+          contentType: application/problem+json
+          json:
+            - pointer: ""
+              jsonType: object
+            - pointer: /status
+              optional: true
+              equals: 415
+
+  - id: "#error-problem-details-416"
+    type: ValidationTest
+    name: error-problem-details-416
+    label: A 416 carries RFC 9457 problem details
+    comment: >-
+      The same SHOULD, asked of the 416 that answers a range beyond the end of a data resource.
+      A server that answers it some other way is judged by data-resource-range-unsatisfiable,
+      and this test does not apply to it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9457#section-3
+      - https://www.rfc-editor.org/rfc/rfc9110#section-15.5.17
+    traits: [Get, DataResource, Range]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/error-rfc9457-problem-details
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: "0123456789"
+    steps:
+      - label: a range beyond the end is answered 416 (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${created}"
+          otherHeaders:
+            - headerName: Range
+              headerValue: bytes=100-200
+        response:
+          statusCode: 416
+      - label: and the 416 is problem details
+        request:
+          method: GET
+          url: "${created}"
+          otherHeaders:
+            - headerName: Range
+              headerValue: bytes=100-200
+        response:
+          statusCode: 416
+          contentType: application/problem+json
+          json:
+            - pointer: ""
+              jsonType: object
+            - pointer: /status
+              optional: true
+              equals: 416
+
+  - id: "#error-problem-details-401"
+    type: ValidationTest
+    name: error-problem-details-401
+    label: A 401 carries RFC 9457 problem details
+    comment: >-
+      The same SHOULD, asked of the 401 that refuses an anonymous request for a protected
+      container. getContainer-private-unauthorized judges its challenge; a server that does not
+      answer 401 is judged there too, and this test does not apply to it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9457#section-3
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
+    traits: [Get, Container, Private, Authn]
+    requires: [Authentication]
+    as: anonymous
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/error-rfc9457-problem-details
+    steps:
+      - label: an anonymous request for the test container is refused with 401 (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 401
+      - label: and the 401 is problem details
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 401
+          contentType: application/problem+json
+          json:
+            - pointer: ""
+              jsonType: object
+            - pointer: /status
+              optional: true
+              equals: 401
+
+  - id: "#error-problem-details-403"
+    type: ValidationTest
+    name: error-problem-details-403
+    label: A 403 carries RFC 9457 problem details
+    comment: >-
+      The same SHOULD, asked of the 403 that refuses bob's valid token for alice's container.
+      A server that answers 404 instead, as it MAY so as not to reveal the container, or
+      otherwise, is judged by authz-non-owner-read-rejected, and this test does not apply to it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9457#section-3
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#summary-of-http-status-mappings
+    traits: [Get, Container, Private, Authz]
+    requires: [Authentication]
+    as: bob
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/error-rfc9457-problem-details
+    steps:
+      - label: bob's request for alice's test container is refused with 403 (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 403
+      - label: and the 403 is problem details
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 403
+          contentType: application/problem+json
+          json:
+            - pointer: ""
+              jsonType: object
+            - pointer: /status
+              optional: true
+              equals: 403
+
+  - id: "#error-problem-details-406"
+    type: ValidationTest
+    name: error-problem-details-406
+    label: A 406 carries RFC 9457 problem details
+    comment: >-
+      The same SHOULD, asked of the 406 a container answers when the request accepts only a media
+      type no container is served in. RFC 9110 lets a server ignore Accept and send what it has,
+      so a container that does is not asked, and this test does not apply to it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9457#section-3
+      - https://www.rfc-editor.org/rfc/rfc9110#section-15.5.7
+    traits: [Get, Container, Conneg]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/error-rfc9457-problem-details
+    steps:
+      - label: a request for the test container as an image is refused with 406 (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: image/png
+        response:
+          statusCode: 406
+      - label: and the 406 is problem details
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: image/png
+        response:
+          statusCode: 406
+          contentType: application/problem+json
+          json:
+            - pointer: ""
+              jsonType: object
+            - pointer: /status
+              optional: true
+              equals: 406

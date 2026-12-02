@@ -283,7 +283,7 @@ The server is configured with the proxy's URLs as its own, so nothing is rewritt
 of authenticating works. The proxy injects four faults itself: a refused linkset PUT, a lost
 create, a refused page of search results, and an expired token. The rules that need what only
 the session's own servers know are inapplicable: credential details, notification signatures,
-a container's members, the decoys. That leaves 33 of the 54. The public service has no proxy
+a container's members, the decoys. That leaves 33 of the 55. The public service has no proxy
 targets.
 
 ## Limits and privacy

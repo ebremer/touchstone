@@ -27,6 +27,10 @@ public enum Defect {
     IGNORES_IF_UNMODIFIED_SINCE,
     /** {@code If-Match} on a data resource or container is ignored: a stale entity tag never yields 412. */
     IGNORES_IF_MATCH,
+    /** {@code If-Match} on a PATCH of a data resource is ignored, though PUT and DELETE honour it. */
+    PATCH_IGNORES_IF_MATCH,
+    /** A write honours If-Match alone: an {@code If-Unmodified-Since} or {@code If-None-Match} never yields 412. */
+    WRITES_IGNORE_DATE_AND_NONE_MATCH,
     /** Replacing or patching a data resource leaves its entity tag as it was. */
     ETAG_UNCHANGED_BY_UPDATE,
     /** Deleting a member leaves its container's entity tag as it was. */
@@ -48,12 +52,16 @@ public enum Defect {
     LISTING_MISTYPES_CONTAINERS,
     /** A listing gives a data resource member no {@code representations}. */
     LISTING_WITHOUT_REPRESENTATIONS,
+    /** A listing describes a member's JSON-LD representation, beside the stored one, without its size. */
+    EXTRA_REPRESENTATIONS_UNSIZED,
     /** A listing keeps describing a member in the media type it was created with after a PUT in another. */
     LISTING_KEEPS_FIRST_FORMAT,
     /** A container served as JSON-LD in the LWS profile says {@code application/ld+json} without the profile. */
     CONTAINER_PROFILE_DROPPED,
-    /** A container's representations carry no {@code Vary: Accept}. */
+    /** Neither a container's representations nor the storage description carry {@code Vary: Accept}. */
     NO_VARY_ACCEPT,
+    /** A Turtle data resource that is served also as JSON-LD carries no {@code Vary: Accept}. */
+    CONVERTED_DATA_WITHOUT_VARY,
     /** Only the first media range of an {@code Accept} is considered: one the container cannot serve yields 406. */
     ACCEPT_WEIGHTS_IGNORED,
     /** HEAD responses carry no {@code Link} headers. */
@@ -115,6 +123,8 @@ public enum Defect {
 
     /** A linkset is served as {@code application/json}. */
     LINKSET_SERVED_AS_JSON,
+    /** A linkset, served as application/linkset or application/linkset+json as asked, carries no {@code Vary: Accept}. */
+    LINKSET_WITHOUT_VARY,
     /** A linkset advertises no {@code Accept-Patch}. */
     LINKSET_WITHOUT_ACCEPT_PATCH,
     /** {@code If-Match} on a linkset is ignored. */
@@ -168,6 +178,8 @@ public enum Defect {
     RENAMING_MOVE_ANSWERS_204,
     /** A storage that gives moved resources new identifiers answers 404 at the old ones. */
     OLD_IDENTIFIERS_FORGOTTEN,
+    /** That storage redirects a moved resource's old identifier, but answers 404 at its linkset's old one. */
+    OLD_LINKSETS_FORGOTTEN,
     /** A storage's 301 at a moved resource's old identifier is given to anyone, whoever may read the resource. */
     REDIRECTS_DISCLOSED,
 

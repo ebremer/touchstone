@@ -1895,14 +1895,15 @@ entries:
   - id: "#move-old-identifier-redirects"
     type: ValidationTest
     name: move-old-identifier-redirects
-    label: A moved resource's old identifiers, and its linkset's, redirect to the new ones
+    label: A moved resource's old identifier redirects to the new one
     comment: >-
       "Such a server SHOULD respond to subsequent requests on the previous identifiers of the
       resource and of its auxiliary resources with 301 Moved Permanently, including a Location
       header field pointing at the new identifier." The SHOULD half of the clause
-      move-new-identifier-response checks, for the resource itself. Its linkset is not asked: a
-      linkset whose URL is opaque may keep it through the move, and then its old identifier is its
-      identifier still. Redirects are never followed (EXECUTION.md section 4.2), so the 301 is what
+      move-new-identifier-response checks, for the resource itself. Its linkset is not asked
+      here: a linkset whose URL is opaque may keep it through the move, and then its old
+      identifier is its identifier still; move-old-linkset-redirects asks it of a linkset whose
+      URL the move changed. Redirects are never followed (EXECUTION.md section 4.2), so the 301 is what
       is judged, and its Location is not compared with the new identifier, which a server may give
       relative or absolute.
     status: Proposed
@@ -1981,6 +1982,105 @@ entries:
         request:
           method: GET
           url: "${moved}"
+        response:
+          statusCode: 301
+          otherHeaders:
+            - headerName: Location
+              present: true
+
+  - id: "#move-old-linkset-redirects"
+    type: ValidationTest
+    name: move-old-linkset-redirects
+    label: A moved resource's linkset, where its URL changed, redirects from the old one
+    comment: >-
+      The same SHOULD for "the previous identifiers ... of its auxiliary resources", which
+      move-old-identifier-redirects leaves aside. A linkset whose URL is opaque may keep it
+      through the move, so the test asks only where the move changed it: after the move, the
+      linkset's old URL no longer serves it. There the old URL answers 301; a 404 or 410 loses
+      the client that held it, the same as for the resource. A linkset still served at its old
+      URL has kept its identifier, and the test does not apply.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#moving-resources
+    traits: [Patch, Get, Linkset, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/move-new-identifier-response
+    prereqs:
+      hierarchy:
+        - container: source
+        - container: destination
+        - dataResource: moved
+          in: source
+          contentType: text/plain
+          body: content whose metadata left a forwarding address
+    steps:
+      - label: the storage says moved resources get new identifiers (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: false
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the resource's link context comes first, and its up link first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${moved}"
+            - pointer: /linkset/0/up/0/href
+              equalsIri: "${source}"
+      - label: the move names the new identifiers (otherwise move-new-identifier-response fails, and this test does not apply)
+        precondition: true
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/up/0/href
+              value: "${destination}"
+        response:
+          statusCode: 200
+          otherHeaders:
+            - headerName: Content-Location
+              present: true
+      - label: the linkset's old URL no longer serves it (otherwise it kept its identifier, and this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: [301, 302, 303, 307, 308, 404, 410]
+      - label: and it redirects
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
         response:
           statusCode: 301
           otherHeaders:
@@ -2076,5 +2176,108 @@ entries:
         request:
           method: GET
           url: "${moved}"
+        response:
+          statusCode: [403, 404]
+
+  - id: "#move-linkset-redirect-access-controlled"
+    type: NegativeTest
+    name: move-linkset-redirect-access-controlled
+    label: The redirect a moved resource's linkset leaves behind is not given to agents who may not read it
+    comment: >-
+      The same SHOULD for the 301 left at the linkset's old URL, which discloses the new
+      identifier as surely as the resource's: "Servers SHOULD apply the same access control to
+      such responses as to the moved resource itself, and MAY respond with 404 Not Found
+      instead." move-redirect-access-controlled asks it of the resource. The test applies where
+      alice is redirected from the linkset's old URL (move-old-linkset-redirects judges whether
+      she is); an anonymous request and bob's there are refused (401, 403 or 404), not
+      redirected.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#privacy-moving-resources
+    traits: [Patch, Get, Linkset, DataResource, Private, Authz]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/privacy-move-redirect-access-control
+    prereqs:
+      hierarchy:
+        - container: source
+        - container: destination
+        - dataResource: moved
+          in: source
+          contentType: text/plain
+          body: for alice alone, metadata and all
+    steps:
+      - label: the storage says moved resources get new identifiers (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: false
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the resource's link context comes first, and its up link first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${moved}"
+            - pointer: /linkset/0/up/0/href
+              equalsIri: "${source}"
+      - label: alice moves it
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/up/0/href
+              value: "${destination}"
+        response:
+          statusCode: "2xx"
+      - label: alice is redirected from the linkset's old URL (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 301
+      - label: an anonymous request there is refused, not redirected
+        as: anonymous
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: [401, 403, 404]
+      - label: and so is bob's
+        as: bob
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
         response:
           statusCode: [403, 404]

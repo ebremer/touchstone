@@ -103,6 +103,8 @@ public final class RefLwsClient {
         DOES_NOT_RESTART_SEARCH,
         /** Presents its first self-issued credential unsigned, alg none. */
         CID_UNSIGNED,
+        /** Signs its first self-issued credential with a shared secret, HS256, rather than the identity's key. */
+        CID_SYMMETRIC,
         /** Leaves sub out of its first self-issued credential. */
         CID_WITHOUT_SUB,
         /** Leaves iss out of its first self-issued credential. */

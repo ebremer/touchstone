@@ -5,6 +5,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -113,6 +115,123 @@ class RefLwsServerTest {
                 .build(), HttpResponse.BodyHandlers.discarding());
         assertThat(combined.statusCode()).isEqualTo(204);
         assertThat(combined.headers().firstValue("Preference-Applied")).contains("set-linkset");
+    }
+
+    /**
+     * Turtle the reference reads is served also as JSON-LD where Accept prefers it, with an entity
+     * tag of its own, and every response says Vary: Accept (lws10-core section 11.1.2). Turtle it
+     * does not read, and any other media type, is served as stored and does not vary.
+     */
+    @Test
+    void simpleTurtleIsAlsoServedAsJsonLd() throws Exception {
+        URI resource = create("text/turtle", """
+                # a note, in the Turtle the reference reads
+                <> a <http://example.org/Note> .
+                <> <http://www.w3.org/2000/01/rdf-schema#label> "say \\"hi\\" \\u00e9"@en .
+
+                <#part> <http://example.org/size> "3"^^<http://www.w3.org/2001/XMLSchema#integer> .
+                <> <http://example.org/part> <#part> .
+                """);
+        HttpResponse<String> turtle = get(resource, null);
+        assertThat(turtle.headers().firstValue("Content-Type")).contains("text/turtle");
+        assertThat(turtle.headers().firstValue("Vary")).contains("Accept");
+        assertThat(get(resource, "*/*").headers().firstValue("Content-Type")).contains("text/turtle");
+        assertThat(get(resource, "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"")
+                .headers().firstValue("Content-Type")).contains("text/turtle");
+
+        HttpResponse<String> jsonLd = get(resource, "text/turtle;q=0.5, application/ld+json");
+        assertThat(jsonLd.headers().firstValue("Content-Type")).contains("application/ld+json");
+        assertThat(jsonLd.headers().firstValue("Vary")).contains("Accept");
+        String etag = jsonLd.headers().firstValue("ETag").orElseThrow();
+        assertThat(etag).isNotEqualTo(turtle.headers().firstValue("ETag").orElseThrow());
+        String self = resource.toString();
+        assertThat(new ObjectMapper().readTree(jsonLd.body())).isEqualTo(new ObjectMapper().readTree("""
+                [{"@id": "%1$s", "@type": ["http://example.org/Note"],
+                  "http://www.w3.org/2000/01/rdf-schema#label": [{"@value": "say \\"hi\\" \\u00e9", "@language": "en"}],
+                  "http://example.org/part": [{"@id": "%1$s#part"}]},
+                 {"@id": "%1$s#part",
+                  "http://example.org/size": [{"@value": "3", "@type": "http://www.w3.org/2001/XMLSchema#integer"}]}]
+                """.formatted(self)));
+        assertThat(http.send(HttpRequest.newBuilder(resource).header("Accept", "application/ld+json")
+                .header("If-None-Match", etag).build(), HttpResponse.BodyHandlers.discarding()).statusCode())
+                .isEqualTo(304);
+
+        // The listing describes the JSON-LD too, after the stored Turtle, with the size it is served at.
+        HttpResponse<String> listing = get(server.baseUri(), "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"");
+        JsonNode member = null;
+        for (JsonNode item : new ObjectMapper().readTree(listing.body()).path("items")) {
+            if (item.path("id").asText().equals(self)) {
+                member = item;
+            }
+        }
+        assertThat(member).isNotNull();
+        assertThat(member.path("representations").get(0).path("format").asText()).isEqualTo("text/turtle");
+        assertThat(member.path("representations").get(1).path("format").asText()).isEqualTo("application/ld+json");
+        assertThat(member.path("representations").get(1).path("size").asInt())
+                .isEqualTo(jsonLd.body().getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
+
+        URI prefixed = create("text/turtle", "@prefix ex: <http://example.org/> .\n<> a ex:Note .\n");
+        HttpResponse<String> unread = get(prefixed, "application/ld+json");
+        assertThat(unread.headers().firstValue("Content-Type")).contains("text/turtle");
+        assertThat(unread.headers().firstValue("Vary")).isEmpty();
+        assertThat(get(create("text/plain", "plain"), "application/ld+json").headers().firstValue("Vary")).isEmpty();
+    }
+
+    /**
+     * A linkset is served as application/linkset (RFC 9264 section 4.1) where that is preferred,
+     * with an entity tag of its own, and as application/linkset+json otherwise; both say Vary:
+     * Accept. A write's If-Unmodified-Since and If-None-Match are honoured (RFC 9110 section 13.2.2).
+     */
+    @Test
+    void linksetsNegotiateAndWritesHonourEveryPrecondition() throws Exception {
+        URI resource = create("text/plain", "linked");
+        HttpResponse<String> read = get(resource, null);
+        String link = read.headers().allValues("Link").stream().flatMap(v -> java.util.Arrays.stream(v.split(",")))
+                .filter(v -> v.contains("rel=\"linkset\"")).findFirst().orElseThrow();
+        URI linkset = resource.resolve(link.substring(link.indexOf('<') + 1, link.indexOf('>')));
+
+        HttpResponse<String> json = get(linkset, "application/linkset+json");
+        assertThat(json.headers().firstValue("Content-Type")).contains("application/linkset+json");
+        assertThat(json.headers().firstValue("Vary")).contains("Accept");
+        HttpResponse<String> text = get(linkset, "application/linkset+json;q=0.5, application/linkset");
+        assertThat(text.headers().firstValue("Content-Type")).contains("application/linkset");
+        assertThat(text.headers().firstValue("Vary")).contains("Accept");
+        assertThat(text.headers().firstValue("ETag")).isNotEqualTo(json.headers().firstValue("ETag"));
+        assertThat(text.body()).contains("rel=\"up\"; anchor=\"" + resource + "\"");
+        assertThat(get(linkset, "*/*").headers().firstValue("Content-Type")).contains("application/linkset+json");
+
+        String since = "Sat, 01 Jan 2000 00:00:00 GMT";
+        assertThat(http.send(HttpRequest.newBuilder(resource).PUT(HttpRequest.BodyPublishers.ofString("no"))
+                .header("Content-Type", "text/plain").header("If-Unmodified-Since", since).build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(412);
+        assertThat(http.send(HttpRequest.newBuilder(resource).PUT(HttpRequest.BodyPublishers.ofString("no"))
+                .header("Content-Type", "text/plain").header("If-None-Match", "*").build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(412);
+        assertThat(http.send(HttpRequest.newBuilder(resource).DELETE().header("If-Unmodified-Since", since).build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(412);
+        assertThat(get(resource, null).body()).isEqualTo("linked");
+        // A date after the last change, and a tag that is not the resource's, let the write through.
+        assertThat(http.send(HttpRequest.newBuilder(resource).PUT(HttpRequest.BodyPublishers.ofString("yes"))
+                .header("Content-Type", "text/plain").header("If-Unmodified-Since", "Fri, 01 Jan 2100 00:00:00 GMT")
+                .header("If-None-Match", "\"another\"").build(), HttpResponse.BodyHandlers.discarding()).statusCode())
+                .isEqualTo(204);
+    }
+
+    private static URI create(String contentType, String body) throws Exception {
+        HttpResponse<String> created = http.send(HttpRequest.newBuilder(server.baseUri())
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .header("Content-Type", contentType)
+                .build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(created.statusCode()).isEqualTo(201);
+        return server.baseUri().resolve(created.headers().firstValue("Location").orElseThrow());
+    }
+
+    private static HttpResponse<String> get(URI uri, String accept) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(uri);
+        if (accept != null) {
+            b.header("Accept", accept);
+        }
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private static HttpResponse<Void> put(URI uri, String body, String ifMatch) throws Exception {

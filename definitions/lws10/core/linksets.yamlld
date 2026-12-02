@@ -172,6 +172,81 @@ entries:
         response:
           statusCode: 412
 
+  - id: "#linkset-conneg-vary"
+    type: ValidationTest
+    name: linkset-conneg-vary
+    label: A linkset served in more than one media type says that its responses vary by Accept
+    comment: >-
+      "When the selected representation depends on the request's Accept header, responses
+      SHOULD include a Vary: Accept header." A linkset is served as application/linkset+json,
+      and RFC 9264 defines application/linkset as well. The test asks for that first; a linkset
+      served as JSON whatever is asked does not negotiate, and the test does not apply, nor does
+      it where the linkset is not served as application/linkset+json when asked, which other
+      tests fail. Where it negotiates, both responses say Vary: Accept.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#content-negotiation
+      - https://www.rfc-editor.org/rfc/rfc9264#section-4.1
+    traits: [Get, Linkset, Conneg]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/conneg-vary-accept
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: a resource whose metadata negotiates
+    steps:
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the linkset is also served as application/linkset (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset
+        response:
+          statusCode: 200
+          contentType: application/linkset
+      - label: and as application/linkset+json (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          contentType: application/linkset+json
+      - label: so its application/linkset+json response says that it varies by Accept
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          contentType: application/linkset+json
+          otherHeaders:
+            - headerName: Vary
+              matches: '(?i)(^|[\s,])accept($|[\s,])'
+      - label: and so does its application/linkset response
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset
+        response:
+          statusCode: 200
+          contentType: application/linkset
+          otherHeaders:
+            - headerName: Vary
+              matches: '(?i)(^|[\s,])accept($|[\s,])'
+
   - id: "#linkset-put-405-when-unsupported"
     type: NegativeTest
     name: linkset-put-405-when-unsupported

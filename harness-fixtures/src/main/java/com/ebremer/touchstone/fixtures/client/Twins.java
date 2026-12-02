@@ -50,6 +50,7 @@ public final class Twins {
             entry(Flaw.RETRIES_LOST_CREATE_BLINDLY, Set.of("client-no-blind-retry-of-create")),
             entry(Flaw.DOES_NOT_RESTART_SEARCH, Set.of("client-restart-after-refused-page")),
             entry(Flaw.CID_UNSIGNED, Set.of("client-cid-credential-signed")),
+            entry(Flaw.CID_SYMMETRIC, Set.of("client-cid-credential-asymmetric")),
             entry(Flaw.CID_WITHOUT_SUB, Set.of("client-cid-subject-claim")),
             entry(Flaw.CID_WITHOUT_ISS, Set.of("client-cid-issuer-claim")),
             entry(Flaw.CID_WITHOUT_CLIENT_ID, Set.of("client-cid-client-id-claim")),

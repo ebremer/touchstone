@@ -62,7 +62,7 @@ final class RefHttp {
     static final Pattern REL = Pattern.compile("(?i)\\brel\\s*=\\s*\"?([^\";,]+)\"?");
 
     /** The flaws that break a self-issued credential, or the type it is presented with. */
-    private static final Set<Flaw> CREDENTIAL_FLAWS = EnumSet.of(Flaw.CID_UNSIGNED, Flaw.CID_WITHOUT_SUB,
+    private static final Set<Flaw> CREDENTIAL_FLAWS = EnumSet.of(Flaw.CID_UNSIGNED, Flaw.CID_SYMMETRIC, Flaw.CID_WITHOUT_SUB,
             Flaw.CID_WITHOUT_ISS, Flaw.CID_WITHOUT_CLIENT_ID, Flaw.CID_CLIENT_ID_DIFFERS, Flaw.CID_AUDIENCE_WITHOUT_AS,
             Flaw.CID_WITHOUT_AUDIENCE, Flaw.CID_WITHOUT_EXP, Flaw.CID_WITHOUT_IAT, Flaw.CID_TYPED_AS_ID_TOKEN);
 
@@ -385,6 +385,14 @@ final class RefHttp {
             if (defect == Flaw.CID_UNSIGNED) {
                 ObjectNode header = json.createObjectNode().put("alg", "none").put("kid", key.getKeyID());
                 return base64(json.writeValueAsBytes(header)) + "." + base64(json.writeValueAsBytes(claims)) + ".";
+            }
+            if (defect == Flaw.CID_SYMMETRIC) {
+                byte[] secret = new byte[32];
+                random.nextBytes(secret);
+                JWSObject jws = new JWSObject(new JWSHeader.Builder(JWSAlgorithm.HS256).keyID(key.getKeyID())
+                        .type(JOSEObjectType.JWT).build(), new Payload(json.writeValueAsString(claims)));
+                jws.sign(new com.nimbusds.jose.crypto.MACSigner(secret));
+                return jws.serialize();
             }
             JWSObject jws = new JWSObject(new JWSHeader.Builder(JWSAlgorithm.ES256).keyID(key.getKeyID())
                     .type(JOSEObjectType.JWT).build(), new Payload(json.writeValueAsString(claims)));

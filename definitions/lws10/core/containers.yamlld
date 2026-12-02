@@ -512,6 +512,63 @@ entries:
                 - pointer: /modified
                   matches: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$'
 
+  - id: "#contained-representations-sized"
+    type: ValidationTest
+    name: contained-representations-sized
+    label: Every representation a listing describes for a member gives its size
+    comment: >-
+      "A representation description SHOULD include: size". A listing describes a member in the
+      media type it was created with "and MAY describe other representations that the server can
+      produce through content negotiation"; contained-resource-size-modified asks the size of
+      the first. This asks it of every one, where there is more than one: the test stores one
+      statement as Turtle, the format a server is likeliest to convert, and a listing that
+      describes it in one media type only does not apply.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#representation-description
+    traits: [Get, Container, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/representation-description-size
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/turtle
+          body: '<> <http://www.w3.org/2000/01/rdf-schema#label> "described" .'
+    steps:
+      - label: the listing describes the member in more than one media type (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${created}"
+                - pointer: /representations/1
+                  exists: true
+      - label: and every one of them gives its size in bytes
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${created}"
+                - pointer: /representations
+                  every:
+                    - pointer: /size
+                      jsonType: number
+                      matches: '^[0-9]+$'
+
   - id: "#container-conneg"
     type: ValidationTest
     name: container-conneg

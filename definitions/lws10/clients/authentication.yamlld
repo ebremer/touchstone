@@ -256,6 +256,38 @@ entries:
       Sign the JWT with the identity's key, ES256 for the session's P-256 keys, and name the key's
       verification method in kid. An unsigned JWT (alg none) is never a credential.
 
+  - id: "#client-cid-credential-asymmetric"
+    type: ObservationTest
+    name: client-cid-credential-asymmetric
+    label: The client signs its self-issued credential with an asymmetric algorithm, not an HMAC
+    comment: >-
+      "An authentication credential MUST be signed. It is RECOMMENDED that the signature uses
+      asymmetric cryptography." client-cid-credential-signed judges the MUST; this judges the
+      recommendation, so an unsigned credential passes here and fails there. An HMAC (HS256,
+      HS384, HS512) is the only symmetric JWS algorithm: whoever can check it can forge it, and a
+      verifier holds only the public key that the identity document lists.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authentication-data-model
+    traits: [Post, TokenExchange, Authn]
+    area: authentication
+    requirements:
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
+    observe:
+      role: asToken
+      method: POST
+      credentialSource: selfIssued
+    expect:
+      credential:
+        header:
+          - pointer: /alg
+            jsonType: string
+            matches: "(?i)^(?!HS\\d+$)."
+    guidance: >-
+      Sign the JWT with the private key of the verification method kid names, ES256 for the
+      session's P-256 keys, never with a shared secret.
+
   - id: "#client-cid-subject-claim"
     type: ObservationTest
     name: client-cid-subject-claim

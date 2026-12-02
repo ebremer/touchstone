@@ -7,8 +7,8 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **238 tests**: 188 MUST, 37 SHOULD, 13 MAY; 156 validation tests, 82 negative tests.
-- **54 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 42 MUST, 10 SHOULD, 2 MAY. They cite 67 of the 87 requirements that bind a client or a receiver; the other 20 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
+- **256 tests**: 188 MUST, 55 SHOULD, 13 MAY; 169 validation tests, 87 negative tests.
+- **55 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 42 MUST, 11 SHOULD, 2 MAY. They cite 67 of the 87 requirements that bind a client or a receiver; the other 20 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **295 catalog requirements** cited, 256 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
 - **manifests/ (retired, D-0055):** 30 of its 33 tests have a successor; the other 3 were dropped because the specification no longer says what they tested (table 2).
@@ -20,12 +20,12 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `auth/saml/manifest` | 3 | 3 | 0 | 0 |
 | `core/access_grants` | 19 | 13 | 4 | 2 |
 | `core/authorization_server` | 10 | 7 | 3 | 0 |
-| `core/conditional_requests` | 9 | 4 | 5 | 0 |
-| `core/containers` | 21 | 15 | 4 | 2 |
-| `core/data_resources` | 15 | 9 | 5 | 1 |
-| `core/discovery` | 7 | 7 | 0 | 0 |
-| `core/linksets` | 10 | 9 | 1 | 0 |
-| `core/moving` | 20 | 15 | 5 | 0 |
+| `core/conditional_requests` | 13 | 4 | 9 | 0 |
+| `core/containers` | 22 | 15 | 5 | 2 |
+| `core/data_resources` | 24 | 9 | 14 | 1 |
+| `core/discovery` | 8 | 7 | 1 | 0 |
+| `core/linksets` | 11 | 9 | 2 | 0 |
+| `core/moving` | 22 | 15 | 7 | 0 |
 | `core/notifications` | 17 | 14 | 2 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
 | `core/storage_authorization` | 20 | 20 | 0 | 0 |
@@ -202,6 +202,10 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `conditional-get-stale-validator-200` | Validation | MUST |  |  |
 | `conditional-put-stale-if-match-412` | Negative | MUST |  |  |
 | `conditional-delete-stale-if-match-412` | Negative | SHOULD |  |  |
+| `conditional-patch-stale-if-match-412` | Negative | SHOULD |  |  |
+| `conditional-delete-container-if-match-412` | Negative | SHOULD |  |  |
+| `conditional-put-if-unmodified-since-412` | Negative | SHOULD |  |  |
+| `conditional-put-if-none-match-412` | Negative | SHOULD |  |  |
 | `update-changes-strong-etag` | Validation | MUST |  |  |
 | `delete-updates-parent-strong-etag` | Validation | MUST |  |  |
 | `conditional-get-if-modified-since-304` | Validation | SHOULD |  |  |
@@ -220,6 +224,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `contained-resource-format` | Validation | MUST |  |  |
 | `contained-resource-format-after-replace` | Validation | MUST |  |  |
 | `contained-resource-size-modified` | Validation | SHOULD |  |  |
+| `contained-representations-sized` | Validation | SHOULD |  |  |
 | `container-conneg` | Validation | MUST |  |  |
 | `container-conneg-vary` | Validation | SHOULD |  |  |
 | `container-conneg-weighted` | Validation | MUST |  |  |
@@ -246,12 +251,21 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `data-resource-range-request` | Validation | MUST |  |  |
 | `data-resource-range-unsatisfiable` | Negative | SHOULD |  |  |
 | `data-resource-accept-ranges` | Validation | MAY |  |  |
+| `data-resource-conneg-vary` | Validation | SHOULD |  |  |
 | `updateDataResource` | Validation | MUST |  | updateDataResource |
 | `patch-json-patch-baseline` | Validation | MUST |  |  |
 | `patch-json-patch-atomic` | Negative | MUST |  |  |
 | `deleteDataResource` | Validation | MUST |  | deleteDataResource |
 | `post-to-non-container-405` | Negative | SHOULD |  |  |
 | `error-problem-details` | Validation | SHOULD |  |  |
+| `error-problem-details-405` | Validation | SHOULD |  |  |
+| `error-problem-details-409` | Validation | SHOULD |  |  |
+| `error-problem-details-412` | Validation | SHOULD |  |  |
+| `error-problem-details-415` | Validation | SHOULD |  |  |
+| `error-problem-details-416` | Validation | SHOULD |  |  |
+| `error-problem-details-401` | Validation | SHOULD | Authentication |  |
+| `error-problem-details-403` | Validation | SHOULD | Authentication |  |
+| `error-problem-details-406` | Validation | SHOULD |  |  |
 
 ### `core/discovery`
 
@@ -261,6 +275,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `discovery-link-storage-on-data-resource` | Validation | MUST |  |  |
 | `discovery-storage-description` | Validation | MUST |  | discovery-storage-description |
 | `discovery-storage-description-default-media-type` | Validation | MUST |  |  |
+| `discovery-storage-description-vary` | Validation | SHOULD |  |  |
 | `discovery-unauthorized-response-headers` | Negative | MUST | Authentication | discovery-unauthorized-response-headers |
 | `discovery-storage-root-is-container` | Validation | MUST |  |  |
 | `discovery-storage-description-ids-are-uris` | Validation | MUST |  |  |
@@ -272,6 +287,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `getLinkset` | Validation | MUST |  | getLinkset |
 | `linkset-advertises-patch` | Validation | MUST |  |  |
 | `linkset-conditional-412` | Negative | MUST |  |  |
+| `linkset-conneg-vary` | Validation | SHOULD |  |  |
 | `linkset-put-405-when-unsupported` | Negative | MUST |  |  |
 | `linkset-removed-with-resource` | Validation | MUST |  |  |
 | `linkset-ready-at-create` | Validation | MUST |  |  |
@@ -303,7 +319,9 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `move-capability-keeps-type-link` | Validation | MUST |  |  |
 | `move-new-identifier-response` | Validation | MUST |  |  |
 | `move-old-identifier-redirects` | Validation | SHOULD |  |  |
+| `move-old-linkset-redirects` | Validation | SHOULD |  |  |
 | `move-redirect-access-controlled` | Negative | SHOULD | Authentication |  |
+| `move-linkset-redirect-access-controlled` | Negative | SHOULD | Authentication |  |
 
 ### `core/notifications`
 
@@ -486,7 +504,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/create-container-type-link` | MUST | Server | Creating a container is signalled by a request Link header rel=type pointing at lws#Container; the server materializes a container accordingly. | `createContainer` | `client-create-container-type-link` |
 | `lws10-core/create-post-not-idempotent` | SHOULD |  | POST is not idempotent; clients should avoid unintentional retries or use unique identifiers. | `create-post-twice-distinct` | `client-no-blind-retry-of-create` |
 | `lws10-core/create-server-managed-metadata-protected` | MUST | Server | On create, clients may supply user-managed metadata as Link headers, but server-managed metadata is generated by the server and must not be overridden. | `create-server-managed-links-protected` | `client-create-no-server-managed-links` |
-| `lws10-core/delete-if-match-optional` | MAY |  | DELETE targets the resource URI; clients may include If-Match for concurrency checks. | `conditional-delete-stale-if-match-412` | `client-delete-conditional` |
+| `lws10-core/delete-if-match-optional` | MAY |  | DELETE targets the resource URI; clients may include If-Match for concurrency checks. | `conditional-delete-container-if-match-412`, `conditional-delete-stale-if-match-412` | `client-delete-conditional` |
 | `lws10-core/delete-non-empty-container-409-depth` | MUST | Server | Non-recursive DELETE of a non-empty container is rejected with 409; recursive deletion is requested via Depth: infinity. | `delete-container-recursive`, `delete-container-recursive-deep`, `delete-non-empty-container-409` | `client-delete-container-depth` |
 | `lws10-core/linkset-precondition-failed-412` | MUST | Server | A conditional PUT or PATCH on a linkset whose precondition fails is rejected with 412 Precondition Failed; servers and clients SHOULD use conditional requests there. | `linkset-conditional-412` | `client-linkset-write-conditional` |
 | `lws10-core/linkset-put-405-if-unsupported` | MUST | Server | PUT may replace the entire linkset if advertised; otherwise the server rejects it with 405 Method Not Allowed. | `linkset-put-405-when-unsupported` | `client-linkset-put-only-when-advertised` |
@@ -532,7 +550,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-notifications-webhook/subscription-type-identifier` | MUST | Server | A webhook subscription uses the string WebhookSubscription as its subscription type with the NotificationService. | `webhook-subscription-response` | `client-subscription-type` |
 | `lws10-oauth/authn-audience-restriction-recommended` | SHOULD | IdentityProvider | Audience restriction is recommended and its list should include an authorization server identifier. | `authn-cid-didkey-audience-excludes-as` | `client-cid-audience-restricted` |
 | `lws10-oauth/authn-client-claim` | MUST | IdentityProvider | The client claim is required and should be a URI. | `authn-cid-didkey-missing-client-id`, `authn-oidc-missing-azp` | `client-cid-client-id-claim` |
-| `lws10-oauth/authn-credential-signed` | MUST | IdentityProvider | Authentication credentials are signed; asymmetric cryptography is recommended. | `authn-cid-alg-none`, `authn-cid-bad-signature`, `authn-cid-didkey-alg-none`, `authn-cid-didkey-invalid-signature`, `authn-oidc-alg-none`, `authn-oidc-bad-signature`, `authn-saml-invalid-signature`, `authn-saml-unsigned` | `client-cid-credential-signed` |
+| `lws10-oauth/authn-credential-signed` | MUST | IdentityProvider | Authentication credentials are signed; asymmetric cryptography is recommended. | `authn-cid-alg-none`, `authn-cid-bad-signature`, `authn-cid-didkey-alg-none`, `authn-cid-didkey-invalid-signature`, `authn-oidc-alg-none`, `authn-oidc-bad-signature`, `authn-saml-invalid-signature`, `authn-saml-unsigned` | `client-cid-credential-asymmetric`, `client-cid-credential-signed` |
 | `lws10-oauth/authn-credential-tamper-evident-claims` | MUST | IdentityProvider | An authentication credential includes tamper-evident claims about a subject. | `authn-cid-didkey-missing-client-id`, `authn-cid-didkey-missing-issuer`, `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
 | `lws10-oauth/authn-issuer-claim-uri` | MUST | IdentityProvider | The issuer claim is required and its value is a URI. | `authn-cid-didkey-missing-issuer` | `client-cid-issuer-claim` |
 | `lws10-oauth/authn-subject-claim-uri` | MUST | IdentityProvider | The subject claim is required and its value is a URI. | `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
@@ -560,6 +578,7 @@ Each rule judges the exchanges an LWS client sends to a client session (definiti
 | `client-token-after-metadata-check` | MUST | authentication | `authz-client-prm-resource-matches`, `authz-client-discovery-validation` |
 | `client-cid-token-type-jwt` | MUST | authentication | `token-type-jwt` |
 | `client-cid-credential-signed` | MUST | authentication | `alg-not-none`, `authn-credential-signed` |
+| `client-cid-credential-asymmetric` | SHOULD | authentication | `authn-credential-signed` |
 | `client-cid-subject-claim` | MUST | authentication | `sub-claim`, `authn-subject-claim-uri`, `authn-credential-tamper-evident-claims` |
 | `client-cid-issuer-claim` | MUST | authentication | `iss-claim`, `authn-issuer-claim-uri` |
 | `client-cid-client-id-claim` | MUST | authentication | `client-id-claim`, `authn-client-claim` |
