@@ -357,7 +357,8 @@ These affect how tests are written, and are worth raising with the WG:
   constraints are defined (D-0060, D-0063), except how a request states its purpose: the draft
   does not say, so purpose can be tested only as accepted.
 - **Optional behaviours:** `Prefer: set-linkset` (optional) and `lws#PreferLinkRelations`
-  (MAY), whose syntax for naming relations the draft leaves open. (RFC 9457 problem details are
+  (MAY), whose syntax for naming relations the draft leaves open, so only that a read carrying it
+  is answered is tested (`prefer-link-relations-tolerated`, D-0124). (RFC 9457 problem details are
   `error-problem-details`.)
 - **Key rotation mid-session.** It needs the harness to control the authorization
   server's keys during a run, which a definition cannot ask for, so it stays a

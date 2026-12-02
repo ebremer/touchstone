@@ -198,6 +198,7 @@ class BrokenTwinsSelfTest {
             storage(Defect.SERVER_LINKS_DROPPED_BY_PATCH, LINKSETS + "linkset-patch-preserves-server-links"),
             storage(Defect.LINKSET_PATCH_DISCARDED, LINKSETS + "linkset-patch-json-patch"),
             storage(Defect.TYPE_LINK_WRITABLE, MOVING + "move-capability-keeps-type-link"),
+            storage(Defect.PREFER_LINK_RELATIONS_REFUSED, LINKSETS + "prefer-link-relations-tolerated"),
             // moving
             storage(Defect.MOVE_CAPABILITY_MALFORMED, MOVING + "discovery-move-capability"),
             storage(Defect.MOVE_IGNORED, MOVING + "move-data-resource", MOVING + "move-container",

@@ -1385,6 +1385,14 @@ public final class RefLwsServer implements AutoCloseable {
                 status(request, response, callback, 404);
                 return;
             }
+            // "Clients MAY use the Prefer header [RFC7240] with the URI
+            // https://www.w3.org/ns/lws#PreferLinkRelations to include or omit specific relations."
+            // The reference does not apply the preference, which RFC 7240 lets it ignore; the
+            // broken twin refuses it.
+            if (broken(Defect.PREFER_LINK_RELATIONS_REFUSED) && prefersLinkRelations(request)) {
+                status(request, response, callback, 400);
+                return;
+            }
             // With opaque page URLs, a page number in the query is a URL the server never gave.
             if (traps.opaquePageUrls() && explicitPage == 0 && hasPageParameter(request)) {
                 status(request, response, callback, 404);
@@ -3290,6 +3298,12 @@ public final class RefLwsServer implements AutoCloseable {
                 }
             }
             return Set.copyOf(types);
+        }
+
+        /** Whether a request's Prefer header names {@code lws#PreferLinkRelations} anywhere. */
+        private static boolean prefersLinkRelations(Request request) {
+            return request.getHeaders().getValuesList("Prefer").stream()
+                    .anyMatch(field -> field.contains(LWS_NS + "PreferLinkRelations"));
         }
 
         /** Whether a request's Prefer header lists set-linkset (RFC 7240: tokens are case-insensitive). */

@@ -7,9 +7,9 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **260 tests**: 188 MUST, 55 SHOULD, 17 MAY; 173 validation tests, 87 negative tests.
+- **261 tests**: 188 MUST, 55 SHOULD, 18 MAY; 174 validation tests, 87 negative tests.
 - **55 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 42 MUST, 11 SHOULD, 2 MAY. They cite 67 of the 87 requirements that bind a client or a receiver; the other 20 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
-- **295 catalog requirements** cited, 256 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
+- **296 catalog requirements** cited, 256 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
 - **manifests/ (retired, D-0055):** 30 of its 33 tests have a successor; the other 3 were dropped because the specification no longer says what they tested (table 2).
 
@@ -24,7 +24,7 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `core/containers` | 24 | 15 | 5 | 4 |
 | `core/data_resources` | 24 | 9 | 14 | 1 |
 | `core/discovery` | 8 | 7 | 1 | 0 |
-| `core/linksets` | 12 | 9 | 2 | 1 |
+| `core/linksets` | 13 | 9 | 2 | 2 |
 | `core/moving` | 22 | 15 | 7 | 0 |
 | `core/notifications` | 17 | 14 | 2 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
@@ -299,6 +299,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `linkset-patch-stays-linkset` | Validation | MUST |  |  |
 | `linkset-patch-json-patch` | Validation | SHOULD |  |  |
 | `linkset-patch-preserves-server-links` | Validation | MUST |  |  |
+| `prefer-link-relations-tolerated` | Validation | MAY |  |  |
 
 ### `core/moving`
 
@@ -458,7 +459,7 @@ client sessions ([CLIENT-TESTING.md](../CLIENT-TESTING.md)) answer for the Clien
 |---|---:|---:|---:|---:|---:|---:|
 | Server | 251 | 195 | 23 | 33 | 232 | 33 |
 | AuthorizationServer | 27 | 23 | 2 | 2 | 24 | 2 |
-| Client | 83 | 64 | 6 | 13 | 69 | 63 |
+| Client | 83 | 64 | 6 | 13 | 70 | 63 |
 | IdentityProvider | 16 | 15 | 1 | 0 | 16 | 6 |
 | Receiver | 4 | 4 | 0 | 0 | 4 | 4 |
 | Specification | 2 | 2 | 0 | 0 | 2 | 0 |
@@ -527,7 +528,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/policy-target-optional` | MAY | Server | The target property is optional. |  | *Not judged: a permission.* A client may leave the target out. One it gives is judged by `client-access-policy-target`. |
 | `lws10-core/policy-type-access-policy` | MUST | Server | A policy type includes AccessPolicy; additional types are allowed. | `access-grant-document-shape`, `access-grant-extensions-accepted`, `access-grant-incomplete-refused` | `client-access-policy-type` |
 | `lws10-core/policy-type-required` | MUST | Server | The policy type property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-type` |
-| `lws10-core/prefer-link-relations-filtering` | MAY |  | Clients may use Prefer with lws#PreferLinkRelations to include or omit specific relations. |  | *Not judged: a permission.* A client may use the preference or not, and the draft leaves its syntax for naming relations open. |
+| `lws10-core/prefer-link-relations-filtering` | MAY |  | Clients may use Prefer with lws#PreferLinkRelations to include or omit specific relations. | `prefer-link-relations-tolerated` | *Not judged: a permission.* A client may use the preference or not, and the draft leaves its syntax for naming relations open. |
 | `lws10-core/put-clients-use-conditional-requests` | SHOULD | Server | Clients SHOULD make PUT conditional (RFC 9110) to avoid overwriting concurrent changes; PUT is idempotent for existing resources. |  | `client-put-conditional` |
 | `lws10-core/subscription-create-post-lws-profile` | MUST |  | A subscription is created by an authenticated POST to the NotificationService endpoint whose body uses application/ld+json with the LWS profile and conforms to the profile. | `subscription-create` | `client-subscription-media-type` |
 | `lws10-core/subscription-request-additional-fields` | MAY |  | A subscription request may carry further fields required by its subscription type. | `subscription-create` | *Not judged: a permission.* A client may send the further fields a subscription type asks for; either way is allowed. |

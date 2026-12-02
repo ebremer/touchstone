@@ -79,7 +79,7 @@ As of October 2026:
   current LWS 1.0 documents (the core protocol and the OpenID Connect, SAML 2.0 and
   Controlled Identifier authentication suites) and the editor's drafts of the LWS OAuth
   Profile, the webhook notification suite and the search and type index services.
-- **Tests:** 260 [YAML-LD definitions](definitions.md) (188 MUST, 55 SHOULD, 17 MAY),
+- **Tests:** 261 [YAML-LD definitions](definitions.md) (188 MUST, 55 SHOULD, 18 MAY),
   format 0.19.0. They follow the specifications as of 30 November 2026, the 23 November core
   Working Draft and the editor's drafts of the LWS OAuth Profile, the webhook notification suite
   and the search and type index services, cover all 27 tests
@@ -88,7 +88,7 @@ As of October 2026:
   twin of the reference that gets wrong what it tests. Run `touchstone coverage` for the current figures.
 - **Authentication:** the access-token negative matrix, RFC 8693 token exchange, access
   grants, and the OpenID Connect, CID (HTTPS and did:key subjects) and SAML suites all
-  run end to end. Against the reference deployment, 251 of the 260 definitions pass; the other
+  run end to end. Against the reference deployment, 252 of the 261 definitions pass; the other
   nine are inapplicable to it: the single-page pagination test, since the reference splits that
   container into pages, two move tests for a storage that moves less than it does, five for a
   storage that gives moved resources new URIs, and one for a storage that batches notifications.

@@ -60,6 +60,8 @@ public enum Defect {
     LISTING_EXTRA_TYPES_NOT_URIS,
     /** A listing keeps describing a member in the media type it was created with after a PUT in another. */
     LISTING_KEEPS_FIRST_FORMAT,
+    /** A read whose Prefer header names {@code lws#PreferLinkRelations} is refused with 400, not answered. */
+    PREFER_LINK_RELATIONS_REFUSED,
     /** A container served as JSON-LD in the LWS profile says {@code application/ld+json} without the profile. */
     CONTAINER_PROFILE_DROPPED,
     /** Neither a container's representations nor the storage description carry {@code Vary: Accept}. */

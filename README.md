@@ -8,7 +8,7 @@ hosted agent identity documents) so credential failure paths can be tested
 deterministically.
 
 **Status: Phases 0–6 complete, running the YAML-LD definitions; for clients, phases C0–C8 of
-[CLIENT-TESTING.md](CLIENT-TESTING.md) are built, all but C6's pilot.** The tests are 260
+[CLIENT-TESTING.md](CLIENT-TESTING.md) are built, all but C6's pilot.** The tests are 261
 YAML-LD definitions (`definitions/`, format 0.19.0, proposed; 0.16.0 was frozen at Gate D, DECISIONS.md D-0104) that mirror
 and extend the LWS test group's JSON-LD suite, follow the specifications as of **30 November
 2026** (the 23 November core Working Draft and the LWS OAuth Profile it now relies on), and cover

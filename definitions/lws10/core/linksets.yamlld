@@ -692,3 +692,79 @@ entries:
               href: https://www.w3.org/ns/lws#DataResource
             - rel: linkset
               href: "${linkset}"
+
+  - id: "#prefer-link-relations-tolerated"
+    type: ValidationTest
+    name: prefer-link-relations-tolerated
+    label: A read that asks with Prefer to include or omit link relations is answered as one without it
+    comment: >-
+      "Clients MAY use the Prefer header [RFC7240] with the URI
+      https://www.w3.org/ns/lws#PreferLinkRelations to include or omit specific relations." The draft
+      gives the URI but not how a request names the relations, so what a server that applies the
+      preference sends back cannot be judged, and a server that does not apply it needs nothing: RFC
+      7240 section 2 has a server ignore a preference it does not recognize or cannot comply with,
+      "instead of signaling an error". What a test can check is that a client using the preference
+      is not refused for it. The test sends it the way LDP sends its own preference URIs, RFC 7240's
+      return=representation with an include or omit parameter naming the URI, on a GET and a HEAD
+      of a data resource: each is answered 200 with the content stored, and asked to include the
+      relations, the response still links to the storage. Asked to omit them, which relations stay
+      is the server's to decide, so the Link headers are not judged there.
+    status: Proposed
+    level: MAY
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
+      - https://www.rfc-editor.org/rfc/rfc7240#section-2
+    traits: [Get, Head, DataResource, Linkset]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/prefer-link-relations-filtering
+      - https://example.org/touchstone/req/lws10-core/get-data-resource-content-range-etag
+      - https://example.org/touchstone/req/lws10-core/link-storage-on-responses
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: preference check
+    steps:
+      - label: the data resource is read without a preference (otherwise other tests judge it, and this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          bodyMatches: '^preference check$'
+      - label: a GET asking to omit link relations is answered with the content
+        request:
+          method: GET
+          url: "${created}"
+          otherHeaders:
+            - headerName: Prefer
+              headerValue: return=representation; omit="https://www.w3.org/ns/lws#PreferLinkRelations"
+        response:
+          statusCode: 200
+          contentType: text/plain
+          bodyMatches: '^preference check$'
+      - label: a GET asking to include them is answered with the content, and links to the storage
+        request:
+          method: GET
+          url: "${created}"
+          otherHeaders:
+            - headerName: Prefer
+              headerValue: return=representation; include="https://www.w3.org/ns/lws#PreferLinkRelations"
+        response:
+          statusCode: 200
+          contentType: text/plain
+          bodyMatches: '^preference check$'
+          linkHeaders:
+            - rel: https://www.w3.org/ns/lws#storage
+              href: "${storage}"
+      - label: a HEAD asking to omit them is answered 200
+        request:
+          method: HEAD
+          url: "${created}"
+          otherHeaders:
+            - headerName: Prefer
+              headerValue: return=representation; omit="https://www.w3.org/ns/lws#PreferLinkRelations"
+        response:
+          statusCode: 200
