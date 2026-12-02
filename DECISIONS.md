@@ -6148,3 +6148,61 @@ preconditions (176 core tests). Verdicts did not change:
 for Erich.
 
 Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`; nothing deployed.
+
+### D-0125 — a root container is not a storage description that describes no move (proposed)
+2026-12-01. The runs of D-0124's harness against the target servers (`/lws/conformance`, the docker-* targets on
+vulcan) failed lwsd 0.0.7 on `move-refused-without-capability`, a MUST, and the failure was the harness's. Erich asked
+for the fix.
+
+**What happened.** The test applies to a storage that describes no MoveResource capability, and then expects a move
+to be refused. Its precondition reads the storage URI with `Accept: application/cid` and holds when `/capability` has
+no MoveResource. lwsd serves its storage description only as `application/lws+cid`, the media type before the 23
+November 2026 draft, and answers a request for `application/cid` alone with its root container, the `Accept`
+disregarded, which RFC 9110 section 12.5.1 allows. A container has no `capability`, so the precondition held, lwsd
+moved the resource (PATCH of the linkset, 200), and the test failed it. Yet lwsd's storage description, asked for as
+`application/lws+cid` (or with the engine's own `application/cid, application/lws+cid;q=0.5`), describes a
+MoveResource for data resources and containers: it moves resources and says so, as the draft asks. Not serving
+`application/cid` is a failure of its own, which `discovery-storage-description` reports; this test turned it into a
+second, false one.
+
+**Which tests could do this.** Of the 115 reads of the storage description in the definitions, 105 are preconditions,
+and all but two hold only when the description says something (a service, a capability, a property); a document that
+is no storage description makes them not hold, and the test inapplicable, which is right. The two that hold on an
+absence are `move-refused-without-capability` and `move-container-refused-without-container-support`; the second also
+needs a MoveResource to be described, so it cannot hold on a container. Only the first was wrong.
+
+**The fix.** The precondition now also asks that the document be a storage description (`/type` has `Storage`, as
+`discovery-storage-description` asks), so the silence of anything else does not count, and the test does not apply.
+The rule is written down in docs/writing-tests.md and definitions/README.md: a precondition that applies a test because
+the storage description lacks something first checks that it got one.
+
+**Its self-test.** A new storage defect, `DESCRIPTION_ONLY_AS_LWS_CID`, does what lwsd does: the description is served
+only as `application/lws+cid`, and `application/cid` alone gets the root container. Against the compliant reference
+with it (which moves resources and describes a MoveResource), `DefinitionsSelfTest` runs the moving definitions: none
+fails, none ends cantTell, and `move-refused-without-capability` is inapplicable. Without the fix the same run failed
+it (PATCH 204), as lwsd's run did. The defect's broken twin fails `discovery-storage-description` and
+`discovery-storage-description-default-media-type` (Content-Type, not `application/cid`).
+
+**The twins' port race.** `BrokenTwinsSelfTest` failed three times in a row on the way, every miss a twin whose fixture
+host could not start ("Address already in use"), a different eight or three each time. `ReferenceScenario` finds a free
+port by opening and closing a socket, and the fixture host binds it later; with 24 twins in parallel, another twin's
+server can take it in between. Nothing in this decision touches ports. A twin that loses that race now runs again on a
+new scenario, up to three times; any other provisioning error still counts as a miss.
+
+**Runs.** `./mvnw -B -o clean verify` green (130, 32, 119, 81, 17 and 10 tests). Touchstone `7d3cc2e` deployed to
+vulcan (`deploy-touchstone.sh`) and ebremer.com, and docker-lwsd run again on vulcan: `5d2dd8a1`, 121 passed, 18
+failed, 122 inapplicable, not conformant (12 MUST, every one the drafts of 23 and 30 November), against `a407e374`'s
+121/19/121 with `97af2b2`. `touchstone diff` names one change, `move-refused-without-capability` failed to
+inapplicable (its `/type` was `Container`), and 260 unchanged. On `/lws/conformance` (revision 751) lwsd's
+`capability-move-resource` went from FAIL to INAPPLICABLE and `move-server-support` from FAIL to PASS. The other
+targets were not run again, since none can change: Halcyon, lws-server, lws-drupal and Factoidal answer
+`application/cid` with a storage description, and sparq-lws-core and the Community Solid Server with 406 and 501,
+which the precondition's status already refused.
+
+**Not done.** The other preconditions still read the storage description as `application/cid` only, so the three
+targets that answer it otherwise (the Community Solid Server with 501, sparq-lws-core with 406, lwsd with its root
+container) find no services there, and about 80 tests each are inapplicable to them rather than run. Reading with the
+engine's fallback would test them further, against features the drafts have since changed; left as it is, since what
+they lack is the drafts of 23 and 30 November.
+
+Made by an agent at Erich's request; deployed to vulcan and ebremer.com (`7d3cc2e`), not pushed.
