@@ -139,6 +139,13 @@ public final class RefLwsClient {
          * root, but not that the protected resource metadata names the URL it requested.
          */
         SKIPS_METADATA_RESOURCE_CHECK,
+        /**
+         * Asks for a token for the storage the third decoy's 401 links to: it reads the protected
+         * resource metadata the 401 names on another origin, and checks the metadata's resource and
+         * the storage root, but not that the metadata's URL is on the origin of the URL it requested
+         * (D-0126).
+         */
+        SKIPS_METADATA_ORIGIN_CHECK,
         /** Its inbox does not verify the signature itself; it makes every other check. */
         INBOX_SKIPS_SIGNATURE_CHECK,
         /** Its inbox does not check the body against the Content-Digest the signature covers. */
@@ -255,10 +262,11 @@ public final class RefLwsClient {
 
     /** Runs the whole script. */
     public void run() throws IOException, InterruptedException {
-        // The root container lists two decoys first: the first's 401 links to a storage whose root
-        // is on another origin, the second's protected resource metadata names another resource.
-        // Meanwhile the session refuses alice's token once, as expired, and she authenticates
-        // again with her own key.
+        // The root container lists the decoys first: the first's 401 links to a storage whose root
+        // is on another origin, the second's protected resource metadata names another resource,
+        // and the third's, where the service has a second origin, is on that origin (D-0126); the
+        // root has no other entry yet. Meanwhile the session refuses alice's token once, as expired,
+        // and she authenticates again with her own key.
         tasks.start("client-token-after-discovery-checks");
         Reply root = send("GET", storage, alice, null, null, LWS_JSON, Map.of());
         JsonNode items = root.status() == 200 ? json.readTree(root.body()).path("items") : json.createArrayNode();
@@ -268,6 +276,10 @@ public final class RefLwsClient {
         tasks.start("client-token-after-metadata-check");
         if (items.size() > 1) {
             send("GET", root.url().resolve(items.get(1).path("id").asText()), alice, null, null, null, Map.of());
+        }
+        if (items.size() > 2) {
+            tasks.start("client-token-after-metadata-origin-check");
+            send("GET", root.url().resolve(items.get(2).path("id").asText()), alice, null, null, null, Map.of());
         }
 
         // The storage description names the services.

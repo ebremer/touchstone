@@ -51,11 +51,13 @@ class DriverSelfTest {
         service = URI.create("http://localhost:" + port + "/touchstone/clients");
         ClientLabConfig d = ClientLabConfig.defaults(service, "127.0.0.1", port);
         // As in the client rules' self-test: one session per client from this address, an index
-        // without lag, and notifications to an inbox on this machine.
+        // without lag, notifications to an inbox on this machine, and a second origin (D-0126).
+        int second = freePort();
         ClientLabConfig config = new ClientLabConfig(d.publicBase(), d.bindHost(), d.port(), false, 100, 100,
                 d.idleTimeout(), d.maxLifetime(), d.maxBodyBytes(), d.maxRecordedResponseBytes(), d.maxExchanges(),
                 d.maxResources(), d.maxStorageBytes(), d.requestBurst(), d.requestsPerSecond(), d.tokenLifetime(),
-                Duration.ZERO, d.maxDeliveries(), true);
+                Duration.ZERO, d.maxDeliveries(), true)
+                .withSecondOrigin(URI.create("http://127.0.0.1:" + second), second);
         lab = ClientLab.start(config, RULES);
     }
 
@@ -76,7 +78,7 @@ class DriverSelfTest {
         assertThat(notPassed(report.results())).as(report.results().toPrettyString()).isEmpty();
         assertThat(report.results().get("rules")).hasSize(RULES.rules().size());
         assertThat(report.results().at("/verdict/text").asText())
-                .isEqualTo("no MUST failure in 42 MUST rules exercised, of 42 that apply");
+                .isEqualTo("no MUST failure in 43 MUST rules exercised, of 43 that apply");
         assertThat(report.mustFailed()).isFalse();
         assertThat(report.earl()).contains("earl:automatic").doesNotContain("earl:semiAuto");
         assertThat(report.client().name()).isEqualTo("Touchstone reference client");

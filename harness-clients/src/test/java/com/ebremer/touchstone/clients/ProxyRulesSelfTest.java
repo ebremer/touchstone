@@ -110,7 +110,7 @@ class ProxyRulesSelfTest {
                 "client-no-repeat-after-405-415", "client-page-urls-issued", "client-subscription-inbox");
         // Whether a 401's storage passes the discovery checks needs the session's own storage (D-0100).
         assertThat(UNAVAILABLE).contains("client-saml-token-type-saml2", "client-token-after-discovery-checks");
-        assertThat(UNAVAILABLE).hasSize(24);
+        assertThat(UNAVAILABLE).hasSize(25);
     }
 
     @Test

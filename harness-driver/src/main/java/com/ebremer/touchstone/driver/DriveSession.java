@@ -36,6 +36,8 @@ public final class DriveSession implements AutoCloseable {
     private final Adapter verifier;
     private final Inbox inbox;
     private final SessionClient session;
+    /** The rules the session cannot judge, and why; read once (#unjudged). */
+    private Map<String, String> unjudged;
     private final Driver.Options options;
     private final ObjectNode auth;
     private final String problem;
@@ -156,6 +158,10 @@ public final class DriveSession implements AutoCloseable {
         if (!options.areas().contains(rule.area())) {
             return DriveNote.notStarted(rule.name(), "its area, " + rule.area() + ", is out of scope");
         }
+        String unjudged = unjudged().get(rule.name());
+        if (unjudged != null) {
+            return DriveNote.notStarted(rule.name(), unjudged);
+        }
         String cannot = runner.cannotStart(rule, hello());
         if (cannot == null && inbox == null && mentions(rule, "${drive.inbox")) {
             cannot = "the driver hosts no inbox: the notifications area is out of scope, or the client does not verify notifications";
@@ -220,6 +226,27 @@ public final class DriveSession implements AutoCloseable {
         if (inbox != null) {
             inbox.close();
         }
+    }
+
+    /**
+     * The rules the session cannot judge whatever is driven, with why: a proxy session's, and, on a
+     * service without a second origin, the rule its third decoy is for (D-0126). Read from the
+     * session's results once, since they do not change while it lives.
+     */
+    private Map<String, String> unjudged() throws IOException, InterruptedException {
+        if (unjudged == null) {
+            Map<String, String> found = new java.util.HashMap<>();
+            for (JsonNode r : session.results().path("rules")) {
+                String because = r.path("inapplicableBecause").asText("");
+                if (because.equals("proxy")) {
+                    found.put(r.path("rule").asText(), "a proxy session cannot judge it");
+                } else if (because.equals("origin")) {
+                    found.put(r.path("rule").asText(), "the service has no second origin, which its trap needs");
+                }
+            }
+            unjudged = found;
+        }
+        return unjudged;
     }
 
     private static boolean mentions(RuleDefinition rule, String text) {

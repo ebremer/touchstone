@@ -7,6 +7,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -126,6 +127,10 @@ final class Session {
         String samlEntity = base + "/saml";
         this.saml = new SamlIdentityProvider(samlEntity, signing -> as.trustSamlIdentityProvider(samlEntity, signing));
         this.storage = RefLwsServer.mounted(URI.create(storageUrl()), as, cidUrl("alice"), traps);
+        if (config.secondOrigin() != null && proxyTarget == null) {
+            // The third decoy names its protected resource metadata there (D-0126).
+            storage.secondOrigin(config.secondOrigin());
+        }
         // Notifications go nowhere until the outbound guard of section 8.3 exists (phase C5).
         this.storage.deliverOnlyTo(uri -> false);
         // Some linksets take PUT and some do not, so a client must read Allow first.
@@ -138,8 +143,11 @@ final class Session {
         String resourceMetadata = config.origin() + RefLwsServer.PROTECTED_RESOURCE_METADATA + URI.create(base).getRawPath() + "/";
         String proxiedResourceMetadata = wellKnown == null ? null : config.origin()
                 + RefLwsServer.PROTECTED_RESOURCE_METADATA + wellKnown.substring("/.well-known/lws-configuration".length());
+        String secondResourceMetadata = config.secondOrigin() == null ? null : config.secondOriginString()
+                + RefLwsServer.PROTECTED_RESOURCE_METADATA + URI.create(base).getRawPath() + "/";
         this.recorder = new Recorder(url -> url.startsWith(base + "/") || url.equals(metadata)
                 || url.startsWith(resourceMetadata)
+                || (secondResourceMetadata != null && url.startsWith(secondResourceMetadata))
                 || (proxied != null && (url.startsWith(proxied) || url.startsWith(proxiedMetadata)
                         || url.startsWith(proxiedResourceMetadata))), config.maxExchanges());
         recorder.storageRoots(storage::storageRootOnOriginOf);
@@ -147,9 +155,32 @@ final class Session {
         this.proxy = proxyTarget == null ? null : new ProxySession(proxyTarget, wellKnown, recorder);
         this.bucket = new TokenBucket(config.requestBurst(), config.requestsPerSecond());
         this.clientId = base + "/client";
-        this.judge = new Judge(rules, Set.of(), proxy == null ? Set.of() : ProxySession.unavailable(rules));
+        this.judge = new Judge(rules, Set.of(), unavailable(rules, proxy != null, config.secondOrigin() != null));
         recorder.issue(publicStorage(), "session");
         IDENTITIES.forEach(name -> recorder.issue(cidUrl(name), "session"));
+    }
+
+    /**
+     * The requirement a session can try only with a second origin (D-0126): that the resource_metadata
+     * URL a 401 names has the requested URL's scheme and authority.
+     */
+    static final String SECOND_ORIGIN_REQUIREMENT =
+            "https://example.org/touchstone/req/lws10-oauth/authz-client-resource-metadata-same-origin";
+
+    /**
+     * The rules a session cannot judge, and why: in a proxy session, those ProxySession#unavailable
+     * names ("proxy"); in one of a service without a second origin, those citing
+     * {@link #SECOND_ORIGIN_REQUIREMENT}, whose trap is not there ("origin").
+     */
+    static Map<String, String> unavailable(ClientRules rules, boolean proxy, boolean secondOrigin) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        if (proxy) {
+            ProxySession.unavailable(rules).forEach(name -> out.put(name, "proxy"));
+        } else if (!secondOrigin) {
+            rules.rules().stream().filter(r -> r.requirements().contains(SECOND_ORIGIN_REQUIREMENT))
+                    .forEach(r -> out.put(r.name(), "origin"));
+        }
+        return out;
     }
 
     /** The URL of the session's own storage, which a proxy session does not serve. */

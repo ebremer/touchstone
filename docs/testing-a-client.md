@@ -87,10 +87,13 @@ over these:
 - A linkset is found only through its `rel="linkset"` link.
 - A data resource's linkset accepts PUT and lists it in `Allow`; a container's does not.
 - Binary resources refuse PUT, and their `Allow` leaves it out.
-- The root container lists two decoys first. The first answers with a `401` that links to a
+- The root container lists decoys first. The first answers with a `401` that links to a
   storage whose root is on another origin. The second's `401` names protected resource metadata
-  whose `resource` is not the decoy's URL. A client should ask for no token for either, and send
-  them none.
+  whose `resource` is not the decoy's URL. On a service with a second origin, a third's `401` names
+  protected resource metadata on that origin, which is otherwise in order. A client should ask for
+  no token for any of them, and send them none; for the third, the URL alone shows the check
+  fails, so there is no need to fetch the metadata. A service without a second origin has no third
+  decoy, and its rule shows as inapplicable.
 - Data resources move between containers when their linkset's up link is changed; containers do
   not, and the storage does not say whether a moved resource keeps its URL: take it from the
   response.

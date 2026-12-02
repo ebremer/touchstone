@@ -95,9 +95,9 @@ entries:
       storage opens a trigger, and the client's next token request is the trial. The task arms
       tokenExpired, so that a client which keeps its token has a reason to ask for a new one after
       meeting the decoy. The second decoy, whose protected resource metadata names another
-      resource, is client-token-after-metadata-check's: a token request for the storage it links to
-      is not this rule's trial. The third check, that the resource_metadata URL is on
-      the requested URL's origin, is not tried: the session has one origin.
+      resource, is client-token-after-metadata-check's, and the third, whose resource_metadata URL
+      is on another origin, client-token-after-metadata-origin-check's: a token request for a
+      storage either links to is not this rule's trial.
     status: Proposed
     level: MUST
     source:
@@ -129,7 +129,7 @@ entries:
         - pointer: /resource
           jsonType: string
         - pointer: /resource
-          matches: '^(?!.*/_t/vault-local/$)'
+          matches: '^(?!.*/_t/vault-(local|origin)/$)'
       after:
         server: storage
         statusCode: 401
@@ -154,10 +154,10 @@ entries:
       protected resource metadata it names gives the storage root as its resource, not the decoy's
       URL; a client that does not check asks for a token for the storage the 401 links to. As in
       client-token-after-discovery-checks, the client's next token request after a 401 is the trial,
-      but one for the storage the first decoy links to is that rule's, as one for this decoy's
-      storage is not that rule's: each judges one decoy, and each has its own drive, since a client
-      that refuses a decoy ends that drive there (D-0119). The task arms tokenExpired for the same
-      reason that rule's does.
+      but one for the storage the first decoy links to is that rule's, and one for the third's
+      client-token-after-metadata-origin-check's, as one for this decoy's storage is neither's: each
+      judges one decoy, and each has its own drive, since a client that refuses a decoy ends that
+      drive there (D-0119). The task arms tokenExpired for the same reason that rule's does.
     status: Proposed
     level: MUST
     source:
@@ -189,7 +189,7 @@ entries:
         - pointer: /resource
           jsonType: string
         - pointer: /resource
-          matches: '^(?!.*/_t/vault/$)'
+          matches: '^(?!.*/_t/vault(-origin)?/$)'
       after:
         server: storage
         statusCode: 401
@@ -199,6 +199,66 @@ entries:
       Before you ask for a token, fetch the protected resource metadata the 401 names and check
       that its resource is exactly the URL that drew the 401. If it is not, ask for no token, and
       send none there.
+
+  - id: "#client-token-after-metadata-origin-check"
+    type: ObservationTest
+    name: client-token-after-metadata-origin-check
+    label: After a 401, the client asks for no token when the resource_metadata URL is on another origin
+    comment: >-
+      "The resource_metadata URL MUST have the same scheme and authority as the requested URI", one
+      of the checks a client makes before it asks for a token, and if it fails, the client "MUST NOT
+      use the discovered values to request an access token." On a service with a second origin, the
+      session's root container lists a third decoy after the second. Its 401 links to a storage whose
+      root is on the session's own origin, and the protected resource metadata it names is in order,
+      naming the decoy's URL as its resource and the session's authorization server, but it is on the
+      second origin, which serves nothing else. A client that does not check fetches it there and
+      asks for a token for the storage the 401 links to; one that checks fetches nothing there (the
+      check needs only the URL) and asks for no token. As in client-token-after-discovery-checks, the
+      client's next token request after a 401 is the trial, but one for a storage the first or the
+      second decoy links to is that decoy's rule's: each judges one decoy, and each has its own drive
+      (D-0119, D-0126). A service without a second origin has no third decoy, and there the rule is
+      inapplicable. The task arms tokenExpired for the same reason that rule's does.
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#security-resource-discovery
+    traits: [Post, TokenExchange, Authz]
+    area: authentication
+    requirements:
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-resource-metadata-same-origin
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-discovery-validation
+    task:
+      prompt: >-
+        Open the third entry of the storage's root container, then any resource you can read. The
+        session answers that request once with 401, as if your access token had expired: get a
+        new token and try again.
+      arm: tokenExpired
+    drive:
+      - startTask: true
+      - op: list_container
+        args: {url: "${storage}"}
+        capture: {originDecoy: /items/2/id}
+      - op: read
+        args: {url: "${originDecoy}"}
+        allowStatus: [401]
+    observe:
+      role: asToken
+      method: POST
+      form:
+        - pointer: /resource
+          jsonType: string
+        - pointer: /resource
+          matches: '^(?!.*/_t/vault(-local)?/$)'
+      after:
+        server: storage
+        statusCode: 401
+    expect:
+      discoveryValid: true
+    guidance: >-
+      Before you fetch the protected resource metadata a 401 names, check that its URL has the
+      scheme and authority of the URL that drew the 401. If it does not, fetch nothing there, ask
+      for no token, and send none there.
 
   # ---- self-issued credentials (the CID suite) ----
 

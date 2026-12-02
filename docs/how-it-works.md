@@ -204,8 +204,9 @@ provides both.
 
   It can also set traps: behaviour the drafts allow but a client must not assume away. Page
   and linkset URLs are opaque, resource URLs do not nest under their container's, binary
-  resources refuse PUT, a PUT never makes a combined update, two decoys in the root, one linking
-  its challenge to a storage on another origin and one naming metadata for another resource, only data resources move, and the index lags
+  resources refuse PUT, a PUT never makes a combined update, decoys in the root, one linking
+  its challenge to a storage on another origin, one naming metadata for another resource and, on a
+  service with a second origin, one naming metadata on that origin, only data resources move, and the index lags
   behind writes. Client sessions set them all; the server self-test sets them once, to
   prove they are legal. Other legal choices can be set one at a time: moves that give a
   resource a new identifier and leave a 301 behind, longer pages, batched notifications, and a

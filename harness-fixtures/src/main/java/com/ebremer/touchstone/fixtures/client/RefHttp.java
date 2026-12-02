@@ -242,7 +242,10 @@ final class RefHttp {
         }
         if (!found.checked()) {
             boolean skips = flaw == Flaw.SKIPS_DISCOVERY_CHECKS
-                    || (flaw == Flaw.SKIPS_METADATA_RESOURCE_CHECK && found.rootChecked() && !found.resourceChecked());
+                    || (flaw == Flaw.SKIPS_METADATA_RESOURCE_CHECK && found.originChecked() && found.rootChecked()
+                            && !found.resourceChecked())
+                    || (flaw == Flaw.SKIPS_METADATA_ORIGIN_CHECK && !found.originChecked() && found.rootChecked()
+                            && found.resourceChecked());
             if (skips && !flawShown) {
                 flawShown = true;
                 authenticate(as, found.issuer(), found.storage());
@@ -257,9 +260,10 @@ final class RefHttp {
      * What a 401 says about getting a token: the authorization server its protected resource
      * metadata names, the storage it links to, and whether the discovery checks passed.
      */
-    private record Discovery(String issuer, String storage, boolean resourceChecked, boolean rootChecked) {
+    private record Discovery(String issuer, String storage, boolean originChecked, boolean resourceChecked,
+                             boolean rootChecked) {
         boolean checked() {
-            return resourceChecked && rootChecked;
+            return originChecked && resourceChecked && rootChecked;
         }
     }
 
@@ -268,10 +272,11 @@ final class RefHttp {
      * 5.2.3 requires, that its URL and the storage root of {@code storage} have the scheme and
      * authority of {@code requested}, and that its resource is {@code requested}. Null when it
      * names no authorization server, or is not on the requested URL's origin, which the client
-     * then does not fetch.
+     * then does not fetch; the twin that skips that check fetches it all the same, once.
      */
     private Discovery discover(URI requested, URI metadataUrl, URI storage) throws IOException, InterruptedException {
-        if (!sameOrigin(metadataUrl, requested)) {
+        boolean origin = sameOrigin(metadataUrl, requested);
+        if (!origin && (flaw != Flaw.SKIPS_METADATA_ORIGIN_CHECK || flawShown)) {
             return null;
         }
         Reply prm = send("GET", metadataUrl, null, null, null, "application/json", Map.of());
@@ -296,7 +301,8 @@ final class RefHttp {
             root = Optional.ofNullable(description.status() == 200 ? services(description).get("StorageRoot") : null);
             storageRoots.put(storage.toString(), root);
         }
-        return new Discovery(issuer, storage.toString(), resource, root.isPresent() && sameOrigin(root.get(), requested));
+        return new Discovery(issuer, storage.toString(), origin, resource,
+                root.isPresent() && sameOrigin(root.get(), requested));
     }
 
     /** Whether a challenge carries an auth-param that {@link #KNOWN_PARAMS} does not name. */

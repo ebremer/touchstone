@@ -154,6 +154,15 @@ public final class RefLwsServer implements AutoCloseable {
     private static final String DECOY_METADATA = "/_t/decoy-metadata";
     private static final String VAULT_LOCAL = "/_t/vault-local/";
     /**
+     * The third decoy (D-0126), only where a second origin serves this storage's protected resource
+     * metadata ({@link #secondOrigin}): its 401 names the metadata on that origin, which is otherwise
+     * in order, and links to a storage whose root is on the session's own origin. A client that
+     * checks that the resource_metadata URL has the scheme and authority of the URL it requested
+     * fetches nothing there and asks for no token; that check alone is what fails.
+     */
+    public static final String DECOY_ORIGIN = "/_t/decoy-origin";
+    private static final String VAULT_ORIGIN = "/_t/vault-origin/";
+    /**
      * What a server may add where a client meets it (Traps#extensions, D-0124): an auth-param no
      * specification defines, its quoted value holding a comma (RFC 7235 section 2.1); a service of
      * a type and a property in a namespace no specification defines, the service's endpoint serving
@@ -352,6 +361,12 @@ public final class RefLwsServer implements AutoCloseable {
     /** The request path before a mounted storage's own paths: publicStorage's path, unslashed. */
     private final String mount;
     private final Traps traps;
+    /**
+     * Another origin (scheme and authority only) that serves this storage's protected resource
+     * metadata too, which the third decoy's 401 names (D-0126); null when there is none, and then
+     * there is no third decoy.
+     */
+    private volatile URI secondOrigin;
     private final LwsHandler handler;
     /** Which inboxes a notification may be sent to; a storage open to strangers restricts them. */
     private volatile java.util.function.Predicate<URI> deliveryGuard = uri -> true;
@@ -906,7 +921,39 @@ public final class RefLwsServer implements AutoCloseable {
         if (traps.decoy() && storage.equals(root.resolve(VAULT_LOCAL.substring(1)).toString())) {
             return sameOrigin(root.resolve(VAULT_LOCAL.substring(1)), requested);
         }
+        if (traps.decoy() && secondOrigin != null && storage.equals(root.resolve(VAULT_ORIGIN.substring(1)).toString())) {
+            return sameOrigin(root.resolve(VAULT_ORIGIN.substring(1)), requested);
+        }
         return null;
+    }
+
+    /**
+     * Has the third decoy name this storage's protected resource metadata on {@code origin}, another
+     * origin whose requests for it reach this storage's handler (D-0126). With decoys set, the storage
+     * root lists the third decoy from now on. Called once, before the storage serves anything.
+     *
+     * @param origin a scheme and an authority, without a path
+     */
+    public void secondOrigin(URI origin) {
+        if (origin.getScheme() == null || origin.getRawAuthority() == null
+                || (origin.getRawPath() != null && !origin.getRawPath().isEmpty())) {
+            throw new IllegalArgumentException("a second origin is a scheme and an authority: " + origin);
+        }
+        if (secondOrigin != null) {
+            throw new IllegalStateException("this storage already has a second origin");
+        }
+        if (publicStorage != null && sameOrigin(origin, publicStorage)) {
+            throw new IllegalArgumentException("the second origin is the storage's own: " + origin);
+        }
+        this.secondOrigin = origin;
+        if (traps.decoy()) {
+            Node third = new Node(false);
+            third.bytes = new byte[0];
+            third.contentType = "text/plain";
+            third.parent = STORAGE_PATH;
+            store.put(DECOY_ORIGIN, third);
+            store.get(STORAGE_PATH).children.add(DECOY_ORIGIN);
+        }
     }
 
     /**
@@ -925,7 +972,7 @@ public final class RefLwsServer implements AutoCloseable {
 
     /** Whether {@code path} is one of the decoys, which are traps for listings, not resources a run made. */
     private static boolean isDecoy(String path) {
-        return path.equals(DECOY) || path.equals(DECOY_METADATA);
+        return path.equals(DECOY) || path.equals(DECOY_METADATA) || path.equals(DECOY_ORIGIN);
     }
 
     private static boolean sameOrigin(URI a, URI b) {
@@ -1036,6 +1083,11 @@ public final class RefLwsServer implements AutoCloseable {
                 decoy(request, response, callback, VAULT_LOCAL);
                 return true;
             }
+            if (traps.decoy() && secondOrigin != null && path.equals(DECOY_ORIGIN)) {
+                role(request, "decoy");
+                decoy(request, response, callback, VAULT_ORIGIN);
+                return true;
+            }
             if (traps.extensions() && path.equals(EXTENSION_ENDPOINT)) {
                 // The endpoint of the service no specification defines: nothing is there, for
                 // anyone, so it is not challenged either.
@@ -1051,6 +1103,11 @@ public final class RefLwsServer implements AutoCloseable {
             if (traps.decoy() && path.equals(VAULT_LOCAL)) {
                 role(request, "decoyStorage");
                 vault(request, response, callback, method, VAULT_LOCAL, absolute(request, VAULT_LOCAL));
+                return true;
+            }
+            if (traps.decoy() && secondOrigin != null && path.equals(VAULT_ORIGIN)) {
+                role(request, "decoyStorage");
+                vault(request, response, callback, method, VAULT_ORIGIN, absolute(request, VAULT_ORIGIN));
                 return true;
             }
             // A refused token is answered as soon as the target's role is known, so that a recorded
@@ -1263,14 +1320,22 @@ public final class RefLwsServer implements AutoCloseable {
          * against the URL it requested, as lws10-core section 5.2.3 requires, asks for no token
          * for the vault, and sends none here. The second decoy's Link names a storage whose root is
          * in order, but its protected resource metadata does not name the URL requested
-         * (protectedResourceMetadata), which a client checks as well.
+         * (protectedResourceMetadata), which a client checks as well. The third's Link and metadata
+         * are in order, but its challenge names the metadata on the second origin, which a client
+         * checks against the URL it requested too (D-0126).
          */
         private void decoy(Request request, Response response, Callback callback, String linked) {
             StringBuilder c = new StringBuilder("Bearer ");
             if (traps.extensions()) {
                 c.append(EXTENSION_PARAMETER).append(", ");
             }
-            c.append("resource_metadata=\"").append(protectedResourceMetadataUrl(requestUrl(request))).append('"');
+            URI requested = requestUrl(request);
+            URI origin = secondOrigin;
+            if (linked.equals(VAULT_ORIGIN) && origin != null) {
+                requested = URI.create(origin.getScheme() + "://" + origin.getRawAuthority() + requested.getRawPath()
+                        + (requested.getRawQuery() == null ? "" : "?" + requested.getRawQuery()));
+            }
+            c.append("resource_metadata=\"").append(protectedResourceMetadataUrl(requested)).append('"');
             if (bearerToken(request) != null) {
                 c.append(", error=\"invalid_token\"");
             }
@@ -2840,7 +2905,8 @@ public final class RefLwsServer implements AutoCloseable {
             root.put("type", path.equals(STORAGE_PATH) && broken(Defect.STORAGE_ROOT_NOT_A_CONTAINER) ? "Storage" : "Container");
             List<String> children = new ArrayList<>(node.children);
             // The decoys come first, so a client reading only the first page still meets them.
-            children.sort(java.util.Comparator.comparing((String c) -> c.equals(DECOY) ? 0 : c.equals(DECOY_METADATA) ? 1 : 2)
+            children.sort(java.util.Comparator.comparing((String c) -> c.equals(DECOY) ? 0 : c.equals(DECOY_METADATA) ? 1
+                            : c.equals(DECOY_ORIGIN) ? 2 : 3)
                     .thenComparing(java.util.Comparator.naturalOrder()));
             int size = pageSize;
             int shown = broken(Defect.PAGES_REPEAT_THE_FIRST) ? 1 : page;

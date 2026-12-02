@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.ebremer.touchstone.core.definitions.ClientRules;
@@ -49,20 +50,27 @@ final class Judge {
 
     private final ClientRules rules;
     private Set<String> outOfScope;
-    /** Rules the session cannot judge at all, such as those a proxy session cannot (ProxySession#unavailable). */
-    private final Set<String> unavailable;
+    /**
+     * Rules the session cannot judge at all, and why: "proxy" for those a proxy session cannot
+     * (ProxySession#unavailable), "origin" for those that need a second origin the service has not
+     * got (D-0126).
+     */
+    private final Map<String, String> unavailable;
     private List<State> states;
 
     /** @param outOfScope the areas the developer declared out of scope, whose rules are inapplicable */
     Judge(ClientRules rules, Set<String> outOfScope) {
-        this(rules, outOfScope, Set.of());
+        this(rules, outOfScope, Map.of());
     }
 
-    /** @param unavailable the rules the session cannot judge, which are inapplicable whatever the areas */
-    Judge(ClientRules rules, Set<String> outOfScope, Set<String> unavailable) {
+    /**
+     * @param unavailable the rules the session cannot judge, which are inapplicable whatever the areas,
+     *     each with why: "proxy" or "origin"
+     */
+    Judge(ClientRules rules, Set<String> outOfScope, Map<String, String> unavailable) {
         this.rules = rules;
         this.outOfScope = Set.copyOf(outOfScope);
-        this.unavailable = Set.copyOf(unavailable);
+        this.unavailable = Map.copyOf(unavailable);
         reset();
     }
 
@@ -80,7 +88,12 @@ final class Judge {
 
     /** Whether the session cannot judge rule {@code name} at all. */
     boolean unavailable(String name) {
-        return unavailable.contains(name);
+        return unavailable.containsKey(name);
+    }
+
+    /** Why the session cannot judge rule {@code name} at all, "proxy" or "origin"; null when it can. */
+    String unavailableBecause(String name) {
+        return unavailable.get(name);
     }
 
     /** Starts every rule over: no trials, no evidence, no open triggers. */
@@ -123,7 +136,7 @@ final class Judge {
         }
         List<Verdict> out = new ArrayList<>();
         for (State s : states) {
-            if (outOfScope.contains(s.rule.area()) || unavailable.contains(s.rule.name()) || !isTrial(s, x)) {
+            if (outOfScope.contains(s.rule.area()) || unavailable.containsKey(s.rule.name()) || !isTrial(s, x)) {
                 continue;
             }
             s.trials++;
@@ -180,7 +193,7 @@ final class Judge {
     }
 
     private String outcome(State s) {
-        if (outOfScope.contains(s.rule.area()) || unavailable.contains(s.rule.name())) {
+        if (outOfScope.contains(s.rule.area()) || unavailable.containsKey(s.rule.name())) {
             return "inapplicable";
         }
         return s.failed > 0 ? "failed" : s.undecided > 0 ? "cantTell" : s.passed > 0 ? "passed" : "untested";
@@ -222,7 +235,7 @@ final class Judge {
             item.put("area", r.area());
             item.put("outcome", outcome);
             if (outcome.equals("inapplicable")) {
-                item.put("inapplicableBecause", unavailable.contains(r.name()) ? "proxy" : "area");
+                item.put("inapplicableBecause", unavailable.getOrDefault(r.name(), "area"));
             }
             item.put("trials", s.trials);
             item.put("passed", s.passed);

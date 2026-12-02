@@ -29,13 +29,19 @@ import java.time.Duration;
  * @param maxDeliveries notifications one session may send to inboxes
  * @param allowPrivateInboxes whether notifications may go to http URLs and private addresses: for
  *     local development and the self-test only, never on a public service (section 8.3)
+ * @param secondOrigin another origin, a scheme and an authority, that reaches the service too and
+ *     serves one thing: the protected resource metadata the third decoy's 401 names (D-0126);
+ *     null for none, and then sessions have no third decoy and the rule it is for is inapplicable
+ * @param secondPort a port to listen on for the second origin, on {@code bindHost}, normally the one
+ *     the second origin names; -1 when requests for it reach {@code port}, as behind a reverse proxy
+ *     that keeps the Host header
  */
 public record ClientLabConfig(URI publicBase, String bindHost, int port, boolean trustForwardedFor,
                               int maxSessions, int sessionsPerAddressPerHour, Duration idleTimeout,
                               Duration maxLifetime, int maxBodyBytes, int maxRecordedResponseBytes,
                               int maxExchanges, int maxResources, long maxStorageBytes, int requestBurst,
                               double requestsPerSecond, Duration tokenLifetime, Duration indexLag,
-                              int maxDeliveries, boolean allowPrivateInboxes) {
+                              int maxDeliveries, boolean allowPrivateInboxes, URI secondOrigin, int secondPort) {
 
     public ClientLabConfig {
         String base = publicBase.toString();
@@ -44,6 +50,36 @@ public record ClientLabConfig(URI publicBase, String bindHost, int port, boolean
             throw new IllegalArgumentException("the public base is an http(s) URL with a path and no trailing slash: "
                     + publicBase);
         }
+        if (secondOrigin != null) {
+            String scheme = secondOrigin.getScheme();
+            if (scheme == null || !(scheme.equals("http") || scheme.equals("https")) || secondOrigin.getRawAuthority() == null
+                    || (secondOrigin.getRawPath() != null && !secondOrigin.getRawPath().isEmpty())
+                    || secondOrigin.getRawQuery() != null || secondOrigin.getRawFragment() != null) {
+                throw new IllegalArgumentException("the second origin is an http(s) scheme and an authority, without a path: "
+                        + secondOrigin);
+            }
+            if ((secondOrigin.getScheme() + "://" + secondOrigin.getRawAuthority()).equalsIgnoreCase(
+                    publicBase.getScheme() + "://" + publicBase.getRawAuthority())) {
+                throw new IllegalArgumentException("the second origin is the public base's own: " + secondOrigin);
+            }
+        } else if (secondPort >= 0) {
+            throw new IllegalArgumentException("a second port needs a second origin");
+        }
+        if (secondPort == 0 || secondPort < -1 || secondPort > 65535) {
+            throw new IllegalArgumentException("the second port is a port, or -1 for none: " + secondPort);
+        }
+    }
+
+    /** A service with no second origin. */
+    public ClientLabConfig(URI publicBase, String bindHost, int port, boolean trustForwardedFor,
+                           int maxSessions, int sessionsPerAddressPerHour, Duration idleTimeout,
+                           Duration maxLifetime, int maxBodyBytes, int maxRecordedResponseBytes,
+                           int maxExchanges, int maxResources, long maxStorageBytes, int requestBurst,
+                           double requestsPerSecond, Duration tokenLifetime, Duration indexLag,
+                           int maxDeliveries, boolean allowPrivateInboxes) {
+        this(publicBase, bindHost, port, trustForwardedFor, maxSessions, sessionsPerAddressPerHour, idleTimeout,
+                maxLifetime, maxBodyBytes, maxRecordedResponseBytes, maxExchanges, maxResources, maxStorageBytes,
+                requestBurst, requestsPerSecond, tokenLifetime, indexLag, maxDeliveries, allowPrivateInboxes, null, -1);
     }
 
     /** The bounds CLIENT-TESTING.md section 8.2 gives, for a service at {@code publicBase}. */
@@ -68,13 +104,30 @@ public record ClientLabConfig(URI publicBase, String bindHost, int port, boolean
         return new ClientLabConfig(publicBase, bindHost, port, trust, maxSessions, sessionsPerAddressPerHour,
                 idleTimeout, maxLifetime, maxBodyBytes, maxRecordedResponseBytes, maxExchanges, maxResources,
                 maxStorageBytes, requestBurst, requestsPerSecond, tokenLifetime, indexLag, maxDeliveries,
-                allowPrivateInboxes);
+                allowPrivateInboxes, secondOrigin, secondPort);
     }
 
     /** The same, with private inboxes allowed or not: allowed only for local development and the self-test. */
     public ClientLabConfig withPrivateInboxes(boolean allow) {
         return new ClientLabConfig(publicBase, bindHost, port, trustForwardedFor, maxSessions, sessionsPerAddressPerHour,
                 idleTimeout, maxLifetime, maxBodyBytes, maxRecordedResponseBytes, maxExchanges, maxResources,
-                maxStorageBytes, requestBurst, requestsPerSecond, tokenLifetime, indexLag, maxDeliveries, allow);
+                maxStorageBytes, requestBurst, requestsPerSecond, tokenLifetime, indexLag, maxDeliveries, allow,
+                secondOrigin, secondPort);
+    }
+
+    /**
+     * The same, with {@code origin} as the second origin (D-0126), listened for on {@code port} of the
+     * bind host, or, with port -1, reaching the service's own port.
+     */
+    public ClientLabConfig withSecondOrigin(URI origin, int port) {
+        return new ClientLabConfig(publicBase, bindHost, this.port, trustForwardedFor, maxSessions,
+                sessionsPerAddressPerHour, idleTimeout, maxLifetime, maxBodyBytes, maxRecordedResponseBytes, maxExchanges,
+                maxResources, maxStorageBytes, requestBurst, requestsPerSecond, tokenLifetime, indexLag, maxDeliveries,
+                allowPrivateInboxes, origin, port);
+    }
+
+    /** The second origin as a string, scheme and authority; null when there is none. */
+    public String secondOriginString() {
+        return secondOrigin == null ? null : secondOrigin.getScheme() + "://" + secondOrigin.getRawAuthority();
     }
 }

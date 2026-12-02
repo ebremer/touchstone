@@ -53,12 +53,15 @@ class ClientRulesSelfTest {
         base = "http://localhost:" + port + "/touchstone/clients";
         ClientLabConfig d = ClientLabConfig.defaults(URI.create(base), "127.0.0.1", port);
         // One session per client, all from this address; an index without lag, so a search sees
-        // what the client just wrote and has a second page at once; and notifications to the
-        // reference inbox on this machine, which only a test or a developer's laptop allows.
+        // what the client just wrote and has a second page at once; notifications to the
+        // reference inbox on this machine, which only a test or a developer's laptop allows; and a
+        // second origin on a port of its own, for the third decoy (D-0126).
+        int second = freePort();
         ClientLabConfig config = new ClientLabConfig(d.publicBase(), d.bindHost(), d.port(), false, 100, 100,
                 d.idleTimeout(), d.maxLifetime(), d.maxBodyBytes(), d.maxRecordedResponseBytes(), d.maxExchanges(),
                 d.maxResources(), d.maxStorageBytes(), d.requestBurst(), d.requestsPerSecond(), d.tokenLifetime(),
-                java.time.Duration.ZERO, d.maxDeliveries(), true);
+                java.time.Duration.ZERO, d.maxDeliveries(), true)
+                .withSecondOrigin(URI.create("http://127.0.0.1:" + second), second);
         lab = ClientLab.start(config, TestRules.RULES);
     }
 
@@ -78,7 +81,7 @@ class ClientRulesSelfTest {
         }
         assertThat(notPassed).as(results.toPrettyString()).isEmpty();
         assertThat(results.get("rules")).hasSize(TestRules.RULES.rules().size());
-        assertThat(results.at("/verdict/text").asText()).isEqualTo("no MUST failure in 42 MUST rules exercised, of 42 that apply");
+        assertThat(results.at("/verdict/text").asText()).isEqualTo("no MUST failure in 43 MUST rules exercised, of 43 that apply");
     }
 
     @ParameterizedTest

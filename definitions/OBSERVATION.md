@@ -263,10 +263,12 @@ told.
 The recorder keeps, for each storage a 401 from the session's storage linked to, whether the
 checks passed for the latest request it was linked for. It knows the session's own storages: the
 storage itself, whose root is on the session's origin; the storage the first decoy's 401 links to,
-whose root is not; and the storage the second decoy's 401 links to, whose root is. It also knows
+whose root is not; the storage the second decoy's 401 links to, whose root is; and, on a service
+with a second origin, the storage the third decoy's 401 links to, whose root is too. It also knows
 the protected resource metadata the session serves, which names the URL requested for every URL
-but the second decoy's, whose names the storage root (D-0119). `discoveryValid` is true when the
-checks passed, false when they did not, and absent when no 401 linked to the storage.
+but the second decoy's, whose names the storage root (D-0119). The third decoy's 401 names its
+metadata on the second origin, so for it the first check alone fails (D-0126). `discoveryValid` is
+true when the checks passed, false when they did not, and absent when no 401 linked to the storage.
 
 `realmContainsRequest` (0.10.0 to 0.13.0) judged the check the drafts before 19 October 2026
 asked for instead: that the URL was logically contained within the challenge's realm.
@@ -392,7 +394,7 @@ for later terms that need more.
 | failed | a trial failed. The first is kept as evidence; the rest are counted | `earl:failed` |
 | cantTell | no trial failed, and at least one was undecided | `earl:cantTell` |
 | untested | no trial yet | `earl:untested` |
-| inapplicable | the developer declared the rule's `area` out of scope | `earl:inapplicable` |
+| inapplicable | the developer declared the rule's `area` out of scope; or the session cannot judge the rule: a proxy session's (section 11), or, on a service without a second origin, a rule citing `authz-client-resource-metadata-same-origin` (D-0126). The results say which in `inapplicableBecause`: `area`, `proxy` or `origin` | `earl:inapplicable` |
 
 - **Outcomes only get worse** within a session. *Reset* discards trials and open triggers and
   starts again.
@@ -672,7 +674,7 @@ client driver through the client's adapter (CLIENT-TESTING.md section 14). A dri
 nothing. The rule is judged on the session's traffic exactly as when a person drives, and a session
 a person drives ignores `drive` altogether.
 
-`drive` sits beside `task`, not inside it: 46 of the 58 rules have no task, and the passive ones
+`drive` sits beside `task`, not inside it: 46 of the 59 rules have no task, and the passive ones
 need driving too. A rule with a task starts it from its drive (below).
 
 ```yaml

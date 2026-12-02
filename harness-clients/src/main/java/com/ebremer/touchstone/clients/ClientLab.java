@@ -89,6 +89,8 @@ public final class ClientLab implements AutoCloseable {
     private final SessionManager sessions;
     private final Server server;
     private final ServerConnector connector;
+    /** The connector for the second origin (D-0126), when the service listens for it on a port of its own. */
+    private final ServerConnector secondConnector;
     private final ScheduledExecutorService sweeper;
     private final Outbound outbound;
     /** The real servers a proxy session may front (CLIENT-TESTING.md section 10), and the client that forwards to them. */
@@ -107,6 +109,14 @@ public final class ClientLab implements AutoCloseable {
         connector.setPort(config.port());
         connector.setAcceptQueueSize(256);
         server.addConnector(connector);
+        if (config.secondOrigin() != null && config.secondPort() > 0) {
+            this.secondConnector = new ServerConnector(server);
+            secondConnector.setHost(config.bindHost());
+            secondConnector.setPort(config.secondPort());
+            server.addConnector(secondConnector);
+        } else {
+            this.secondConnector = null;
+        }
         server.setHandler(new LabHandler());
         this.outbound = new Outbound(config.allowPrivateInboxes(), java.time.Duration.ofSeconds(10));
         this.sweeper = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -141,6 +151,13 @@ public final class ClientLab implements AutoCloseable {
         }, 1, 1, TimeUnit.MINUTES);
         LOG.info("client sessions at {} (listening on {}:{}), judged by {} client rules", config.publicBase(),
                 config.bindHost(), lab.port(), rules.rules().size());
+        if (config.secondOrigin() != null) {
+            LOG.info("second origin {} ({}), for the third decoy's protected resource metadata", config.secondOriginString(),
+                    lab.secondConnector == null ? "through port " + lab.port() : "listening on " + config.bindHost() + ":"
+                            + lab.secondConnector.getLocalPort());
+        } else {
+            LOG.info("no second origin: sessions have no third decoy, and its rule is inapplicable");
+        }
         return lab;
     }
 
@@ -266,6 +283,25 @@ public final class ClientLab implements AutoCloseable {
         });
     }
 
+    /**
+     * Whether a request came to the second origin (D-0126): through its own connector, or, without
+     * one, with the second origin's host and port in its Host header, as behind a reverse proxy.
+     */
+    private boolean onSecondOrigin(Request request) {
+        URI second = config.secondOrigin();
+        if (second == null) {
+            return false;
+        }
+        if (secondConnector != null) {
+            return request.getConnectionMetaData().getConnector() == secondConnector;
+        }
+        String host = request.getHttpURI().getHost();
+        int port = request.getHttpURI().getPort();
+        int defaultPort = second.getScheme().equals("https") ? 443 : 80;
+        return host != null && host.equalsIgnoreCase(second.getHost())
+                && (port < 0 ? defaultPort : port) == (second.getPort() < 0 ? defaultPort : second.getPort());
+    }
+
     private final class LabHandler extends Handler.Abstract {
 
         @Override
@@ -273,6 +309,10 @@ public final class ClientLab implements AutoCloseable {
             String path = request.getHttpURI().getCanonicalPath();
             if (path == null) {
                 plain(response, callback, 400);
+                return true;
+            }
+            if (onSecondOrigin(request)) {
+                secondOrigin(path, request, response, callback);
                 return true;
             }
             String base = config.basePath();
@@ -384,6 +424,23 @@ public final class ClientLab implements AutoCloseable {
         }
 
         /**
+         * A request that came to the second origin (D-0126), which serves one thing: the protected
+         * resource metadata a session's third decoy names there, recorded and judged in that session.
+         * Anything else there is 404, and not recorded.
+         */
+        private void secondOrigin(String path, Request request, Response response, Callback callback) throws Exception {
+            String prefix = RefLwsServer.PROTECTED_RESOURCE_METADATA + config.basePath() + "/s/";
+            String rest = path.startsWith(prefix) ? path.substring(prefix.length()) : "";
+            int slash = rest.indexOf('/');
+            Session s = slash < 0 ? null : sessions.get(rest.substring(0, slash));
+            if (s == null || s.proxy != null || !rest.substring(slash).equals("/storage" + RefLwsServer.DECOY_ORIGIN)) {
+                plain(response, callback, 404);
+                return;
+            }
+            protocol(s, s.storage.handler(), STORAGE, null, request, response, callback);
+        }
+
+        /**
          * A request to proxy target {@code id}: forwarded, recorded and judged in the session that
          * holds the target (CLIENT-TESTING.md section 10). Without one, nothing is forwarded.
          */
@@ -443,7 +500,8 @@ public final class ClientLab implements AutoCloseable {
             long started = System.nanoTime();
             Instant at = sessions.now();
             s.touch(at);
-            String url = config.origin() + request.getHttpURI().getPath()
+            String url = (onSecondOrigin(request) ? config.secondOriginString() : config.origin())
+                    + request.getHttpURI().getPath()
                     + (request.getHttpURI().getQuery() == null ? "" : "?" + request.getHttpURI().getQuery());
             String method = request.getMethod();
             String origin = request.getHeaders().get(HttpHeader.ORIGIN);
@@ -699,8 +757,9 @@ public final class ClientLab implements AutoCloseable {
             }
             if (parts.length == 3 && parts[1].equals("tasks") && method.equals("POST")) {
                 if (s.judge.unavailable(parts[2])) {
-                    error(response, callback, 409, "inapplicable",
-                            "a proxy session cannot judge " + parts[2] + ", so its task does nothing here");
+                    error(response, callback, 409, "inapplicable", (s.judge.unavailableBecause(parts[2]).equals("origin")
+                            ? "this service has no second origin, which " + parts[2] + " needs"
+                            : "a proxy session cannot judge " + parts[2]) + ", so its task does nothing here");
                     return;
                 }
                 if (!s.startTask(parts[2])) {

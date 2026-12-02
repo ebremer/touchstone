@@ -30,7 +30,7 @@ Connect, CID and SAML suites, and the editor's drafts as of 30 November 2026 (D-
 D-0100, D-0111, D-0115).
 
 Touchstone tests **LWS clients** too. A client session plays every server a client talks to,
-and judges each request the client sends against 58 client rules. A person or the client's own
+and judges each request the client sends against 59 client rules. A person or the client's own
 tests drive the client, or `touchstone drive` does, through an adapter that speaks
 `touchstone-driver/1` (D-0103 to D-0108).
 

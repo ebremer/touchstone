@@ -68,6 +68,53 @@ class DriveCommandTest {
         }
     }
 
+    /**
+     * A service without a second origin cannot judge the rule its third decoy is for (D-0126): the
+     * driver does not start its drive, says why, and the drive goes on to the next rule.
+     */
+    @Test
+    void aRuleTheSessionCannotJudgeIsNotDriven(@TempDir Path tmp) throws Exception {
+        int port = freePort();
+        URI service = URI.create("http://localhost:" + port + "/touchstone/clients");
+        ClientLabConfig config = ClientLabConfig.defaults(service, "127.0.0.1", port).withPrivateInboxes(true);
+        try (ClientLab lab = ClientLab.start(config, DefinitionLoader.loadClientRules(Path.of("..", "definitions"),
+                CatalogRepository.load(Path.of("..", "catalog"))))) {
+            String java = Path.of(System.getProperty("java.home"), "bin", "java").toString().replace("\\", "/");
+            String classpath = System.getProperty("java.class.path").replace("\\", "/");
+            Path registry = tmp.resolve("adapters.yaml");
+            Files.writeString(registry, "services:\n  here: " + service + "\nclients:\n  ref:\n    command: ["
+                    + List.of(java, "-cp", classpath, RefAdapter.class.getName()).stream()
+                            .map(s -> "\"" + s + "\"").collect(Collectors.joining(", ")) + "]\n");
+            Path out = tmp.resolve("results");
+            StringWriter stdout = new StringWriter();
+            StringWriter stderr = new StringWriter();
+            CommandLine cmd = new CommandLine(new TouchstoneCli());
+            cmd.setOut(new PrintWriter(stdout));
+            cmd.setErr(new PrintWriter(stderr));
+            int code = cmd.execute("drive", "--registry", registry.toString(), "--client", "ref",
+                    "--definitions", "../definitions", "--catalog", "../catalog",
+                    "--rule", "client-token-after-metadata-origin-check", "--rule", "client-put-conditional",
+                    "--out", out.toString());
+            assertThat(code).as(stdout + "\n" + stderr).isZero();
+            JsonNode results = new ObjectMapper().readTree(Files.readString(out.resolve("results.json")));
+            int seen = 0;
+            for (JsonNode r : results.path("rules")) {
+                if (r.path("rule").asText().equals("client-token-after-metadata-origin-check")) {
+                    seen++;
+                    assertThat(r.path("outcome").asText()).isEqualTo("inapplicable");
+                    assertThat(r.path("inapplicableBecause").asText()).isEqualTo("origin");
+                    assertThat(r.path("drive").path("status").asText()).isEqualTo("not started");
+                    assertThat(r.path("drive").path("reason").asText()).contains("no second origin");
+                }
+                if (r.path("rule").asText().equals("client-put-conditional")) {
+                    seen++;
+                    assertThat(r.path("drive").path("status").asText()).isEqualTo("completed");
+                }
+            }
+            assertThat(seen).isEqualTo(2);
+        }
+    }
+
     @Test
     void anUnregisteredClientProducesNoVerdict(@TempDir Path tmp) throws Exception {
         Path registry = tmp.resolve("adapters.yaml");

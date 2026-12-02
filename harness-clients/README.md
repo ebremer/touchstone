@@ -31,6 +31,8 @@ java -jar harness-clients/target/touchstone-clients.jar \
 | `--catalog` | `catalog` | The requirements catalog the rules cite. |
 | `--allow-private-inboxes` | off | Deliver notifications to http URLs and private addresses, such as an inbox on the same machine. For local development only: never on a public service. |
 | `--proxy-targets` | none | A target registry of real servers deployed behind the service, which proxy sessions front ([Proxy mode](#proxy-mode)). |
+| `--second-origin` | none | Another origin that reaches the service, a scheme and an authority such as `http://127.0.0.1:18091`, for the third decoy ([A second origin](#a-second-origin)). |
+| `--second-port` | none | A port to listen on for the second origin, on `--bind`. Without it, requests for the second origin must reach `--port`, with its host in their `Host` header. |
 
 The rules are loaded and checked at start: YAML, schema, JSON-LD and the lint of
 `OBSERVATION.md` section 2. A rule that fails stops the service with exit code 2.
@@ -45,6 +47,27 @@ Behind a reverse proxy, forward three path prefixes, keeping the paths:
 
 The service answers CORS itself, so a proxy must not add or replace `Access-Control-*` headers
 on these paths.
+
+### A second origin
+
+A client must check that the `resource_metadata` URL a 401 names has the scheme and authority of
+the URL it requested, and ask for no token if it does not (`authz-client-resource-metadata-same-origin`).
+Trying that needs a second origin, which serves protected resource metadata a client that skips the
+check would use (D-0126). With `--second-origin`, every session's root container lists a third
+decoy, whose 401 names its metadata there, and `client-token-after-metadata-origin-check` judges what
+the client does next. The second origin serves only that metadata, at
+`/.well-known/oauth-protected-resource` followed by the public base path, and answers anything else
+404. Locally, a second port does it:
+
+```bash
+java -jar harness-clients/target/touchstone-clients.jar --port 18090 \
+    --second-origin http://127.0.0.1:18091 --second-port 18091 --allow-private-inboxes
+```
+
+Behind a reverse proxy, give the second origin a host name of its own whose requests for that path
+reach `--port` with their `Host` header kept, and leave `--second-port` out. Without a second origin,
+sessions have no third decoy, and the rule is inapplicable: its results say
+`"inapplicableBecause": "origin"`, and starting its task gets `409`.
 
 ## A session
 
@@ -214,7 +237,7 @@ with no session holding it is answered `503`, and forwarded nowhere. In a proxy 
   ([OBSERVATION.md](../definitions/OBSERVATION.md) section 11);
 - the proxy injects four faults alone: `methodNotAllowed`, `lostCreateResponse`, `pageGone` and
   `tokenExpired`;
-- 19 rules are inapplicable, since they need what only the session's own servers know. Their
+- 25 rules are inapplicable, since they need what only the session's own servers know. Their
   results say `"inapplicableBecause": "proxy"`, and starting their tasks gets `409`;
 - the session hands out no tokens or SAML assertions, and serves no storage or authorization
   server of its own.
