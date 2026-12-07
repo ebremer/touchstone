@@ -321,6 +321,7 @@ class BrokenTwinsSelfTest {
             as(RefAuthorizationServer.Defect.METADATA_WITHOUT_TOKEN_TYPES, AS + "authz-metadata-subject-token-types"),
             as(RefAuthorizationServer.Defect.METADATA_TOKEN_TYPES_NOT_URIS, AS + "authz-metadata-subject-token-types-are-uris"),
             as(RefAuthorizationServer.Defect.METADATA_WITHOUT_IDENTIFIER_TYPES, AS + "authz-metadata-subject-identifier-types"),
+            as(RefAuthorizationServer.Defect.METADATA_IDENTIFIER_TYPES_WITHOUT_HTTPS, AS + "authz-metadata-subject-identifier-types-include-https"),
             as(RefAuthorizationServer.Defect.ACCESS_TOKENS_LONG_LIVED, AS + "authz-access-token-short-lived"),
             as(RefAuthorizationServer.Defect.MISSING_PARAMETERS_MISREPORTED, AS + "authz-token-exchange-missing-resource",
                     AS + "authz-token-exchange-missing-subject-token"),

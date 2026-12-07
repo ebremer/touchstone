@@ -54,8 +54,8 @@ This is `core/data_resources#deleteDataResource`, with its comment and some cita
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#containment-integrity
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#containment-integrity
     traits: [Delete, DataResource, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/delete-success-204-conditional

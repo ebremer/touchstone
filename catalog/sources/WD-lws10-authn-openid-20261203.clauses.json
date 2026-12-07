@@ -11,10 +11,9 @@
   "in_note": false,
   "keywords": [
    "MUST",
-   "MUST NOT",
-   "SHOULD"
+   "MUST NOT"
   ],
-  "text": "The key words MUST, MUST NOT, and SHOULD in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here."
+  "text": "The key words MUST and MUST NOT in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here."
  },
  {
   "i": 2,
@@ -87,10 +86,9 @@
   "rfc2119_markup": true,
   "in_note": false,
   "keywords": [
-   "MUST",
-   "SHOULD"
+   "MUST"
   ],
-  "text": "Any audience restriction in the ID Token MUST use the aud (audience) claim. The aud claim SHOULD include the client identifier and any additional target audience such as an authorization server."
+  "text": "Any audience restriction in the ID Token MUST use the aud (audience) claim. The aud claim MUST include the client identifier and any additional target audience such as an authorization server."
  },
  {
   "i": 7,

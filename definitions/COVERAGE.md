@@ -7,9 +7,9 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **261 tests**: 188 MUST, 55 SHOULD, 18 MAY; 174 validation tests, 87 negative tests.
-- **59 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 43 MUST, 11 SHOULD, 5 MAY. They cite 68 of the 87 requirements that bind a client or a receiver; the other 19 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 0 checks the session's one origin never puts to the test, and 3 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
-- **296 catalog requirements** cited, 256 of the 276 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
+- **262 tests**: 189 MUST, 55 SHOULD, 18 MAY; 175 validation tests, 87 negative tests.
+- **59 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 43 MUST, 11 SHOULD, 5 MAY. They cite 68 of the 89 requirements that bind a client or a receiver; the other 21 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 0 checks the session's one origin never puts to the test, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
+- **296 catalog requirements** cited, 256 of the 278 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
 - **manifests/ (retired, D-0055):** 30 of its 33 tests have a successor; the other 3 were dropped because the specification no longer says what they tested (table 2).
 
@@ -19,7 +19,7 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `auth/oidc/manifest` | 6 | 6 | 0 | 0 |
 | `auth/saml/manifest` | 3 | 3 | 0 | 0 |
 | `core/access_grants` | 20 | 13 | 4 | 3 |
-| `core/authorization_server` | 10 | 7 | 3 | 0 |
+| `core/authorization_server` | 11 | 8 | 3 | 0 |
 | `core/conditional_requests` | 13 | 4 | 9 | 0 |
 | `core/containers` | 24 | 15 | 5 | 4 |
 | `core/data_resources` | 24 | 9 | 14 | 1 |
@@ -187,6 +187,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `authz-metadata-subject-token-types` | Validation | SHOULD | Authentication |  |
 | `authz-metadata-subject-token-types-are-uris` | Validation | MUST | Authentication |  |
 | `authz-metadata-subject-identifier-types` | Validation | SHOULD | Authentication |  |
+| `authz-metadata-subject-identifier-types-include-https` | Validation | MUST | Authentication |  |
 | `authz-token-exchange-valid` | Validation | MUST | Authentication | authz-token-exchange-valid |
 | `authz-access-token-short-lived` | Validation | SHOULD | Authentication |  |
 | `authz-token-exchange-invalid-resource` | Negative | MUST | Authentication | authz-token-exchange-invalid-resource |
@@ -457,9 +458,9 @@ client sessions ([CLIENT-TESTING.md](../CLIENT-TESTING.md)) answer for the Clien
 
 | Role | Requirements | MUST | SHOULD | MAY | Cited by a test | Cited by a client rule |
 |---|---:|---:|---:|---:|---:|---:|
-| Server | 251 | 195 | 23 | 33 | 232 | 38 |
-| AuthorizationServer | 27 | 23 | 2 | 2 | 24 | 2 |
-| Client | 83 | 64 | 6 | 13 | 70 | 64 |
+| Server | 253 | 197 | 23 | 33 | 232 | 38 |
+| AuthorizationServer | 27 | 24 | 1 | 2 | 24 | 2 |
+| Client | 85 | 66 | 6 | 13 | 70 | 64 |
 | IdentityProvider | 16 | 15 | 1 | 0 | 16 | 6 |
 | Receiver | 4 | 4 | 0 | 0 | 4 | 4 |
 | Specification | 2 | 2 | 0 | 0 | 2 | 0 |
@@ -474,12 +475,23 @@ client sends (unobservable), or the conformance class itself (D-0087).
 
 | Level | Requirements | Judged by a client rule | Not judged: a permission | Not judged: unobservable | Not judged: the conformance class |
 |---|---:|---:|---:|---:|---:|
-| MUST | 68 | 60 | 0 | 5 | 3 |
+| MUST | 70 | 60 | 0 | 5 | 5 |
 | SHOULD | 6 | 6 | 0 | 0 | 0 |
 | MAY | 13 | 2 | 11 | 0 | 0 |
 
 | Requirement | Level | Also binds | Summary | Cited by | Judged by |
 |---|---|---|---|---|---|
+| `lws10-access/access-access-collection` | MUST | Server | The access property is a collection of one or more objects. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-document-access` |
+| `lws10-access/access-access-required` | MUST | Server | The access property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-document-access` |
+| `lws10-access/access-extra-properties-allowed` | MAY | Server | Other properties may be present on access requests and access grants. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may add properties or not; either is allowed. |
+| `lws10-access/access-inbox-optional` | MAY | Server | The inbox property is optional. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may leave the inbox out. One it gives is judged by `client-access-document-inbox`. |
+| `lws10-access/access-inbox-uri` | MUST | Server | The inbox property value is a URI. | `access-grant-incomplete-refused` | `client-access-document-inbox` |
+| `lws10-access/access-jsonld-context-lws-v1` | MUST | Server | Access request/grant JSON-LD documents include an @context ordered set containing https://www.w3.org/ns/lws/v1; extension contexts are allowed. | `access-grant-document-shape`, `access-grant-extensions-accepted` | `client-access-document-context` |
+| `lws10-access/access-storage-required` | MUST | Server | The storage property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-document-storage` |
+| `lws10-access/access-storage-uri` | MUST | Server | The storage property value is a URI. | `access-grant-create` | `client-access-document-storage` |
+| `lws10-access/access-type-required` | MUST | Server | The type property on access requests and grants is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-grant-type`, `client-access-request-type` |
+| `lws10-access/access-type-values` | MUST | Server | The type value includes AccessRequest for requests or AccessGrant for grants; additional types are allowed. | `access-grant-create`, `access-grant-extensions-accepted`, `access-request-create` | `client-access-grant-type`, `client-access-request-type` |
+| `lws10-access/conformance-product-classes` | MUST | Server | The specification has two conformance classes, a client and a server; a product conforms if it complies with every MUST that applies to its class. |  | *Not judged: the conformance class.* The conformance classes of the LWS Access Requests and Grants: for a client, the session's verdict on the rules citing that document answers for it. |
 | `lws10-authn-openid/id-token-token-type-uri` | MUST |  | An ID Token used as an authentication credential carries the id_token token-type URI when interacting with an authorization server. | `authn-oidc-valid-id-token` | `client-oidc-token-type-id-token` |
 | `lws10-authn-saml/token-type-saml2` | MUST |  | A SAML 2.0 assertion credential uses the saml2 token-type URI at the authorization server. | `authn-saml-valid-assertion` | `client-saml-token-type-saml2` |
 | `lws10-authn-ssi-cid/alg-not-none` | MUST |  | The self-issued JWT must not use "none" as its signing algorithm. | `authn-cid-alg-none`, `authn-cid-didkey-alg-none` | `client-cid-credential-signed` |
@@ -491,16 +503,6 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-authn-ssi-cid/sub-claim` | MUST |  | The sub claim carries the subject identifier. | `authn-cid-didkey-valid-credential`, `authn-cid-valid-credential` | `client-cid-subject-claim` |
 | `lws10-authn-ssi-cid/sub-iss-client-same-uri` | MUST |  | For self-issued credentials, sub, iss, and client_id are the same URI. | `authn-cid-claims-mismatch`, `authn-cid-didkey-claims-mismatch`, `authn-cid-didkey-missing-client-id`, `authn-cid-didkey-missing-issuer`, `authn-cid-didkey-missing-subject`, `authn-cid-didkey-valid-credential`, `authn-cid-valid-credential` | `client-cid-identifiers-agree` |
 | `lws10-authn-ssi-cid/token-type-jwt` | MUST |  | A self-issued JWT credential uses the jwt token-type URI at the authorization server. | `authn-cid-didkey-valid-credential`, `authn-cid-valid-credential` | `client-cid-token-type-jwt` |
-| `lws10-core/access-access-collection` | MUST | Server | The access property is a collection of one or more objects. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-document-access` |
-| `lws10-core/access-access-required` | MUST | Server | The access property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-document-access` |
-| `lws10-core/access-extra-properties-allowed` | MAY | Server | Other properties may be present on access requests and access grants. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may add properties or not; either is allowed. |
-| `lws10-core/access-inbox-optional` | MAY | Server | The inbox property is optional. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may leave the inbox out. One it gives is judged by `client-access-document-inbox`. |
-| `lws10-core/access-inbox-uri` | MUST | Server | The inbox property value is a URI. | `access-grant-incomplete-refused` | `client-access-document-inbox` |
-| `lws10-core/access-jsonld-context-lws-v1` | MUST | Server | Access request/grant JSON-LD documents include an @context ordered set containing https://www.w3.org/ns/lws/v1; extension contexts are allowed. | `access-grant-document-shape`, `access-grant-extensions-accepted` | `client-access-document-context` |
-| `lws10-core/access-storage-required` | MUST | Server | The storage property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-document-storage` |
-| `lws10-core/access-storage-uri` | MUST | Server | The storage property value is a URI. | `access-grant-create` | `client-access-document-storage` |
-| `lws10-core/access-type-required` | MUST | Server | The type property on access requests and grants is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-grant-type`, `client-access-request-type` |
-| `lws10-core/access-type-values` | MUST | Server | The type value includes AccessRequest for requests or AccessGrant for grants; additional types are allowed. | `access-grant-create`, `access-grant-extensions-accepted`, `access-request-create` | `client-access-grant-type`, `client-access-request-type` |
 | `lws10-core/capability-move-applies-to` | MUST | Server | The MoveResource appliesTo property is optional and, if present, a set of Storage Resource type names; absent, the capability covers data resources only. | `discovery-move-capability`, `move-container`, `move-container-refused-without-container-support` | *Not judged: unobservable.* As `capability-move-resource`: moving a container where only data resources move shows only as a refused patch of its linkset. |
 | `lws10-core/capability-move-preserves-identifier` | MUST | Server | The MoveResource preservesIdentifier property is optional and, if present, a boolean; absent, clients do not assume identifiers are preserved and rely on the update's response. | `discovery-move-capability`, `move-keeps-identifier-content-and-links` | *Not judged: unobservable.* Whether a client takes a moved resource's URI from the response shows only in what it requests next. The session's storage keeps identifiers, without saying so, so a client that assumes it is never caught out. |
 | `lws10-core/capability-move-resource` | MUST | Server | A storage that lets clients change the up link of a Storage Resource describes a MoveResource capability; clients do not assume the up link is modifiable without it. | `move-data-resource`, `move-refused-without-capability` | *Not judged: unobservable.* A client's assumption shows only as a patch of an up link the capability does not cover, a container's in a session, which the storage refuses; no rule yet tells such a patch from an edit of a container's other links. |
@@ -518,16 +520,6 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/oauth-profile-conformance` | MUST | Server | An LWS Server conforms to the requirements for a storage server, and an LWS Client to those for a client, in the LWS OAuth Profile. |  | *Not judged: the conformance class.* That a client conforms to the LWS OAuth Profile's client requirements: the session's verdict on the rules citing them answers for it, as for the conformance class. |
 | `lws10-core/pagination-first-page-flow` | MAY | Server | The composite resource URI yields the first page; servers may support direct access to specific pages. | `pagination-first-page` | *Not judged: a permission.* Its keyword lets servers offer direct access to pages. The flow it describes for clients, following the links given, is judged by `client-page-urls-issued`. |
 | `lws10-core/pagination-uris-opaque` | SHOULD |  | Pagination URIs are opaque; clients use the URIs the server provides. |  | `client-page-urls-issued` |
-| `lws10-core/policy-action-required` | MUST | Server | The action property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-action` |
-| `lws10-core/policy-action-values` | MUST | Server | The action property is a collection of server-recognized operation strings; read, modify, create and delete are mandatory to support. | `access-grant-authenticated-agent` | `client-access-policy-action` |
-| `lws10-core/policy-assignee-required` | MUST | Server | The assignee property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-assignee` |
-| `lws10-core/policy-assignee-uri-foaf-agent` | MUST | Server | The assignee is a URI; public access may be assigned via foaf:Agent. | `getContainer-public-read`, `readDataResource-public-read` | `client-access-policy-assignee` |
-| `lws10-core/policy-constraint-objects` | MUST | Server | The constraint property, if present, is a collection of constraint objects with the defined members. | `access-grant-constraints-all-satisfied`, `access-grant-left-operands-accepted` | `client-access-policy-constraint` |
-| `lws10-core/policy-constraint-optional` | MAY | Server | The constraint property is optional. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may leave constraints out. Those it gives are judged by `client-access-policy-constraint`. |
-| `lws10-core/policy-target-object` | MUST | Server | The target property is an object containing the defined properties. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-target` |
-| `lws10-core/policy-target-optional` | MAY | Server | The target property is optional. |  | *Not judged: a permission.* A client may leave the target out. One it gives is judged by `client-access-policy-target`. |
-| `lws10-core/policy-type-access-policy` | MUST | Server | A policy type includes AccessPolicy; additional types are allowed. | `access-grant-document-shape`, `access-grant-extensions-accepted`, `access-grant-incomplete-refused` | `client-access-policy-type` |
-| `lws10-core/policy-type-required` | MUST | Server | The policy type property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-type` |
 | `lws10-core/prefer-link-relations-filtering` | MAY |  | Clients may use Prefer with lws#PreferLinkRelations to include or omit specific relations. | `prefer-link-relations-tolerated` | *Not judged: a permission.* A client may use the preference or not, and the draft leaves its syntax for naming relations open. |
 | `lws10-core/put-clients-use-conditional-requests` | SHOULD | Server | Clients SHOULD make PUT conditional (RFC 9110) to avoid overwriting concurrent changes; PUT is idempotent for existing resources. |  | `client-put-conditional` |
 | `lws10-core/subscription-create-post-lws-profile` | MUST |  | A subscription is created by an authenticated POST to the NotificationService endpoint whose body uses application/ld+json with the LWS profile and conforms to the profile. | `subscription-create` | `client-subscription-media-type` |
@@ -567,6 +559,17 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-oauth/authz-token-exchange-resource-param` | MUST | AuthorizationServer | The resource parameter is a required URI that populates aud, and is the URI of the storage that contains the requested resource, as the 401's Link header gave it; requests naming unknown or untrusted storages are rejected. | `authz-token-exchange-invalid-resource`, `authz-token-exchange-missing-resource`, `authz-token-exchange-valid` | `client-token-exchange-resource` |
 | `lws10-oauth/authz-token-exchange-subject-token-param` | MUST | AuthorizationServer | The subject_token parameter is required and carries a valid subject token such as an authentication credential. | `authz-token-exchange-missing-subject-token`, `authz-token-exchange-valid` | `client-token-exchange-subject-token` |
 | `lws10-oauth/conformance-product-classes` | MUST | Server, AuthorizationServer | The profile has three conformance classes, a client, an authorization server and a storage server; a product conforms if it complies with every MUST that applies to its class. |  | *Not judged: the conformance class.* The LWS OAuth Profile's conformance classes: for a client, the session's verdict on the rules citing the profile answers for it. |
+| `lws10-odrl-profile/conformance-product-classes` | MUST | Server | A server that advertises the profile and a client that uses it conform if they comply with every MUST that applies to them. |  | *Not judged: the conformance class.* The conformance classes of the LWS ODRL Access Profile: for a client using the profile, the session's verdict on the rules citing it answers for it. |
+| `lws10-odrl-profile/policy-action-required` | MUST | Server | The action property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-action` |
+| `lws10-odrl-profile/policy-action-values` | MUST | Server | The action property is a collection of server-recognized operation strings; read, modify, create and delete are mandatory to support. | `access-grant-authenticated-agent` | `client-access-policy-action` |
+| `lws10-odrl-profile/policy-assignee-required` | MUST | Server | The assignee property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-assignee` |
+| `lws10-odrl-profile/policy-assignee-uri-foaf-agent` | MUST | Server | The assignee is a URI; public access may be assigned via foaf:Agent. | `getContainer-public-read`, `readDataResource-public-read` | `client-access-policy-assignee` |
+| `lws10-odrl-profile/policy-constraint-objects` | MUST | Server | The constraint property, if present, is a collection of constraint objects with the defined members. | `access-grant-constraints-all-satisfied`, `access-grant-left-operands-accepted` | `client-access-policy-constraint` |
+| `lws10-odrl-profile/policy-constraint-optional` | MAY | Server | The constraint property is optional. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may leave constraints out. Those it gives are judged by `client-access-policy-constraint`. |
+| `lws10-odrl-profile/policy-target-object` | MUST | Server | The target property is an object containing the defined properties. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-target` |
+| `lws10-odrl-profile/policy-target-optional` | MAY | Server | The target property is optional. |  | *Not judged: a permission.* A client may leave the target out. One it gives is judged by `client-access-policy-target`. |
+| `lws10-odrl-profile/policy-type-access-policy` | MUST | Server | A policy type includes AccessPolicy; additional types are allowed. | `access-grant-document-shape`, `access-grant-extensions-accepted`, `access-grant-incomplete-refused` | `client-access-policy-type` |
+| `lws10-odrl-profile/policy-type-required` | MUST | Server | The policy type property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-type` |
 
 ## 5. Client rules
 

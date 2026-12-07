@@ -16,7 +16,7 @@ comment: >-
   reach; those tests apply only when the metadata lists did:key among its subject
   identifier types.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261203/
   - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
@@ -145,6 +145,36 @@ entries:
       json:
         - pointer: /subject_identifier_types_supported
           jsonType: array
+
+  - id: "#authz-metadata-subject-identifier-types-include-https"
+    type: ValidationTest
+    name: authz-metadata-subject-identifier-types-include-https
+    label: The subject identifier types the metadata lists include https
+    comment: >-
+      Since the profile's change of 3 December 2026 (w3c/lws-protocol#312), an authorization
+      server "MUST support the https subject identifier type", and when its metadata has
+      subject_identifier_types_supported, "its value MUST include "https"". The values are
+      scheme names, so "https:", the spelling the earlier text suggested, does not count.
+      Metadata without the member passes, since its default is ["https"].
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata
+    traits: [Get, Discovery, TokenExchange]
+    requires: [Authentication]
+    as: anonymous
+    requirements:
+      - https://example.org/touchstone/req/lws10-oauth/authz-metadata-subject-identifier-types
+    request:
+      method: GET
+      url: "${as.metadataUrl}"
+      accept: application/json
+    response:
+      statusCode: 200
+      json:
+        - pointer: /subject_identifier_types_supported
+          optional: true
+          hasValue: https
 
   - id: "#authz-token-exchange-valid"
     type: ValidationTest

@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="utf-8">
-<meta name="generator" content="ReSpec 37.5.1">
+<meta name="generator" content="ReSpec 37.7.3">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <style>
 span.example-title{text-transform:none}
@@ -29,6 +29,14 @@ dfn{cursor:pointer}
 .dfn-panel ul{padding:0}
 .dfn-panel li{margin-left:1em}
 .dfn-panel.docked{position:fixed;left:.5em;top:unset;bottom:2em;margin:0 auto;max-width:calc(100vw - .75em * 2 - .5em - .2em * 2);max-height:30vh;overflow:auto}
+.dfn-panel .dfn-panel-lt{list-style:none;padding:0}
+.dfn-panel .dfn-panel-lt code{-webkit-user-select:all;user-select:all}
+.dfn-panel .dfn-panel-copy-btn{display:inline-flex;align-items:center;gap:.25em;padding:0;border:0;background:0 0;font:inherit;color:inherit;cursor:pointer;text-align:start}
+.dfn-panel .dfn-panel-copy-btn svg{display:block;box-sizing:content-box;height:.85em;width:auto;padding:0 .2em;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:.2em;fill:currentColor;opacity:0}
+.dfn-panel .dfn-panel-copy-btn:focus svg,.dfn-panel .dfn-panel-lt li:hover .dfn-panel-copy-btn svg{opacity:1}
+.dfn-panel .dfn-panel-copy-btn:hover svg{background:color-mix(in srgb,currentColor 15%,transparent)}
+.dfn-panel .dfn-panel-copy-btn:active svg{background:color-mix(in srgb,currentColor 30%,transparent);box-shadow:inset 0 1px 2px color-mix(in srgb,currentColor 50%,transparent)}
+.respec-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 </style>
     
     
@@ -89,7 +97,7 @@ body:has(input[name=color-scheme][value=dark]:checked){color-scheme:dark}
     
   
 <meta name="color-scheme" content="light">
-<meta name="revision" content="c3538e8d5b2c5091497eb82b3fda2d74b530cb43">
+<meta name="revision" content="061fb81b2b46c9a32da3facaacd3f2b7105705c0">
 <meta name="description" content="This document defines an OpenID Connect-based authentication suite for the Linked Web Storage (LWS) protocol, enabling LWS applications to integrate with OpenID Providers.">
 <link rel="canonical" href="https://www.w3.org/TR/lws10-authn-openid/">
 <style>
@@ -201,12 +209,12 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       "id": "lws10-oauth"
     }
   },
-  "gitRevision": "c3538e8d5b2c5091497eb82b3fda2d74b530cb43",
-  "publishDate": "2026-11-16",
+  "gitRevision": "061fb81b2b46c9a32da3facaacd3f2b7105705c0",
+  "publishDate": "2026-12-03",
   "previousMaturity": "WD",
-  "previousPublishDate": "2026-10-15",
-  "publishISODate": "2026-11-16T00:00:00.000Z",
-  "generatedSubtitle": "W3C Working Draft 16 November 2026"
+  "previousPublishDate": "2026-11-16",
+  "publishISODate": "2026-12-03T00:00:00.000Z",
+  "generatedSubtitle": "W3C Working Draft 03 December 2026"
 }</script>
 <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/W3C-WD">
 <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/dark.css" disabled=""></head>
@@ -214,12 +222,12 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
     <p class="logos"><a class="logo" href="https://www.w3.org/"><img crossorigin="" alt="W3C" height="48" src="https://www.w3.org/StyleSheets/TR/2021/logos/W3C" width="72">
   </a></p>
     <h1 id="title" class="title">LWS 1.0 Authentication Suite: OpenID Connect</h1> 
-    <p id="w3c-state"><a href="https://www.w3.org/standards/types#WD">W3C Working Draft</a> <time class="dt-published" datetime="2026-11-16">16 November 2026</time></p>
+    <p id="w3c-state"><a href="https://www.w3.org/standards/types#WD">W3C Working Draft</a> <time class="dt-published" datetime="2026-12-03">03 December 2026</time></p>
     <details open="">
       <summary>More details about this document</summary>
       <dl>
         <dt>This version:</dt><dd>
-                  <a class="u-url" href="https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/">https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/</a>
+                  <a class="u-url" href="https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/">https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/</a>
                 </dd>
         <dt>Latest published version:</dt><dd>
                   <a href="https://www.w3.org/TR/lws10-authn-openid/">https://www.w3.org/TR/lws10-authn-openid/</a>
@@ -326,7 +334,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       </p>
     </section>
     <section id="conformance"><div class="header-wrapper"><h2 id="x2-conformance"><bdi class="secno">2. </bdi>Conformance</h2><a class="self-link" href="#conformance" aria-label="Permalink for Section 2."></a></div><p>As well as sections marked as non-normative, all authoring guidelines, diagrams, examples, and notes in this specification are non-normative. Everything else in this specification is normative.</p><p>
-        The key words <em class="rfc2119">MUST</em>, <em class="rfc2119">MUST NOT</em>, and <em class="rfc2119">SHOULD</em> in this document
+        The key words <em class="rfc2119">MUST</em> and <em class="rfc2119">MUST NOT</em> in this document
         are to be interpreted as described in
         <a href="https://www.rfc-editor.org/info/bcp14">BCP 14</a>
         [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc2119" title="Key words for use in RFCs to Indicate Requirement Levels">RFC2119</a></cite>] [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8174" title="Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words">RFC8174</a></cite>]
@@ -398,7 +406,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
 
         <li>
           Any audience restriction in the ID Token <em class="rfc2119">MUST</em> use the <code>aud</code> (audience) claim.
-          The <code>aud</code> claim <em class="rfc2119">SHOULD</em> include the client identifier and any additional target
+          The <code>aud</code> claim <em class="rfc2119">MUST</em> include the client identifier and any additional target
           audience such as an authorization server.
         </li>
       </ul>
@@ -723,6 +731,7 @@ function setupPanel() {
   const listener = panelListener();
   document.body.addEventListener("keydown", listener);
   document.body.addEventListener("click", listener);
+  setupCopyButtons();
 }
 
 function panelListener() {
@@ -813,6 +822,10 @@ function deriveAction(event) {
     return hitALink ? "none" : "show";
   }
   if (target.closest(".dfn-panel")) {
+    // Copy buttons keep the panel open regardless of docked state.
+    if (target.closest(".dfn-panel-copy-btn")) {
+      return "none";
+    }
     if (hitALink) {
       return target.classList.contains("self-link") ? "hide" : "dock";
     }
@@ -878,16 +891,18 @@ function displayPanel(dfn, panel, { x, y }) {
  * @returns
  */
 function trapFocus(panel, dfn) {
-  /** @type NodeListOf<HTMLAnchorElement> elements */
-  const anchors = panel.querySelectorAll("a[href]");
+  /** @type NodeListOf<HTMLElement> */
+  const focusableElements = panel.querySelectorAll(
+    "a[href], button:not([disabled])"
+  );
   // No need to trap focus
-  if (!anchors.length) return;
+  if (!focusableElements.length) return;
 
   // Move focus to first anchor element
-  const first = anchors.item(0);
+  const first = focusableElements.item(0);
   first.focus();
 
-  const trapListener = createTrapListener(anchors, panel, dfn);
+  const trapListener = createTrapListener(focusableElements, panel, dfn);
   panel.addEventListener("keydown", trapListener);
 
   // Hiding the panel releases the trap
@@ -904,14 +919,13 @@ function trapFocus(panel, dfn) {
 
 /**
  *
- * @param {NodeListOf<HTMLAnchorElement>} anchors
+ * @param {NodeListOf<HTMLElement>} focusableElements
  * @param {HTMLElement} panel
  * @param {HTMLElement} dfn
  * @returns
  */
-function createTrapListener(anchors, panel, dfn) {
-  const lastIndex = anchors.length - 1;
-  let currentIndex = 0;
+function createTrapListener(focusableElements, panel, dfn) {
+  const lastIndex = focusableElements.length - 1;
   /**
    * @param {KeyboardEvent} event
    */
@@ -920,19 +934,27 @@ function createTrapListener(anchors, panel, dfn) {
       // Hitting "Tab" traps us in a nice loop around elements.
       case "Tab": {
         event.preventDefault();
-        currentIndex += event.shiftKey ? -1 : +1;
-        if (currentIndex < 0) {
-          currentIndex = lastIndex;
-        } else if (currentIndex > lastIndex) {
-          currentIndex = 0;
+        let index = [...focusableElements].indexOf(
+          /** @type {HTMLElement} */ (document.activeElement)
+        );
+        index += event.shiftKey ? -1 : +1;
+        if (index < 0) {
+          index = lastIndex;
+        } else if (index > lastIndex) {
+          index = 0;
         }
-        anchors.item(currentIndex).focus();
+        focusableElements.item(index).focus();
         break;
       }
 
       // Hitting "Enter" on an anchor releases the trap.
       case "Enter":
-        hidePanel(panel);
+        if (
+          event.target instanceof HTMLElement &&
+          event.target.closest("a[href]")
+        ) {
+          hidePanel(panel);
+        }
         break;
 
       // Hitting "Escape" returns focus to dfn.
@@ -949,5 +971,21 @@ function hidePanel(panel) {
   if (!panel) return;
   panel.hidden = true;
   panel.classList.remove("docked");
+}
+
+function setupCopyButtons() {
+  document.body.addEventListener("click", event => {
+    // The icon is an SVG, which is an Element but not an HTMLElement.
+    const target = event.target;
+    const btn =
+      target instanceof Element && target.closest(".dfn-panel-copy-btn");
+    if (!btn) return;
+    const text = btn.querySelector("code")?.textContent;
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(
+      () => btn.ariaNotify?.("Copied"),
+      () => {}
+    );
+  });
 }
 })()</script><script src="https://www.w3.org/scripts/TR/2021/fixup.js"></script></body></html>

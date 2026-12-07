@@ -147,7 +147,7 @@ becomes an object. Anywhere else the value is converted to a string.
 | `test.container` | The test's own container (section 4.2): empty when step 1 runs. |
 | `uuid` | A fresh random UUID, lower case, each time it is evaluated. |
 | `now`, `now+N`, `now-N` | Current time in whole seconds since the epoch, offset by N seconds. |
-| `media.lws` | `application/ld+json; profile="https://www.w3.org/ns/lws/v1"`: JSON-LD in the LWS profile, the media type of a container representation, a subscription request and response, a webhook delivery, the access services' JSON-LD and the index services' default response (lws10-core section 11.1; since 0.18.0). |
+| `media.lws` | `application/ld+json; profile="https://www.w3.org/ns/lws/v1"`: JSON-LD in the LWS profile, the media type of a container representation, a subscription request and response, a webhook delivery, the access services' JSON-LD and the index services' default response (lws10-core section 10.1; since 0.18.0). |
 | `media.storageDescription` | `application/cid`: a storage description's media type, CID 1.0's own (lws10-core, "Storage Description Resource"; since 0.18.0). |
 | `media.typeQuery` | `application/lws-query+json`: the Type Search Service's baseline query format (lws10-index; since 0.18.0). |
 | `storage` | Derived: the target of the `Link` whose rel is `https://www.w3.org/ns/lws#storage` on a GET of `${test.container}` as alice with `Accept: application/ld+json; profile="https://www.w3.org/ns/lws/v1", application/lws+json;q=0.5`, resolved against that URL. (The second media type is the LWS profile's predecessor, for a target on a draft before 23 November 2026, since 0.17.0.) |

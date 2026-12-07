@@ -1,0 +1,234 @@
+# Requirements catalog - Linked Web Storage ODRL Access Profile 1.0.
+#
+# Source: "Linked Web Storage ODRL Access Profile 1.0", W3C Editor's Draft (not published on /TR as of 2026-12-07).
+#   editors-draft: https://w3c.github.io/lws-protocol/lws10-odrl-profile/
+#   shortname:     lws10-odrl-profile
+#   snapshot:      catalog/sources/ED-lws10-odrl-profile-20261207.html (rendered with W3C's spec
+#                  generator from the editor's draft on 2026-12-07; its normative text is that of
+#                  w3c/lws-protocol 258e503, #310, 2026-12-03)
+# Extraction:     tools/extractor/extract_clauses.py (16 normative blocks; the BCP 14
+#                 boilerplate is skipped)
+# Hashes:         tools/extractor/clause_hash.py, rule per DECISIONS.md D-0008.
+#
+# Catalogued 2026-12-07 (DECISIONS.md D-0127). The document is part of the core draft's Access
+# Requests and Grants section, moved into a document of its own by w3c/lws-protocol#310; the core
+# draft of 3 December 2026 no longer has the section. 14 entries were core entries until that
+# draft, and keep their slugs under this module's namespace (they were
+# https://example.org/touchstone/req/lws10-core/<slug>). One entry is new: the document's
+# conformance classes. 15 requirements: 12 MUST, 0 SHOULD, 3 MAY. Every entry is
+# Draft: the document is an editor's draft, and the catalog follows it until W3C publishes a dated
+# version, which tools/extractor/check_published.py reports.
+
+@prefix touchstone: <https://example.org/touchstone/vocab#> .
+@prefix req:     <https://example.org/touchstone/req/lws10-odrl-profile/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+## ---- Conformance ------------------------------------------------------------
+
+req:conformance-product-classes
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Client, touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#conformance> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#conformance> ;
+    touchstone:summary "A server that advertises the profile and a client that uses it conform if they comply with every MUST that applies to them." ;
+    touchstone:clauseText """A server advertising support for this profile and a client using this profile conform to this specification if they comply with all of the "MUST" statements that apply to them.""" ;
+    touchstone:clauseHash "sha256-19cacc43ea74d75581319734cde85256f2c346a7a1243703b1918360d4c61785" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+## ---- Types ------------------------------------------------------------------
+
+req:policy-type-access-policy
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type> ;
+    touchstone:summary "A policy type includes AccessPolicy; additional types are allowed." ;
+    touchstone:clauseText """The value of the type property MUST be one or more terms and absolute URL strings, and MUST include the term AccessPolicy. Additional type values MAY be included.""" ;
+    touchstone:clauseHash "sha256-16e761e6006822aca1232cd0d245c06eabd1898e6386d3f809ef203a82dbb221" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+req:policy-type-required
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type> ;
+    touchstone:summary "The policy type property is required." ;
+    touchstone:clauseText """The property is REQUIRED.""" ;
+    touchstone:clauseHash "sha256-d4af36d75135861914a21f514a3dbc57e3ed626a3f74a59e484eab7759b8f58f" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+## ---- Actions ----------------------------------------------------------------
+
+req:policy-action-values
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-action> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-action> ;
+    touchstone:summary "The action property is a collection of server-recognized operation strings; read, modify, create and delete are mandatory to support." ;
+    touchstone:clauseText """The value of the action property MUST be a collection of one or more strings. Each value MUST correspond to an operation recognized by the server. The following values MUST be supported: read, modify, create, and delete. The read, modify, and delete values are defined by the ODRL Vocabulary. The create value is defined by this specification.""" ;
+    touchstone:clauseHash "sha256-d629bc3da81fb3f4d7b46d64b6984d2aab947847149e959484150cb4604217ef" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+req:policy-action-required
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-action> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-action> ;
+    touchstone:summary "The action property is required." ;
+    touchstone:clauseText """This property is REQUIRED.""" ;
+    touchstone:clauseHash "sha256-734b933ebef24f55bf7724fbf2a2fb4c904e35149c12d59f00e5aa4be47a6201" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+## ---- Assignee ---------------------------------------------------------------
+
+req:policy-assignee-uri-foaf-agent
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee> ;
+    touchstone:summary "The assignee is a URI; public access may be assigned via foaf:Agent." ;
+    touchstone:clauseText """The value of the assignee property MUST be a URI. Public access MAY be assigned using the Agent class from the FOAF vocabulary, identified by the URI http://xmlns.com/foaf/0.1/Agent.""" ;
+    touchstone:clauseHash "sha256-5d9c65e20b8011a79e16bad86347a0142db230484d20776a9d728d8422b94c53" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+req:policy-assignee-required
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee> ;
+    touchstone:summary "The assignee property is required." ;
+    touchstone:clauseText """This property is REQUIRED.""" ;
+    touchstone:clauseHash "sha256-734b933ebef24f55bf7724fbf2a2fb4c904e35149c12d59f00e5aa4be47a6201" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+## ---- Targets ----------------------------------------------------------------
+
+req:policy-target-object
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target> ;
+    touchstone:summary "The target property is an object containing the defined properties." ;
+    touchstone:clauseText """The target property MUST be an object containing the following properties:""" ;
+    touchstone:clauseHash "sha256-3db30fcd450eb8625d8983af4fec4cf251a4a8dd78228b6c1e8ca2880e3cb9c8" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+req:policy-target-extra-types
+    a touchstone:Requirement ;
+    touchstone:level "MAY" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target> ;
+    touchstone:summary "Servers may support additional target type values." ;
+    touchstone:clauseText """A server MAY support additional type values.""" ;
+    touchstone:clauseHash "sha256-e66ac43e60d5d725eac28c733fb990b4eb4972270dd649460d837bd8809a3625" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+req:policy-target-optional
+    a touchstone:Requirement ;
+    touchstone:level "MAY" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target> ;
+    touchstone:summary "The target property is optional." ;
+    touchstone:clauseText """This property is OPTIONAL.""" ;
+    touchstone:clauseHash "sha256-eb84cd6f42be85375f665392b04ec6332f98e77033b7d9e8be08b587db835ac9" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+## ---- Constraints ------------------------------------------------------------
+
+req:policy-constraint-objects
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint> ;
+    touchstone:summary "The constraint property, if present, is a collection of constraint objects with the defined members." ;
+    touchstone:clauseText """The value of the constraint property, if present, MUST be a collection of constraint objects. Each constraint object MUST include the following properties:""" ;
+    touchstone:clauseHash "sha256-932e7840956f56acf2ed1bacd7a0e4db752ca352bd45d051b0a774b634d88104" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+req:policy-constraints-all-satisfied
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint> ;
+    touchstone:summary "When multiple constraint objects are present, all must be satisfied." ;
+    touchstone:clauseText """When multiple constraint objects are present, all of them MUST be satisfied.""" ;
+    touchstone:clauseHash "sha256-a5c5a1b479a753ab97379f472662b3b0a10db9d7e55862078119575981311be8" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+req:policy-constraint-left-operands
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint> ;
+    touchstone:summary "Servers advertising this profile support the defined leftOperand values." ;
+    touchstone:clauseText """A server advertising support for this profile MUST support the following leftOperand values:""" ;
+    touchstone:clauseHash "sha256-c1c9fc883f273d19256ef9a4f6e3092aa93e5b726962d0feea4fe2a456d95015" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+req:policy-constraint-optional
+    a touchstone:Requirement ;
+    touchstone:level "MAY" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server, touchstone:Client ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint> ;
+    touchstone:summary "The constraint property is optional." ;
+    touchstone:clauseText """This property is OPTIONAL.""" ;
+    touchstone:clauseHash "sha256-eb84cd6f42be85375f665392b04ec6332f98e77033b7d9e8be08b587db835ac9" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .
+
+## ---- Combining Constraints --------------------------------------------------
+
+req:policy-constraints-conjunction-semantics
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-odrl-profile" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#constraint-combining> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-odrl-profile/#constraint-combining> ;
+    touchstone:summary "All constraint objects must be satisfied for access to be permitted." ;
+    touchstone:clauseText """When multiple constraint objects are present, all of them MUST be satisfied for access to be permitted. The following example restricts access to a specific client application before a specific date:""" ;
+    touchstone:clauseHash "sha256-948284eaec22c1209b10080bc757a5863c163877f50168ff01a3a10ca513eabd" ;
+    touchstone:status touchstone:Draft ;
+    dcterms:created "2026-12-07"^^xsd:date .

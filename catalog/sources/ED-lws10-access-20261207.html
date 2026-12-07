@@ -1,0 +1,1336 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="generator" content="ReSpec 37.8.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<style>
+span.example-title{text-transform:none}
+:is(aside,div).example,div.illegal-example{padding:.5em;margin:1em 0;position:relative;clear:both}
+div.illegal-example{color:red}
+div.illegal-example p{color:#000}
+aside.example div.example{border-left-width:.1em;border-color:#999;background:#fff}
+</style>
+<style>
+.issue-label{text-transform:initial}
+.warning>p:first-child{margin-top:0}
+.warning{padding:.5em;border-left-width:.5em;border-left-style:solid}
+span.warning{padding:.1em .5em .15em}
+.issue.closed span.issue-number{text-decoration:line-through}
+.issue.closed span.issue-number::after{content:" (Closed)";font-size:smaller}
+.warning{border-color:#f11;border-color:var(--warning-border,#f11);border-width:.2em;border-style:solid;background:#fbe9e9;background:var(--warning-bg,#fbe9e9);color:#000;color:var(--text,#000)}
+.warning-title:before{content:"⚠";font-size:1.3em;float:left;padding-right:.3em;margin-top:-.3em}
+li.task-list-item{list-style:none}
+input.task-list-item-checkbox{margin:0 .35em .25em -1.6em;vertical-align:middle}
+.issue a.respec-gh-label{padding:5px;margin:0 2px 0 2px;font-size:10px;text-transform:none;text-decoration:none;font-weight:700;border-radius:4px;position:relative;bottom:2px;border:none;display:inline-block}
+</style>
+<style>
+dfn{cursor:pointer}
+.dfn-panel{position:absolute;z-index:35;min-width:300px;max-width:500px;padding:.5em .75em;margin-top:.6em;font-family:"Helvetica Neue",sans-serif;font-size:small;background:#fff;background:var(--indextable-hover-bg,#fff);color:#000;color:var(--text,#000);box-shadow:0 1em 3em -.4em rgba(0,0,0,.3),0 0 1px 1px rgba(0,0,0,.05);box-shadow:0 1em 3em -.4em var(--tocsidebar-shadow,rgba(0,0,0,.3)),0 0 1px 1px var(--tocsidebar-shadow,rgba(0,0,0,.05));border-radius:2px}
+.dfn-panel:not(.docked)>.caret{position:absolute;top:-9px}
+.dfn-panel:not(.docked)>.caret::after,.dfn-panel:not(.docked)>.caret::before{content:"";position:absolute;border:10px solid transparent;border-top:0;border-bottom:10px solid #fff;border-bottom-color:var(--indextable-hover-bg,#fff);top:0}
+.dfn-panel:not(.docked)>.caret::before{border-bottom:9px solid #a2a9b1;border-bottom-color:var(--indextable-hover-bg,#a2a9b1)}
+.dfn-panel *{margin:0}
+.dfn-panel b{display:block;color:#000;color:var(--text,#000);margin-top:.25em}
+.dfn-panel ul a[href]{color:#333;color:var(--text,#333)}
+.dfn-panel>div{display:flex}
+.dfn-panel a.self-link{font-weight:700;margin-right:auto}
+.dfn-panel .marker{padding:.1em;margin-left:.5em;border-radius:.2em;text-align:center;white-space:nowrap;font-size:90%;color:#040b1c}
+.dfn-panel .marker.dfn-exported{background:#d1edfd;box-shadow:0 0 0 .125em #1ca5f940}
+.dfn-panel .marker.idl-block{background:#8ccbf2;box-shadow:0 0 0 .125em #0670b161}
+.dfn-panel .marker.cddl-block{background:#8ccbf2;box-shadow:0 0 0 .125em #0670b161}
+.dfn-panel a:not(:hover){text-decoration:none!important;border-bottom:none!important}
+.dfn-panel a[href]:hover{border-bottom-width:1px}
+.dfn-panel ul{padding:0}
+.dfn-panel li{margin-left:1em}
+.dfn-panel.docked{position:fixed;left:.5em;top:unset;bottom:2em;margin:0 auto;max-width:calc(100vw - .75em * 2 - .5em - .2em * 2);max-height:30vh;overflow:auto}
+.dfn-panel .dfn-panel-lt{list-style:none;padding:0}
+.dfn-panel .dfn-panel-lt code{-webkit-user-select:all;user-select:all}
+.dfn-panel .dfn-panel-copy-btn{display:inline-flex;align-items:center;gap:.25em;padding:0;border:0;background:0 0;font:inherit;color:inherit;cursor:pointer;text-align:start}
+.dfn-panel .dfn-panel-copy-btn svg{display:block;box-sizing:content-box;height:.85em;width:auto;padding:0 .2em;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:.2em;fill:currentColor;opacity:0}
+.dfn-panel .dfn-panel-copy-btn:focus svg,.dfn-panel .dfn-panel-lt li:hover .dfn-panel-copy-btn svg{opacity:1}
+.dfn-panel .dfn-panel-copy-btn:hover svg{background:color-mix(in srgb,currentColor 15%,transparent)}
+.dfn-panel .dfn-panel-copy-btn:active svg{background:color-mix(in srgb,currentColor 30%,transparent);box-shadow:inset 0 1px 2px color-mix(in srgb,currentColor 50%,transparent)}
+.respec-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+</style>
+    
+    
+<title>Linked Web Storage Access Requests and Grants 1.0</title>
+    
+<style id="respec-mainstyle">
+@keyframes pop{
+0%{transform:scale(1,1)}
+25%{transform:scale(1.25,1.25);opacity:.75}
+100%{transform:scale(1,1)}
+}
+a.internalDFN{color:inherit;border-bottom:1px solid #99c;text-decoration:none}
+a.externalDFN{color:inherit;border-bottom:1px dotted #ccc;text-decoration:none}
+a.bibref{text-decoration:none}
+.respec-offending-element:target{animation:pop .25s ease-in-out 0s 1}
+.respec-offending-element,a[href].respec-offending-element{text-decoration:red wavy underline}
+@supports not (text-decoration:red wavy underline){
+.respec-offending-element:not(pre){display:inline-block}
+.respec-offending-element{background:url(data:image/gif;base64,R0lGODdhBAADAPEAANv///8AAP///wAAACwAAAAABAADAEACBZQjmIAFADs=) bottom repeat-x}
+}
+#references :target{background:#eaf3ff;animation:pop .4s ease-in-out 0s 1}
+@media (prefers-color-scheme:dark){
+#references :target{background:color-mix(in srgb, #eaf3ff 15%, transparent)}
+}
+body:has(input[name=color-scheme][value=dark]:checked) #references :target{background:color-mix(in srgb, #eaf3ff 15%, transparent)}
+cite .bibref{font-style:italic}
+a[href].orcid{padding-left:4px;padding-right:4px}
+a[href].orcid>svg{margin-bottom:-2px}
+ol.tof,ul.tof{list-style:none outside none}
+.caption{margin-top:.5em;font-style:italic}
+#issue-summary>ul{column-count:2}
+#issue-summary li{list-style:none}
+details.respec-tests-details{margin-left:1em;display:inline-block;vertical-align:top}
+details.respec-tests-details>*{padding-right:2em}
+details.respec-tests-details[open]{z-index:999999;position:absolute;border:thin solid #cad3e2;border-radius:.3em;background-color:#fff;padding-bottom:.5em}
+details.respec-tests-details[open]>summary{border-bottom:thin solid #cad3e2;padding-left:1em;margin-bottom:1em;line-height:2em}
+details.respec-tests-details>ul{width:100%;margin-top:-.3em}
+details.respec-tests-details>li{padding-left:1em}
+.self-link:hover{opacity:1;text-decoration:none;background-color:transparent}
+aside.example .marker>a.self-link{color:inherit}
+.header-wrapper{display:flex;align-items:baseline}
+:is(h2,h3,h4,h5,h6):not(:where(#toc>h2,#abstract>h2,#sotd>h2,.head>h2)):has(+a.self-link){position:relative;left:-.5em}
+:is(h2,h3,h4,h5,h6):not(:where(#toch2))+a.self-link{color:inherit;order:-1;position:relative;left:-1.1em;font-size:1rem;opacity:.8;text-decoration:none}
+:is(h2,h3,h4,h5,h6)+a.self-link::before{content:"§"}
+:is(h2,h3)+a.self-link{top:-.2em}
+:is(h2,h3)+a.self-link::before{color:var(--heading-text)}
+@media (max-width:767px){
+dd{margin-left:0}
+}
+@media print{
+.removeOnSave{display:none}
+}
+body:has(input[name=color-scheme][value=light]:checked),head:not(:has(meta[name=color-scheme][content~=dark]))+body{color-scheme:light}
+body:has(input[name=color-scheme][value=dark]:checked){color-scheme:dark}
+</style>
+    
+<link rel="stylesheet" href="local.css">
+    
+  
+<meta name="color-scheme" content="light">
+<meta name="description" content="This document defines a mechanism for the Linked Web Storage (LWS) protocol by which an agent
+        can request access to resources in a storage and a storage controller can grant access
+        with defined constraints.">
+<style>
+.hljs,body:has(input[name=color-scheme][value=light]:checked) .hljs,head:not(:has(meta[name=color-scheme][content~=dark]))+body .hljs{--base:#fafafa;--mono-1:#383a42;--mono-2:#686b77;--mono-3:#717277;--hue-1:#0b76c5;--hue-2:#336ae3;--hue-3:#a626a4;--hue-4:#42803c;--hue-5:#ca4706;--hue-5-2:#c91243;--hue-6:#986801;--hue-6-2:#9a6a01}
+@media (prefers-color-scheme:dark){
+.hljs{
+  --base: #282c34;
+  --mono-1: #abb2bf;
+  --mono-2: #818896;
+  --mono-3: #5c6370;
+  --hue-1: #56b6c2;
+  --hue-2: #61aeee;
+  --hue-3: #c678dd;
+  --hue-4: #98c379;
+  --hue-5: #e06c75;
+  --hue-5-2: #be5046;
+  --hue-6: #d19a66;
+  --hue-6-2: #e6c07b;
+}
+}
+body:has(input[name=color-scheme][value=dark]:checked) .hljs{
+  --base: #282c34;
+  --mono-1: #abb2bf;
+  --mono-2: #818896;
+  --mono-3: #5c6370;
+  --hue-1: #56b6c2;
+  --hue-2: #61aeee;
+  --hue-3: #c678dd;
+  --hue-4: #98c379;
+  --hue-5: #e06c75;
+  --hue-5-2: #be5046;
+  --hue-6: #d19a66;
+  --hue-6-2: #e6c07b;
+}
+.hljs{display:block;overflow-x:auto;padding:.5em;color:#383a42;color:var(--mono-1,#383a42);background:#fafafa;background:var(--base,#fafafa)}
+.hljs-comment,.hljs-quote{color:#717277;color:var(--mono-3,#717277);font-style:italic}
+.hljs-doctag,.hljs-formula,.hljs-keyword{color:#a626a4;color:var(--hue-3,#a626a4)}
+.hljs-deletion,.hljs-name,.hljs-section,.hljs-selector-tag,.hljs-subst{color:#ca4706;color:var(--hue-5,#ca4706);font-weight:700}
+.hljs-literal{color:#0b76c5;color:var(--hue-1,#0b76c5)}
+.hljs-addition,.hljs-attribute,.hljs-meta-string,.hljs-regexp,.hljs-string{color:#42803c;color:var(--hue-4,#42803c)}
+.hljs-built_in,.hljs-class .hljs-title{color:#9a6a01;color:var(--hue-6-2,#9a6a01)}
+.hljs-attr,.hljs-number,.hljs-selector-attr,.hljs-selector-class,.hljs-selector-pseudo,.hljs-template-variable,.hljs-type,.hljs-variable{color:#986801;color:var(--hue-6,#986801)}
+.hljs-bullet,.hljs-link,.hljs-meta,.hljs-selector-id,.hljs-symbol,.hljs-title{color:#336ae3;color:var(--hue-2,#336ae3)}
+.hljs-emphasis{font-style:italic}
+.hljs-strong{font-weight:700}
+.hljs-link{text-decoration:underline}
+</style>
+<style>
+var:hover{text-decoration:underline;cursor:pointer}
+var.respec-hl{color:var(--color,#000);background-color:var(--bg-color);box-shadow:0 0 0 2px var(--bg-color)}
+@media (prefers-color-scheme:dark){
+var.respec-hl{filter:saturate(.9) brightness(.9)}
+}
+var.respec-hl-c1{--bg-color:#f4d200}
+var.respec-hl-c2{--bg-color:#ff87a2}
+var.respec-hl-c3{--bg-color:#96e885}
+var.respec-hl-c4{--bg-color:#3eeed2}
+var.respec-hl-c5{--bg-color:#eacfb6}
+var.respec-hl-c6{--bg-color:#82ddff}
+var.respec-hl-c7{--bg-color:#ffbcf2}
+@media print{
+var.respec-hl{background:0 0;color:#000;box-shadow:unset}
+}
+</style>
+<style>
+var[data-type]{position:relative}
+var[data-type]::after,var[data-type]::before{position:absolute;left:50%;top:-6px;opacity:0;transition:opacity .4s;pointer-events:none}
+var[data-type]::before{content:"";transform:translateX(-50%);border-width:4px 6px 0 6px;border-style:solid;border-color:transparent;border-top-color:#222}
+var[data-type]::after{content:attr(data-type);transform:translateX(-50%) translateY(-100%);background:#222;text-align:center;font-family:"Dank Mono","Fira Code",monospace;font-style:normal;padding:6px;border-radius:3px;color:#daca88;text-indent:0;font-weight:400}
+var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
+</style>
+<script id="initialUserConfig" type="application/json">{
+  "specStatus": "ED",
+  "shortName": "lws10-access",
+  "edDraftURI": "https://w3c.github.io/lws-protocol/lws10-access/",
+  "editors": [
+    {
+      "name": "Jesse Wright",
+      "w3cid": "132252",
+      "company": "University of Oxford",
+      "companyURL": "https://www.ox.ac.uk/"
+    },
+    {
+      "name": "Erich Bremer",
+      "w3cid": "45759",
+      "company": "Stony Brook University",
+      "companyURL": "https://www.stonybrook.edu/"
+    }
+  ],
+  "github": "w3c/lws-protocol",
+  "xref": [
+    "web-platform"
+  ],
+  "group": "lws",
+  "localBiblio": {
+    "LWS10-CORE": {
+      "title": "Linked Web Storage Protocol 1.0",
+      "href": "https://www.w3.org/TR/lws10-core/",
+      "publisher": "W3C",
+      "status": "WD",
+      "id": "lws10-core"
+    },
+    "LWS10-ODRL-PROFILE": {
+      "title": "Linked Web Storage ODRL Access Profile 1.0",
+      "href": "https://w3c.github.io/lws-protocol/lws10-odrl-profile/",
+      "publisher": "W3C",
+      "status": "ED",
+      "id": "lws10-odrl-profile"
+    }
+  },
+  "publishDate": "2026-12-07",
+  "publishISODate": "2026-12-07T00:00:00.000Z",
+  "generatedSubtitle": "W3C Editor's Draft 07 December 2026"
+}</script>
+<link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/W3C-ED">
+<link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/dark.css" disabled=""></head>
+  <body class="h-entry" data-cite="web-platform"><div class="head">
+    <p class="logos"><a class="logo" href="https://www.w3.org/"><img crossorigin="" alt="W3C" height="48" src="https://www.w3.org/StyleSheets/TR/2021/logos/W3C" width="72">
+  </a></p>
+    <h1 id="title" class="title">Linked Web Storage Access Requests and Grants 1.0</h1> 
+    <p id="w3c-state"><a href="https://www.w3.org/standards/types#ED">W3C Editor's Draft</a> <time class="dt-published" datetime="2026-12-07">07 December 2026</time></p>
+    <details open="">
+      <summary>More details about this document</summary>
+      <dl>
+        <dt>This version:</dt><dd>
+                  <a class="u-url" href="https://w3c.github.io/lws-protocol/lws10-access/">https://w3c.github.io/lws-protocol/lws10-access/</a>
+                </dd>
+        <dt>Latest published version:</dt><dd>
+                  <a href="https://www.w3.org/TR/lws10-access/">https://www.w3.org/TR/lws10-access/</a>
+                </dd>
+        <dt>Latest editor's draft:</dt><dd><a href="https://w3c.github.io/lws-protocol/lws10-access/">https://w3c.github.io/lws-protocol/lws10-access/</a></dd>
+        <dt>History:</dt><dd>
+                        <a href="https://www.w3.org/standards/history/lws10-access/">https://www.w3.org/standards/history/lws10-access/</a>
+                      </dd><dd>
+                        <a href="https://github.com/w3c/lws-protocol/commits/">Commit history</a>
+                      </dd>
+        
+        
+        
+        
+        
+        <dt>
+                  Editors:
+                </dt><dd class="editor p-author h-card vcard" data-editor-id="132252">
+    <span class="p-name fn">Jesse Wright</span> (<a class="p-org org h-org" href="https://www.ox.ac.uk/">University of Oxford</a>)
+  </dd><dd class="editor p-author h-card vcard" data-editor-id="45759">
+    <span class="p-name fn">Erich Bremer</span> (<a class="p-org org h-org" href="https://www.stonybrook.edu/">Stony Brook University</a>)
+  </dd>
+        
+        
+        <dt>Feedback:</dt><dd>
+        <a href="https://github.com/w3c/lws-protocol/">GitHub w3c/lws-protocol</a>
+        (<a href="https://github.com/w3c/lws-protocol/pulls/">pull requests</a>,
+        <a href="https://github.com/w3c/lws-protocol/issues/new/choose">new issue</a>,
+        <a href="https://github.com/w3c/lws-protocol/issues/">open issues</a>)
+      </dd>
+        
+        
+      </dl>
+    </details>
+    
+    
+    <p class="copyright">
+    <a href="https://www.w3.org/policies/#copyright">Copyright</a>
+    ©
+    2026
+    
+    <a href="https://www.w3.org/">World Wide Web Consortium</a>.
+    <abbr title="World Wide Web Consortium">W3C</abbr><sup>®</sup>
+    <a href="https://www.w3.org/policies/#Legal_Disclaimer">liability</a>,
+    <a href="https://www.w3.org/policies/#W3C_Trademarks">trademark</a> and
+    <a rel="license" href="https://www.w3.org/copyright/software-license-2023/" title="W3C Software and Document Notice and License">permissive document license</a> rules apply.
+  </p>
+    <hr title="Separator for header">
+  </div>
+    <section id="abstract" class="introductory"><h2>Abstract</h2>
+      <p>
+        This document defines a mechanism for the Linked Web Storage (LWS) protocol by which an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a>
+        can request access to resources in a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a> and a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-controller">storage controller</a> can grant access
+        with defined constraints.
+      </p>
+    </section>
+    <section id="sotd" class="introductory"><h2>Status of This Document</h2><p><em>This section describes the status of this
+      document at the time of its publication. A list of current <abbr title="World Wide Web Consortium">W3C</abbr>
+      publications and the latest revision of this technical report can be found
+      in the
+      <a href="https://www.w3.org/TR/"><abbr title="World Wide Web Consortium">W3C</abbr> standards and drafts index</a>.</em></p>
+      <p>
+        This is an unofficial proposal.
+      </p>
+    <p>
+    This document was published by the <a href="https://www.w3.org/groups/wg/lws">Linked Web Storage Working Group</a> as
+    an Editor's Draft. 
+  </p><p>Publication as
+  an Editor's Draft does not imply endorsement
+  by <abbr title="World Wide Web Consortium">W3C</abbr> and its Members. </p><p>
+    This is a draft document and may be updated, replaced, or obsoleted by other
+    documents at any time. It is inappropriate to cite this document as other
+    than a work in progress.
+    
+  </p><p>
+    
+        This document was produced by a group
+        operating under the
+        <a href="https://www.w3.org/policies/patent-policy/"><abbr title="World Wide Web Consortium">W3C</abbr> Patent
+          Policy</a>.
+      
+    
+                    <abbr title="World Wide Web Consortium">W3C</abbr> maintains a
+                    <a rel="disclosure" href="https://www.w3.org/groups/wg/lws/ipr">public list of any patent disclosures</a>
+            made in connection with the deliverables of
+            the group; that page also includes
+            instructions for disclosing a patent. An individual who has actual
+            knowledge of a patent that the individual believes contains
+            <a href="https://www.w3.org/policies/patent-policy/#def-essential">Essential Claim(s)</a>
+            must disclose the information in accordance with
+            <a href="https://www.w3.org/policies/patent-policy/#sec-Disclosure">section 6 of the <abbr title="World Wide Web Consortium">W3C</abbr> Patent Policy</a>.
+          
+  </p><p>
+                          This document is governed by the
+                          <a id="w3c_process_revision" href="https://www.w3.org/policies/process/20250818/">18 August 2025 <abbr title="World Wide Web Consortium">W3C</abbr> Process Document</a>.
+                        </p></section><nav id="toc"><h2 class="introductory" id="table-of-contents">Table of Contents</h2><ol class="toc"><li class="tocline"><a class="tocxref" href="#abstract">Abstract</a></li><li class="tocline"><a class="tocxref" href="#sotd">Status of This Document</a></li><li class="tocline"><a class="tocxref" href="#introduction"><bdi class="secno">1. </bdi>Introduction</a></li><li class="tocline"><a class="tocxref" href="#conformance"><bdi class="secno">2. </bdi>Conformance</a></li><li class="tocline"><a class="tocxref" href="#terminology"><bdi class="secno">3. </bdi>Terminology</a></li><li class="tocline"><a class="tocxref" href="#access-discovery"><bdi class="secno">4. </bdi>Discovery</a></li><li class="tocline"><a class="tocxref" href="#access-data-model"><bdi class="secno">5. </bdi>Data Model</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#access-type-property"><bdi class="secno">5.1 </bdi>Types</a></li><li class="tocline"><a class="tocxref" href="#access-storage-property"><bdi class="secno">5.2 </bdi>Storage</a></li><li class="tocline"><a class="tocxref" href="#access-inbox-property"><bdi class="secno">5.3 </bdi>Inbox</a></li><li class="tocline"><a class="tocxref" href="#access-property"><bdi class="secno">5.4 </bdi>Access</a></li></ol></li><li class="tocline"><a class="tocxref" href="#access-serialization"><bdi class="secno">6. </bdi>Serialization</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#json-ld-serialization"><bdi class="secno">6.1 </bdi>JSON-LD Serialization</a></li></ol></li><li class="tocline"><a class="tocxref" href="#access-protocol"><bdi class="secno">7. </bdi>Protocol</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#access-request-endpoint"><bdi class="secno">7.1 </bdi>Access Request Endpoint</a></li><li class="tocline"><a class="tocxref" href="#access-grant-endpoint"><bdi class="secno">7.2 </bdi>Access Grant Endpoint</a></li></ol></li><li class="tocline"><a class="tocxref" href="#access-notifications"><bdi class="secno">8. </bdi>Notifications</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#access-notification-events"><bdi class="secno">8.1 </bdi>Notification Events</a></li></ol></li><li class="tocline"><a class="tocxref" href="#security-considerations"><bdi class="secno">9. </bdi>Security Considerations</a></li><li class="tocline"><a class="tocxref" href="#privacy-considerations"><bdi class="secno">10. </bdi>Privacy Considerations</a></li><li class="tocline"><a class="tocxref" href="#references"><bdi class="secno">A. </bdi>References</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#normative-references"><bdi class="secno">A.1 </bdi>Normative references</a></li><li class="tocline"><a class="tocxref" href="#informative-references"><bdi class="secno">A.2 </bdi>Informative references</a></li></ol></li></ol></nav>
+
+    <section id="introduction"><div class="header-wrapper"><h2 id="x1-introduction"><bdi class="secno">1. </bdi>Introduction</h2><a class="self-link" href="#introduction" aria-label="Permalink for Section 1."></a></div>
+      
+      <p>
+        Access Requests and Grants provide a mechanism for an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a> to request access to
+        resources and for a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-controller">storage controller</a> to grant access with defined constraints.
+        The endpoints for requesting and granting access act as a type of specialized inbox.
+      </p>
+
+      <p>
+        An <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a> does not present an <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-1">access grant</a> to a server as an authorization token.
+        Rather, the <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-2">access grant</a> serves as a record of what was authorized, to whom,
+        and under what constraints. When an <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-3">access grant</a> is created or revoked (deleted), it
+        is the responsibility of the server to adjust any underlying access policy to account for the
+        change. The interaction between an <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-4">access grant</a> endpoint and a particular policy
+        enforcement layer is out of scope for this specification.
+      </p>
+
+      <p>
+        The <a href="#dfn-access-profiles" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-profiles-1">access profile</a> defined in [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-odrl-profile" title="Linked Web Storage ODRL Access Profile 1.0">LWS10-ODRL-PROFILE</a></cite>] is based on concepts from the
+        <a href="https://www.w3.org/TR/odrl-model/">Open Digital Rights Language</a> (ODRL), including
+        actions, constraints, and assignees. Other profiles could use a different conceptual framework.
+      </p>
+    </section>
+
+    <section id="conformance"><div class="header-wrapper"><h2 id="x2-conformance"><bdi class="secno">2. </bdi>Conformance</h2><a class="self-link" href="#conformance" aria-label="Permalink for Section 2."></a></div><p>As well as sections marked as non-normative, all authoring guidelines, diagrams, examples, and notes in this specification are non-normative. Everything else in this specification is normative.</p><p>
+        The key words <em class="rfc2119">MAY</em>, <em class="rfc2119">MUST</em>, <em class="rfc2119">OPTIONAL</em>, <em class="rfc2119">RECOMMENDED</em>, <em class="rfc2119">REQUIRED</em>, and <em class="rfc2119">SHOULD</em> in this document
+        are to be interpreted as described in
+        <a href="https://www.rfc-editor.org/info/bcp14">BCP 14</a>
+        [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc2119" title="Key words for use in RFCs to Indicate Requirement Levels">RFC2119</a></cite>] [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8174" title="Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words">RFC8174</a></cite>]
+        when, and only when, they appear in all
+        capitals, as shown here.
+      </p>
+      <p>
+        This specification defines conformance criteria for two classes of product: a client and a server.
+        A product conforms to this specification if it complies with all of the "<em class="rfc2119">MUST</em>" statements that apply
+        to its class.
+      </p>
+    </section>
+
+    <section id="terminology"><div class="header-wrapper"><h2 id="x3-terminology"><bdi class="secno">3. </bdi>Terminology</h2><a class="self-link" href="#terminology" aria-label="Permalink for Section 3."></a></div>
+      
+
+      <p>
+        The terms "<dfn data-lt="agents" id="dfn-agents" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a></dfn>",
+        "<dfn id="dfn-storage" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a></dfn>",
+        "<dfn data-lt="storage controllers" id="dfn-storage-controllers" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-storage-controller">storage controller</a></dfn>",
+        "<dfn data-lt="storage description resource" id="dfn-storage-description-resource" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-storage-description-resource">storage description</a></dfn>",
+        and "<dfn data-lt="Storage Resources" data-plurals="storage resources" id="dfn-storage-resources" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resource</a></dfn>"
+        are defined by the Linked Web Storage Protocol [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>].
+      </p>
+
+      <p>
+        This specification defines the following terms:
+      </p>
+      <ul>
+        <li><dfn data-plurals="access grants" id="dfn-access-grant" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">access grant</dfn> — a data object created by a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-controller">storage controller</a>, expressing
+        an ability for an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a> to perform specific actions on <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resources</a> within certain
+        defined constraints.</li>
+        <li><dfn data-lt="access profiles|access profile" id="dfn-access-profiles" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">access profile</dfn> — an access profile describes the
+        requirements for expressing a valid access policy. Every access profile is identified
+        with a URI, and a server indicates support for one or more access profiles by
+        referencing them in the <code>conformsTo</code> property of a service object in its
+        <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-description-resource">storage description</a> resource.</li>
+        <li><dfn data-plurals="access requests" id="dfn-access-request" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">access request</dfn> — a data object submitted by an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a>, expressing a
+        request to perform specific actions on <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resources</a>, including the desired scope
+        and constraints.</li>
+      </ul>
+    </section>
+
+    <section id="access-discovery"><div class="header-wrapper"><h2 id="x4-discovery"><bdi class="secno">4. </bdi>Discovery</h2><a class="self-link" href="#access-discovery" aria-label="Permalink for Section 4."></a></div>
+      
+
+      <p>
+        A storage <em class="rfc2119">MAY</em> advertise support for <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-1">access requests</a> and <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-5">access grants</a>
+        in its <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-description-resource">storage description resource</a>. When such support is advertised, a service
+        object describing an endpoint for <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-2">access requests</a> <em class="rfc2119">MUST</em> have a
+        <code>type</code> equal to the string <code>AccessRequestService</code>, and a
+        service object describing an endpoint for <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-6">access grants</a> <em class="rfc2119">MUST</em> have a
+        <code>type</code> equal to the string <code>AccessGrantService</code>. A service
+        object <em class="rfc2119">SHOULD</em> include a <code>conformsTo</code> property whose value is a collection
+        of one or more URIs identifying the <a href="#dfn-access-profiles" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-profiles-2">access profiles</a> supported at that
+        endpoint. Additional properties <em class="rfc2119">MAY</em> be included:
+      </p>
+
+      <div class="example" id="example-storage-description-with-access-request-and-grant-services">
+        <div class="marker">
+    <a class="self-link" href="#example-storage-description-with-access-request-and-grant-services">Example<bdi> 1</bdi></a><span class="example-title">: Storage Description with access request and grant services</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"@context"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-string">"https://www.w3.org/ns/cid/v1"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-string">"https://www.w3.org/ns/lws/v1"</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Storage"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"service"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"StorageRoot"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"serviceEndpoint"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/root/"</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"AccessRequestService"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"serviceEndpoint"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://access.example/request/"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"conformsTo"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"https://www.w3.org/ns/lws#AccessProfile"</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"AccessGrantService"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"serviceEndpoint"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://access.example/grant/"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"conformsTo"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"https://www.w3.org/ns/lws#AccessProfile"</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+    </section>
+
+    <section id="access-data-model"><div class="header-wrapper"><h2 id="x5-data-model"><bdi class="secno">5. </bdi>Data Model</h2><a class="self-link" href="#access-data-model" aria-label="Permalink for Section 5."></a></div>
+      
+
+      <p>
+        An <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-3">access request</a> or <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-7">access grant</a> is a data object that expresses properties
+        for identity and routing, as well as an <code>access</code> object that describes the
+        requested or permitted operations. A profile that describes <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-4">access requests</a> using
+        ODRL concepts is described in [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-odrl-profile" title="Linked Web Storage ODRL Access Profile 1.0">LWS10-ODRL-PROFILE</a></cite>].
+      </p>
+
+      <p>
+        The following example illustrates an <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-5">access request</a>. The example is shown
+        using the JSON-LD serialization defined in <a href="#json-ld-serialization" class="sec-ref"><bdi class="secno">6.1 </bdi>JSON-LD Serialization</a>.
+      </p>
+
+      <div class="example" id="example-access-request">
+        <div class="marker">
+    <a class="self-link" href="#example-access-request">Example<bdi> 2</bdi></a><span class="example-title">: Access Request</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"@context"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-string">"https://www.w3.org/ns/lws/v1"</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"AccessRequest"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"inbox"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent/inbox/"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"storage"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"AccessPolicy"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"action"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"read"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"create"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"assignee"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"target"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"StorageResource"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"value"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"https://storage.example/root/projects/"</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"constraint"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+      <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"purpose"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"eq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://purpose.example/collaboration"</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"dateTime"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"lteq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"2026-06-09T10:00:00Z"</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+
+      <p>
+        The following example illustrates an <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-8">access grant</a>. The example is shown
+        using the JSON-LD serialization defined in <a href="#json-ld-serialization" class="sec-ref"><bdi class="secno">6.1 </bdi>JSON-LD Serialization</a>.
+      </p>
+
+      <div class="example" id="example-access-grant">
+        <div class="marker">
+    <a class="self-link" href="#example-access-grant">Example<bdi> 3</bdi></a><span class="example-title">: Access Grant</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"@context"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-string">"https://www.w3.org/ns/lws/v1"</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"AccessGrant"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"storage"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"AccessPolicy"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"action"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"read"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"assignee"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"target"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"StorageResource"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"value"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"https://storage.example/root/projects/"</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"constraint"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+      <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"purpose"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"eq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://purpose.example/collaboration"</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"dateTime"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"lteq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"2026-06-09T10:00:00Z"</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+
+      <p>
+        Other properties <em class="rfc2119">MAY</em> be present on <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-6">access requests</a> and <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-9">access grants</a>.
+      </p>
+
+      <section id="access-type-property"><div class="header-wrapper"><h3 id="x5-1-types"><bdi class="secno">5.1 </bdi>Types</h3><a class="self-link" href="#access-type-property" aria-label="Permalink for Section 5.1"></a></div>
+        
+
+        <p>
+          The <code>type</code> property expresses the type of the document.
+        </p>
+
+        <p>
+          The value of the <code>type</code> property <em class="rfc2119">MUST</em> be one or more
+          <a href="https://www.w3.org/TR/json-ld11/#dfn-term">terms</a> and
+          <a href="https://url.spec.whatwg.org/#absolute-url-string">absolute URL strings</a>. For an
+          <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-7">access request</a>, the value <em class="rfc2119">MUST</em> include the term <code>AccessRequest</code>.
+          For an <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-10">access grant</a>, the value <em class="rfc2119">MUST</em> include the term
+          <code>AccessGrant</code>. Additional type values <em class="rfc2119">MAY</em> be included.
+        </p>
+
+        <p>
+          This property is <em class="rfc2119">REQUIRED</em>.
+        </p>
+
+        <p>
+          This document defines the following type values for <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-8">access requests</a> and
+          <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-11">access grants</a>:
+        </p>
+
+        <ul>
+          <li>
+            <code>AccessRequest</code> — a request by an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a> for access to resources.
+          </li>
+          <li>
+            <code>AccessGrant</code> — an authorization by a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-controller">storage controller</a> granting
+            access to resources.
+          </li>
+        </ul>
+
+        <div class="example" id="example-type-property">
+        <div class="marker">
+    <a class="self-link" href="#example-type-property">Example<bdi> 4</bdi></a><span class="example-title">: type property</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"AccessGrant"</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="access-storage-property"><div class="header-wrapper"><h3 id="x5-2-storage"><bdi class="secno">5.2 </bdi>Storage</h3><a class="self-link" href="#access-storage-property" aria-label="Permalink for Section 5.2"></a></div>
+        
+
+        <p>
+          The <code>storage</code> property identifies the LWS storage to which the
+          <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-9">access request</a> or <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-12">access grant</a> is scoped.
+        </p>
+
+        <p>
+          The value of the <code>storage</code> property <em class="rfc2119">MUST</em> be a URI.
+        </p>
+
+        <p>
+          This property is <em class="rfc2119">REQUIRED</em>.
+        </p>
+
+        <div class="example" id="example-storage-property">
+        <div class="marker">
+    <a class="self-link" href="#example-storage-property">Example<bdi> 5</bdi></a><span class="example-title">: storage property</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"storage"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/"</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="access-inbox-property"><div class="header-wrapper"><h3 id="x5-3-inbox"><bdi class="secno">5.3 </bdi>Inbox</h3><a class="self-link" href="#access-inbox-property" aria-label="Permalink for Section 5.3"></a></div>
+        
+
+        <p>
+          The <code>inbox</code> property specifies a URI for receiving notifications related to
+          the <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-10">access request</a> or <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-13">access grant</a>
+          (see <a href="#access-notifications" class="sec-ref"><bdi class="secno">8. </bdi>Notifications</a>).
+        </p>
+
+        <p>
+          The value of the <code>inbox</code> property <em class="rfc2119">MUST</em> be a URI.
+        </p>
+
+        <p>
+          This property is <em class="rfc2119">OPTIONAL</em>.
+        </p>
+
+        <div class="example" id="example-inbox-property">
+        <div class="marker">
+    <a class="self-link" href="#example-inbox-property">Example<bdi> 6</bdi></a><span class="example-title">: inbox property</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"inbox"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent/inbox/"</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="access-property"><div class="header-wrapper"><h3 id="x5-4-access"><bdi class="secno">5.4 </bdi>Access</h3><a class="self-link" href="#access-property" aria-label="Permalink for Section 5.4"></a></div>
+        
+
+        <p>
+          The <code>access</code> property describes the characteristics of one or more
+          <a href="#dfn-access-profiles" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-profiles-3">access profiles</a>, based on the profiles supported by a server. A
+          profile based on the
+          <a href="https://www.w3.org/TR/odrl-model/">ODRL Information Model</a> is described
+          in [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-odrl-profile" title="Linked Web Storage ODRL Access Profile 1.0">LWS10-ODRL-PROFILE</a></cite>].
+        </p>
+
+        <p>
+          The value of the <code>access</code> property <em class="rfc2119">MUST</em> be a collection of one or more
+          objects.
+        </p>
+
+        <p>
+          This property is <em class="rfc2119">REQUIRED</em>.
+        </p>
+      </section>
+    </section>
+
+    <section id="access-serialization"><div class="header-wrapper"><h2 id="x6-serialization"><bdi class="secno">6. </bdi>Serialization</h2><a class="self-link" href="#access-serialization" aria-label="Permalink for Section 6."></a></div>
+      
+
+      <p>
+        The data model defined in this section is independent of any particular
+        serialization.
+      </p>
+
+      <section id="json-ld-serialization"><div class="header-wrapper"><h3 id="x6-1-json-ld-serialization"><bdi class="secno">6.1 </bdi>JSON-LD Serialization</h3><a class="self-link" href="#json-ld-serialization" aria-label="Permalink for Section 6.1"></a></div>
+        
+
+        <p>
+          This specification defines a JSON-LD serialization for <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-11">access requests</a> and
+          <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-14">access grants</a>. Documents using this serialization <em class="rfc2119">MUST</em> include an
+          <code>@context</code> property whose value is an ordered set that includes
+          <code>https://www.w3.org/ns/lws/v1</code>. Additional context entries <em class="rfc2119">MAY</em> be
+          included to define extension terms.
+        </p>
+
+        <p>
+          The media type associated with this serialization is
+          <code>application/ld+json; profile="https://www.w3.org/ns/lws/v1"</code>; documents using
+          this serialization conform to the
+          <a href="https://www.w3.org/TR/lws10-core/#dfn-lws-profile">LWS profile</a>.
+        </p>
+
+        <div class="example" id="example-json-ld-context">
+        <div class="marker">
+    <a class="self-link" href="#example-json-ld-context">Example<bdi> 7</bdi></a><span class="example-title">: JSON-LD @context</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"@context"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-string">"https://www.w3.org/ns/lws/v1"</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+    </section>
+
+    <section id="access-protocol"><div class="header-wrapper"><h2 id="x7-protocol"><bdi class="secno">7. </bdi>Protocol</h2><a class="self-link" href="#access-protocol" aria-label="Permalink for Section 7."></a></div>
+      
+
+      <p>
+        The <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-12">access request</a> and <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-15">access grant</a> endpoints are LWS containers and <em class="rfc2119">MUST</em>
+        conform to the rules defined in [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>].
+      </p>
+
+      <p>
+        These endpoints minimally require support for GET and POST operations. The DELETE operation
+        is <em class="rfc2119">RECOMMENDED</em>. Other operations <em class="rfc2119">MAY</em> be supported.
+      </p>
+
+      <p>
+        These endpoints <em class="rfc2119">MUST</em> support the JSON-LD serialization defined in
+        <a href="#json-ld-serialization" class="sec-ref"><bdi class="secno">6.1 </bdi>JSON-LD Serialization</a> for both request and response payloads. Servers
+        <em class="rfc2119">MAY</em> support additional serializations.
+      </p>
+
+      <p>
+        An <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a> creates an <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-13">access request</a> by submitting a <code>POST</code> request to the
+        <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-14">access request</a> endpoint. A <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-controller">storage controller</a> creates an <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-16">access grant</a> by
+        submitting a <code>POST</code> request to the <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-17">access grant</a> endpoint.
+      </p>
+
+      <p>
+        A successful POST operation <em class="rfc2119">MUST</em> respond with a <code>Location</code> header set to
+        the URL of the new resource.
+      </p>
+
+      <section id="access-request-endpoint"><div class="header-wrapper"><h3 id="x7-1-access-request-endpoint"><bdi class="secno">7.1 </bdi>Access Request Endpoint</h3><a class="self-link" href="#access-request-endpoint" aria-label="Permalink for Section 7.1"></a></div>
+        
+
+        <ul>
+          <li><code>POST /</code> — Create an access request.</li>
+          <li><code>GET /</code> — Retrieve a list of access requests.</li>
+          <li><code>GET /:id</code> — Retrieve a specific access request.</li>
+          <li><code>DELETE /:id</code> — Cancel an access request.</li>
+        </ul>
+      </section>
+
+      <section id="access-grant-endpoint"><div class="header-wrapper"><h3 id="x7-2-access-grant-endpoint"><bdi class="secno">7.2 </bdi>Access Grant Endpoint</h3><a class="self-link" href="#access-grant-endpoint" aria-label="Permalink for Section 7.2"></a></div>
+        
+
+        <ul>
+          <li><code>POST /</code> — Create an access grant.</li>
+          <li><code>GET /</code> — Retrieve a list of access grants.</li>
+          <li><code>GET /:id</code> — Retrieve a specific access grant.</li>
+          <li><code>DELETE /:id</code> — Revoke an access grant.</li>
+        </ul>
+      </section>
+    </section>
+
+    <section id="access-notifications"><div class="header-wrapper"><h2 id="x8-notifications"><bdi class="secno">8. </bdi>Notifications</h2><a class="self-link" href="#access-notifications" aria-label="Permalink for Section 8."></a></div>
+      
+
+      <div class="issue closed" id="issue-container-number-103"><div class="issue-title marker" id="h-issue"><a href="https://github.com/w3c/lws-protocol/issues/103"><span class="issue-number">Issue 103</span></a><span class="issue-label">: LWS Notifications Feature <a class="respec-gh-label" href="https://github.com/w3c/lws-protocol/issues/?q=is%3Aissue+is%3Aopen+label%3A%22work-item%22" style="background-color: rgb(25, 57, 250); color: rgb(255, 255, 255);" aria-label="GitHub label: work-item">work-item</a></span></div><p class="">
+        This section needs to align with the yet-to-be-defined notification section of LWS.
+      </p></div>
+
+      <p>
+        Notifications provide a mechanism for informing <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agents">agents</a> and <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-controller">storage controllers</a> about changes to
+        <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-15">access requests</a> and <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-18">access grants</a>. When an <code>inbox</code> property is
+        present on an <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-16">access request</a> or <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-19">access grant</a>, the server <em class="rfc2119">SHOULD</em> deliver
+        notifications to that endpoint, informing an
+        assignee of the event.
+      </p>
+
+      <p>
+        The serialization of notifications <em class="rfc2119">MUST</em> conform to the requirements of the LWS
+        notification data model.
+      </p>
+
+      <p>
+        Notifications delivered to an <code>inbox</code> endpoint <em class="rfc2119">MUST</em> conform to the
+        requirements defined in the LWS protocol for notification delivery.
+      </p>
+
+      <div class="note" role="note" id="issue-container-generatedID"><div class="note-title marker" id="h-note"><span>Note</span></div><p class="">
+        The notification mechanism described in this section is comparable to the
+        <cite><a class="bibref" data-link-type="biblio" href="#bib-ldn" title="Linked Data Notifications">Linked Data Notifications</a></cite> pattern, in which notifications are discovered
+        via an <code>inbox</code> property and delivered by sending a <code>POST</code>
+        request to that inbox.
+      </p></div>
+
+      <section id="access-notification-events"><div class="header-wrapper"><h3 id="x8-1-notification-events"><bdi class="secno">8.1 </bdi>Notification Events</h3><a class="self-link" href="#access-notification-events" aria-label="Permalink for Section 8.1"></a></div>
+        
+
+        <p>
+          A server <em class="rfc2119">SHOULD</em> send notifications in response to the following events:
+        </p>
+
+        <ul>
+          <li>
+            <strong>Access Request creation</strong>: When a new <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-17">access request</a> is
+            submitted, the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-controller">storage controller</a> <em class="rfc2119">SHOULD</em> be notified.
+          </li>
+          <li>
+            <strong>Access Grant creation</strong>: When a new <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-20">access grant</a> is created,
+            the requesting <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a> <em class="rfc2119">SHOULD</em> be notified at the <code>inbox</code> specified in
+            the associated <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-18">access request</a>.
+          </li>
+        </ul>
+
+        <p>
+          A server <em class="rfc2119">MAY</em> send notifications in response to other events.
+        </p>
+      </section>
+    </section>
+
+    <section id="security-considerations" class="informative"><div class="header-wrapper"><h2 id="x9-security-considerations"><bdi class="secno">9. </bdi>Security Considerations</h2><a class="self-link" href="#security-considerations" aria-label="Permalink for Section 9."></a></div><p><em>This section is non-normative.</em></p>
+      
+
+      <ul>
+        <li>
+          Servers are strongly encouraged to apply authorization rules to both the
+          <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-19">access request</a> and <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-21">access grant</a> endpoints. Write access to the
+          <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-22">access grant</a> endpoint, in particular, should be restricted to authorized
+          storage controllers and specific clients.
+        </li>
+        <li>
+          Because the <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-20">access request</a> endpoint accepts content from external agents,
+          servers are encouraged to implement measures to prevent abuse, such as rate limiting,
+          payload size restrictions, or requiring authentication before accepting submissions.
+          Without such protections, the endpoint may be vulnerable to spam, resource exhaustion,
+          or other forms of unwanted content.
+        </li>
+      </ul>
+    </section>
+
+    <section id="privacy-considerations" class="informative"><div class="header-wrapper"><h2 id="x10-privacy-considerations"><bdi class="secno">10. </bdi>Privacy Considerations</h2><a class="self-link" href="#privacy-considerations" aria-label="Permalink for Section 10."></a></div><p><em>This section is non-normative.</em></p>
+      
+
+      <ul>
+        <li>
+          An <a href="#dfn-access-request" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-request-21">access request</a> or <a href="#dfn-access-grant" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-access-grant-23">access grant</a> can reveal sensitive information
+          about the resources, agents, and purposes involved. Servers are encouraged to limit
+          the visibility of these resources to authorized parties, such as the storage controller
+          and the assignee identified in the document. For example, a storage controller might
+          have the ability to read and delete all resources, while other agents would only have
+          access to the resources for which they are the assignee.
+        </li>
+      </ul>
+    </section>
+  
+
+<section id="references" class="appendix"><div class="header-wrapper"><h2 id="a-references"><bdi class="secno">A. </bdi>References</h2><a class="self-link" href="#references" aria-label="Permalink for Appendix A."></a></div><section id="normative-references"><div class="header-wrapper"><h3 id="a-1-normative-references"><bdi class="secno">A.1 </bdi>Normative references</h3><a class="self-link" href="#normative-references" aria-label="Permalink for Appendix A.1"></a></div>
+    
+    <dl class="bibliography"><dt id="bib-json-ld11">[JSON-LD11]</dt><dd>
+      <a href="https://www.w3.org/TR/json-ld11/"><cite>JSON-LD 1.1</cite></a>. Gregg Kellogg; Pierre-Antoine Champin; Dave Longley.  W3C. 16 July 2020. W3C Recommendation. URL: <a href="https://www.w3.org/TR/json-ld11/">https://www.w3.org/TR/json-ld11/</a>
+    </dd><dt id="bib-lws10-core">[LWS10-CORE]</dt><dd>
+      <a href="https://www.w3.org/TR/lws10-core/"><cite>Linked Web Storage Protocol 1.0</cite></a>.  W3C. W3C Working Draft. URL: <a href="https://www.w3.org/TR/lws10-core/">https://www.w3.org/TR/lws10-core/</a>
+    </dd><dt id="bib-lws10-odrl-profile">[LWS10-ODRL-PROFILE]</dt><dd>
+      <a href="https://w3c.github.io/lws-protocol/lws10-odrl-profile/"><cite>Linked Web Storage ODRL Access Profile 1.0</cite></a>.  W3C. W3C Editor's Draft. URL: <a href="https://w3c.github.io/lws-protocol/lws10-odrl-profile/">https://w3c.github.io/lws-protocol/lws10-odrl-profile/</a>
+    </dd><dt id="bib-rfc2119">[RFC2119]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc2119/"><cite>Key words for use in RFCs to Indicate Requirement Levels</cite></a>. S. Bradner.  IETF. March 1997. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc2119/">https://www.rfc-editor.org/info/rfc2119/</a>
+    </dd><dt id="bib-rfc8174">[RFC8174]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc8174/"><cite>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</cite></a>. B. Leiba.  IETF. May 2017. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc8174/">https://www.rfc-editor.org/info/rfc8174/</a>
+    </dd><dt id="bib-url">[URL]</dt><dd>
+      <a href="https://url.spec.whatwg.org/"><cite>URL Standard</cite></a>. Anne van Kesteren.  WHATWG. Living Standard. URL: <a href="https://url.spec.whatwg.org/">https://url.spec.whatwg.org/</a>
+    </dd></dl>
+  </section><section id="informative-references"><div class="header-wrapper"><h3 id="a-2-informative-references"><bdi class="secno">A.2 </bdi>Informative references</h3><a class="self-link" href="#informative-references" aria-label="Permalink for Appendix A.2"></a></div>
+    
+    <dl class="bibliography"><dt id="bib-ldn">[LDN]</dt><dd>
+      <a href="https://www.w3.org/TR/ldn/"><cite>Linked Data Notifications</cite></a>. Sarven Capadisli; Amy Guy.  W3C. 2 May 2017. W3C Recommendation. URL: <a href="https://www.w3.org/TR/ldn/">https://www.w3.org/TR/ldn/</a>
+    </dd></dl>
+  </section></section><p role="navigation" id="back-to-top">
+    <a href="#title"><abbr title="Back to Top">↑</abbr></a>
+  </p><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-access-grant" aria-label="Details for definition: access grant">
+      <span class="caret"></span>
+      <div>
+        <a class="self-link" href="#dfn-access-grant" aria-label="Permalink for definition: access grant. Activate to close this dialog.">Permalink</a>
+         
+        
+      </div>
+      <p><b>Referenced in:</b></p>
+      <ul class="dfn-panel-refs">
+    <li>
+      <a href="#ref-for-dfn-access-grant-1" title="§ 1. Introduction">§ 1. Introduction</a> <a href="#ref-for-dfn-access-grant-2" title="Reference 2">(2)</a> <a href="#ref-for-dfn-access-grant-3" title="Reference 3">(3)</a> <a href="#ref-for-dfn-access-grant-4" title="Reference 4">(4)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-5" title="§ 4. Discovery">§ 4. Discovery</a> <a href="#ref-for-dfn-access-grant-6" title="Reference 2">(2)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-7" title="§ 5. Data Model">§ 5. Data Model</a> <a href="#ref-for-dfn-access-grant-8" title="Reference 2">(2)</a> <a href="#ref-for-dfn-access-grant-9" title="Reference 3">(3)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-10" title="§ 5.1 Types">§ 5.1 Types</a> <a href="#ref-for-dfn-access-grant-11" title="Reference 2">(2)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-12" title="§ 5.2 Storage">§ 5.2 Storage</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-13" title="§ 5.3 Inbox">§ 5.3 Inbox</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-14" title="§ 6.1 JSON-LD Serialization">§ 6.1 JSON-LD Serialization</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-15" title="§ 7. Protocol">§ 7. Protocol</a> <a href="#ref-for-dfn-access-grant-16" title="Reference 2">(2)</a> <a href="#ref-for-dfn-access-grant-17" title="Reference 3">(3)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-18" title="§ 8. Notifications">§ 8. Notifications</a> <a href="#ref-for-dfn-access-grant-19" title="Reference 2">(2)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-20" title="§ 8.1 Notification Events">§ 8.1 Notification Events</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-21" title="§ 9. Security Considerations">§ 9. Security Considerations</a> <a href="#ref-for-dfn-access-grant-22" title="Reference 2">(2)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-grant-23" title="§ 10. Privacy Considerations">§ 10. Privacy Considerations</a> 
+    </li>
+  </ul> 
+    </div><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-access-profiles" aria-label="Details for definition: access profile">
+      <span class="caret"></span>
+      <div>
+        <a class="self-link" href="#dfn-access-profiles" aria-label="Permalink for definition: access profile. Activate to close this dialog.">Permalink</a>
+         
+        
+      </div>
+      <p><b>Referenced in:</b></p>
+      <ul class="dfn-panel-refs">
+    <li>
+      <a href="#ref-for-dfn-access-profiles-1" title="§ 1. Introduction">§ 1. Introduction</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-profiles-2" title="§ 4. Discovery">§ 4. Discovery</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-profiles-3" title="§ 5.4 Access">§ 5.4 Access</a> 
+    </li>
+  </ul> 
+    </div><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-access-request" aria-label="Details for definition: access request">
+      <span class="caret"></span>
+      <div>
+        <a class="self-link" href="#dfn-access-request" aria-label="Permalink for definition: access request. Activate to close this dialog.">Permalink</a>
+         
+        
+      </div>
+      <p><b>Referenced in:</b></p>
+      <ul class="dfn-panel-refs">
+    <li>
+      <a href="#ref-for-dfn-access-request-1" title="§ 4. Discovery">§ 4. Discovery</a> <a href="#ref-for-dfn-access-request-2" title="Reference 2">(2)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-request-3" title="§ 5. Data Model">§ 5. Data Model</a> <a href="#ref-for-dfn-access-request-4" title="Reference 2">(2)</a> <a href="#ref-for-dfn-access-request-5" title="Reference 3">(3)</a> <a href="#ref-for-dfn-access-request-6" title="Reference 4">(4)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-request-7" title="§ 5.1 Types">§ 5.1 Types</a> <a href="#ref-for-dfn-access-request-8" title="Reference 2">(2)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-request-9" title="§ 5.2 Storage">§ 5.2 Storage</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-request-10" title="§ 5.3 Inbox">§ 5.3 Inbox</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-request-11" title="§ 6.1 JSON-LD Serialization">§ 6.1 JSON-LD Serialization</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-request-12" title="§ 7. Protocol">§ 7. Protocol</a> <a href="#ref-for-dfn-access-request-13" title="Reference 2">(2)</a> <a href="#ref-for-dfn-access-request-14" title="Reference 3">(3)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-request-15" title="§ 8. Notifications">§ 8. Notifications</a> <a href="#ref-for-dfn-access-request-16" title="Reference 2">(2)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-request-17" title="§ 8.1 Notification Events">§ 8.1 Notification Events</a> <a href="#ref-for-dfn-access-request-18" title="Reference 2">(2)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-request-19" title="§ 9. Security Considerations">§ 9. Security Considerations</a> <a href="#ref-for-dfn-access-request-20" title="Reference 2">(2)</a> 
+    </li><li>
+      <a href="#ref-for-dfn-access-request-21" title="§ 10. Privacy Considerations">§ 10. Privacy Considerations</a> 
+    </li>
+  </ul> 
+    </div><script id="respec-highlight-vars">(() => {
+// @ts-check
+
+if (document.respec) {
+  document.respec.ready.then(setupVarHighlighter);
+} else {
+  setupVarHighlighter();
+}
+
+function setupVarHighlighter() {
+  document
+    .querySelectorAll("var")
+    .forEach(varElem => varElem.addEventListener("click", highlightListener));
+}
+
+/**
+ * @param {MouseEvent} ev
+ */
+function highlightListener(ev) {
+  ev.stopPropagation();
+  const varElem = /** @type {HTMLElement} */ (ev.target);
+  const hightligtedElems = highlightVars(varElem);
+  const resetListener = () => {
+    const hlColor = getHighlightColor(varElem);
+    hightligtedElems.forEach(el => removeHighlight(el, hlColor));
+    [...HL_COLORS.keys()].forEach(key => HL_COLORS.set(key, true));
+  };
+  if (hightligtedElems.length) {
+    document.body.addEventListener("click", resetListener, { once: true });
+  }
+}
+
+// availability of highlight colors. colors from var.css
+const HL_COLORS = new Map([
+  ["respec-hl-c1", true],
+  ["respec-hl-c2", true],
+  ["respec-hl-c3", true],
+  ["respec-hl-c4", true],
+  ["respec-hl-c5", true],
+  ["respec-hl-c6", true],
+  ["respec-hl-c7", true],
+]);
+
+/**
+ * @param {HTMLElement} target
+ */
+function getHighlightColor(target) {
+  // return current colors if applicable
+  const { value } = target.classList;
+  const re = /respec-hl-\w+/;
+  const activeClass = re.test(value) && value.match(re);
+  if (activeClass) return activeClass[0];
+
+  // first color preference
+  if (HL_COLORS.get("respec-hl-c1") === true) return "respec-hl-c1";
+
+  // otherwise get some other available color
+  return [...HL_COLORS.keys()].find(c => HL_COLORS.get(c)) || "respec-hl-c1";
+}
+
+/**
+ * @param {HTMLElement} varElem
+ */
+function highlightVars(varElem) {
+  const textContent = norm(varElem.textContent);
+  const parent = /** @type {HTMLElement} */ (
+    varElem.closest(".algorithm, section")
+  );
+  if (!parent) return [];
+  const highlightColor = getHighlightColor(varElem);
+
+  const varsToHighlight = [...parent.querySelectorAll("var")].filter(
+    el =>
+      norm(el.textContent) === textContent &&
+      el.closest(".algorithm, section") === parent
+  );
+
+  // update availability of highlight color
+  const colorStatus = varsToHighlight[0].classList.contains("respec-hl");
+  HL_COLORS.set(highlightColor, colorStatus);
+
+  // highlight vars
+  if (colorStatus) {
+    varsToHighlight.forEach(el => removeHighlight(el, highlightColor));
+    return [];
+  } else {
+    varsToHighlight.forEach(el => addHighlight(el, highlightColor));
+  }
+  return varsToHighlight;
+}
+
+/**
+ * @param {HTMLElement} el
+ * @param {string} highlightColor
+ */
+function removeHighlight(el, highlightColor) {
+  el.classList.remove("respec-hl", highlightColor);
+  // clean up empty class attributes so they don't come in export
+  if (!el.classList.length) el.removeAttribute("class");
+}
+
+/**
+ * @param {HTMLElement} elem
+ * @param {string} highlightColor
+ */
+function addHighlight(elem, highlightColor) {
+  elem.classList.add("respec-hl", highlightColor);
+}
+
+/**
+ * Same as `norm` from src/core/utils, but our build process doesn't allow
+ * imports in runtime scripts, so duplicated here.
+ * @param {string} str
+ */
+function norm(str) {
+  return str.trim().replace(/\s+/g, " ");
+}
+})()</script><script id="respec-dfn-panel">(() => {
+// @ts-check
+if (document.respec) {
+  document.respec.ready.then(setupPanel);
+} else {
+  setupPanel();
+}
+
+function setupPanel() {
+  const listener = panelListener();
+  document.body.addEventListener("keydown", listener);
+  document.body.addEventListener("click", listener);
+  setupCopyButtons();
+}
+
+function panelListener() {
+  /** @type {HTMLElement | null} */
+  let panel = null;
+  /**
+   * @param {KeyboardEvent|MouseEvent} event
+   */
+  return event => {
+    const { target, type } = event;
+
+    if (!(target instanceof HTMLElement)) return;
+
+    // For keys, we only care about Enter key to activate the panel
+    // otherwise it's activated via a click.
+    if (
+      type === "keydown" &&
+      /** @type {KeyboardEvent} */ (event).key !== "Enter"
+    )
+      return;
+
+    const action = deriveAction(event);
+
+    switch (action) {
+      case "show": {
+        hidePanel(panel);
+        /** @type {HTMLElement | null} */
+        const dfn = target.closest("dfn, .index-term");
+        if (!dfn?.id) break;
+        panel = document.getElementById(`dfn-panel-for-${dfn.id}`);
+        if (!panel) break;
+        const coords = deriveCoordinates(
+          /** @type {MouseEvent|KeyboardEvent} */ (event)
+        );
+        displayPanel(dfn, panel, coords);
+        break;
+      }
+      case "dock": {
+        if (panel) {
+          panel.style.left = "";
+          panel.style.top = "";
+          panel.classList.add("docked");
+        }
+        break;
+      }
+      case "hide": {
+        hidePanel(panel);
+        panel = null;
+        break;
+      }
+    }
+  };
+}
+
+/**
+ * @param {MouseEvent|KeyboardEvent} event
+ */
+function deriveCoordinates(event) {
+  const target = /** @type HTMLElement */ (event.target);
+
+  // We prevent synthetic AT clicks from putting
+  // the dialog in a weird place. The AT events sometimes
+  // lack coordinates, so they have clientX/Y = 0
+  const rect = target.getBoundingClientRect();
+  if (
+    event instanceof MouseEvent &&
+    event.clientX >= rect.left &&
+    event.clientY >= rect.top
+  ) {
+    // The event probably happened inside the bounding rect...
+    return { x: event.clientX, y: event.clientY };
+  }
+
+  // Offset to the middle of the element
+  const x = rect.x + rect.width / 2;
+  // Placed at the bottom of the element
+  const y = rect.y + rect.height;
+  return { x, y };
+}
+
+/**
+ * @param {Event} event
+ */
+function deriveAction(event) {
+  const target = /** @type {HTMLElement} */ (event.target);
+  const hitALink = !!target.closest("a");
+  if (target.closest("dfn:not([data-cite]), .index-term")) {
+    return hitALink ? "none" : "show";
+  }
+  if (target.closest(".dfn-panel")) {
+    // Copy buttons keep the panel open regardless of docked state.
+    if (target.closest(".dfn-panel-copy-btn")) {
+      return "none";
+    }
+    if (hitALink) {
+      return target.classList.contains("self-link") ? "hide" : "dock";
+    }
+
+    const panel = /** @type {HTMLElement} */ (target.closest(".dfn-panel"));
+    return panel.classList.contains("docked") ? "hide" : "none";
+  }
+  if (document.querySelector(".dfn-panel:not([hidden])")) {
+    return "hide";
+  }
+  return "none";
+}
+
+/**
+ * @param {HTMLElement} dfn
+ * @param {HTMLElement} panel
+ * @param {{ x: number, y: number }} clickPosition
+ */
+function displayPanel(dfn, panel, { x, y }) {
+  panel.hidden = false;
+  // distance (px) between edge of panel and the pointing triangle (caret)
+  const MARGIN = 20;
+
+  const dfnRects = dfn.getClientRects();
+  // Find the `top` offset when the `dfn` can be spread across multiple lines
+  let closestTop = 0;
+  let minDiff = Infinity;
+  for (const rect of dfnRects) {
+    const { top, bottom } = rect;
+    const diffFromClickY = Math.abs((top + bottom) / 2 - y);
+    if (diffFromClickY < minDiff) {
+      minDiff = diffFromClickY;
+      closestTop = top;
+    }
+  }
+
+  const top = window.scrollY + closestTop + dfnRects[0].height;
+  const left = x - MARGIN;
+  panel.style.left = `${left}px`;
+  panel.style.top = `${top}px`;
+
+  // Find if the panel is flowing out of the window
+  const panelRect = panel.getBoundingClientRect();
+  const SCREEN_WIDTH = Math.min(window.innerWidth, window.screen.width);
+  if (panelRect.right > SCREEN_WIDTH) {
+    const newLeft = Math.max(MARGIN, x + MARGIN - panelRect.width);
+    const newCaretOffset = left - newLeft;
+    panel.style.left = `${newLeft}px`;
+    /** @type {HTMLElement | null} */
+    const caret = panel.querySelector(".caret");
+    if (caret) caret.style.left = `${newCaretOffset}px`;
+  }
+
+  // As it's a dialog, we trap focus.
+  // TODO: when <dialog> becomes a implemented, we should really
+  // use that.
+  trapFocus(panel, dfn);
+}
+
+/**
+ * @param {HTMLElement} panel
+ * @param {HTMLElement} dfn
+ * @returns
+ */
+function trapFocus(panel, dfn) {
+  /** @type NodeListOf<HTMLElement> */
+  const focusableElements = panel.querySelectorAll(
+    "a[href], button:not([disabled])"
+  );
+  // No need to trap focus
+  if (!focusableElements.length) return;
+
+  // Move focus to first anchor element
+  const first = focusableElements.item(0);
+  first.focus();
+
+  const trapListener = createTrapListener(focusableElements, panel, dfn);
+  panel.addEventListener("keydown", trapListener);
+
+  // Hiding the panel releases the trap
+  const mo = new MutationObserver(records => {
+    const [record] = records;
+    const target = /** @type HTMLElement */ (record.target);
+    if (target.hidden) {
+      panel.removeEventListener("keydown", trapListener);
+      mo.disconnect();
+    }
+  });
+  mo.observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+}
+
+/**
+ *
+ * @param {NodeListOf<HTMLElement>} focusableElements
+ * @param {HTMLElement} panel
+ * @param {HTMLElement} dfn
+ * @returns
+ */
+function createTrapListener(focusableElements, panel, dfn) {
+  const lastIndex = focusableElements.length - 1;
+  /**
+   * @param {KeyboardEvent} event
+   */
+  return event => {
+    switch (event.key) {
+      // Hitting "Tab" traps us in a nice loop around elements.
+      case "Tab": {
+        event.preventDefault();
+        let index = [...focusableElements].indexOf(
+          /** @type {HTMLElement} */ (document.activeElement)
+        );
+        index += event.shiftKey ? -1 : +1;
+        if (index < 0) {
+          index = lastIndex;
+        } else if (index > lastIndex) {
+          index = 0;
+        }
+        focusableElements.item(index).focus();
+        break;
+      }
+
+      // Hitting "Enter" on an anchor releases the trap.
+      case "Enter":
+        if (
+          event.target instanceof HTMLElement &&
+          event.target.closest("a[href]")
+        ) {
+          hidePanel(panel);
+        }
+        break;
+
+      // Hitting "Escape" returns focus to dfn.
+      case "Escape":
+        hidePanel(panel);
+        dfn.focus();
+        return;
+    }
+  };
+}
+
+/** @param {HTMLElement | null} panel */
+function hidePanel(panel) {
+  if (!panel) return;
+  panel.hidden = true;
+  panel.classList.remove("docked");
+}
+
+function setupCopyButtons() {
+  document.body.addEventListener("click", event => {
+    // The icon is an SVG, which is an Element but not an HTMLElement.
+    const target = event.target;
+    const btn =
+      target instanceof Element && target.closest(".dfn-panel-copy-btn");
+    if (!btn) return;
+    const text = btn.querySelector("code")?.textContent;
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(
+      () => btn.ariaNotify?.("Copied"),
+      () => {}
+    );
+  });
+}
+})()</script><script src="https://www.w3.org/scripts/TR/2021/fixup.js"></script></body></html>

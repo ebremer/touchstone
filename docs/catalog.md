@@ -19,9 +19,11 @@ links are all computed from those citations.
 
 | File | Source document | Requirements |
 |---|---|---:|
-| `catalog/lws10-core.ttl` | LWS Protocol 1.0, Working Draft of 23 November 2026 | 180 |
-| `catalog/lws10-oauth.ttl` | LWS OAuth Profile 1.0, editor's draft as of 30 November 2026 | 39 |
-| `catalog/lws10-authn-openid.ttl` | OpenID Connect authentication suite, WD 16 November 2026 | 8 |
+| `catalog/lws10-core.ttl` | LWS Protocol 1.0, Working Draft of 3 December 2026 | 144 |
+| `catalog/lws10-oauth.ttl` | LWS OAuth Profile 1.0, editor's draft as of 3 December 2026 | 39 |
+| `catalog/lws10-access.ttl` | LWS Access Requests and Grants 1.0, editor's draft as of 3 December 2026 | 23 |
+| `catalog/lws10-odrl-profile.ttl` | LWS ODRL Access Profile 1.0, editor's draft as of 3 December 2026 | 15 |
+| `catalog/lws10-authn-openid.ttl` | OpenID Connect authentication suite, WD 3 December 2026 | 8 |
 | `catalog/lws10-authn-ssi-cid.ttl` | Self-signed identity using Controlled Identifiers, WD 16 November 2026 | 14 |
 | `catalog/lws10-authn-saml.ttl` | SAML 2.0 authentication suite, WD 16 November 2026 | 7 |
 | `catalog/lws10-notifications-webhook.ttl` | Webhook notification suite, editor's draft as of 30 November 2026 | 20 |
@@ -29,7 +31,7 @@ links are all computed from those citations.
 | `catalog/vocab/touchstone-vocab.ttl` | The catalog vocabulary | |
 | `catalog/sources/` | The archived draft snapshots and raw extraction output | |
 
-The catalog holds 325 requirements in total: 257 MUST, 29 SHOULD and 39 MAY. Thirty-nine of them are from the LWS OAuth Profile (D-0115), twenty from the webhook notification suite (D-0066) and 57 from the search and type index services (D-0067), all three editor's drafts.
+The catalog holds 327 requirements in total: 260 MUST, 28 SHOULD and 39 MAY. Thirty-nine of them are from the LWS OAuth Profile (D-0115), 23 from the LWS Access Requests and Grants and 15 from the LWS ODRL Access Profile (D-0127), twenty from the webhook notification suite (D-0066) and 57 from the search and type index services (D-0067), all five editor's drafts.
 
 ## A requirement
 
@@ -40,7 +42,7 @@ req:create-post-201-location-links
     touchstone:specModule "lws10-core" ;
     touchstone:appliesTo touchstone:Server ;
     touchstone:section <https://www.w3.org/TR/lws10-core/#create-resource> ;
-    touchstone:sourceDraft <https://www.w3.org/TR/2026/WD-lws10-core-20261123/#create-resource> ;
+    touchstone:sourceDraft <https://www.w3.org/TR/2026/WD-lws10-core-20261203/#create-resource> ;
     touchstone:summary "POST create returns 201 with Location and atomic server-managed Link metadata (rel=up, rel=linkset)." ;
     touchstone:clauseText """On success, the server MUST return the 201 status code with the new URI in the Location header. ...""" ;
     touchstone:clauseHash "sha256-6808523b25cc42196caf104571dd803d918e6237c1778147d809e65ace11dd87" ;
@@ -89,8 +91,8 @@ a token is its own requirement.
 The roles decide two things.
 
 - **Coverage.** A server run answers for `Server` and `AuthorizationServer` requirements,
-  so `touchstone coverage`, the MCP `coverage` tool and the reports count only those (276
-  of 325). The others are for [client testing]({% include src.html path="CLIENT-TESTING.md" %});
+  so `touchstone coverage`, the MCP `coverage` tool and the reports count only those (278
+  of 327). The others are for [client testing]({% include src.html path="CLIENT-TESTING.md" %});
   `definitions/COVERAGE.md` lists the client and receiver requirements separately.
 - **The lint.** A test that cites requirements must cite one that binds a server or an
   authorization server. A negative test may instead rest on the clause of the client or
@@ -134,14 +136,14 @@ or any section anchor no longer resolves. It also lists new normative blocks the
 does not hold. Run against the snapshot the catalog is based on, it passes:
 
 ```text
-catalog entries checked: 180; spec normative blocks: 181; section anchors checked: 180
+catalog entries checked: 144; spec normative blocks: 145; section anchors checked: 144
 info: 1 uncatalogued normative block(s):
-  [conformance] The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, SHOULD, and SHOULD NOT...
+  [conformance] The key words MAY, MUST, MUST NOT, OPTIONAL, REQUIRED, SHOULD, and SHOULD NOT in this docu...
 no drift: every catalog clause still appears in the spec, and every section anchor resolves
 ```
 
 A scheduled CI job, `Spec drift` (`.github/workflows/spec-drift.yml`), does this every
-week for all seven documents. `tools/extractor/check_published.py` fetches each document's
+week for all nine documents. `tools/extractor/check_published.py` fetches each document's
 latest version from `/TR/`, and fails when W3C serves a newer dated version than the one
 the catalog is baselined on, or when a catalogued clause has changed:
 
@@ -155,10 +157,15 @@ ones are removed or deprecated. Definitions that cite affected requirements are 
 Because re-baselining rewrites Approved entries, it is a reviewed change.
 
 {: .note }
-The catalog is based on the **23 November 2026** core draft, the **16 November 2026** OpenID
-Connect, CID and SAML drafts, and the editor's drafts of the **LWS OAuth Profile**, the webhook
-suite and the index services as of **30 November 2026**: the specifications as they stood that
-day (D-0057, D-0086, D-0100, D-0111, D-0115). The 23 November core draft moved its
+The catalog is based on the **3 December 2026** core and OpenID Connect drafts, the **16 November
+2026** CID and SAML drafts, the editor's drafts of the **LWS OAuth Profile**, the **LWS Access
+Requests and Grants** and the **LWS ODRL Access Profile** as of **3 December 2026**, and those of
+the webhook suite and the index services as of 30 November 2026 (D-0057, D-0086, D-0100, D-0111,
+D-0115, D-0127). The 3 December core draft moved its Access Requests and Grants section into the
+two new editor's drafts, the access documents and endpoints into the first and the ODRL policies
+they carry into the second; the OpenID Connect draft requires an ID Token's `aud` to include the
+client identifier; and the OAuth Profile requires an authorization server to support the `https`
+subject identifier type, which its metadata lists as `"https"`. The 23 November core draft moved its
 Authentication and Authorization sections into the LWS OAuth Profile, which an LWS server and
 client must conform to; it names a container's media type **`application/ld+json` with the
 LWS profile** (`application/ld+json; profile="https://www.w3.org/ns/lws/v1"`) where it said

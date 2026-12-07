@@ -19,7 +19,7 @@ public final class MediaTypes {
     /**
      * JSON-LD in the LWS profile: a container representation, a subscription request and
      * response, a webhook delivery, the access services' JSON-LD and the index services' default
-     * response (lws10-core section 11.1, since the draft of 23 November 2026).
+     * response (lws10-core section 10.1, since the draft of 23 November 2026).
      */
     public static final String LWS = "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"";
 

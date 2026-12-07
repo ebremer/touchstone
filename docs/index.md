@@ -75,20 +75,21 @@ As of October 2026:
   session unattended (`touchstone drive`), or let an agent drive it through the MCP server run
   locally. See [Testing a client](testing-a-client.md) and
   [Developing a client with an agent](mcp-client-development.md).
-- **Requirements catalog:** 325 requirements (257 MUST, 29 SHOULD, 39 MAY) from the four
+- **Requirements catalog:** 327 requirements (260 MUST, 28 SHOULD, 39 MAY) from the four
   current LWS 1.0 documents (the core protocol and the OpenID Connect, SAML 2.0 and
   Controlled Identifier authentication suites) and the editor's drafts of the LWS OAuth
-  Profile, the webhook notification suite and the search and type index services.
-- **Tests:** 261 [YAML-LD definitions](definitions.md) (188 MUST, 55 SHOULD, 18 MAY),
-  format 0.19.0. They follow the specifications as of 30 November 2026, the 23 November core
-  Working Draft and the editor's drafts of the LWS OAuth Profile, the webhook notification suite
-  and the search and type index services, cover all 27 tests
-  of the LWS test group's `lws-test-suite`, and cover 256 of the 276 catalogued requirements
+  Profile, the LWS Access Requests and Grants, the LWS ODRL Access Profile, the webhook
+  notification suite and the search and type index services.
+- **Tests:** 262 [YAML-LD definitions](definitions.md) (189 MUST, 55 SHOULD, 18 MAY),
+  format 0.19.0. They follow the specifications as of 3 December 2026, the 3 December core
+  Working Draft and the editor's drafts of the LWS OAuth Profile, the access requests and
+  grants, the webhook notification suite and the search and type index services, cover all 27 tests
+  of the LWS test group's `lws-test-suite`, and cover 256 of the 278 catalogued requirements
   that bind a server or an authorization server. Every one is shown to fail against a broken
   twin of the reference that gets wrong what it tests. Run `touchstone coverage` for the current figures.
 - **Authentication:** the access-token negative matrix, RFC 8693 token exchange, access
   grants, and the OpenID Connect, CID (HTTPS and did:key subjects) and SAML suites all
-  run end to end. Against the reference deployment, 252 of the 261 definitions pass; the other
+  run end to end. Against the reference deployment, 253 of the 262 definitions pass; the other
   nine are inapplicable to it: the single-page pagination test, since the reference splits that
   container into pages, two move tests for a storage that moves less than it does, five for a
   storage that gives moved resources new URIs, and one for a storage that batches notifications.

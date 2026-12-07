@@ -1,6 +1,6 @@
 {
- "comment": "Human review record for the mass extraction (DESIGN.md 5.1, DECISIONS.md D-0014). Every extracted block is seeded, skipped, or curated with a slug + summary. Re-baselined onto WD-lws10-core-20260821 (D-0037/D-0040): entries carried over by matching their stored clause text into the new draft; 20 clauses that no longer appear were retired or replaced; 49 new blocks curated, 29 of them Notifications. Re-baselined onto WD-lws10-core-20260921 (D-0057): the 178 blocks whose text did not change kept their entries, aligned by position. Of the 13 blocks that changed, five kept their slug with the new words, two were renamed for what they now require, two succeed retired Approved seeds as Draft entries, three are seeds (two unchanged in substance, one narrowed under a new slug), and one is new (subject_identifier_types_supported). Re-baselined onto WD-lws10-core-20261005 (D-0086): the 188 blocks whose text did not change keep their entries; the three that changed are the patch-format MUSTs, which name JSON Patch (RFC 6902) where they named JSON Merge Patch (w3c/lws-protocol#255). Two were Approved seeds (blocks 76 and 101) and now have Draft successors; the linkset PATCH entry is renamed for the new format. Re-baselined onto WD-lws10-core-20261019 (D-0100): the 178 blocks whose text did not change keep their entries, aligned by text; fifteen of them, one a seed, moved from section metadata to metadata-0, the id the draft now gives 9.1.1 Metadata. Of the old blocks that changed, six keep their slug with the new words (the 401 challenge, the resource parameter, aud, the 401 on failed validation, the container listing, Vary: Accept), the linkset restrictions entry is renamed because it is now a MUST, and six are retired: as_uri, realm and the 401 discoverability SHOULD (w3c/lws-protocol#256, RFC 9728 resource_metadata), the two profile equivalence SHOULDs and the Approved seed conneg-media-type-equivalence (#253). Thirty-one blocks are new: seven for protected resource metadata and the client's discovery checks (#256), two for content negotiation and the LWS profile (#253), of which conneg-lws-json-honored succeeds the retired seed as a Draft entry, and twenty-two for moving resources between containers (#237). Re-baselined onto WD-lws10-core-20261109 (D-0111): the 213 blocks whose text did not change keep their entries, aligned by position. The block that held the Approved seed create-post-missing-container-404 is gone: w3c/lws-protocol#263 replaced its \"MUST return a 404 error status unless another status code is more appropriate\" with a Target Not Found outcome and a status table, neither with a BCP 14 keyword, so the seed is retired without successor. Two blocks changed only their section references (#281) and keep their slugs (read-type-distinction-metadata-links, update-content-vs-metadata-prefer-set-linkset). One block is new: a server MAY answer 404 instead of 403 to hide a resource's existence (#263), status-404-instead-of-403. Re-baselined onto WD-lws10-core-20261123 (D-0115), the core draft of w3c/lws-protocol as of 30 November 2026: #299 moved the Authentication and Authorization sections into a separate document, the LWS OAuth Profile (editor's draft lws10-oauth), so the 38 entries of those sections are retired here and catalogued in lws10-oauth.ttl under the same slugs; what stays is authz-oauth2-baseline, now the core's own MAY on further authorization mechanisms, and a new MUST, oauth-profile-conformance, that servers and clients conform to that profile. #306 and #307 replace the media types application/lws+cid and application/lws+json with application/cid and application/ld+json with the LWS profile: the seven entries that named them are renamed for what they now require (storage-uri-returns-cid-document, storage-description-cid, cid-media-type-storage-description, lws-profile-media-type-container-representation, conneg-lws-profile-honored, subscription-create-post-lws-profile, subscription-response-lws-profile), and conneg-lws-profile-isomorphic and read-container-listing-member-metadata keep their slugs with the new words. #277 moves a data resource's media type and size into a representations array: contained-format-for-dataresources is retired, and four entries are new (contained-dataresource-representations, representations-include-stored-media-type, representation-description-format, representation-description-size). create-401-storage-link (the 401 Link SHOULD in the create operation) is retired: the sentence is gone, and the profile's MUST, authz-401-storage-link, covers it. Seventeen blocks changed only their section numbers, since #299 put one Authentication and Authorization section where there were two, and keep their slugs, as do the two conformance-class entries, whose sentences now name that section too. The other 146 blocks keep their entries, aligned by position.",
- "created": "2026-12-01",
+ "comment": "Human review record for the mass extraction (DESIGN.md 5.1, DECISIONS.md D-0014). Every extracted block is seeded, skipped, or curated with a slug + summary. Re-baselined onto WD-lws10-core-20260821 (D-0037/D-0040): entries carried over by matching their stored clause text into the new draft; 20 clauses that no longer appear were retired or replaced; 49 new blocks curated, 29 of them Notifications. Re-baselined onto WD-lws10-core-20260921 (D-0057): the 178 blocks whose text did not change kept their entries, aligned by position. Of the 13 blocks that changed, five kept their slug with the new words, two were renamed for what they now require, two succeed retired Approved seeds as Draft entries, three are seeds (two unchanged in substance, one narrowed under a new slug), and one is new (subject_identifier_types_supported). Re-baselined onto WD-lws10-core-20261005 (D-0086): the 188 blocks whose text did not change keep their entries; the three that changed are the patch-format MUSTs, which name JSON Patch (RFC 6902) where they named JSON Merge Patch (w3c/lws-protocol#255). Two were Approved seeds (blocks 76 and 101) and now have Draft successors; the linkset PATCH entry is renamed for the new format. Re-baselined onto WD-lws10-core-20261019 (D-0100): the 178 blocks whose text did not change keep their entries, aligned by text; fifteen of them, one a seed, moved from section metadata to metadata-0, the id the draft now gives 9.1.1 Metadata. Of the old blocks that changed, six keep their slug with the new words (the 401 challenge, the resource parameter, aud, the 401 on failed validation, the container listing, Vary: Accept), the linkset restrictions entry is renamed because it is now a MUST, and six are retired: as_uri, realm and the 401 discoverability SHOULD (w3c/lws-protocol#256, RFC 9728 resource_metadata), the two profile equivalence SHOULDs and the Approved seed conneg-media-type-equivalence (#253). Thirty-one blocks are new: seven for protected resource metadata and the client's discovery checks (#256), two for content negotiation and the LWS profile (#253), of which conneg-lws-json-honored succeeds the retired seed as a Draft entry, and twenty-two for moving resources between containers (#237). Re-baselined onto WD-lws10-core-20261109 (D-0111): the 213 blocks whose text did not change keep their entries, aligned by position. The block that held the Approved seed create-post-missing-container-404 is gone: w3c/lws-protocol#263 replaced its \"MUST return a 404 error status unless another status code is more appropriate\" with a Target Not Found outcome and a status table, neither with a BCP 14 keyword, so the seed is retired without successor. Two blocks changed only their section references (#281) and keep their slugs (read-type-distinction-metadata-links, update-content-vs-metadata-prefer-set-linkset). One block is new: a server MAY answer 404 instead of 403 to hide a resource's existence (#263), status-404-instead-of-403. Re-baselined onto WD-lws10-core-20261123 (D-0115), the core draft of w3c/lws-protocol as of 30 November 2026: #299 moved the Authentication and Authorization sections into a separate document, the LWS OAuth Profile (editor's draft lws10-oauth), so the 38 entries of those sections are retired here and catalogued in lws10-oauth.ttl under the same slugs; what stays is authz-oauth2-baseline, now the core's own MAY on further authorization mechanisms, and a new MUST, oauth-profile-conformance, that servers and clients conform to that profile. #306 and #307 replace the media types application/lws+cid and application/lws+json with application/cid and application/ld+json with the LWS profile: the seven entries that named them are renamed for what they now require (storage-uri-returns-cid-document, storage-description-cid, cid-media-type-storage-description, lws-profile-media-type-container-representation, conneg-lws-profile-honored, subscription-create-post-lws-profile, subscription-response-lws-profile), and conneg-lws-profile-isomorphic and read-container-listing-member-metadata keep their slugs with the new words. #277 moves a data resource's media type and size into a representations array: contained-format-for-dataresources is retired, and four entries are new (contained-dataresource-representations, representations-include-stored-media-type, representation-description-format, representation-description-size). create-401-storage-link (the 401 Link SHOULD in the create operation) is retired: the sentence is gone, and the profile's MUST, authz-401-storage-link, covers it. Seventeen blocks changed only their section numbers, since #299 put one Authentication and Authorization section where there were two, and keep their slugs, as do the two conformance-class entries, whose sentences now name that section too. The other 146 blocks keep their entries, aligned by position. Re-baselined onto WD-lws10-core-20261203 (D-0127): the 36 blocks of Access Requests and Grants left the core draft for two editor's drafts of their own, the LWS Access Requests and Grants (lws10-access) and the LWS ODRL Access Profile (lws10-odrl-profile) (w3c/lws-protocol#310), where they are catalogued under the same slugs; their entries are removed here. The 143 other blocks keep their entries: blocks before the removed section keep their index, those after it move back by 36. One of them changed words, container-model-members, whose cross-reference to the LWS Media Type section is now numbered 10 (it was 11), and keeps its slug.",
+ "created": "2026-12-07",
  "seeded": [
   34,
   36,
@@ -1067,350 +1067,6 @@
   },
   {
    "i": 126,
-   "slug": "access-services-advertised",
-   "summary": "Advertised access endpoints use service objects typed AccessRequestService / AccessGrantService, with conformsTo listing supported access profiles.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 127,
-   "slug": "access-extra-properties-allowed",
-   "summary": "Other properties may be present on access requests and access grants.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 128,
-   "slug": "access-type-values",
-   "summary": "The type value includes AccessRequest for requests or AccessGrant for grants; additional types are allowed.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 129,
-   "slug": "access-type-required",
-   "summary": "The type property on access requests and grants is required.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 130,
-   "slug": "access-storage-uri",
-   "summary": "The storage property value is a URI.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 131,
-   "slug": "access-storage-required",
-   "summary": "The storage property is required.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 132,
-   "slug": "access-inbox-uri",
-   "summary": "The inbox property value is a URI.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 133,
-   "slug": "access-inbox-optional",
-   "summary": "The inbox property is optional.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 134,
-   "slug": "access-access-collection",
-   "summary": "The access property is a collection of one or more objects.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 135,
-   "slug": "access-access-required",
-   "summary": "The access property is required.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 136,
-   "slug": "policy-type-access-policy",
-   "summary": "A policy type includes AccessPolicy; additional types are allowed.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 137,
-   "slug": "policy-type-required",
-   "summary": "The policy type property is required.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 138,
-   "slug": "policy-action-values",
-   "summary": "The action property is a collection of server-recognized operation strings; read, modify, create and delete are mandatory to support.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 139,
-   "slug": "policy-action-required",
-   "summary": "The action property is required.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 140,
-   "slug": "policy-assignee-uri-foaf-agent",
-   "summary": "The assignee is a URI; public access may be assigned via foaf:Agent.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 141,
-   "slug": "policy-assignee-required",
-   "summary": "The assignee property is required.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 142,
-   "slug": "policy-target-object",
-   "summary": "The target property is an object containing the defined properties.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 143,
-   "slug": "policy-target-extra-types",
-   "summary": "Servers may support additional target type values.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 144,
-   "slug": "policy-target-optional",
-   "summary": "The target property is optional.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 145,
-   "slug": "policy-constraint-objects",
-   "summary": "The constraint property, if present, is a collection of constraint objects with the defined members.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 146,
-   "slug": "policy-constraints-all-satisfied",
-   "summary": "When multiple constraint objects are present, all must be satisfied.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 147,
-   "slug": "policy-constraint-left-operands",
-   "summary": "Servers advertising this profile support the defined leftOperand values.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 148,
-   "slug": "policy-constraint-optional",
-   "summary": "The constraint property is optional.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 149,
-   "slug": "policy-constraints-conjunction-semantics",
-   "summary": "All constraint objects must be satisfied for access to be permitted.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 150,
-   "slug": "access-jsonld-context-lws-v1",
-   "summary": "Access request/grant JSON-LD documents include an @context ordered set containing https://www.w3.org/ns/lws/v1; extension contexts are allowed.",
-   "appliesTo": [
-    "Server",
-    "Client"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 151,
-   "slug": "access-endpoints-are-lws-containers",
-   "summary": "Access request and grant endpoints are LWS containers conforming to this specification.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 152,
-   "slug": "access-endpoints-get-post-delete",
-   "summary": "Access endpoints minimally support GET and POST; DELETE is recommended; other operations may be supported.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 153,
-   "slug": "access-endpoints-jsonld-payloads",
-   "summary": "Access request and grant endpoints support the JSON-LD serialization for request and response payloads; other serializations are optional.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 154,
-   "slug": "access-post-location-header",
-   "summary": "A successful POST to an access endpoint responds with a Location header for the new resource.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 155,
-   "slug": "access-inbox-notifications",
-   "summary": "When an inbox property is present, the server should deliver notifications to that endpoint.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 156,
-   "slug": "access-notification-data-model",
-   "summary": "Notification serialization conforms to the LWS notification data model.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 157,
-   "slug": "access-notification-delivery",
-   "summary": "Inbox notifications conform to the LWS notification delivery requirements.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 158,
-   "slug": "access-notification-events",
-   "summary": "Servers should send notifications for the defined access lifecycle events.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 159,
-   "slug": "access-notify-request-created",
-   "summary": "The storage controller should be notified when a new access request is submitted.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 160,
-   "slug": "access-notify-grant-created",
-   "summary": "The requesting agent should be notified at the access-request inbox when a grant is created.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 161,
-   "slug": "access-notify-other-events",
-   "summary": "Servers may send notifications for other events.",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-09-02"
-  },
-  {
-   "i": 162,
    "slug": "cid-media-type-storage-description",
    "summary": "A storage description is serializable as application/cid, a W3C Controlled Identifier document that describes the storage with terms from the LWS vocabulary.",
    "appliesTo": [
@@ -1419,7 +1075,7 @@
    "created": "2026-12-01"
   },
   {
-   "i": 163,
+   "i": 127,
    "slug": "lws-profile-media-type-container-representation",
    "summary": "A container representation supports application/ld+json with the LWS profile, whose profile parameter is https://www.w3.org/ns/lws/v1.",
    "appliesTo": [
@@ -1428,7 +1084,7 @@
    "created": "2026-12-01"
   },
   {
-   "i": 164,
+   "i": 128,
    "slug": "conneg-lws-profile-honored",
    "summary": "Servers honor requests for application/ld+json with the LWS profile on containers and set Content-Type to the media type of the selected representation, including any profile parameter.",
    "appliesTo": [
@@ -1437,7 +1093,7 @@
    "created": "2026-12-01"
   },
   {
-   "i": 165,
+   "i": 129,
    "slug": "conneg-lws-profile-isomorphic",
    "summary": "A container representation in an RDF media type selected for a request carrying the LWS profile parameter conforms to the LWS profile (for a media type other than JSON-LD, RDF isomorphic to the JSON-LD representation in the profile) and carries the same profile parameter; a server that cannot produce it does not select that media type.",
    "appliesTo": [
@@ -1446,7 +1102,7 @@
    "created": "2026-10-19"
   },
   {
-   "i": 166,
+   "i": 130,
    "slug": "conneg-vary-accept",
    "summary": "Container responses whose representation depends on the request Accept header should carry Vary: Accept.",
    "appliesTo": [
@@ -1455,7 +1111,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 167,
+   "i": 131,
    "slug": "pagination-over-threshold",
    "summary": "Servers should paginate containers whose membership exceeds a server-determined threshold.",
    "appliesTo": [
@@ -1464,7 +1120,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 168,
+   "i": 132,
    "slug": "pagination-link-first",
    "summary": "rel=first is present on paginated responses.",
    "appliesTo": [
@@ -1473,7 +1129,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 169,
+   "i": 133,
    "slug": "pagination-link-last",
    "summary": "rel=last may be present on paginated responses.",
    "appliesTo": [
@@ -1482,7 +1138,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 170,
+   "i": 134,
    "slug": "pagination-link-next",
    "summary": "rel=next is present when subsequent pages exist and omitted on the last page.",
    "appliesTo": [
@@ -1491,7 +1147,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 171,
+   "i": 135,
    "slug": "pagination-link-prev",
    "summary": "rel=prev may be present with preceding pages and is omitted on the first page.",
    "appliesTo": [
@@ -1500,7 +1156,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 172,
+   "i": 136,
    "slug": "pagination-uris-opaque",
    "summary": "Pagination URIs are opaque; clients use the URIs the server provides.",
    "appliesTo": [
@@ -1509,7 +1165,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 173,
+   "i": 137,
    "slug": "pagination-first-page-flow",
    "summary": "The composite resource URI yields the first page; servers may support direct access to specific pages.",
    "appliesTo": [
@@ -1519,7 +1175,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 174,
+   "i": 138,
    "slug": "pagination-200-totalitems-all-pages",
    "summary": "Paginated responses are 200 OK; totalItems should reflect the total across all pages.",
    "appliesTo": [
@@ -1528,7 +1184,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 175,
+   "i": 139,
    "slug": "security-notification-access-control",
    "summary": "Access control on subscriptions and on notification delivery is consistent with access control on the underlying resources.",
    "appliesTo": [
@@ -1537,7 +1193,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 176,
+   "i": 140,
    "slug": "security-move-privilege-combination",
    "summary": "Servers evaluate both the delete authorization in the source container and the create authorization in the destination before a move.",
    "appliesTo": [
@@ -1546,7 +1202,7 @@
    "created": "2026-10-19"
   },
   {
-   "i": 177,
+   "i": 141,
    "slug": "security-move-container-subtree",
    "summary": "Servers that support moving containers evaluate the authorization for a recursive delete of the subtree and never partially apply a move whose authorization fails for part of it.",
    "appliesTo": [
@@ -1555,7 +1211,7 @@
    "created": "2026-10-19"
   },
   {
-   "i": 178,
+   "i": 142,
    "slug": "security-move-capability-restraint",
    "summary": "Servers should describe MoveResource only where their deployment needs it and restrict its appliesTo, and must keep preserving the links a client may not modify.",
    "appliesTo": [
@@ -1564,7 +1220,7 @@
    "created": "2026-10-19"
   },
   {
-   "i": 179,
+   "i": 143,
    "slug": "privacy-notification-authorized-resources-only",
    "summary": "Subscribers should only receive notifications for resources they are authorized to access.",
    "appliesTo": [
@@ -1573,7 +1229,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 180,
+   "i": 144,
    "slug": "privacy-notification-actor-omitted",
    "summary": "The actor property should be omitted by default; servers may make its inclusion configurable.",
    "appliesTo": [
@@ -1582,7 +1238,7 @@
    "created": "2026-09-02"
   },
   {
-   "i": 181,
+   "i": 145,
    "slug": "privacy-move-redirect-access-control",
    "summary": "Servers should apply the moved resource's access control to a 301 left at a previous identifier, and may answer 404 instead.",
    "appliesTo": [

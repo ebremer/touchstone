@@ -176,7 +176,7 @@ public final class RefLwsServer implements AutoCloseable {
      * the resource's own path, a lone "/" left out.
      */
     public static final String PROTECTED_RESOURCE_METADATA = "/.well-known/oauth-protected-resource";
-    /** The LWS profile (lws10-core section 12.1.1), which a client asks for in an RDF media type's profile parameter. */
+    /** The LWS profile (lws10-core section 11.1.1), which a client asks for in an RDF media type's profile parameter. */
     private static final String LWS_PROFILE = "https://www.w3.org/ns/lws/v1";
 
     /** Request attribute: what the request addressed, such as container, page or linkset. */
@@ -716,7 +716,7 @@ public final class RefLwsServer implements AutoCloseable {
     /**
      * How container listings are paged: {@code size} members a page, and whether a listing that
      * fits on one page still says it is paginated, with {@code rel="first"} and {@code rel="last"}
-     * (lws10-core section 11.1.3: either is allowed). By default four, and no links on one page.
+     * (lws10-core section 10.1.3: either is allowed). By default four, and no links on one page.
      */
     public void paging(int size, boolean linkSinglePage) {
         if (size < 1) {
@@ -2474,7 +2474,7 @@ public final class RefLwsServer implements AutoCloseable {
         /**
          * The answer at an identifier a resource or linkset had before it was moved and given a new
          * one: 301 to it, for whoever may read the resource there, as for the resource itself; 404 to
-         * anyone else, so the redirect discloses nothing (lws10-core section 16.3).
+         * anyone else, so the redirect discloses nothing (lws10-core section 15.3).
          */
         private void redirect(Request request, Response response, Callback callback, String now, String subject,
                               String client) {

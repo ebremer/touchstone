@@ -72,6 +72,11 @@ public final class RefAuthorizationServer implements AutoCloseable {
         METADATA_TOKEN_TYPES_NOT_URIS,
         /** The metadata names no subject identifier types. */
         METADATA_WITHOUT_IDENTIFIER_TYPES,
+        /**
+         * The metadata names its subject identifier types the way the profile did before 3 December 2026,
+         * as "https:" and "did:key", so they do not include "https" (D-0127).
+         */
+        METADATA_IDENTIFIER_TYPES_WITHOUT_HTTPS,
         /** Access tokens are issued for the authorization server itself, not the storage asked for. */
         ACCESS_TOKENS_FOR_WRONG_AUDIENCE,
         /** Access tokens name a pairwise identifier of the server's own as their subject, not the subject the credential proved. */
@@ -355,7 +360,9 @@ public final class RefAuthorizationServer implements AutoCloseable {
                 m.putArray("subject_token_types_supported")
                         .add(SubjectTokens.JWT).add(SubjectTokens.ID_TOKEN).add(SubjectTokens.SAML2);
             }
-            if (!defects.contains(Defect.METADATA_WITHOUT_IDENTIFIER_TYPES)) {
+            if (defects.contains(Defect.METADATA_IDENTIFIER_TYPES_WITHOUT_HTTPS)) {
+                m.putArray("subject_identifier_types_supported").add("https:").add("did:key");
+            } else if (!defects.contains(Defect.METADATA_WITHOUT_IDENTIFIER_TYPES)) {
                 m.putArray("subject_identifier_types_supported").add("https").add("did:key");
             }
             m.putArray("token_endpoint_auth_methods_supported").add("none");

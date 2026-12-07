@@ -1,12 +1,12 @@
 # Requirements catalog - LWS OAuth Profile 1.0.
 #
 # Source: "Linked Web Storage OAuth Profile 1.0", W3C Editor's Draft (not published on /TR as of
-#   2026-12-01).
+#   2026-12-07).
 #   editors-draft: https://w3c.github.io/lws-protocol/lws10-oauth/
 #   shortname:     lws10-oauth
-#   snapshot:      catalog/sources/ED-lws10-oauth-20261201.html (rendered with W3C's spec
-#                  generator from the editor's draft on 2026-12-01; its normative text is that of
-#                  w3c/lws-protocol 81768d3, 2026-11-30, last changed by 389d2cb, #301, 2026-11-19)
+#   snapshot:      catalog/sources/ED-lws10-oauth-20261207.html (rendered with W3C's spec
+#                  generator from the editor's draft on 2026-12-07; its normative text is that of
+#                  w3c/lws-protocol c301ba4, 2026-12-03, #312)
 # Extraction:     tools/extractor/extract_clauses.py (40 normative blocks; the BCP 14 boilerplate
 #                 is skipped)
 # Hashes:         tools/extractor/clause_hash.py, rule per DECISIONS.md D-0008.
@@ -22,6 +22,12 @@
 # an example error (#301). One entry is new: the profile's conformance classes. 39 requirements:
 # 34 MUST, 3 SHOULD, 2 MAY. Every entry is Draft: the profile is an editor's draft, and the catalog
 # follows it until W3C publishes a dated version, which tools/extractor/check_published.py reports.
+#
+# Re-rendered 2026-12-07 (DECISIONS.md D-0127). One block changed (w3c/lws-protocol#312): the values
+# of subject_identifier_types_supported are scheme names ("https", not "https:"), an authorization
+# server MUST support the https subject identifier type, and the member, when present, MUST include
+# "https". authz-metadata-subject-identifier-types keeps its slug; its level rises from SHOULD to
+# MUST, the block's strongest keyword. 39 requirements: 35 MUST, 2 SHOULD, 2 MAY.
 
 @prefix touchstone: <https://example.org/touchstone/vocab#> .
 @prefix req:     <https://example.org/touchstone/req/lws10-oauth/> .
@@ -296,14 +302,14 @@ req:authz-metadata-subject-token-types
 
 req:authz-metadata-subject-identifier-types
     a touchstone:Requirement ;
-    touchstone:level "SHOULD" ;
+    touchstone:level "MUST" ;
     touchstone:specModule "lws10-oauth" ;
     touchstone:appliesTo touchstone:AuthorizationServer ;
     touchstone:section <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata> ;
     touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-metadata> ;
-    touchstone:summary "An authorization server SHOULD advertise the subject identifier types it supports (URI schemes, or did: plus method) via subject_identifier_types_supported; omitted means [https]." ;
-    touchstone:clauseText """subject_identifier_types_supported OPTIONAL. JSON array containing a list of subject identifier types that the authorization server supports. Each value is a URI starting with its scheme such as "https:", or, for Decentralized Identifiers, "did:" followed by the DID method name (e.g., "did:web", "did:key"). An authorization server SHOULD advertise the subject identifier types that it supports by including this entry in the server metadata document. If omitted, the default value is ["https"].""" ;
-    touchstone:clauseHash "sha256-ef8878d1d668b823cbffec8aff5602d6804ef4684166aac91bc715b6e3ef27aa" ;
+    touchstone:summary "An authorization server supports the https subject identifier type, and its subject_identifier_types_supported, when present, includes \"https\"; it SHOULD be present, listing the types supported (URI scheme names, or did: plus a method); omitted means [\"https\"]." ;
+    touchstone:clauseText """subject_identifier_types_supported OPTIONAL. JSON array containing a list of subject identifier types that the authorization server supports. Each value is a string: either a URI scheme name, such as "https", or, for Decentralized Identifiers, "did:" followed by the DID method name (e.g., "did:web", "did:key"). An authorization server MUST support the https subject identifier type [RFC9110] and MAY support additional subject identifier types. If this entry is present, its value MUST include "https". An authorization server SHOULD advertise the subject identifier types that it supports by including this entry in the server metadata document. If omitted, the default value is ["https"].""" ;
+    touchstone:clauseHash "sha256-61806c8f06fe59d698c183c1a4fc6b2ddda6cbcbbd69529093e06bb4f8d4642a" ;
     touchstone:status touchstone:Draft ;
     dcterms:created "2026-12-01"^^xsd:date .
 

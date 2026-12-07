@@ -19,7 +19,7 @@ comment: >-
   for no token at all. The challenge is parsed per RFC 9110 section 11.6.1, so parameter order
   and quoting do not matter. All tests need a target that enforces authentication.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261203/
   - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
@@ -182,7 +182,7 @@ entries:
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#storage-description-services
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-services
     traits: [Get, Discovery, StorageDescription, Authn]
     requires: [Authentication]
     as: anonymous
@@ -367,7 +367,7 @@ entries:
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#create-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#create-resource
     traits: [Post, Container, Private, Authn]
     requires: [Authentication]
     requirements:
@@ -410,7 +410,7 @@ entries:
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#update-resource
     traits: [Put, DataResource, Private, Authn]
     requires: [Authentication]
     requirements:
@@ -453,7 +453,7 @@ entries:
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#delete-resource
     traits: [Delete, DataResource, Private, Authn]
     requires: [Authentication]
     requirements:
@@ -500,7 +500,7 @@ entries:
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#summary-of-http-status-mappings
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#summary-of-http-status-mappings
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: bob
@@ -526,9 +526,9 @@ entries:
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#update-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#create-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#summary-of-http-status-mappings
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#update-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#create-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#summary-of-http-status-mappings
     traits: [Put, Post, DataResource, Private, Authz]
     requires: [Authentication]
     requirements:
@@ -591,7 +591,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#delete-resource
     traits: [Delete, DataResource, Private, Authz]
     requires: [Authentication]
     requirements:

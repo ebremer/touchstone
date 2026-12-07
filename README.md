@@ -8,15 +8,16 @@ hosted agent identity documents) so credential failure paths can be tested
 deterministically.
 
 **Status: Phases 0–6 complete, running the YAML-LD definitions; for clients, phases C0–C8 of
-[CLIENT-TESTING.md](CLIENT-TESTING.md) are built, all but C6's pilot.** The tests are 261
+[CLIENT-TESTING.md](CLIENT-TESTING.md) are built, all but C6's pilot.** The tests are 262
 YAML-LD definitions (`definitions/`, format 0.19.0, proposed; 0.16.0 was frozen at Gate D, DECISIONS.md D-0104) that mirror
-and extend the LWS test group's JSON-LD suite, follow the specifications as of **30 November
-2026** (the 23 November core Working Draft and the LWS OAuth Profile it now relies on), and cover
-the core protocol, the OAuth profile, all three current authentication suites (OpenID
+and extend the LWS test group's JSON-LD suite, follow the specifications as of **3 December
+2026** (the 3 December core Working Draft, the LWS OAuth Profile it relies on, and the access requests
+and grants now in documents of their own), and cover
+the core protocol, the OAuth profile, access requests and grants, all three current authentication suites (OpenID
 Connect, CID with HTTPS and did:key subjects, SAML), the webhook notification suite and the
 search and type index services end to end. The engine that runs them implements
 `definitions/EXECUTION.md` (D-0054); the YAML manifests it replaced are retired (D-0055).
-Every build runs all 260 against a reference deployment, a storage server and an
+Every build runs all 262 against a reference deployment, a storage server and an
 authorization server, and against broken twins of both: every definition fails against
 at least one twin that gets wrong what it tests (D-0117). Touchstone ships as a **Docker
 image + GitHub Action**, so a third-party LWS server gets a conformance report by adding
@@ -24,10 +25,10 @@ one workflow file (`docs/distribution.md`). The LWS server implementations it is
 against are in **`targetservers/`**, each built from source into a container, and one
 script tests them all on one machine with nothing but Docker (D-0094 to D-0096). The
 **requirements catalog** spans all four current spec modules, the LWS OAuth Profile, the
-webhook notification suite and the search and type index services (325 requirements,
-drift-hashed), baselined on the 23 November 2026 core Working Draft, the 16 November 2026 OpenID
-Connect, CID and SAML suites, and the editor's drafts as of 30 November 2026 (D-0057, D-0086,
-D-0100, D-0111, D-0115).
+webhook notification suite, the search and type index services and the access requests and grants
+(327 requirements, drift-hashed), baselined on the 3 December 2026 core and OpenID Connect Working
+Drafts, the 16 November 2026 CID and SAML suites, and the editor's drafts as of 3 December 2026
+(D-0057, D-0086, D-0100, D-0111, D-0115, D-0127).
 
 Touchstone tests **LWS clients** too. A client session plays every server a client talks to,
 and judges each request the client sends against 59 client rules. A person or the client's own

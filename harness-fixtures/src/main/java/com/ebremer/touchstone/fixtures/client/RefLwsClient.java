@@ -501,7 +501,7 @@ public final class RefLwsClient {
 
     private String subscription(URI topic, URI to) throws IOException {
         ObjectNode doc = json.createObjectNode();
-        // JSON-LD in the LWS profile: compacted with the LWS context (core section 11.1.1).
+        // JSON-LD in the LWS profile: compacted with the LWS context (core section 10.1.1).
         doc.putArray("@context").add("https://www.w3.org/ns/lws/v1");
         doc.put("type", flaw == Flaw.SUBSCRIPTION_UNADVERTISED_TYPE ? "Webhook" : "WebhookSubscription");
         if (flaw == Flaw.SUBSCRIPTION_TOPIC_NOT_ARRAY) {

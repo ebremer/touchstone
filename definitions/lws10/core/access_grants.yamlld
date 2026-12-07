@@ -1,12 +1,13 @@
-# Access requests and grants (LWS 1.0 core section 10).
+# Access requests and grants (LWS Access Requests and Grants 1.0, and the LWS ODRL Access Profile
+# 1.0 for the policies they carry; LWS 1.0 core section 10 until the draft of 3 December 2026).
 "@context":
   - ../context.jsonld
   - ../touchstone.jsonld
 id: "#manifest"
 type: Manifest
-label: "LWS 1.0 core: access requests and grants"
+label: "LWS Access Requests and Grants"
 comment: >-
-  Section 10 is optional: a storage MAY advertise AccessRequestService and
+  The access services are optional: a storage MAY advertise AccessRequestService and
   AccessGrantService endpoints. Where it does, a storage controller POSTs an AccessGrant
   and the server "adjusts any underlying access policy". That is also the only
   spec-defined way to give a resource the public or authenticated-agent access that
@@ -15,7 +16,9 @@ comment: >-
   inapplicable; a grant step marked precondition covers servers that advertise the
   service but refuse the grant shape (public access via foaf:Agent is a MAY).
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261123/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261203/
+  - https://w3c.github.io/lws-protocol/lws10-access/
+  - https://w3c.github.io/lws-protocol/lws10-odrl-profile/
   - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
@@ -29,12 +32,12 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-protocol
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-discovery
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-protocol
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-discovery
     traits: [Get, AccessGrants, Container]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-endpoints-are-lws-containers
-      - https://example.org/touchstone/req/lws10-core/access-services-advertised
+      - https://example.org/touchstone/req/lws10-access/access-endpoints-are-lws-containers
+      - https://example.org/touchstone/req/lws10-access/access-services-advertised
     request:
       method: GET
       url: "${service.AccessGrantService}"
@@ -60,16 +63,16 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-protocol
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-assignee
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-protocol
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-data-model
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee
     traits: [Post, Get, AccessGrants]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-post-location-header
-      - https://example.org/touchstone/req/lws10-core/access-endpoints-jsonld-payloads
-      - https://example.org/touchstone/req/lws10-core/access-type-values
-      - https://example.org/touchstone/req/lws10-core/access-storage-uri
+      - https://example.org/touchstone/req/lws10-access/access-post-location-header
+      - https://example.org/touchstone/req/lws10-access/access-endpoints-jsonld-payloads
+      - https://example.org/touchstone/req/lws10-access/access-type-values
+      - https://example.org/touchstone/req/lws10-access/access-storage-uri
     steps:
       - label: grant bob read access to the test container
         request:
@@ -119,12 +122,12 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-protocol
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-grant-endpoint
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-protocol
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-grant-endpoint
     traits: [Post, Delete, Get, AccessGrants, Public]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-endpoints-get-post-delete
+      - https://example.org/touchstone/req/lws10-access/access-endpoints-get-post-delete
     steps:
       - label: make the test container public (otherwise this test does not apply)
         precondition: true
@@ -183,13 +186,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-assignee
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-requests-and-grants
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee
+      - https://w3c.github.io/lws-protocol/lws10-access/#introduction
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#read-resource
     traits: [Get, Container, Public, AccessGrants]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/policy-assignee-uri-foaf-agent
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-uri-foaf-agent
     mirrors: lws10/manifest.jsonld#getContainer
     prereqs:
       hierarchy:
@@ -219,13 +222,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-assignee
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-target
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#read-resource
     traits: [Get, DataResource, Public, AccessGrants]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/policy-assignee-uri-foaf-agent
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-uri-foaf-agent
     mirrors: lws10/manifest.jsonld#readDataResource
     prereqs:
       hierarchy:
@@ -254,13 +257,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-action
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-assignee
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-requests-and-grants
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-action
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee
+      - https://w3c.github.io/lws-protocol/lws10-access/#introduction
     traits: [Get, Put, DataResource, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/policy-action-values
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-action-values
       - https://example.org/touchstone/req/lws10-oauth/authz-policy-denial-rejected
     prereqs:
       hierarchy:
@@ -309,15 +312,15 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-inbox-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-data-model
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-inbox-property
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint
     traits: [Post, Get, DataResource, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-extra-properties-allowed
-      - https://example.org/touchstone/req/lws10-core/access-inbox-optional
-      - https://example.org/touchstone/req/lws10-core/policy-constraint-optional
+      - https://example.org/touchstone/req/lws10-access/access-extra-properties-allowed
+      - https://example.org/touchstone/req/lws10-access/access-inbox-optional
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-optional
     prereqs:
       hierarchy:
         - dataResource: created
@@ -369,13 +372,13 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-data-model
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-data-model
     traits: [Post, Get, DataResource, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-jsonld-context-lws-v1
-      - https://example.org/touchstone/req/lws10-core/access-type-values
-      - https://example.org/touchstone/req/lws10-core/policy-type-access-policy
+      - https://example.org/touchstone/req/lws10-access/access-jsonld-context-lws-v1
+      - https://example.org/touchstone/req/lws10-access/access-type-values
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-access-policy
     prereqs:
       hierarchy:
         - dataResource: created
@@ -427,15 +430,15 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-notifications
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-notification-events
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-notifications
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-notification-events
     traits: [Post, Get, AccessGrants, Notifications]
     requires: [Authentication, ReachableFixtures]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-inbox-notifications
-      - https://example.org/touchstone/req/lws10-core/access-notification-events
-      - https://example.org/touchstone/req/lws10-core/access-notification-data-model
-      - https://example.org/touchstone/req/lws10-core/access-notification-delivery
+      - https://example.org/touchstone/req/lws10-access/access-inbox-notifications
+      - https://example.org/touchstone/req/lws10-access/access-notification-events
+      - https://example.org/touchstone/req/lws10-access/access-notification-data-model
+      - https://example.org/touchstone/req/lws10-access/access-notification-delivery
     prereqs:
       hierarchy:
         - dataResource: shared
@@ -498,13 +501,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-protocol
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-data-model
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-protocol
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-data-model
     traits: [Post, Get, AccessGrants]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-post-location-header
-      - https://example.org/touchstone/req/lws10-core/access-type-values
+      - https://example.org/touchstone/req/lws10-access/access-post-location-header
+      - https://example.org/touchstone/req/lws10-access/access-type-values
     steps:
       - label: bob asks for read access to the test container
         as: bob
@@ -552,12 +555,12 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-protocol
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-request-endpoint
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-protocol
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-request-endpoint
     traits: [Post, Delete, Get, AccessGrants]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-endpoints-get-post-delete
+      - https://example.org/touchstone/req/lws10-access/access-endpoints-get-post-delete
     steps:
       - label: bob asks for read access to the test container (otherwise this test does not apply)
         precondition: true
@@ -610,10 +613,10 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-discovery
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-discovery
     traits: [Get, Discovery, StorageDescription, AccessGrants]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-services-advertised
+      - https://example.org/touchstone/req/lws10-access/access-services-advertised
     steps:
       - label: the storage advertises an access request or access grant service (otherwise this test does not apply)
         precondition: true
@@ -676,23 +679,23 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#json-ld-serialization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-type
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-target
+      - https://w3c.github.io/lws-protocol/lws10-access/#json-ld-serialization
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-property
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target
     traits: [Post, Get, AccessGrants]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-jsonld-context-lws-v1
-      - https://example.org/touchstone/req/lws10-core/access-type-required
-      - https://example.org/touchstone/req/lws10-core/access-storage-required
-      - https://example.org/touchstone/req/lws10-core/access-access-required
-      - https://example.org/touchstone/req/lws10-core/access-access-collection
-      - https://example.org/touchstone/req/lws10-core/policy-type-required
-      - https://example.org/touchstone/req/lws10-core/policy-type-access-policy
-      - https://example.org/touchstone/req/lws10-core/policy-action-required
-      - https://example.org/touchstone/req/lws10-core/policy-assignee-required
-      - https://example.org/touchstone/req/lws10-core/policy-target-object
+      - https://example.org/touchstone/req/lws10-access/access-jsonld-context-lws-v1
+      - https://example.org/touchstone/req/lws10-access/access-type-required
+      - https://example.org/touchstone/req/lws10-access/access-storage-required
+      - https://example.org/touchstone/req/lws10-access/access-access-required
+      - https://example.org/touchstone/req/lws10-access/access-access-collection
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-access-policy
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-action-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-object
     prereqs:
       hierarchy:
         - dataResource: created
@@ -772,27 +775,27 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-type-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-storage-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-inbox-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#access-property
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-type
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-action
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-assignee
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-target
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-type-property
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-storage-property
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-inbox-property
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-property
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-action
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/access-type-required
-      - https://example.org/touchstone/req/lws10-core/access-storage-required
-      - https://example.org/touchstone/req/lws10-core/access-access-required
-      - https://example.org/touchstone/req/lws10-core/access-access-collection
-      - https://example.org/touchstone/req/lws10-core/access-inbox-uri
-      - https://example.org/touchstone/req/lws10-core/policy-type-required
-      - https://example.org/touchstone/req/lws10-core/policy-type-access-policy
-      - https://example.org/touchstone/req/lws10-core/policy-action-required
-      - https://example.org/touchstone/req/lws10-core/policy-assignee-required
-      - https://example.org/touchstone/req/lws10-core/policy-target-object
+      - https://example.org/touchstone/req/lws10-access/access-type-required
+      - https://example.org/touchstone/req/lws10-access/access-storage-required
+      - https://example.org/touchstone/req/lws10-access/access-access-required
+      - https://example.org/touchstone/req/lws10-access/access-access-collection
+      - https://example.org/touchstone/req/lws10-access/access-inbox-uri
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-access-policy
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-action-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-object
     prereqs:
       hierarchy:
         - dataResource: created
@@ -1011,15 +1014,15 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#constraint-combining
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#constraint-combining
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/policy-constraints-all-satisfied
-      - https://example.org/touchstone/req/lws10-core/policy-constraints-conjunction-semantics
-      - https://example.org/touchstone/req/lws10-core/policy-constraint-left-operands
-      - https://example.org/touchstone/req/lws10-core/policy-constraint-objects
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraints-all-satisfied
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraints-conjunction-semantics
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-left-operands
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-objects
     prereqs:
       hierarchy:
         - dataResource: created
@@ -1126,13 +1129,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#constraint-purpose
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#constraint-purpose
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/policy-constraint-left-operands
-      - https://example.org/touchstone/req/lws10-core/policy-constraint-objects
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-left-operands
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-objects
     prereqs:
       hierarchy:
         - dataResource: created
@@ -1292,12 +1295,12 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#constraint-format
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#constraint-format
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/policy-constraint-left-operands
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-left-operands
     prereqs:
       hierarchy:
         - dataResource: plain
@@ -1373,12 +1376,12 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#constraint-type
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#constraint-type
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/policy-constraint-left-operands
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-left-operands
     prereqs:
       hierarchy:
         - container: box
@@ -1453,12 +1456,12 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#odrl-constraint
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#constraint-client
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#constraint-client
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/policy-constraint-left-operands
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-left-operands
     prereqs:
       hierarchy:
         - dataResource: created
@@ -1556,8 +1559,8 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#read-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261123/#container-representation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#container-representation
     traits: [Get, Container, AccessGrants, Authz]
     requires: [Authentication]
     requirements:

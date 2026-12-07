@@ -13,7 +13,7 @@ comment: >-
   Tests that present ID Tokens to the storage itself do not belong here: the storage
   validates access tokens, which core/storage_authorization.yamlld covers.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/
+  - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/
   - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
@@ -28,9 +28,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#serialization
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#validation
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#token-type
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#token-type
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
     as: anonymous
@@ -94,7 +94,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -143,7 +143,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#serialization
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -193,7 +193,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -244,7 +244,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#validation
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#validation
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]
@@ -295,7 +295,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261116/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#serialization
       - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
     traits: [Post, TokenExchange, Authn]
     requires: [Authentication, ReachableFixtures]

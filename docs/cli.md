@@ -122,24 +122,29 @@ touchstone coverage [-c <catalogDir>] [--definitions <dir>]
 
 ```text
 $ touchstone coverage
-Requirements coverage: 256 of 276 covered by 261 test(s)
+Requirements coverage: 256 of 278 covered by 262 test(s)
 
 module                   level    covered/total
+lws10-access             MUST     14/15
+lws10-access             SHOULD   3/5
+lws10-access             MAY      2/3
 lws10-authn-openid       MUST     2/2
 lws10-authn-saml         MUST     1/1
 lws10-authn-ssi-cid      MUST     5/5
-lws10-core               MUST     130/132
-lws10-core               SHOULD   14/18
-lws10-core               MAY      10/18
+lws10-core               MUST     105/107
+lws10-core               SHOULD   11/13
+lws10-core               MAY      7/12
 lws10-index              MUST     39/39
 lws10-index              SHOULD   4/4
 lws10-index              MAY      7/10
 lws10-notifications-webhook MUST     12/12
 lws10-notifications-webhook SHOULD   1/1
 lws10-notifications-webhook MAY      4/4
-lws10-oauth              MUST     25/26
-lws10-oauth              SHOULD   2/2
+lws10-oauth              MUST     26/27
+lws10-oauth              SHOULD   1/1
 lws10-oauth              MAY      0/2
+lws10-odrl-profile       MUST     11/12
+lws10-odrl-profile       MAY      1/3
 
 49 more requirement(s) bind only clients, receivers, identity providers or other specifications, which a server run cannot break, and are not counted.
 ```

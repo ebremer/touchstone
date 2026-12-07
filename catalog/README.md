@@ -10,19 +10,22 @@ coverage = requirements × tests, counted over the requirements a server run ans
 | File | Content |
 |---|---|
 | `vocab/touchstone-vocab.ttl` | the catalog vocabulary (subclass of EARL's TestRequirement) |
-| `lws10-core.ttl` | requirements for LWS Protocol 1.0 core (WD 2026-11-23) — 180 |
-| `lws10-oauth.ttl` | LWS OAuth Profile 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-01) — 39 |
-| `lws10-authn-openid.ttl` | OpenID Connect authentication suite (WD 2026-11-16) — 8 |
+| `lws10-core.ttl` | requirements for LWS Protocol 1.0 core (WD 2026-12-03) — 144 |
+| `lws10-oauth.ttl` | LWS OAuth Profile 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-07) — 39 |
+| `lws10-access.ttl` | LWS Access Requests and Grants 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-07) — 23 |
+| `lws10-odrl-profile.ttl` | LWS ODRL Access Profile 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-07) — 15 |
+| `lws10-authn-openid.ttl` | OpenID Connect authentication suite (WD 2026-12-03) — 8 |
 | `lws10-authn-ssi-cid.ttl` | Self-signed Identity using Controlled Identifiers (WD 2026-11-16) — 14 |
 | `lws10-authn-saml.ttl` | SAML 2.0 authentication suite (WD 2026-11-16) — 7 |
 | `lws10-notifications-webhook.ttl` | Webhook notification suite (editor's draft, not on /TR; snapshot rendered 2026-12-01) — 20 |
 | `lws10-index.ttl` | Search and Type Index Services (editor's draft, not on /TR; snapshot rendered 2026-12-01) — 57 |
 | `sources/` | archived spec snapshots + raw extraction output (provenance) |
 
-325 requirements across seven spec modules: 257 MUST, 29 SHOULD, 39 MAY. By the roles they
-bind: Server 251, Client 83, AuthorizationServer 27, IdentityProvider 16, Receiver 4,
-Specification 2 (a clause binding several roles counts in each); 276 bind a server or an
-authorization server. The LWS OAuth Profile (D-0115), the webhook
+327 requirements across nine spec modules: 260 MUST, 28 SHOULD, 39 MAY. By the roles they
+bind: Server 253, Client 85, AuthorizationServer 27, IdentityProvider 16, Receiver 4,
+Specification 2 (a clause binding several roles counts in each); 278 bind a server or an
+authorization server. The LWS OAuth Profile (D-0115), the LWS Access Requests and Grants and the
+LWS ODRL Access Profile (D-0127), the webhook
 notification suite (D-0066) and the search and type index services (D-0067) are baselined on
 editor's drafts: W3C has not published them, so their entries are Draft and `check_published.py` watches for publication. The
 did:key suite, discontinued by W3C on 2026-09-29, is retired (D-0058).
@@ -91,3 +94,16 @@ type and size to each of its representations (#277). The core module went from 2
 requirements to 180, 39 are the profile's, and the whole catalog from 321 to 325. The three
 authentication suites changed no clause; the webhook and index drafts changed four, for the
 new media types.
+
+**Re-baselined 2026-12-07** onto the specifications of 3 December 2026 (DECISIONS.md D-0127):
+the 3 December 2026 core and OpenID Connect WDs, and the editor's drafts of the LWS OAuth Profile
+and of two new documents, the **LWS Access Requests and Grants** (`lws10-access.ttl`) and the
+**LWS ODRL Access Profile** (`lws10-odrl-profile.ttl`). The core draft moved its Access Requests
+and Grants section into those two (w3c/lws-protocol#310): its 36 entries left `lws10-core.ttl` and
+are catalogued under the same slugs, the 22 `access-*` entries in `lws10-access.ttl` and the 14
+`policy-*` entries in `lws10-odrl-profile.ttl`, each beside a new entry for the document's
+conformance classes. The OpenID Connect suite now requires an ID Token's `aud` to include the
+client identifier (#315), and the OAuth Profile an authorization server to support the `https`
+subject identifier type, listed as `"https"` (#312), which raises
+`authz-metadata-subject-identifier-types` from SHOULD to MUST. The core module went from 180
+requirements to 144, and the whole catalog from 325 to 327.

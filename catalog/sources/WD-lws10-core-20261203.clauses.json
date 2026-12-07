@@ -15,12 +15,11 @@
    "MUST",
    "MUST NOT",
    "OPTIONAL",
-   "RECOMMENDED",
    "REQUIRED",
    "SHOULD",
    "SHOULD NOT"
   ],
-  "text": "The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, SHOULD, and SHOULD NOT in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here."
+  "text": "The key words MAY, MUST, MUST NOT, OPTIONAL, REQUIRED, SHOULD, and SHOULD NOT in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here."
  },
  {
   "i": 2,
@@ -387,7 +386,7 @@
   "keywords": [
    "MAY"
   ],
-  "text": "Linked Web Storage organizes resources into containers. A container is a specialized resource that holds references to other resources, called its members. Containers serve as organizational units, analogous to directories or collections, enabling clients to group, discover, and navigate resources. A container maintains references to its member resources, which may comprise both non-container resources and additional container resources, thereby enabling hierarchical formations. Typically, a container holds minimal intrinsic content beyond metadata or enumerations of its members; its principal role is to aggregate and structure subordinate resources. The storage system's root is designated as a container, serving as the apex organizational unit devoid of a superior parent. The structure of container representations is defined in 7.1 Container Representation; their media type and pagination requirements are defined in 11. LWS Media Type. Storage MAY function as a root container, enabling direct writes."
+  "text": "Linked Web Storage organizes resources into containers. A container is a specialized resource that holds references to other resources, called its members. Containers serve as organizational units, analogous to directories or collections, enabling clients to group, discover, and navigate resources. A container maintains references to its member resources, which may comprise both non-container resources and additional container resources, thereby enabling hierarchical formations. Typically, a container holds minimal intrinsic content beyond metadata or enumerations of its members; its principal role is to aggregate and structure subordinate resources. The storage system's root is designated as a container, serving as the apex organizational unit devoid of a superior parent. The structure of container representations is defined in 7.1 Container Representation; their media type and pagination requirements are defined in 10. LWS Media Type. Storage MAY function as a root container, enabling direct writes."
  },
  {
   "i": 23,
@@ -2131,620 +2130,8 @@
  },
  {
   "i": 126,
-  "section": "access-discovery",
-  "heading": "10.1 Discovery",
-  "path": [
-   "access-requests-and-grants",
-   "access-discovery"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "MUST",
-   "SHOULD"
-  ],
-  "text": "A storage MAY advertise support for access requests and access grants in its storage description resource. When such support is advertised, a service object describing an endpoint for access requests MUST have a type equal to the string AccessRequestService, and a service object describing an endpoint for access grants MUST have a type equal to the string AccessGrantService. A service object SHOULD include a conformsTo property whose value is a collection of one or more URIs identifying the access profiles supported at that endpoint. Additional properties MAY be included:"
- },
- {
-  "i": 127,
-  "section": "access-data-model",
-  "heading": "10.2 Data Model",
-  "path": [
-   "access-requests-and-grants",
-   "access-data-model"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY"
-  ],
-  "text": "Other properties MAY be present on access requests and access grants."
- },
- {
-  "i": 128,
-  "section": "access-type-property",
-  "heading": "10.2.1 Types",
-  "path": [
-   "access-requests-and-grants",
-   "access-data-model",
-   "access-type-property"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "MUST"
-  ],
-  "text": "The value of the type property MUST be one or more terms and absolute URL strings. For an access request, the value MUST include the term AccessRequest. For an access grant, the value MUST include the term AccessGrant. Additional type values MAY be included."
- },
- {
-  "i": 129,
-  "section": "access-type-property",
-  "heading": "10.2.1 Types",
-  "path": [
-   "access-requests-and-grants",
-   "access-data-model",
-   "access-type-property"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "REQUIRED"
-  ],
-  "text": "This property is REQUIRED."
- },
- {
-  "i": 130,
-  "section": "access-storage-property",
-  "heading": "10.2.2 Storage",
-  "path": [
-   "access-requests-and-grants",
-   "access-data-model",
-   "access-storage-property"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "The value of the storage property MUST be a URI."
- },
- {
-  "i": 131,
-  "section": "access-storage-property",
-  "heading": "10.2.2 Storage",
-  "path": [
-   "access-requests-and-grants",
-   "access-data-model",
-   "access-storage-property"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "REQUIRED"
-  ],
-  "text": "This property is REQUIRED."
- },
- {
-  "i": 132,
-  "section": "access-inbox-property",
-  "heading": "10.2.3 Inbox",
-  "path": [
-   "access-requests-and-grants",
-   "access-data-model",
-   "access-inbox-property"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "The value of the inbox property MUST be a URI."
- },
- {
-  "i": 133,
-  "section": "access-inbox-property",
-  "heading": "10.2.3 Inbox",
-  "path": [
-   "access-requests-and-grants",
-   "access-data-model",
-   "access-inbox-property"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "OPTIONAL"
-  ],
-  "text": "This property is OPTIONAL."
- },
- {
-  "i": 134,
-  "section": "access-property",
-  "heading": "10.2.4 Access",
-  "path": [
-   "access-requests-and-grants",
-   "access-data-model",
-   "access-property"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "The value of the access property MUST be a collection of one or more objects."
- },
- {
-  "i": 135,
-  "section": "access-property",
-  "heading": "10.2.4 Access",
-  "path": [
-   "access-requests-and-grants",
-   "access-data-model",
-   "access-property"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "REQUIRED"
-  ],
-  "text": "This property is REQUIRED."
- },
- {
-  "i": 136,
-  "section": "odrl-type",
-  "heading": "10.3.1 Types",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-type"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "MUST"
-  ],
-  "text": "The value of the type property MUST be one or more terms and absolute URL strings, and MUST include the term AccessPolicy. Additional type values MAY be included."
- },
- {
-  "i": 137,
-  "section": "odrl-type",
-  "heading": "10.3.1 Types",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-type"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "REQUIRED"
-  ],
-  "text": "The property is REQUIRED."
- },
- {
-  "i": 138,
-  "section": "odrl-action",
-  "heading": "10.3.2 Actions",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-action"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "The value of the action property MUST be a collection of one or more strings. Each value MUST correspond to an operation recognized by the server. The following values MUST be supported: read, modify, create, and delete. The read, modify, and delete values are defined by the ODRL Vocabulary. The create value is defined by this specification."
- },
- {
-  "i": 139,
-  "section": "odrl-action",
-  "heading": "10.3.2 Actions",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-action"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "REQUIRED"
-  ],
-  "text": "This property is REQUIRED."
- },
- {
-  "i": 140,
-  "section": "odrl-assignee",
-  "heading": "10.3.3 Assignee",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-assignee"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "MUST"
-  ],
-  "text": "The value of the assignee property MUST be a URI. Public access MAY be assigned using the Agent class from the FOAF vocabulary, identified by the URI http://xmlns.com/foaf/0.1/Agent."
- },
- {
-  "i": 141,
-  "section": "odrl-assignee",
-  "heading": "10.3.3 Assignee",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-assignee"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "REQUIRED"
-  ],
-  "text": "This property is REQUIRED."
- },
- {
-  "i": 142,
-  "section": "odrl-target",
-  "heading": "10.3.4 Targets",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-target"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "The target property MUST be an object containing the following properties:"
- },
- {
-  "i": 143,
-  "section": "odrl-target",
-  "heading": "10.3.4 Targets",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-target"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY"
-  ],
-  "text": "A server MAY support additional type values."
- },
- {
-  "i": 144,
-  "section": "odrl-target",
-  "heading": "10.3.4 Targets",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-target"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "OPTIONAL"
-  ],
-  "text": "This property is OPTIONAL."
- },
- {
-  "i": 145,
-  "section": "odrl-constraint",
-  "heading": "10.3.5 Constraints",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-constraint"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "The value of the constraint property, if present, MUST be a collection of constraint objects. Each constraint object MUST include the following properties:"
- },
- {
-  "i": 146,
-  "section": "odrl-constraint",
-  "heading": "10.3.5 Constraints",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-constraint"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "When multiple constraint objects are present, all of them MUST be satisfied."
- },
- {
-  "i": 147,
-  "section": "odrl-constraint",
-  "heading": "10.3.5 Constraints",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-constraint"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "A server advertising support for this profile MUST support the following leftOperand values:"
- },
- {
-  "i": 148,
-  "section": "odrl-constraint",
-  "heading": "10.3.5 Constraints",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-constraint"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "OPTIONAL"
-  ],
-  "text": "This property is OPTIONAL."
- },
- {
-  "i": 149,
-  "section": "constraint-combining",
-  "heading": "10.3.5.6 Combining Constraints",
-  "path": [
-   "access-requests-and-grants",
-   "access-profile",
-   "odrl-constraint",
-   "constraint-combining"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "When multiple constraint objects are present, all of them MUST be satisfied for access to be permitted. The following example restricts access to a specific client application before a specific date:"
- },
- {
-  "i": 150,
-  "section": "json-ld-serialization",
-  "heading": "10.4.1 JSON-LD Serialization",
-  "path": [
-   "access-requests-and-grants",
-   "access-serialization",
-   "json-ld-serialization"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "MUST"
-  ],
-  "text": "This specification defines a JSON-LD serialization for access requests and access grants. Documents using this serialization MUST include an @context property whose value is an ordered set that includes https://www.w3.org/ns/lws/v1. Additional context entries MAY be included to define extension terms."
- },
- {
-  "i": 151,
-  "section": "access-protocol",
-  "heading": "10.5 Protocol",
-  "path": [
-   "access-requests-and-grants",
-   "access-protocol"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "The access request and access grant endpoints are LWS containers and MUST conform to the rules defined in this specification."
- },
- {
-  "i": 152,
-  "section": "access-protocol",
-  "heading": "10.5 Protocol",
-  "path": [
-   "access-requests-and-grants",
-   "access-protocol"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "RECOMMENDED"
-  ],
-  "text": "These endpoints minimally require support for GET and POST operations. The DELETE operation is RECOMMENDED. Other operations MAY be supported."
- },
- {
-  "i": 153,
-  "section": "access-protocol",
-  "heading": "10.5 Protocol",
-  "path": [
-   "access-requests-and-grants",
-   "access-protocol"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "MUST"
-  ],
-  "text": "These endpoints MUST support the JSON-LD serialization defined in 10.4.1 JSON-LD Serialization for both request and response payloads. Servers MAY support additional serializations."
- },
- {
-  "i": 154,
-  "section": "access-protocol",
-  "heading": "10.5 Protocol",
-  "path": [
-   "access-requests-and-grants",
-   "access-protocol"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "A successful POST operation MUST respond with a Location header set to the URL of the new resource."
- },
- {
-  "i": 155,
-  "section": "access-notifications",
-  "heading": "10.6 Notifications",
-  "path": [
-   "access-requests-and-grants",
-   "access-notifications"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "SHOULD"
-  ],
-  "text": "Notifications provide a mechanism for informing agents and storage controllers about changes to access requests and access grants. When an inbox property is present on an access request or access grant, the server SHOULD deliver notifications to that endpoint, informing an assignee of the event."
- },
- {
-  "i": 156,
-  "section": "access-notifications",
-  "heading": "10.6 Notifications",
-  "path": [
-   "access-requests-and-grants",
-   "access-notifications"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "The serialization of notifications MUST conform to the requirements of the LWS notification data model."
- },
- {
-  "i": 157,
-  "section": "access-notifications",
-  "heading": "10.6 Notifications",
-  "path": [
-   "access-requests-and-grants",
-   "access-notifications"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "Notifications delivered to an inbox endpoint MUST conform to the requirements defined in the LWS protocol for notification delivery."
- },
- {
-  "i": 158,
-  "section": "access-notification-events",
-  "heading": "10.6.1 Notification Events",
-  "path": [
-   "access-requests-and-grants",
-   "access-notifications",
-   "access-notification-events"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "SHOULD"
-  ],
-  "text": "A server SHOULD send notifications in response to the following events:"
- },
- {
-  "i": 159,
-  "section": "access-notification-events",
-  "heading": "10.6.1 Notification Events",
-  "path": [
-   "access-requests-and-grants",
-   "access-notifications",
-   "access-notification-events"
-  ],
-  "tag": "li",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "SHOULD"
-  ],
-  "text": "Access Request creation: When a new access request is submitted, the storage controller SHOULD be notified."
- },
- {
-  "i": 160,
-  "section": "access-notification-events",
-  "heading": "10.6.1 Notification Events",
-  "path": [
-   "access-requests-and-grants",
-   "access-notifications",
-   "access-notification-events"
-  ],
-  "tag": "li",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "SHOULD"
-  ],
-  "text": "Access Grant creation: When a new access grant is created, the requesting agent SHOULD be notified at the inbox specified in the associated access request."
- },
- {
-  "i": 161,
-  "section": "access-notification-events",
-  "heading": "10.6.1 Notification Events",
-  "path": [
-   "access-requests-and-grants",
-   "access-notifications",
-   "access-notification-events"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY"
-  ],
-  "text": "A server MAY send notifications in response to other events."
- },
- {
-  "i": 162,
   "section": "lws-media-type-0",
-  "heading": "11.1 LWS Media Type",
+  "heading": "10.1 LWS Media Type",
   "path": [
    "lws-media-type",
    "lws-media-type-0"
@@ -2758,9 +2145,9 @@
   "text": "An LWS storage description MUST be serializable with the media type application/cid [CID-1.0]. A storage description is a W3C Controlled Identifier document that describes an LWS storage with terms from the LWS vocabulary as defined in the LWS context."
  },
  {
-  "i": 163,
+  "i": 127,
   "section": "lws-media-type-0",
-  "heading": "11.1 LWS Media Type",
+  "heading": "10.1 LWS Media Type",
   "path": [
    "lws-media-type",
    "lws-media-type-0"
@@ -2774,9 +2161,9 @@
   "text": "An LWS container representation MUST support the media type application/ld+json [JSON-LD11] with the LWS profile, that is, application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"."
  },
  {
-  "i": 164,
+  "i": 128,
   "section": "content-negotiation",
-  "heading": "11.1.2 Content Negotiation",
+  "heading": "10.1.2 Content Negotiation",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2791,9 +2178,9 @@
   "text": "Servers MUST honor requests for application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\" on containers, and MUST set the Content-Type response header to the media type of the selected representation, including any profile parameter."
  },
  {
-  "i": 165,
+  "i": 129,
   "section": "content-negotiation",
-  "heading": "11.1.2 Content Negotiation",
+  "heading": "10.1.2 Content Negotiation",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2809,9 +2196,9 @@
   "text": "A client requests a representation in the LWS profile by including the LWS profile URI in the profile parameter of an RDF media type. RDF media types that define this parameter include application/ld+json [JSON-LD11], text/turtle [RDF12-TURTLE], application/trig [RDF12-TRIG], application/n-triples [RDF12-N-TRIPLES], and application/n-quads [RDF12-N-QUADS]. If the server selects such a media type, the response MUST conform to the LWS profile, and its Content-Type MUST include the same profile parameter. A server MUST NOT select such a media type if it cannot produce a representation in the LWS profile in it."
  },
  {
-  "i": 166,
+  "i": 130,
   "section": "content-negotiation",
-  "heading": "11.1.2 Content Negotiation",
+  "heading": "10.1.2 Content Negotiation",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2826,9 +2213,9 @@
   "text": "When the selected representation depends on the request's Accept header, responses SHOULD include a Vary: Accept header [RFC9110]."
  },
  {
-  "i": 167,
+  "i": 131,
   "section": "pagination",
-  "heading": "11.1.3 Pagination",
+  "heading": "10.1.3 Pagination",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2843,9 +2230,9 @@
   "text": "Certain composite resources, like containers, may hold a large number of resources. To allow clients to retrieve listings incrementally, servers SHOULD support pagination for containers whose membership exceeds a server-determined threshold."
  },
  {
-  "i": 168,
+  "i": 132,
   "section": "pagination-link-relations",
-  "heading": "11.1.3.2 Pagination Link Relations",
+  "heading": "10.1.3.2 Pagination Link Relations",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2861,9 +2248,9 @@
   "text": "rel=\"first\": The URI of the first page of results. MUST be present on paginated responses."
  },
  {
-  "i": 169,
+  "i": 133,
   "section": "pagination-link-relations",
-  "heading": "11.1.3.2 Pagination Link Relations",
+  "heading": "10.1.3.2 Pagination Link Relations",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2879,9 +2266,9 @@
   "text": "rel=\"last\": The URI of the last page of results. MAY be present on paginated responses."
  },
  {
-  "i": 170,
+  "i": 134,
   "section": "pagination-link-relations",
-  "heading": "11.1.3.2 Pagination Link Relations",
+  "heading": "10.1.3.2 Pagination Link Relations",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2897,9 +2284,9 @@
   "text": "rel=\"next\": The URI of the next page of results. MUST be present when there are subsequent pages. MUST be omitted on the last page."
  },
  {
-  "i": 171,
+  "i": 135,
   "section": "pagination-link-relations",
-  "heading": "11.1.3.2 Pagination Link Relations",
+  "heading": "10.1.3.2 Pagination Link Relations",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2916,9 +2303,9 @@
   "text": "rel=\"prev\": The URI of the previous page of results. MAY be present when there are preceding pages. MUST be omitted on the first page."
  },
  {
-  "i": 172,
+  "i": 136,
   "section": "pagination-link-relations",
-  "heading": "11.1.3.2 Pagination Link Relations",
+  "heading": "10.1.3.2 Pagination Link Relations",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2935,9 +2322,9 @@
   "text": "All pagination URIs are opaque to the client. Clients SHOULD NOT construct or modify pagination URIs; they SHOULD use the URIs provided by the server."
  },
  {
-  "i": 173,
+  "i": 137,
   "section": "requesting-pages",
-  "heading": "11.1.3.3 Requesting Pages",
+  "heading": "10.1.3.3 Requesting Pages",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2953,9 +2340,9 @@
   "text": "A client requests the composite resource's URI to obtain the first page. The response includes pagination Link headers that the client follows to retrieve subsequent pages. Servers MAY also support direct access to specific pages via the pagination URIs obtained during a previous scan."
  },
  {
-  "i": 174,
+  "i": 138,
   "section": "requesting-pages",
-  "heading": "11.1.3.3 Requesting Pages",
+  "heading": "10.1.3.3 Requesting Pages",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2972,9 +2359,9 @@
   "text": "When a paginated response is returned, the server MUST respond with 200 OK. The totalItems property in the response body SHOULD reflect the total number of items across all pages, not just the current page."
  },
  {
-  "i": 175,
+  "i": 139,
   "section": "security-notifications",
-  "heading": "15.3 Notifications",
+  "heading": "14.2 Notifications",
   "path": [
    "security-considerations",
    "security-notifications"
@@ -2988,9 +2375,9 @@
   "text": "Information Disclosure: Notifications may reveal the existence or modification patterns of resources. Access control on subscriptions and on individual notification delivery MUST be consistent with access control on the underlying resources."
  },
  {
-  "i": 176,
+  "i": 140,
   "section": "security-moving-resources",
-  "heading": "15.4 Moving Resources Between Containers",
+  "heading": "14.3 Moving Resources Between Containers",
   "path": [
    "security-considerations",
    "security-moving-resources"
@@ -3004,9 +2391,9 @@
   "text": "Privilege Combination: Moving a resource combines the effects of a delete in the source container and a create in the destination container. Servers MUST evaluate both authorizations, as required by 8.6 Moving resources between containers; evaluating only the authorization to update the metadata of the resource would allow an agent to place resources in containers they cannot write to, or to remove resources from containers they cannot delete from."
  },
  {
-  "i": 177,
+  "i": 141,
   "section": "security-moving-resources",
-  "heading": "15.4 Moving Resources Between Containers",
+  "heading": "14.3 Moving Resources Between Containers",
   "path": [
    "security-considerations",
    "security-moving-resources"
@@ -3021,9 +2408,9 @@
   "text": "Moving Containers: Moving a container moves its descendants, which may include resources the requesting agent is not aware of. Although the parent of those descendants does not change, the policies that apply to them may, so servers that support moving containers MUST evaluate the authorization required for a recursive delete of the moved subtree, as required by 8.6 Moving resources between containers, and MUST NOT partially apply a move whose authorization fails for part of the subtree."
  },
  {
-  "i": 178,
+  "i": 142,
   "section": "security-moving-resources",
-  "heading": "15.4 Moving Resources Between Containers",
+  "heading": "14.3 Moving Resources Between Containers",
   "path": [
    "security-considerations",
    "security-moving-resources"
@@ -3038,9 +2425,9 @@
   "text": "Relaxing Server-Managed Metadata: Describing a MoveResource capability makes the up link, which servers otherwise maintain themselves, writable by clients. Servers SHOULD describe the capability only where their deployment requires it, SHOULD restrict its appliesTo property to the resource types they need to support, and MUST continue to preserve the links a client is not permitted to modify."
  },
  {
-  "i": 179,
+  "i": 143,
   "section": "privacy-notifications",
-  "heading": "16.2 Notifications",
+  "heading": "15.1 Notifications",
   "path": [
    "privacy-considerations",
    "privacy-notifications"
@@ -3054,9 +2441,9 @@
   "text": "Activity Tracking: Notifications inherently reveal when resources change. Subscribers SHOULD only receive notifications for resources they are authorized to access."
  },
  {
-  "i": 180,
+  "i": 144,
   "section": "privacy-notifications",
-  "heading": "16.2 Notifications",
+  "heading": "15.1 Notifications",
   "path": [
    "privacy-considerations",
    "privacy-notifications"
@@ -3071,9 +2458,9 @@
   "text": "Actor Disclosure: Including the actor property in notifications reveals who made changes. This may be inappropriate in some contexts. The actor property SHOULD be omitted by default. Servers MAY make its inclusion configurable."
  },
  {
-  "i": 181,
+  "i": 145,
   "section": "privacy-moving-resources",
-  "heading": "16.3 Moving Resources Between Containers",
+  "heading": "15.2 Moving Resources Between Containers",
   "path": [
    "privacy-considerations",
    "privacy-moving-resources"

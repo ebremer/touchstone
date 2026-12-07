@@ -119,7 +119,7 @@ class RefLwsServerTest {
 
     /**
      * Turtle the reference reads is served also as JSON-LD where Accept prefers it, with an entity
-     * tag of its own, and every response says Vary: Accept (lws10-core section 11.1.2). Turtle it
+     * tag of its own, and every response says Vary: Accept (lws10-core section 10.1.2). Turtle it
      * does not read, and any other media type, is served as stored and does not vary.
      */
     @Test

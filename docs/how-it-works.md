@@ -225,7 +225,7 @@ provides both.
 
 `./mvnw verify` runs the loop in `DefinitionsSelfTest`:
 
-- against the secured deployment, all 261 definitions run, and every one passes except nine
+- against the secured deployment, all 262 definitions run, and every one passes except nine
   that are inapplicable: the single-page pagination test, because the reference splits that
   container into pages; the two move tests for a storage that moves less than the reference,
   which moves data resources and containers and keeps their URIs; the five for a storage

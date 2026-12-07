@@ -1,0 +1,248 @@
+[
+ {
+  "i": 1,
+  "section": "conformance",
+  "heading": "2. Conformance",
+  "path": [
+   "conformance"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY",
+   "MUST",
+   "OPTIONAL",
+   "REQUIRED"
+  ],
+  "text": "The key words MAY, MUST, OPTIONAL, and REQUIRED in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here."
+ },
+ {
+  "i": 2,
+  "section": "conformance",
+  "heading": "2. Conformance",
+  "path": [
+   "conformance"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "A server advertising support for this profile and a client using this profile conform to this specification if they comply with all of the \"MUST\" statements that apply to them."
+ },
+ {
+  "i": 3,
+  "section": "odrl-type",
+  "heading": "4. Types",
+  "path": [
+   "odrl-type"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY",
+   "MUST"
+  ],
+  "text": "The value of the type property MUST be one or more terms and absolute URL strings, and MUST include the term AccessPolicy. Additional type values MAY be included."
+ },
+ {
+  "i": 4,
+  "section": "odrl-type",
+  "heading": "4. Types",
+  "path": [
+   "odrl-type"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "REQUIRED"
+  ],
+  "text": "The property is REQUIRED."
+ },
+ {
+  "i": 5,
+  "section": "odrl-action",
+  "heading": "5. Actions",
+  "path": [
+   "odrl-action"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "The value of the action property MUST be a collection of one or more strings. Each value MUST correspond to an operation recognized by the server. The following values MUST be supported: read, modify, create, and delete. The read, modify, and delete values are defined by the ODRL Vocabulary. The create value is defined by this specification."
+ },
+ {
+  "i": 6,
+  "section": "odrl-action",
+  "heading": "5. Actions",
+  "path": [
+   "odrl-action"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "REQUIRED"
+  ],
+  "text": "This property is REQUIRED."
+ },
+ {
+  "i": 7,
+  "section": "odrl-assignee",
+  "heading": "6. Assignee",
+  "path": [
+   "odrl-assignee"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY",
+   "MUST"
+  ],
+  "text": "The value of the assignee property MUST be a URI. Public access MAY be assigned using the Agent class from the FOAF vocabulary, identified by the URI http://xmlns.com/foaf/0.1/Agent."
+ },
+ {
+  "i": 8,
+  "section": "odrl-assignee",
+  "heading": "6. Assignee",
+  "path": [
+   "odrl-assignee"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "REQUIRED"
+  ],
+  "text": "This property is REQUIRED."
+ },
+ {
+  "i": 9,
+  "section": "odrl-target",
+  "heading": "7. Targets",
+  "path": [
+   "odrl-target"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "The target property MUST be an object containing the following properties:"
+ },
+ {
+  "i": 10,
+  "section": "odrl-target",
+  "heading": "7. Targets",
+  "path": [
+   "odrl-target"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY"
+  ],
+  "text": "A server MAY support additional type values."
+ },
+ {
+  "i": 11,
+  "section": "odrl-target",
+  "heading": "7. Targets",
+  "path": [
+   "odrl-target"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "OPTIONAL"
+  ],
+  "text": "This property is OPTIONAL."
+ },
+ {
+  "i": 12,
+  "section": "odrl-constraint",
+  "heading": "8. Constraints",
+  "path": [
+   "odrl-constraint"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "The value of the constraint property, if present, MUST be a collection of constraint objects. Each constraint object MUST include the following properties:"
+ },
+ {
+  "i": 13,
+  "section": "odrl-constraint",
+  "heading": "8. Constraints",
+  "path": [
+   "odrl-constraint"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "When multiple constraint objects are present, all of them MUST be satisfied."
+ },
+ {
+  "i": 14,
+  "section": "odrl-constraint",
+  "heading": "8. Constraints",
+  "path": [
+   "odrl-constraint"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "A server advertising support for this profile MUST support the following leftOperand values:"
+ },
+ {
+  "i": 15,
+  "section": "odrl-constraint",
+  "heading": "8. Constraints",
+  "path": [
+   "odrl-constraint"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "OPTIONAL"
+  ],
+  "text": "This property is OPTIONAL."
+ },
+ {
+  "i": 16,
+  "section": "constraint-combining",
+  "heading": "8.6 Combining Constraints",
+  "path": [
+   "odrl-constraint",
+   "constraint-combining"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "When multiple constraint objects are present, all of them MUST be satisfied for access to be permitted. The following example restricts access to a specific client application before a specific date:"
+ }
+]

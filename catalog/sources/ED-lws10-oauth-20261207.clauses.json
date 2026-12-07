@@ -372,10 +372,12 @@
   "rfc2119_markup": true,
   "in_note": false,
   "keywords": [
+   "MAY",
+   "MUST",
    "OPTIONAL",
    "SHOULD"
   ],
-  "text": "subject_identifier_types_supported OPTIONAL. JSON array containing a list of subject identifier types that the authorization server supports. Each value is a URI starting with its scheme such as \"https:\", or, for Decentralized Identifiers, \"did:\" followed by the DID method name (e.g., \"did:web\", \"did:key\"). An authorization server SHOULD advertise the subject identifier types that it supports by including this entry in the server metadata document. If omitted, the default value is [\"https\"]."
+  "text": "subject_identifier_types_supported OPTIONAL. JSON array containing a list of subject identifier types that the authorization server supports. Each value is a string: either a URI scheme name, such as \"https\", or, for Decentralized Identifiers, \"did:\" followed by the DID method name (e.g., \"did:web\", \"did:key\"). An authorization server MUST support the https subject identifier type [RFC9110] and MAY support additional subject identifier types. If this entry is present, its value MUST include \"https\". An authorization server SHOULD advertise the subject identifier types that it supports by including this entry in the server metadata document. If omitted, the default value is [\"https\"]."
  },
  {
   "i": 23,
