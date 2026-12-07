@@ -86,7 +86,7 @@ taken.
 | 11 | Steps only collect values; the test makes one check at the end | Declined (proposed) | Touchstone checks every step, so a report says which step failed, and a test can be "not applicable" instead of "failed". |
 | 12 | Small functions for computing values (`single`, `count`, `resolve`, `form`, `greaterThan`) | Declined (proposed) | Touchstone has named checks that say what is expected, such as `bodyMatches`. |
 | 13 | Request headers written as name/value pairs | Declined (proposed) | Touchstone's named header fields are shorter and can be checked. |
-| 14 | Reuse of steps that many tests repeat | **Drafted** (format 0.20.0, D-0128, proposed) | Touchstone does repeat steps, mainly checks for optional features. They cannot simply be deleted, because they decide what happens on servers built to older drafts. A short declaration, `prereqs.advertises`, checked before a test sets anything up, keeps their rules in one place and makes results consistent. |
+| 14 | Reuse of steps that many tests repeat | **Adopted** (format 0.20.0, D-0128, awaiting review) | Touchstone does repeat steps, mainly checks for optional features. They cannot simply be deleted, because they decide what happens on servers built to older drafts. A short declaration, `prereqs.advertises`, checked before a test sets anything up, keeps their rules in one place and makes results consistent. |
 
 ### Details
 
@@ -310,6 +310,6 @@ the test starts would do the same job.
   kind of language row 2 declines. The 6 checks that do not fit stay as steps. The 31 checks of the
   authorization server's metadata read another document by other rules, and are left for later.
 
-*Drafted* on 2026-12-07 as format 0.20.0 (D-0128, proposed, on a branch), after the re-baseline on
+*Adopted* on 2026-12-07 as format 0.20.0 (D-0128, merged, its review points open), after the re-baseline on
 the drafts of 3 December: 99 checks in 96 tests became declarations, and the 6 that do not fit stay
 steps. D-0128 records the runs against the three servers before and after.

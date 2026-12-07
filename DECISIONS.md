@@ -6475,4 +6475,5 @@ Verified:
 4. Exporting the declaration as a term, rather than writing it back as a step, which reverses what ALIGNMENT.md said.
 5. The lint making a declarable step an error.
 
-Drafted by an agent on branch `format/0.20.0-advertises`, at Erich's request; not merged, nothing deployed.
+Drafted by an agent on branch `format/0.20.0-advertises`, at Erich's request, and merged into master at his request
+(2026-12-07), the review points above still open; nothing deployed.

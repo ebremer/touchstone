@@ -28,14 +28,14 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ## 2026-12-07 — format 0.20.0: what the storage must advertise is declared (D-0128)
 
-Drafted from ALIGNMENT.md row 14, on branch `format/0.20.0-advertises`, not merged.
+Drafted from ALIGNMENT.md row 14; merged into master at Erich's request (2026-12-07).
 
 - [x] **Format and engine:** `prereqs.advertises`; schema 0-20-0; authoring rule 16 and its lint;
-  99 steps in 96 tests converted. → **Done (D-0128),** on the branch.
+  99 steps in 96 tests converted. → **Done (D-0128),** merged.
 - [x] **Runs:** CSS, sparq-lws, lwsd before and after; only CSS changes (12 cantTell →
   inapplicable). → **Done (D-0128).**
 - [ ] **Erich: review** D-0128's five points (the form; checking after the test container; one
-  read per run; exporting the term; the lint error), then merge.
+  read per run; exporting the term; the lint error).
 
 ---
 
