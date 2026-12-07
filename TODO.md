@@ -34,12 +34,15 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
 - [x] **Re-baseline** the catalog: core 180 → 144, new `lws10-access.ttl` (23) and
   `lws10-odrl-profile.ttl` (15), OpenID Connect's `id-token-aud-claim` (MUST include the client),
   the OAuth Profile's `authz-metadata-subject-identifier-types` (SHOULD → MUST); 327 in all.
-  → **Done (D-0127),** on branch `catalog/drafts-2026-12-03`.
+  → **Done (D-0127),** merged into master 2026-12-07.
 - [x] **Definitions:** every moved requirement and citation re-pointed; new MUST test
   `authz-metadata-subject-identifier-types-include-https` and its broken twin; 262 server tests.
   → **Done (D-0127).**
-- [ ] **Erich: review** D-0127's four points (module names; one MUST entry for the metadata
-  member; an absent member passing; `core/access_grants` kept under `core/`).
+- [x] **Erich: review** D-0127's four points. → **Decided:** follow the WG; the first three kept,
+  and the access tests moved out of `core/` into `access/` and `access/odrl/`.
+- [ ] **Erich: decide** whether the LWS OAuth Profile's tests (`core/storage_authorization`,
+  `core/authorization_server`) leave `core/` too, as the access tests did; and whether client
+  rules get an `access` area (a format change).
 - [ ] **Target servers:** run them when convenient; only the new test can change a verdict
   (a server listing `"https:"` now fails it).
 

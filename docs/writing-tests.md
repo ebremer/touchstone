@@ -27,8 +27,9 @@ definitions/lws10/
   manifest.yamlld        the root manifest; it includes the others
   core/                  discovery, containers, data_resources, conditional_requests, linksets,
                          moving, pagination, storage_authorization, authorization_server,
-                         access_grants, notifications
+                         notifications
   auth/<suite>/          oidc, cid and saml, each a manifest.yamlld
+  access/                access requests and grants, a manifest.yamlld; odrl/, the ODRL Access Profile
   index/                 the search and type index services, a manifest.yamlld
   notifications/webhook/ the webhook notification suite, a manifest.yamlld
   clients/               client rules, judged by client sessions, not by a run (definitions/OBSERVATION.md)

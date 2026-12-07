@@ -180,9 +180,9 @@ class TouchstoneMcpEndToEndTest {
             }
             assertThat(run).isNotNull();
             assertThat(run.get("status").asText()).isEqualTo("COMPLETE");
-            assertThat(run.get("completed").asInt()).isEqualTo(24);
-            assertThat(run.get("total").asInt()).isEqualTo(24);
-            assertThat(run.get("passed").asInt()).isEqualTo(23);
+            assertThat(run.get("completed").asInt()).isEqualTo(25);
+            assertThat(run.get("total").asInt()).isEqualTo(25);
+            assertThat(run.get("passed").asInt()).isEqualTo(24);
             assertThat(run.get("failed").asInt()).isEqualTo(1);
             assertThat(run.get("conformant").asBoolean()).isFalse();
             assertThat(run.get("byLevel").get(0).get("level").asText()).isEqualTo("MUST");
@@ -221,7 +221,7 @@ class TouchstoneMcpEndToEndTest {
             }
             JsonNode diff = call(client, "diff_runs", Map.of("before", runId, "after", runId2));
             assertThat(diff.get("hasRegressions").asBoolean()).isFalse();
-            assertThat(diff.get("unchanged").asInt()).isEqualTo(24);
+            assertThat(diff.get("unchanged").asInt()).isEqualTo(25);
 
             // the EARL report is available as an MCP resource
             ReadResourceResult earl = client.readResource(new ReadResourceRequest("report://" + runId + "/earl"));

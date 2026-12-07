@@ -15,13 +15,14 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 | Module | Tests | MUST | SHOULD | MAY |
 |---|---:|---:|---:|---:|
+| `access/manifest` | 11 | 5 | 4 | 2 |
+| `access/odrl/manifest` | 8 | 8 | 0 | 0 |
 | `auth/cid/manifest` | 22 | 22 | 0 | 0 |
 | `auth/oidc/manifest` | 6 | 6 | 0 | 0 |
 | `auth/saml/manifest` | 3 | 3 | 0 | 0 |
-| `core/access_grants` | 20 | 13 | 4 | 3 |
 | `core/authorization_server` | 11 | 8 | 3 | 0 |
 | `core/conditional_requests` | 13 | 4 | 9 | 0 |
-| `core/containers` | 24 | 15 | 5 | 4 |
+| `core/containers` | 25 | 15 | 5 | 5 |
 | `core/data_resources` | 24 | 9 | 14 | 1 |
 | `core/discovery` | 8 | 7 | 1 | 0 |
 | `core/linksets` | 13 | 9 | 2 | 2 |
@@ -39,12 +40,12 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `discovery-unauthorized-response-headers` | `core/discovery#discovery-unauthorized-response-headers`, `core/storage_authorization#getContainer-private-unauthorized` | Split. The 401 challenge (MUST) is getContainer-private-unauthorized; the Link on the 401, with rel lws#storage replacing storageDescription, is a MUST since the 19 October 2026 draft. |
 | `discovery-storage-description` | `core/discovery#discovery-storage-description` | application/cid (application/lws+cid until the 23 November 2026 draft) instead of lws+json. The URL comes from the lws#storage link, not /alice/description. Asserts the WD data model (CID @context array, StorageRoot service) instead of an exact body. |
 | `discovery-get-links-storageDescription` | `core/discovery#discovery-get-links-storageDescription` | Asserts rel lws#storage to the storage URI, on GET and HEAD. |
-| `getContainer` | `core/access_grants#getContainer-public-read`, `core/containers#getContainer` | Owner read: ETag, linkset/up/type/storage links, container properties. The public-read half is getContainer-public-read, via an access grant. |
+| `getContainer` | `access/odrl/manifest#getContainer-public-read`, `core/containers#getContainer` | Owner read: ETag, linkset/up/type/storage links, container properties. The public-read half is getContainer-public-read, via an access grant. |
 | `getContainer-private-unauthorized` | `core/storage_authorization#getContainer-private-unauthorized` | Challenge parsed per RFC 9110 (any order, token or quoted values) and scheme Bearer checked. |
 | `getContainer-authenticated-owner` | `core/storage_authorization#getContainer-authenticated-owner` | Essentially unchanged. |
 | `createDataResource` | `core/data_resources#createDataResource` | No Slug-derived Location, .meta URL or Content-Length 47; Location and linkset are read from the response. rel=type (a SHOULD) is split out. |
 | `createDataResource-unauthorized` | `core/storage_authorization#createDataResource-unauthorized` | Also checks that nothing was created. |
-| `readDataResource` | `core/access_grants#readDataResource-public-read`, `core/data_resources#readDataResource` | Adds ETag, rel=type and the storage link; the body is byte-exact against a fixture whose size is measured, not assumed. The public half is readDataResource-public-read. |
+| `readDataResource` | `access/odrl/manifest#readDataResource-public-read`, `core/data_resources#readDataResource` | Adds ETag, rel=type and the storage link; the body is byte-exact against a fixture whose size is measured, not assumed. The public half is readDataResource-public-read. |
 | `updateDataResource` | `core/data_resources#updateDataResource` | Accepts 200 or 204, sends If-Match, verifies by reading back; no Link assertion on the PUT response. |
 | `deleteDataResource` | `core/data_resources#deleteDataResource` | 204 (the WD's MUST) instead of 200; checks the resource is gone and delisted. |
 | `deleteDataResource-unauthorized` | `core/storage_authorization#deleteDataResource-unauthorized` | Also checks that the resource survives. |
@@ -108,6 +109,35 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 
 ## 3. All definitions
 
+### `access/manifest`
+
+| Test | Type | Level | Requires | Mirrors |
+|---|---|---|---|---|
+| `access-grant-endpoint-is-container` | Validation | MUST |  |  |
+| `access-grant-create` | Validation | MUST | Authentication |  |
+| `access-grant-revoke` | Validation | SHOULD | Authentication |  |
+| `access-grant-extra-properties-accepted` | Validation | MAY | Authentication |  |
+| `access-grant-extensions-accepted` | Validation | MAY | Authentication |  |
+| `access-grant-inbox-notified` | Validation | SHOULD | Authentication, ReachableFixtures |  |
+| `access-request-create` | Validation | MUST | Authentication |  |
+| `access-request-cancel` | Validation | SHOULD | Authentication |  |
+| `access-service-conforms-to` | Validation | SHOULD |  |  |
+| `access-grant-document-shape` | Validation | MUST | Authentication |  |
+| `access-grant-incomplete-refused` | Negative | MUST | Authentication |  |
+
+### `access/odrl/manifest`
+
+| Test | Type | Level | Requires | Mirrors |
+|---|---|---|---|---|
+| `getContainer-public-read` | Validation | MUST | Authentication | getContainer |
+| `readDataResource-public-read` | Validation | MUST | Authentication | readDataResource |
+| `access-grant-authenticated-agent` | Validation | MUST | Authentication |  |
+| `access-grant-constraints-all-satisfied` | Validation | MUST | Authentication |  |
+| `access-grant-left-operands-accepted` | Validation | MUST | Authentication |  |
+| `access-grant-constraint-format` | Validation | MUST | Authentication |  |
+| `access-grant-constraint-type` | Validation | MUST | Authentication |  |
+| `access-grant-constraint-client` | Validation | MUST | Authentication |  |
+
 ### `auth/cid/manifest`
 
 | Test | Type | Level | Requires | Mirrors |
@@ -153,31 +183,6 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `authn-saml-valid-assertion` | Validation | MUST | Authentication, SamlTrust | authn-saml-valid-assertion |
 | `authn-saml-invalid-signature` | Negative | MUST | Authentication, SamlTrust | authn-saml-invalid-signature |
 | `authn-saml-unsigned` | Negative | MUST | Authentication, SamlTrust |  |
-
-### `core/access_grants`
-
-| Test | Type | Level | Requires | Mirrors |
-|---|---|---|---|---|
-| `access-grant-endpoint-is-container` | Validation | MUST |  |  |
-| `access-grant-create` | Validation | MUST | Authentication |  |
-| `access-grant-revoke` | Validation | SHOULD | Authentication |  |
-| `getContainer-public-read` | Validation | MUST | Authentication | getContainer |
-| `readDataResource-public-read` | Validation | MUST | Authentication | readDataResource |
-| `access-grant-authenticated-agent` | Validation | MUST | Authentication |  |
-| `access-grant-extra-properties-accepted` | Validation | MAY | Authentication |  |
-| `access-grant-extensions-accepted` | Validation | MAY | Authentication |  |
-| `access-grant-inbox-notified` | Validation | SHOULD | Authentication, ReachableFixtures |  |
-| `access-request-create` | Validation | MUST | Authentication |  |
-| `access-request-cancel` | Validation | SHOULD | Authentication |  |
-| `access-service-conforms-to` | Validation | SHOULD |  |  |
-| `access-grant-document-shape` | Validation | MUST | Authentication |  |
-| `access-grant-incomplete-refused` | Negative | MUST | Authentication |  |
-| `access-grant-constraints-all-satisfied` | Validation | MUST | Authentication |  |
-| `access-grant-left-operands-accepted` | Validation | MUST | Authentication |  |
-| `access-grant-constraint-format` | Validation | MUST | Authentication |  |
-| `access-grant-constraint-type` | Validation | MUST | Authentication |  |
-| `access-grant-constraint-client` | Validation | MUST | Authentication |  |
-| `container-listing-filtered-metadata` | Validation | MAY | Authentication |  |
 
 ### `core/authorization_server`
 
@@ -241,6 +246,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `containment-hierarchy-consistent` | Validation | MUST |  |  |
 | `container-lws-profile-ld-json` | Validation | MUST |  |  |
 | `container-lws-profile-turtle` | Validation | MUST |  |  |
+| `container-listing-filtered-metadata` | Validation | MAY | Authentication |  |
 
 ### `core/data_resources`
 

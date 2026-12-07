@@ -47,7 +47,7 @@ class DefinitionLoaderTest {
         assertThat(defs.select("all")).hasSize(262);
         assertThat(defs.select("auth")).hasSize(31);
         assertThat(defs.select("auth/oidc")).hasSize(6);
-        assertThat(defs.select("core/containers")).hasSize(24);
+        assertThat(defs.select("core/containers")).hasSize(25);
         assertThat(defs.select("core/containers#getContainer")).hasSize(1);
         assertThat(defs.select("getContainer")).hasSize(1);
         assertThat(defs.select("cor")).isEmpty();

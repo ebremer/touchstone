@@ -55,8 +55,9 @@ definitions/
     manifest.yamlld         the root manifest, which includes the modules below
     core/                   discovery, containers, data_resources, conditional_requests, linksets,
                             moving, pagination, storage_authorization, authorization_server,
-                            access_grants, notifications
+                            notifications
     auth/                   oidc, cid, saml
+    access/                 access requests and grants; odrl/, the ODRL Access Profile
     index/                  the search and type index services
     notifications/webhook/  the webhook notification suite
     clients/                client rules, which client sessions judge

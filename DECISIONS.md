@@ -6274,7 +6274,7 @@ Drafted by an agent on branch `clients/second-origin`, at Erich's request; nothi
 
 ## 2026-12-07
 
-### D-0127 — the specifications of 3 December 2026: access requests and grants in documents of their own (proposed)
+### D-0127 — the specifications of 3 December 2026: access requests and grants in documents of their own
 2026-12-07. The weekly `Spec drift` job failed on 7 December: W3C published new Working Drafts of the core protocol and
 of the OpenID Connect suite on 3 December, and the LWS OAuth Profile's editor's draft had moved. Erich asked for the
 re-baseline. The w3c/lws-protocol commits of 3 December that change a specification:
@@ -6322,8 +6322,19 @@ server or an authorization server (was 276).
   the three citations of the old section as a whole (`#access-requests-and-grants`) name the access document's
   introduction, which now holds "it is the responsibility of the server to adjust any underlying access policy";
   every citation of the OpenID Connect suite names its 3 December WD. The manifests that cite the new documents list
-  them in `specification`. `core/access_grants` is labelled *LWS Access Requests and Grants*, and keeps its place,
-  and test names, under `core/`, as `core/storage_authorization` did for the OAuth Profile.
+  them in `specification`.
+- **The access tests leave `core/`, as the WG's text left the core draft** (decided by Erich, below). `core/access_grants`
+  is split along the two documents: `access/manifest.yamlld` (*LWS Access Requests and Grants*, 11 tests: the
+  services, the grant and request documents, revocation, cancellation, the inbox notification) and
+  `access/odrl/manifest.yamlld` (*LWS ODRL Access Profile*, 8 tests: public and per-agent grants, constraints), as the
+  authentication suites sit under `auth/`. The four tests of the grant document cite both documents and stay with the
+  access one. `container-listing-filtered-metadata`, which cites only the core draft, moves to `core/containers`. The
+  test names are unchanged, but their ids are not: `core/access_grants#access-grant-create` is now
+  `access/manifest#access-grant-create`, so `touchstone diff` against a run from before this change shows the access
+  tests as removed and added. `touchstone run -m access` runs both manifests, and `-m core` no longer includes them.
+  The ODRL manifest's fixture paths are one level deeper (`../../fixtures/`). The client rules for access documents
+  stay in `clients/core`: their `area` is an enum of the scopes a developer can declare out of scope (core,
+  authentication, notifications, index), and adding one is a format change.
 - **New, `authz-metadata-subject-identifier-types-include-https`** (MUST): the metadata's
   `subject_identifier_types_supported`, when present, includes `"https"`. Metadata without the member passes (its
   default is `["https"]`), and `"https:"`, the spelling the earlier text suggested, does not count. Its broken twin is
@@ -6337,7 +6348,9 @@ server or an authorization server (was 276).
 - Comments that cite a core section after 9 follow the new numbering, which moved back by one (LWS Media Type is
   10, JSON-LD Context 11, Privacy Considerations 15): `EXECUTION.md` section 3, `MediaTypes`, the pagination
   manifest, `RefLwsServer`, `RefLwsClient`, `RefAdapter`.
-- Four tests that counted 261 definitions, or 252 passing against the reference, count 262 and 253.
+- The tests that count definitions follow: 262 in all, 253 passing against the reference, 25 in `core/containers`
+  (the MCP server's end-to-end run of that manifest: 25, 24 passed, 1 failed, 25 unchanged in its diff). The CLI's
+  hint names the `access` module.
 
 **Effect on servers.** A server whose metadata spells the https subject identifier type `"https:"`, as the profile's
 text suggested until 3 December, now fails a MUST. The access tests judge what they judged; only their citations moved.
@@ -6353,18 +6366,25 @@ Verified:
   `Spec drift` job that failed on 7 December passes;
 - `tools/definitions/check.py` passes 10 of 10 (lint: 0 errors, the 19 standing warnings; export trial 24 of 24
   identical);
-- `./mvnw -B clean verify`: core 130, fixtures 32, client sessions 123, driver 82 tests green; the CLI's 18 and the MCP
-  server's 10 green after the two count fixes (run again with `-pl harness-cli,harness-mcp` on installed modules).
+- `./mvnw -B clean verify`, after the access tests moved: core 130, fixtures 32, client sessions 123, driver 82 and CLI
+  18 tests green; the MCP server's 10 green after its count fixes (run again with `-pl harness-mcp` on installed
+  modules).
   That includes `DefinitionsSelfTest`, where all 262 definitions run against the reference deployment and 253 pass (9
   inapplicable, as before), and `BrokenTwinsSelfTest`, where the new twin fails the new test;
 - `touchstone coverage`: 256 of 278 covered by 262 tests.
 
-**Needs Erich's review before merge:**
-1. The two new modules' names and namespaces (`lws10-access`, `lws10-odrl-profile`, the documents' own short names),
-   and the 36 entries keeping their slugs there, as D-0115 did for the OAuth Profile.
-2. `authz-metadata-subject-identifier-types` rising to MUST as one entry, rather than a second entry for the new MUSTs
-   beside the SHOULD.
-3. The new test, and its reading that an absent member passes.
-4. `core/access_grants` staying under `core/` with a new label.
+**Decided by Erich (2026-12-07):** follow the agent's recommendations unless they depart from what the WG chose.
+1. *Names.* Kept: `lws10-access` and `lws10-odrl-profile` are the WG's own short names, and the 36 entries keep their
+   slugs, as the WG kept its section anchors (every one moved unchanged but the old section's own,
+   `#access-requests-and-grants`) and moved the text word for word.
+2. *One entry.* Kept: the WG wrote the member as one paragraph, and the catalog has one entry per paragraph, at its
+   strongest keyword.
+3. *An absent member passes.* Kept: the WG's text gives the default, `["https"]`.
+4. *The access tests' place.* Changed: the recommendation was to keep them under `core/`, but the WG took access
+   requests and grants out of the core draft, so the tests left `core/` too (above).
 
-Drafted by an agent on branch `catalog/drafts-2026-12-03`, at Erich's request; not merged, nothing deployed.
+Not decided here: `core/storage_authorization` and `core/authorization_server` test the LWS OAuth Profile, which left
+the core draft on 23 November, and stay under `core/` as D-0115 left them; and the client rules' areas.
+
+Drafted by an agent on branch `catalog/drafts-2026-12-03`, at Erich's request, and merged into master at his request
+(2026-12-07); nothing deployed.

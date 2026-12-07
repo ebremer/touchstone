@@ -107,7 +107,8 @@ class BrokenTwinsSelfTest {
     private static final String MOVING = "core/moving#";
     private static final String PAGINATION = "core/pagination#";
     private static final String NOTIFICATIONS = "core/notifications#";
-    private static final String GRANTS = "core/access_grants#";
+    private static final String GRANTS = "access/manifest#";
+    private static final String ODRL = "access/odrl/manifest#";
     private static final String STORAGE_AUTHZ = "core/storage_authorization#";
     private static final String AS = "core/authorization_server#";
     private static final String INDEX = "index/manifest#";
@@ -164,7 +165,7 @@ class BrokenTwinsSelfTest {
             storage(Defect.TURTLE_LISTING_INCOMPLETE, CONTAINERS + "container-lws-profile-turtle"),
             // data resources
             storage(Defect.CONTENT_TYPE_LOST, DATA + "createDataResource", DATA + "readDataResource",
-                    GRANTS + "readDataResource-public-read"),
+                    ODRL + "readDataResource-public-read"),
             storage(Defect.SAME_BODY_SAME_RESOURCE, DATA + "create-post-twice-distinct"),
             storage(Defect.CLIENT_LINKSET_LINK_HONOURED, DATA + "create-server-managed-links-protected"),
             storage(Defect.RANGES_IGNORED, DATA + "data-resource-range-request", DATA + "data-resource-range-unsatisfiable"),
@@ -252,14 +253,14 @@ class BrokenTwinsSelfTest {
             // access grants and requests
             storage(Defect.GRANT_SERVICE_NOT_A_CONTAINER, GRANTS + "access-grant-endpoint-is-container"),
             storage(Defect.GRANT_READ_BACK_INCOMPLETE, GRANTS + "access-grant-create", GRANTS + "access-grant-document-shape"),
-            storage(Defect.PUBLIC_GRANTS_IGNORED, GRANTS + "getContainer-public-read", GRANTS + "readDataResource-public-read"),
+            storage(Defect.PUBLIC_GRANTS_IGNORED, ODRL + "getContainer-public-read", ODRL + "readDataResource-public-read"),
             storage(Defect.UNKNOWN_GRANT_PROPERTIES_REFUSED, GRANTS + "access-grant-extra-properties-accepted"),
             storage(Defect.ACCESS_EXTENSIONS_REFUSED, GRANTS + "access-grant-extensions-accepted"),
             storage(Defect.ACCESS_REQUESTS_REFUSED, GRANTS + "access-request-create"),
             storage(Defect.ACCESS_REQUESTS_NOT_CANCELLABLE, GRANTS + "access-request-cancel"),
             storage(Defect.REQUEST_SERVICE_WITHOUT_CONFORMS_TO, GRANTS + "access-service-conforms-to"),
-            storage(Defect.PURPOSE_CONSTRAINTS_REFUSED, GRANTS + "access-grant-left-operands-accepted"),
-            storage(Defect.FILTERED_LISTING_WITHOUT_METADATA, GRANTS + "container-listing-filtered-metadata"),
+            storage(Defect.PURPOSE_CONSTRAINTS_REFUSED, ODRL + "access-grant-left-operands-accepted"),
+            storage(Defect.FILTERED_LISTING_WITHOUT_METADATA, CONTAINERS + "container-listing-filtered-metadata"),
             // access tokens
             storage(Defect.AUDIENCE_UNCHECKED, STORAGE_AUTHZ + "authz-token-wrong-audience-rejected"),
             storage(Defect.ISSUER_UNCHECKED, STORAGE_AUTHZ + "authz-token-wrong-issuer-rejected"),

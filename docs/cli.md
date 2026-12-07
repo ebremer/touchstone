@@ -264,7 +264,7 @@ $ touchstone run --target unconfigured --targets targets-unconfigured.yaml
 cannot run against target 'unconfigured': cannot create the run root: POST http://localhost:50094/ as alice answered 401 without a Location, not 201
 
 $ touchstone run --target ref --module core/nothing
-no test matches 'core/nothing'; try all, a module (core, auth, index, notifications), a manifest (core/discovery, core/containers, core/data_resources, core/conditional_requests, core/linksets, core/moving, core/storage_authorization, core/authorization_server, core/access_grants, core/notifications, core/pagination, auth/oidc, auth/cid, auth/saml, notifications/webhook, index) or a test id
+no test matches 'core/nothing'; try all, a module (core, auth, access, index, notifications), a manifest (core/discovery, core/containers, core/data_resources, core/conditional_requests, core/linksets, core/moving, core/storage_authorization, core/authorization_server, core/notifications, core/pagination, auth/oidc, auth/cid, auth/saml, notifications/webhook, index, access, access/odrl) or a test id
 ```
 
 An exception that nothing anticipated also exits with `2`, with a stack trace. Such an

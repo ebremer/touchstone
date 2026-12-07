@@ -16,6 +16,8 @@ comment: >-
 specification:
   - https://www.w3.org/TR/2026/WD-lws10-core-20261203/
   - https://w3c.github.io/lws-protocol/lws10-oauth/
+  - https://w3c.github.io/lws-protocol/lws10-access/
+  - https://w3c.github.io/lws-protocol/lws10-odrl-profile/
   - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/
   - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/
   - https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/
@@ -30,7 +32,6 @@ include:
   - core/moving.yamlld
   - core/storage_authorization.yamlld
   - core/authorization_server.yamlld
-  - core/access_grants.yamlld
   - core/notifications.yamlld
   - core/pagination.yamlld
   - auth/oidc/manifest.yamlld
@@ -38,4 +39,6 @@ include:
   - auth/saml/manifest.yamlld
   - notifications/webhook/manifest.yamlld
   - index/manifest.yamlld
+  - access/manifest.yamlld
+  - access/odrl/manifest.yamlld
 entries: []
