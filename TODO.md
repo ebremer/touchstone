@@ -26,6 +26,25 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-07 — the specifications of 3 December 2026 (D-0127)
+
+The weekly spec-drift job failed: new core and OpenID Connect WDs (3 December), and the access
+requests and grants moved into two editor's drafts of their own (w3c/lws-protocol#310).
+
+- [x] **Re-baseline** the catalog: core 180 → 144, new `lws10-access.ttl` (23) and
+  `lws10-odrl-profile.ttl` (15), OpenID Connect's `id-token-aud-claim` (MUST include the client),
+  the OAuth Profile's `authz-metadata-subject-identifier-types` (SHOULD → MUST); 327 in all.
+  → **Done (D-0127),** on branch `catalog/drafts-2026-12-03`.
+- [x] **Definitions:** every moved requirement and citation re-pointed; new MUST test
+  `authz-metadata-subject-identifier-types-include-https` and its broken twin; 262 server tests.
+  → **Done (D-0127).**
+- [ ] **Erich: review** D-0127's four points (module names; one MUST entry for the metadata
+  member; an absent member passing; `core/access_grants` kept under `core/`).
+- [ ] **Target servers:** run them when convenient; only the new test can change a verdict
+  (a server listing `"https:"` now fails it).
+
+---
+
 ## 2026-12-02 — the resource_metadata origin check, with a second origin (D-0126)
 
 - [x] **A second origin for client sessions** (`--second-origin`, `--second-port`): a third decoy whose 401 names

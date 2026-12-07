@@ -6271,3 +6271,100 @@ Verified: `tools/definitions/check.py` 10 of 10; `./mvnw -B clean verify`: core 
 driver 82, CLI 17 and MCP server 10 tests, and the CLI's 18 with the new drive test.
 
 Drafted by an agent on branch `clients/second-origin`, at Erich's request; nothing deployed.
+
+## 2026-12-07
+
+### D-0127 — the specifications of 3 December 2026: access requests and grants in documents of their own (proposed)
+2026-12-07. The weekly `Spec drift` job failed on 7 December: W3C published new Working Drafts of the core protocol and
+of the OpenID Connect suite on 3 December, and the LWS OAuth Profile's editor's draft had moved. Erich asked for the
+re-baseline. The w3c/lws-protocol commits of 3 December that change a specification:
+
+| Commit | Document | Change |
+|---|---|---|
+| **#310** (`258e503`) | core WD 3 December 2026 | The Access Requests and Grants section, its terms (access grant, access profile, access request) and its security and privacy considerations leave the core draft for two new editor's drafts: the **LWS Access Requests and Grants** (`lws10-access`: discovery, the access request and grant documents, their JSON-LD, the endpoints, notifications) and the **LWS ODRL Access Profile** (`lws10-odrl-profile`: the policy's type, action, assignee, target and constraints). |
+| **#315** (`061fb81`) | OpenID Connect WD 3 December 2026 | "The aud claim MUST include the client identifier", where it SHOULD (after OpenID Connect Core 1.0 section 3.1.3.7). |
+| **#312** (`c301ba4`) | LWS OAuth Profile (editor's draft) | `subject_identifier_types_supported` lists scheme names (`"https"`, where the text suggested `"https:"`); "An authorization server MUST support the https subject identifier type", and "If this entry is present, its value MUST include "https"". |
+
+The SAML and CID suites, the webhook suite and the index services did not change.
+
+**The catalog has nine modules, 327 requirements** (260 MUST, 28 SHOULD, 39 MAY; was 325 in seven), 278 binding a
+server or an authorization server (was 276).
+- **`lws10-core.ttl` moves to WD-lws10-core-20261203: 144 requirements** (was 180). Its 36 Access Requests and Grants
+  entries are retired here. The new curation file keeps every other block's entry: blocks before the removed section
+  keep their index, those after it move back by 36. One of those blocks changed words, `container-model-members`,
+  whose cross-reference to the LWS Media Type section is now numbered 10 (was 11); it keeps its slug. No seed changed.
+- **`lws10-access.ttl` is new: 23 requirements** (15 MUST, 5 SHOULD, 3 MAY), the 22 `access-*` entries under the same
+  slugs in the module's namespace (`https://example.org/touchstone/req/lws10-access/<slug>`), and one new entry,
+  `conformance-product-classes` (a client and a server). Two clauses changed words on the way:
+  `access-endpoints-are-lws-containers` ("MUST conform to the rules defined in [LWS10-CORE]", where it said "in this
+  specification") and `access-endpoints-jsonld-payloads` (its cross-reference is numbered 6.1).
+- **`lws10-odrl-profile.ttl` is new: 15 requirements** (12 MUST, 3 MAY), the 14 `policy-*` entries under the same
+  slugs (`.../req/lws10-odrl-profile/<slug>`), unchanged in text, and `conformance-product-classes` (a server
+  advertising the profile and a client using it).
+- Both new documents are editor's drafts, rendered with W3C's spec generator on 7 December (normative text of
+  `c301ba4`), as D-0115 did for the OAuth Profile. Their headers carry `editors-draft` and `shortname`, so
+  `check_published.py` watches for their publication, and every entry is Draft.
+- **`lws10-authn-openid.ttl` moves to WD-lws10-authn-openid-20261203**: `id-token-aud-claim` takes the new words, and
+  keeps its slug and its level, MUST, which the block already had. It binds the identity provider, which in a server
+  run is the harness: its ID Tokens already name the client in `aud` (`identities.yamlld`, `${fixtures.baseUrl}clients/touchstone`
+  beside the authorization server), and so do the client sessions' OpenID Provider's. No test changes.
+- **`lws10-oauth.ttl`** is re-rendered: `authz-metadata-subject-identifier-types` takes the new words and keeps its slug;
+  its level rises from SHOULD to MUST, the block's strongest keyword (one entry per block, as the curation rule has it).
+- The superseded snapshots are removed (the 23 November core and 16 November OpenID Connect WDs, the 1 December render
+  of the OAuth Profile); `tools/definitions/anchors.json` is rebuilt from the archived snapshots (the anchors of the
+  unchanged documents came out identical).
+
+**The definitions follow the drafts: 262 server tests** (189 MUST, 55 SHOULD, 18 MAY; was 261), covering **256 of the
+278** requirements that bind a server or an authorization server.
+- Every requirement of the 36 moved entries names its `lws10-access` or `lws10-odrl-profile` IRI (71 citations, in
+  `core/access_grants` and the client rules of `clients/core`); every citation of the 23
+  November core draft names the 3 December one (228), or the new editor's drafts for an anchor that moved there (56);
+  the three citations of the old section as a whole (`#access-requests-and-grants`) name the access document's
+  introduction, which now holds "it is the responsibility of the server to adjust any underlying access policy";
+  every citation of the OpenID Connect suite names its 3 December WD. The manifests that cite the new documents list
+  them in `specification`. `core/access_grants` is labelled *LWS Access Requests and Grants*, and keeps its place,
+  and test names, under `core/`, as `core/storage_authorization` did for the OAuth Profile.
+- **New, `authz-metadata-subject-identifier-types-include-https`** (MUST): the metadata's
+  `subject_identifier_types_supported`, when present, includes `"https"`. Metadata without the member passes (its
+  default is `["https"]`), and `"https:"`, the spelling the earlier text suggested, does not count. Its broken twin is
+  a new `RefAuthorizationServer.Defect`, `METADATA_IDENTIFIER_TYPES_WITHOUT_HTTPS`, whose metadata lists `"https:"` and
+  `"did:key"`. The SHOULD test `authz-metadata-subject-identifier-types` (the member is present) is unchanged. The
+  reference authorization server already lists `"https"` and `"did:key"`.
+- `gen_coverage.py`'s table of client requirements no client rule judges names the four moved permissions by their new
+  IRIs, and the two new conformance classes as aggregates; client rules cite 68 of the 89 requirements that bind a
+  client or a receiver (the other 21: 11 permissions, 5 unobservable, 5 conformance classes).
+
+- Comments that cite a core section after 9 follow the new numbering, which moved back by one (LWS Media Type is
+  10, JSON-LD Context 11, Privacy Considerations 15): `EXECUTION.md` section 3, `MediaTypes`, the pagination
+  manifest, `RefLwsServer`, `RefLwsClient`, `RefAdapter`.
+- Four tests that counted 261 definitions, or 252 passing against the reference, count 262 and 253.
+
+**Effect on servers.** A server whose metadata spells the https subject identifier type `"https:"`, as the profile's
+text suggested until 3 December, now fails a MUST. The access tests judge what they judged; only their citations moved.
+
+**Not done.**
+- The target servers were not run again: the only test whose verdict can differ is the new one.
+- The repeated checks of the storage description (ALIGNMENT.md, row 14) were left as they are; the declaration
+  proposed there waits for this re-baseline and for the review of format 0.19.0.
+
+Verified:
+- `clause_hash.py --check` passes on all nine catalogs; `check_drift.py` reports no drift and no dead anchor against
+  each new snapshot; `check_published.py` reports every catalog current, the two new editor's drafts among them, so the
+  `Spec drift` job that failed on 7 December passes;
+- `tools/definitions/check.py` passes 10 of 10 (lint: 0 errors, the 19 standing warnings; export trial 24 of 24
+  identical);
+- `./mvnw -B clean verify`: core 130, fixtures 32, client sessions 123, driver 82 tests green; the CLI's 18 and the MCP
+  server's 10 green after the two count fixes (run again with `-pl harness-cli,harness-mcp` on installed modules).
+  That includes `DefinitionsSelfTest`, where all 262 definitions run against the reference deployment and 253 pass (9
+  inapplicable, as before), and `BrokenTwinsSelfTest`, where the new twin fails the new test;
+- `touchstone coverage`: 256 of 278 covered by 262 tests.
+
+**Needs Erich's review before merge:**
+1. The two new modules' names and namespaces (`lws10-access`, `lws10-odrl-profile`, the documents' own short names),
+   and the 36 entries keeping their slugs there, as D-0115 did for the OAuth Profile.
+2. `authz-metadata-subject-identifier-types` rising to MUST as one entry, rather than a second entry for the new MUSTs
+   beside the SHOULD.
+3. The new test, and its reading that an absent member passes.
+4. `core/access_grants` staying under `core/` with a new label.
+
+Drafted by an agent on branch `catalog/drafts-2026-12-03`, at Erich's request; not merged, nothing deployed.
