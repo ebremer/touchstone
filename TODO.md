@@ -36,7 +36,8 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 - [ ] **Halcyon:** the MAY `type-search-safe` fails (a search moves the container's ETag), here and against
   vulcan's own Halcyon; `docker-halcyon` passed it on 2 December. Halcyon's to look at.
 - [x] **Deploy** the new pins to vulcan's target servers. → **Done (2026-12-07):** both sets, from `20a2fba`.
-- [ ] **Deploy** master to vulcan and ebremer.com (still `c98ff68`), then run the `docker-*` targets there.
+- [x] **Deploy** master to vulcan and ebremer.com (still `c98ff68`), then run the `docker-*` targets there.
+  → **Done (2026-12-07):** `f301485` on both; the six runs as the local ones (D-0129).
 
 ---
 

@@ -6530,4 +6530,11 @@ Solid Server, lwsd and the router were left running. Each container's image carr
 answers. Touchstone itself on vulcan and ebremer.com is still `c98ff68` (D-0126, 261 tests), so the `docker-*`
 runs there wait for master to be deployed.
 
-Drafted by an agent on branch `pins/2026-12-07`.
+**Merged and deployed** (2026-12-07, at Erich's request): master `f301485` on vulcan and ebremer.com. The `docker-*`
+runs there (vulcan's install, 262 tests): halcyon 237 / 1 / 0 / 24, lws-server 234 / 1 / 0 / 27, lws-drupal
+239 / 1 / 0 / 22, all conformant (each fails only `move-preserves-identifier`); sparq-lws 142 / 9 / 0 / 111, css
+121 / 10 / 16 / 115, lwsd 122 / 18 / 0 / 122, as here. Halcyon passes `type-search-safe` there, and fails it against
+vulcan's own Halcyon at the same commit (236 / 2 / 0 / 24): it depends on timing. lws-server counts
+`webhook-subscription-listed` inapplicable there, as before (bob's subscriptions left by earlier runs).
+
+Drafted by an agent on branch `pins/2026-12-07`, and merged into master at Erich's request (2026-12-07).
