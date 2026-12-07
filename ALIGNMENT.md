@@ -67,7 +67,6 @@ taken.
 - **Adopted**: now part of Touchstone's test format.
 - **Declined (D-0116)**: decided on 2026-12-01 and recorded in `DECISIONS.md`.
 - **Declined (proposed)**: reasoning written on 2026-12-07; Erich has not reviewed it yet.
-- **Already the same**: Touchstone already does this; nothing to take.
 - **Open**: a question for Erich.
 
 ### Summary
@@ -87,8 +86,7 @@ taken.
 | 11 | Steps only collect values; the test makes one check at the end | Declined (proposed) | Touchstone checks every step, so a report says which step failed, and a test can be "not applicable" instead of "failed". |
 | 12 | Small functions for computing values (`single`, `count`, `resolve`, `form`, `greaterThan`) | Declined (proposed) | Touchstone has named checks that say what is expected, such as `bodyMatches`. |
 | 13 | Request headers written as name/value pairs | Declined (proposed) | Touchstone's named header fields are shorter and can be checked. |
-| 14 | A manifest can include other manifests (`:include`) | Already the same | Touchstone's manifests have `include`. |
-| 15 | Reuse of steps that many tests repeat | **Open** | Touchstone does repeat steps, mainly checks for optional features. A one-line declaration would fit better than templates. |
+| 14 | Reuse of steps that many tests repeat | **Open** | Touchstone does repeat steps, mainly checks for optional features. A one-line declaration would fit better than templates. |
 
 ### Details
 
@@ -204,10 +202,7 @@ Touchstone has a field for each common header (`ifMatch: "${stale}"`), and `othe
 rest. Because the engine knows what each field means, it can offer things like `ifMatch: current`
 and `${media.lws}`, and the schema can check them.
 
-**14. Including manifests (already the same).** Both formats let a manifest include others, and
-Touchstone's engine visits the `include`s in order (`definitions/EXECUTION.md` section 2).
-
-**15. Steps that many tests repeat (open).** Templates do address a real problem, and Touchstone
+**14. Steps that many tests repeat (open).** Templates do address a real problem, and Touchstone
 has it in one place. Of the 820 steps in its 229 server tests, 274 repeat another step word for
 word, about 3,500 of 11,400 lines. Most are checks that the server offers an optional feature. This
 one appears 89 times, with different service names:
