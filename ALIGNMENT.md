@@ -1,42 +1,244 @@
 # Alignment with other LWS test efforts
 
-What Touchstone has taken from other LWS test suites, what it has not, and why. Each section
-names the snapshot it compares. Decisions are recorded in `DECISIONS.md`; this file collects
-them in one place.
+What Touchstone has taken from other LWS test suites, what it has not, and why. Decisions are
+recorded in `DECISIONS.md`; this file collects them in one place, with examples.
 
-## LWS.net, branch `langsamu/abstract-dsl` (step templates)
+## LWS.net's step templates (branch `langsamu/abstract-dsl`)
 
-**Compared:** lws-contrib/LWS.net, branch `langsamu/abstract-dsl`, head `8dada4b` (16 commits of
-15 November 2026), chiefly `Suite/Model/Resources/templates.ttl`, `Suite/Model/TemplateExpander.cs`
-and `Suite/Model/Resources/vocabulary.ttl`. First compared on 2026-12-01 (D-0116) and checked
-again on 2026-12-07. The branch has no pull request, its head has not changed since 15 November,
-and LWS.net's `main` has no templates. Its templates still name `application/lws+json` and
-`application/lws+cid`, which the drafts of 23 November renamed.
+### What was compared
 
-**The model there:** a `:StepTemplate` declares parameters (a name, `:required`, `:default`) and
-an `:expansion`, a step with placeholders (`urn:lws:param:` IRIs or `[ :param "…" ]` nodes). A step
-becomes an instance by having the template as its type and giving `:argument`s. On loading, an
-expander copies each expansion into the graph and removes the templates and arguments. Steps
-are requests plus extractors, and each test case ends in one assertion.
+LWS.net is a .NET test runner for LWS (lws-contrib/LWS.net). On its branch `langsamu/abstract-dsl`
+(head `8dada4b`, 15 November 2026) tests are written in Turtle, and `templates.ttl` adds **step
+templates**: a request written once with blanks, which a test fills in. Touchstone compared that
+model with its own on 2026-12-01 (D-0116) and again on 2026-12-07. The branch has no pull request
+and has not changed since 15 November, and LWS.net's `main` branch has no templates.
 
-**Status:** *Accepted* has been taken into the format. *Not adopted (D-0116)* was decided in
-D-0116. *Not adopted (assessment)* is the reasoning of 2026-12-07, not yet reviewed by Erich.
-*Already equivalent* needed nothing. *Open* waits on Erich.
+### The idea in one example
 
-| Item | Status | Touchstone today | Why |
+Here is one step, "a PUT with a stale entity tag is refused", in each.
+
+LWS.net calls its `PutResourceIfMatch` template and fills in four blanks (20 lines). The check
+that the answer is 412 is not here; it is at the end of the test.
+
+```turtle
+_:conditionalPutTextResourceStaleIfMatchStatus
+    a :PutResourceIfMatch ;
+    :stepName "Conditional put text resource stale If-Match status" ;
+    :argument [
+        :parameterName "target" ;
+        :value _:textResource ;
+    ] ;
+    :argument [
+        :parameterName "etag" ;
+        :value [ :single [ :variable "etag" ] ] ;
+    ] ;
+    :argument [
+        :parameterName "contentType" ;
+        :value "text/plain" ;
+    ] ;
+    :argument [
+        :parameterName "body" ;
+        :value "third content, must not land" ;
+    ] ;
+.
+```
+
+Touchstone writes the request directly, with the check beside it (9 lines):
+
+```yaml
+- label: the same validator, now stale, is refused
+  request:
+    method: PUT
+    url: "${created}"
+    contentType: text/plain
+    body: third content, must not land
+    ifMatch: "${stale}"
+  response:
+    statusCode: 412
+```
+
+A template saves writing when a request would otherwise be long. Touchstone's requests are
+already short, because the format has a field for each common header (`contentType`, `accept`,
+`ifMatch`) instead of a generic header list. That is the main reason most of the model was not
+taken.
+
+### How to read the status column
+
+- **Adopted**: now part of Touchstone's test format.
+- **Declined (D-0116)**: decided on 2026-12-01 and recorded in `DECISIONS.md`.
+- **Declined (proposed)**: reasoning written on 2026-12-07; Erich has not reviewed it yet.
+- **Already the same**: Touchstone already does this; nothing to take.
+- **Open**: a question for Erich.
+
+### Summary
+
+| # | What LWS.net has | Status | Why, in short |
 |---|---|---|---|
-| A media type written in one place (as `:ReadContainer`'s Accept is) | **Accepted** (D-0116, format 0.18.0, commit `3b258ba`) | `${media.lws}`, `${media.storageDescription}`, `${media.typeQuery}` in `accept`, `contentType` and `rdfIsomorphicWith`; one table in `definitions/EXECUTION.md` section 3 and in `MediaTypes.java`; lint rule 15 refuses the types written out | The drafts of 23 November renamed two media types, and following them rewrote about 260 lines across 20 definition files (D-0115). A rename is now one row and one constant. Only media types the LWS drafts define are named; registered ones (`application/json`, `text/turtle`, …) stay written out. D-0116's four review points are still open. |
-| User-defined step templates (`:StepTemplate`, `:expansion`, instances typed by the template) | Not adopted (D-0116) | Typed request fields: `accept`, `contentType`, `ifMatch`, `body`, with `otherHeaders` for the rest | They make tests longer, not shorter: one template call there takes about 20 lines; the same step here takes 9, its expectation included. The typed fields already abbreviate what a template would. |
-| Parameters (`:parameterName`, `:required`, `:default`) | Not adopted (D-0116) | Captures and engine variables, checked by the schema and the lint | Parameters are untyped, so a schema cannot check a call; a mistake surfaces only when the template is expanded. |
-| Expansion by rewriting the graph | Not adopted (D-0116) | Definitions run as written | The expander deletes the templates and the arguments it consumed, so what runs is not what was written, and a report cannot point back at the line that failed. |
-| Templates loaded for every document | Not adopted (D-0116) | Not applicable | A document does not name the templates it uses, so every template reaches every document. |
-| `CreateContainer`, `CreateResource` | Not adopted (D-0116) | `prereqs.hierarchy` (`container:`, `dataResource:`) and the per-test `${test.container}` the engine creates | Setup is declared, not written as steps. |
-| `ReadStorageDescription` | Not adopted (D-0116) | `${storage}` and `${service.<Type>}`, resolved by the engine | The engine reads the storage description itself; a test that needs a service names its variable, and is inapplicable when the storage lacks it. |
-| `PutResourceIfMatch`, `PatchResourceIfMatch`, `DeleteResourceIfMatch` | Not adopted (assessment) | The request's `ifMatch:` field; `ifMatch: current` has the engine fetch the tag first | One field does what each template does. |
-| `DeleteResource`, `PatchResource` | Not adopted (assessment) | A plain step of 3 to 5 lines | Nothing to abbreviate. |
-| `ReadContainer`, `ReadLinkset` | Not adopted (assessment); the media-type idea in `ReadContainer` was accepted (first row) | A step with `accept:` and a `json:` pointer expectation that captures | Already as short as a template call. |
-| Steps without expectations, and one assertion at the end of a test case | Not adopted (assessment) | Expectations on each step; the first failing one ends the test and is named; `precondition: true` makes the outcome inapplicable instead of failed | Reports name the step and expectation that failed, and a server without an optional feature is reported inapplicable, not failed. Their vocabulary has no precondition. The broken-twins self-test depends on telling those outcomes apart. |
-| An expression language (`:single`, `:count`, `:resolve`, `:form`, `:greaterThan`) | Not adopted (assessment) | `${…}` templates and typed expectations: JSON pointer `some`, `equalsIri`, `minimum`/`maximum`/`minus` (0.19.0), and others | The typed expectations already cover what those expressions are used for. |
-| Request headers as key/value pairs | Not adopted (assessment) | Typed request fields, with `otherHeaders` for headers they do not name | Typed fields are what let the schema and the lint check a test, and what make `ifMatch: current` and the media variables possible. |
-| Manifests that include manifests (`:include`) | Already equivalent | `include`, visited depth-first (`definitions/EXECUTION.md` section 2) | The same idea; nothing to take. |
-| Reuse of repeated steps (the problem templates solve) | **Open** (not drafted) | 274 of 820 server steps repeat another word for word; the largest groups are 89 storage-description probes ("the storage offers service X, otherwise this test does not apply", about 1,230 lines) and 31 authorization-server metadata probes (about 440 lines) | Templates would shorten those steps but keep them as steps. A declared prerequisite, for example `prereqs.advertises: {service: [TypeSearchService], capability: [MoveResource]}`, checked against the storage description the engine already reads for `${service.*}`, would make each probe one line. `requires` cannot do it: it lists capabilities a target declares in `targets.yaml`, not what a server advertises. It would be a format change (0.20.0) and a decision of its own. Counts measured on 2026-12-07 by re-serialising the YAML, so approximate. |
+| 1 | Each media type written once, inside a template | **Adopted** (format 0.18.0) | When the drafts renamed two media types, Touchstone had to edit about 260 lines. Now a rename is one line. |
+| 2 | Step templates: a request written once and filled in by each test | Declined (D-0116) | In this model a template call is longer than the step it replaces (20 lines against 9). |
+| 3 | Template parameters: a blank with a name, a "required" flag and a default | Declined (D-0116) | Minor. The real request exists only after the template is filled in, so checks that read the test file cannot see it. |
+| 4 | Filling in templates by rewriting the test when it loads | Declined (D-0116) | What runs is a generated copy; the request that is sent is not written anywhere in the file. |
+| 5 | Every template added to every test file | Declined (D-0116) | Minor. A test file does not say which templates it uses, so it cannot be read on its own. |
+| 6 | Templates that create a container or a resource (`CreateContainer`, `CreateResource`) | Declined (D-0116) | Touchstone declares what a test needs before it starts (`prereqs`), and the engine creates it. |
+| 7 | A template that reads the storage description (`ReadStorageDescription`) | Declined (D-0116) | The engine already reads it, and a test just names what it needs, such as `${service.TypeSearchService}`. |
+| 8 | Templates for conditional writes (`PutResourceIfMatch`, `PatchResourceIfMatch`, `DeleteResourceIfMatch`) | Declined (proposed) | Touchstone has an `ifMatch:` field; `ifMatch: current` even fetches the tag for you. |
+| 9 | Templates for a plain delete or patch (`DeleteResource`, `PatchResource`) | Declined (proposed) | The step is already 3 to 5 lines; there is nothing to shorten. |
+| 10 | Templates that read a container or a linkset (`ReadContainer`, `ReadLinkset`) | Declined (proposed) | Already short in Touchstone. The one useful part, the media type, was taken (row 1). |
+| 11 | Steps only collect values; the test makes one check at the end | Declined (proposed) | Touchstone checks every step, so a report says which step failed, and a test can be "not applicable" instead of "failed". |
+| 12 | Small functions for computing values (`single`, `count`, `resolve`, `form`, `greaterThan`) | Declined (proposed) | Touchstone has named checks that say what is expected, such as `bodyMatches`. |
+| 13 | Request headers written as name/value pairs | Declined (proposed) | Touchstone's named header fields are shorter and can be checked. |
+| 14 | A manifest can include other manifests (`:include`) | Already the same | Touchstone's manifests have `include`. |
+| 15 | Reuse of steps that many tests repeat | **Open** | Touchstone does repeat steps, mainly checks for optional features. A one-line declaration would fit better than templates. |
+
+### Details
+
+**1. Media types in one place (adopted).** Before format 0.18.0 every test wrote a media type out
+in full:
+
+```yaml
+accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'
+```
+
+When the drafts of 23 November renamed `application/lws+json` and `application/lws+cid`, about
+260 lines across 20 files had to change (D-0115). In LWS.net the media type sits in one template,
+so it would have been one edit. Touchstone took that idea, but not the templates. A test now
+writes a variable:
+
+```yaml
+accept: "${media.lws}"
+```
+
+There are three of these: `${media.lws}`, `${media.storageDescription}` and `${media.typeQuery}`.
+Their values are in one table in `definitions/EXECUTION.md` section 3 and in `MediaTypes.java`, and
+the CI lint rejects a test that writes one of them out. Only the media types the LWS drafts define
+get a variable. Types defined elsewhere (`application/json`, `text/turtle`, and so on) are stable,
+so they stay written out. D-0116's four review points are still open.
+
+**2. Step templates (declined).** See the example above. In this model a template call is a list
+of named arguments, each a block of three or four lines, so the call is longer than the step it
+replaces. A template would pay off only if requests were long, and Touchstone's are not.
+
+**3. Template parameters (declined, minor).** A parameter is just a name, a "required" flag and a
+default. LWS.net's loader does catch a misspelt or missing argument. The concern is that the request
+the test will send exists only after the template is filled in. Touchstone's checks read the test
+file as written. The JSON Schema rejects unknown fields and malformed `${…}`, and the lint rejects
+any `${name}` that no earlier step saved. With templates, those checks would see only argument
+names and values, not the request.
+
+**4. Rewriting the test at load time (declined).** When LWS.net loads a test file, it replaces
+each template call with a filled-in copy of the template. It then deletes the templates and the
+arguments. So the request actually sent is not written anywhere: to know it, you fill in the
+template in your head or read the trace. The step keeps its name, so a failure can still be traced
+to the call. In Touchstone, the request in the file is the request sent.
+
+**5. Every template in every file (declined, minor).** LWS.net adds all of `templates.ttl` to
+every test file it loads; there is no import line. A reader cannot tell from a file which
+templates it depends on, and a change to a template silently changes every file that uses it.
+
+**6 and 7. Setup templates (declined).** Creating a container or a resource is setup, and
+Touchstone declares setup instead of writing it as steps:
+
+```yaml
+prereqs:
+  hierarchy:
+    - dataResource: created
+      contentType: text/plain
+      body: original content
+```
+
+The engine also creates a fresh container for each test (`${test.container}`). It reads the
+storage description itself: `${storage}` is the storage, and `${service.TypeSearchService}` is that
+service's address. A test that names a service the server does not offer is reported "not
+applicable".
+
+**8 to 10. The other templates (declined, proposed).** Each one is a single Touchstone step that is
+already short:
+
+| LWS.net template | Touchstone |
+|---|---|
+| `PutResourceIfMatch`, `PatchResourceIfMatch`, `DeleteResourceIfMatch` | a step with `ifMatch: "${tag}"`, or `ifMatch: current` to have the engine fetch the current tag first |
+| `DeleteResource`, `PatchResource` | a step with `method: DELETE` or `method: PATCH` |
+| `ReadContainer`, `ReadLinkset` | a step with `accept:` and a `json:` check that saves the value it finds |
+
+**11. One check at the end of a test (declined, proposed).** In LWS.net a step sends a request and
+saves values; nothing is checked until the test's single assertion at the end. In Touchstone every
+step checks its own response, and the first check that fails ends the test and is named in the
+report. That difference shows in LWS.net's copy of Touchstone's tests (`touchstone.ttl` on the same
+branch). Touchstone's single test `conditional-put-stale-if-match-412` became three tests there.
+Each one runs the same six or seven steps and checks one thing at the end:
+
+- `conditionalPutStaleIfMatchReturns412` checks that the stale PUT got 412;
+- `conditionalPutStaleIfMatchKeepsResourceReturns200` checks that a GET afterwards got 200;
+- `conditionalPutStaleIfMatchLeavesResourceUntouched` checks that the body is still "second content".
+
+Checking every step also gives a third outcome. A step marked `precondition: true` checks that the
+server offers an optional feature. If it does not, the test is reported "not applicable" instead of
+"failed", so a server is not blamed for leaving out something optional. LWS.net's model has no
+such marker. Touchstone's self-test against deliberately broken servers relies on that
+distinction.
+
+**12. Functions for computing values (declined, proposed).** LWS.net computes values and then
+compares them:
+
+```turtle
+:assert [ :that [ :variable "body" ] ; :matches [ :constant "^second content$" ] ] ;
+```
+
+Touchstone names the check directly:
+
+```yaml
+bodyMatches: '^second content$'
+```
+
+Its other named checks (for example "some item in this JSON list has this type", `equalsIri`,
+`minimum`/`maximum`) cover what LWS.net's functions are used for.
+
+**13. Headers as name/value pairs (declined, proposed).** LWS.net writes every header the same
+way:
+
+```turtle
+:headers [ :key "If-Match" ; :value p:etag ] ;
+```
+
+Touchstone has a field for each common header (`ifMatch: "${stale}"`), and `otherHeaders` for the
+rest. Because the engine knows what each field means, it can offer things like `ifMatch: current`
+and `${media.lws}`, and the schema can check them.
+
+**14. Including manifests (already the same).** Both formats let a manifest include others, and
+Touchstone's engine visits the `include`s in order (`definitions/EXECUTION.md` section 2).
+
+**15. Steps that many tests repeat (open).** Templates do address a real problem, and Touchstone
+has it in one place. Of the 820 steps in its 229 server tests, 274 repeat another step word for
+word, about 3,500 of 11,400 lines. Most are checks that the server offers an optional feature. This
+one appears 89 times, with different service names:
+
+```yaml
+- label: the storage offers a Type Search Service (otherwise this test does not apply)
+  precondition: true
+  request:
+    method: GET
+    url: "${storage}"
+    accept: "${media.storageDescription}"
+  response:
+    statusCode: 200
+    json:
+      - pointer: /service
+        some:
+          - pointer: /type
+            hasValue: TypeSearchService
+```
+
+There are also 31 similar checks of the authorization server's metadata. A template would shorten
+each check but still leave a step in every test. A one-line declaration would fit better, for
+example:
+
+```yaml
+prereqs:
+  advertises: {service: [TypeSearchService]}
+```
+
+The engine already reads the storage description, so it could make that check itself and report
+"not applicable" when the service is missing. The existing `requires` field cannot do this: it lists
+what a target's configuration says it supports (`targets.yaml`), not what the server itself
+advertises. The declaration would be a format change (0.20.0) with its own decision. It has not
+been drafted. The counts were measured on 2026-12-07 and are approximate.
