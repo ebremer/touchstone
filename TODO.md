@@ -26,6 +26,20 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-07 — the servers and clients tested, at their latest versions (D-0129)
+
+- [x] **Re-pin** every target and client to its newest version, rebuild, run them all and the interop matrix.
+  → **Done (D-0129):** Halcyon, lws-server and lws-drupal on the drafts of 3 December, all three conformant;
+  lws-client `1e3cf56` works with all three in every language.
+- [ ] **Waiting on upstream:** the Community Solid Server (PR #126), sparq-lws-core, lwsd and Factoidal (0.41.0)
+  are still not on the drafts of 23 November or later; re-pin when they move.
+- [ ] **Halcyon:** the MAY `type-search-safe` fails (a search moves the container's ETag), here and against
+  vulcan's own Halcyon; `docker-halcyon` passed it on 2 December. Halcyon's to look at.
+- [x] **Deploy** the new pins to vulcan's target servers. → **Done (2026-12-07):** both sets, from `20a2fba`.
+- [ ] **Deploy** master to vulcan and ebremer.com (still `c98ff68`), then run the `docker-*` targets there.
+
+---
+
 ## 2026-12-07 — format 0.20.0: what the storage must advertise is declared (D-0128)
 
 Drafted from ALIGNMENT.md row 14; merged into master at Erich's request (2026-12-07).
@@ -56,8 +70,8 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
 - [ ] **Erich: decide** whether the LWS OAuth Profile's tests (`core/storage_authorization`,
   `core/authorization_server`) leave `core/` too, as the access tests did; and whether client
   rules get an `access` area (a format change).
-- [ ] **Target servers:** run them when convenient; only the new test can change a verdict
-  (a server listing `"https:"` now fails it).
+- [x] **Target servers:** run them when convenient; only the new test can change a verdict
+  (a server listing `"https:"` now fails it). → **Done (D-0129):** all seven pass it.
 
 ---
 

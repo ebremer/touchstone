@@ -6477,3 +6477,57 @@ Verified:
 
 Drafted by an agent on branch `format/0.20.0-advertises`, at Erich's request, and merged into master at his request
 (2026-12-07), the review points above still open; nothing deployed.
+
+### D-0129 — the servers and clients Touchstone tests, at their latest versions (7 December)
+2026-12-07. Erich asked again for every server and client Touchstone tests to be at its latest version. Each pin
+against its upstream that afternoon, from D-0120's:
+
+| Implementation | D-0120 | Now |
+|---|---|---|
+| Halcyon (`master`) | `c9b24d7` | `d4f89d3`: the specifications of 3 December (an ID Token's `aud` must include its client identifier, `subject_identifier_types_supported` always lists `"https"`, access requests and grants cite `lws10-access` and `lws10-odrl-profile`). No dependency changed |
+| lws-server (`master`) | `62ce47f` | `6a3b2fe`: the drafts of 3 December, and an unsatisfiable range answered with problem details |
+| sparq-lws-core (`main`) | `290049f` | `57f9f35`: five commits, all for the zk-query crates (one also changes the SPARQL engine's aggregation and the vendored parser's property paths). None touches sparq-lws-core or names the drafts of 23 November or later |
+| Community Solid Server | PR #126, `ed404e9` | unchanged: still the PR's head (last updated 12 November) |
+| lws-drupal (`main`) | `5a4b5a5` | `190de7a`: the specifications of 3 December (R4), and a 416 carries problem details |
+| lws-client, in lws-drupal and the clients image | `d3202ec` | `1e3cf56`: the drafts of 3 December in all eleven languages. The contract, fixtures, mock server, documentation and comments change; no client changes what it sends or reads |
+| lwsd | `v0.0.7`, `c7fb260` | unchanged: still its newest tag and npm version. Its branch (`gh-pages`, `421aaf1`) still has only the two untagged fixes D-0120 named |
+| Factoidal, server and client | 0.41.0 | unchanged: still npm's latest (2 December) |
+
+**Runs** (local, `run-all.sh` and `interop-all.sh` on Erich's PC, the harness of master `f236958`: 262 server tests):
+
+| Target | Passed | Failed | cantTell | Inapplicable | Verdict |
+|---|---:|---:|---:|---:|---|
+| halcyon | 236 | 2 | 0 | 24 | conformant |
+| lws-server | 235 | 1 | 0 | 26 | conformant |
+| lws-drupal | 239 | 1 | 0 | 22 | conformant |
+| factoidal | 205 | 34 | 0 | 23 | not conformant (26 MUST) |
+| sparq-lws | 142 | 9 | 0 | 111 | not conformant (7 MUST) |
+| lwsd | 122 | 18 | 0 | 122 | not conformant (12 MUST) |
+| css | 121 | 10 | 16 | 115 | not conformant (17 MUST) |
+
+Against the runs of 2 December (D-0120's pins, 261 tests), test for test: all four pass the new
+`authz-metadata-subject-identifier-types-include-https` (D-0127), as the other three already did in D-0128's runs; lws-server and lws-drupal now pass
+`error-problem-details-416`; lws-server passes `webhook-subscription-listed`, which vulcan's run left inapplicable
+(bob's leftover subscriptions there, not here). Halcyon fails the MAY `type-search-safe` (the container's ETag moved
+from `"c2"` to `"c3"` across the search), which `docker-halcyon` passed on 2 December and vulcan's own Halcyon, the
+same commit, failed that day; none of Halcyon's commits since touches search, so it is likely timing, and Halcyon's
+own. The three servers still fail the SHOULD `move-preserves-identifier` (each answers the old identifier with a
+301). The three unchanged servers give D-0128's numbers exactly; Factoidal 0.41.0 gives D-0120's plus the new test.
+
+**Clients.** `interop-all.sh`, the eleven lws-client languages at `1e3cf56` (the clients image rebuilt) against the
+seven targets: every language works with Halcyon, lws-drupal and lws-server (11 of 11 each); against Factoidal and
+sparq-lws-core 10 of 11 (each refuses the new subscription media type with 415), against lwsd 9 of 11 (an unsupported
+subscription type and an access request refused with 400), and against the Community Solid Server 0 of 11 (its
+storage URL answers a Container where a storage description is asked for). 682 of 847 steps, cell for cell as D-0120;
+every failing cell is a server not yet on the drafts of 23 November or later.
+
+**Not driven:** client sessions (`touchstone drive`). lws-client's change is to documents and comments only, and
+Factoidal's client did not change.
+
+**Deployed** (2026-12-07): vulcan's target servers, both sets (`/targets/` and `/interop/`), from this branch's
+commit `20a2fba`: halcyon, lws-server, lws-drupal and sparq-lws rebuilt and recreated (4 minutes); the Community
+Solid Server, lwsd and the router were left running. Each container's image carries its new revision, and each
+answers. Touchstone itself on vulcan and ebremer.com is still `c98ff68` (D-0126, 261 tests), so the `docker-*`
+runs there wait for master to be deployed.
+
+Drafted by an agent on branch `pins/2026-12-07`.
