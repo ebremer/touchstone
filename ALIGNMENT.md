@@ -86,7 +86,7 @@ taken.
 | 11 | Steps only collect values; the test makes one check at the end | Declined (proposed) | Touchstone checks every step, so a report says which step failed, and a test can be "not applicable" instead of "failed". |
 | 12 | Small functions for computing values (`single`, `count`, `resolve`, `form`, `greaterThan`) | Declined (proposed) | Touchstone has named checks that say what is expected, such as `bodyMatches`. |
 | 13 | Request headers written as name/value pairs | Declined (proposed) | Touchstone's named header fields are shorter and can be checked. |
-| 14 | Reuse of steps that many tests repeat | **Open** | Touchstone does repeat steps, mainly checks for optional features. A one-line declaration would fit better than templates. |
+| 14 | Reuse of steps that many tests repeat | **Open** | Touchstone does repeat steps, mainly checks for optional features. They cannot simply be deleted, because they decide what happens on servers built to older drafts. A one-line declaration that keeps their rules would fit better than templates. |
 
 ### Details
 
@@ -223,17 +223,46 @@ one appears 89 times, with different service names:
             hasValue: TypeSearchService
 ```
 
-There are also 31 similar checks of the authorization server's metadata. A template would shorten
-each check but still leave a step in every test. A one-line declaration would fit better, for
-example:
+There are also 31 similar checks of the authorization server's metadata. The counts were measured
+on 2026-12-07 and are approximate.
+
+*Why the checks cannot just be deleted.* At first sight 43 of them, all in the type index tests,
+look redundant (they sit in 41 tests). Those tests later use `${service.TypeSearchService}` or
+`${service.TypeIndexService}`, and the engine already reports "not applicable" when the storage
+description names no such service. Deleting them was considered on 2026-12-07 and dropped, because
+the check and the engine read the storage description differently:
+
+- The check asks for `application/cid` only, and any answer other than a storage description that
+  names the service makes the test "not applicable".
+- The engine asks for `application/cid, application/lws+cid;q=0.5` (it also accepts the media type
+  used before the 23 November drafts). If the read fails, the result is "can't tell", which counts
+  against a MUST.
+
+On a server that serves its description as `application/cid`, both give the same result. On the
+three target servers that do not, they differ (from the runs of 2026-12-01):
+
+| Server | What the check gets | Today | Without the check |
+|---|---|---|---|
+| Community Solid Server | 501 | 37 of the 41 tests "not applicable" (the other 4 already "can't tell") | those 37 also "can't tell", repeating a failure the discovery tests already report |
+| sparq-lws | 406 | all 41 "not applicable" | the engine's fallback may reach its older description; the tests would then run, or stay "not applicable" |
+| lwsd 0.0.7 | its root container, which names no services | all 41 "not applicable" | the engine's fallback gets its older description; the tests would run if it names the index services |
+
+D-0125 already chose the first column on purpose. It left these servers' tests "not applicable"
+rather than testing them against features the drafts have since changed. So the checks carry a
+decision, not just repetition.
+
+*What could replace them.* A template would shorten each check but still leave a step in every
+test. A one-line declaration would fit better, for example:
 
 ```yaml
 prereqs:
   advertises: {service: [TypeSearchService]}
 ```
 
-The engine already reads the storage description, so it could make that check itself and report
-"not applicable" when the service is missing. The existing `requires` field cannot do this: it lists
-what a target's configuration says it supports (`targets.yaml`), not what the server itself
-advertises. The declaration would be a format change (0.20.0) with its own decision. It has not
-been drafted. The counts were measured on 2026-12-07 and are approximate.
+The engine would make the check itself, by the check's rules, not by `${service.*}`'s: ask for
+`application/cid` only, and treat a server whose description cannot be read that way as offering
+nothing, so the test is "not applicable". No test result would change. The existing `requires`
+field cannot do this: it lists what a target's configuration says it supports (`targets.yaml`), not
+what the server itself advertises. The declaration would be a format change (0.20.0) with its own
+decision. It has not been drafted, and it is best left until format 0.19.0 and D-0116's review
+points are settled.
