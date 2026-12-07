@@ -6388,3 +6388,91 @@ the core draft on 23 November, and stay under `core/` as D-0115 left them; and t
 
 Drafted by an agent on branch `catalog/drafts-2026-12-03`, at Erich's request, and merged into master at his request
 (2026-12-07); nothing deployed.
+
+### D-0128 — format 0.20.0: what the storage must advertise is declared, not checked in a step (proposed)
+2026-12-07. Erich asked for the declaration ALIGNMENT.md proposed (row 14) to be drafted on a branch. Of the 820 steps of
+the server tests, 274 repeated another word for word, and the largest group was the precondition step that reads the
+storage description to see whether it advertises a service or a capability ("otherwise this test does not apply"): 105
+of them, in 101 tests. They could not simply be deleted, because `${service.*}` reads the description another way
+(with `application/lws+cid` at a lower weight, and "can't tell" on a failed read), and on the three target servers
+that do not serve `application/cid` the results would have changed (ALIGNMENT.md, item 14; D-0125 chose those results
+on purpose). So the declaration keeps the steps' rules.
+
+**The format.**
+- `prereqs.advertises` has `service` and `capability`, each a list of items. An item is a type
+  (`TypeSearchService`), or an object with `type` and one more member and its value
+  (`{type: NotificationService, subscriptionType: WebhookSubscription}`), a string or a boolean. `prereqs` no longer
+  needs a `hierarchy`.
+- **Semantics** (`EXECUTION.md` section 4.3): after the test container is made and before any `hierarchy` entry, the
+  engine reads `${storage}` as alice with `Accept: ${media.storageDescription}` alone, once per run (kept like a
+  derived variable). Not a 200 whose body is a JSON object: the storage advertises nothing. An item is advertised when
+  the description's `service` (or `capability`) is an array with an element whose `type` has the item's type, and
+  whose named member has its value, "has" as `hasValue` says (equal, or an array containing it). Otherwise the test is
+  inapplicable, naming the first item missing, and nothing else is sent for it; its container is deleted as always.
+  That is the step's judgment, item for item: a `some` over the same array with `hasValue` on `/type`. The one
+  difference is `preservesIdentifier`, which two steps compared with `equals` and the declaration with `hasValue`: they
+  differ only for an array, `[true]`, which no server sends.
+- **Why after the container, not before it.** `${storage}` is found from the test container's Link, so the check
+  needs it; deriving it from the run root instead would change that variable's definition. So a test that does not
+  apply still makes (and deletes) its container, but no prerequisite resource and no grant.
+- Schema `$id` `0-20-0` (the engine's `Definitions.FORMAT_VERSION` said 0.18.0 through 0.19.0, an oversight, now
+  0.20.0), with seven new negative controls (empty `prereqs`, empty `advertises`, an unknown key, a type in lower case,
+  an item naming two more members, an item without a type, a member value that is a number). The context maps
+  `advertises` as a JSON literal (`@json`), like `hasValue`; the vocabulary gains `lwst:advertises`.
+- **Authoring rule 16** (`definitions/README.md`): a test that applies only where the storage advertises something
+  declares it. The CI lint rejects a precondition step that asks only what a declaration can say.
+- **Export.** The declaration goes to lws-test-suite as it is, a term of the vocabulary Touchstone proposes there, like
+  `precondition` and `poll`. ALIGNMENT.md had said it would be written back as the step it replaces; but the export
+  carries every term except Touchstone's own and proves nothing else is lost, and lws-test-suite already declares a
+  test's prerequisites, so the declaration belongs with them. ALIGNMENT.md now says so.
+- The MCP `draft_test` prompt asks for `prereqs.advertises` where a test applies only to a storage that advertises
+  something.
+
+**The definitions.** 99 steps in 96 tests became declarations (by a script that folds a leading precondition step of
+exactly that shape, and refuses anything else), 1,150 lines fewer: 45 in the index services, 20 in moving, 17 in
+core notifications, 11 in the webhook suite, 5 in the ODRL profile's tests, 1 in storage authorization. The forms:
+`service: [TypeSearchService]` (38), `[{type: NotificationService, subscriptionType: WebhookSubscription}]` (29),
+`capability: [MoveResource]` (11), `[{type: AccessGrantService, conformsTo: "https://www.w3.org/ns/lws#AccessProfile"}]`
+(5), `[{type: MoveResource, preservesIdentifier: false}]` (5), `[{type: MoveResource, appliesTo: Container}]` (3),
+and five rarer. Six checks stay steps, since a declaration cannot say them: one of two types by a regular expression
+(`index-services-advertised`), the description's own `Vary` (two `discovery` tests), and the two absences D-0125 fixed.
+No test was renamed, and no requirement citation changed.
+
+**The engine.** `RunSession.advertisedDescription` and `RunSession.unadvertised`; `TestExecution` checks the
+declaration first among the prerequisites. `AdvertisesTest` runs it against a stub storage: an advertised service lets
+the test run and read the description with `application/cid` alone; an unadvertised one makes it inapplicable before
+any prerequisite is created or step sent; a named member must have its value too, a string or a boolean; a 406 and a
+root container served for the description advertise nothing; only an array is searched.
+
+**Runs against the three servers that do not serve `application/cid`** (`targetservers/run-all.sh css sparq-lws lwsd`,
+local mode, the same pins), before on master `63a824b` and after on `157e2a7`:
+
+| Target | Before: passed / failed / cantTell / inapplicable | After | Outcomes changed |
+|---|---|---|---|
+| Community Solid Server | 121 / 10 / 28 / 103, 28 MUST | 121 / 10 / 16 / 115, 17 MUST | 12, cantTell → inapplicable |
+| sparq-lws | 142 / 9 / 0 / 111, 7 MUST | the same | none |
+| lwsd | 122 / 18 / 0 / 122, 12 MUST | the same | none |
+
+All three stay not conformant. The 12 on the Community Solid Server are the inconsistency ALIGNMENT.md named: tests whose
+setup needed a service (a grant through the access grant service, via `${service.*}`) read the description before the
+step that would have judged it, got 501, and ended "can't tell", while the tests beside them ended "not applicable"
+for the same cause. They are three moving tests, four core notification tests, one webhook test and four index tests;
+each now reads "the storage description at ... answered 501 to Accept: application/cid, so it advertises no ...". In
+every other test the declaration replaced, on all three servers, only the reason's wording changed (84, 96 and 96
+tests); the other reasons that differ hold run-specific URLs.
+
+Verified:
+- `tools/definitions/check.py` passes 10 of 10 (lint: 0 errors, the 19 standing warnings; 71 negative controls, 0
+  wrongly accepted; export trial 24 of 24 identical);
+- `./mvnw -B clean verify`: core 135 (with `AdvertisesTest`'s 5), fixtures 32, client sessions 123, driver 82, CLI 18
+  and MCP server 10 tests green. `DefinitionsSelfTest` gives every reference deployment the outcomes it gave before
+  (its expected sets are unchanged), and `BrokenTwinsSelfTest`'s twins still fail the tests aimed at them.
+
+**Needs Erich's review before merge:**
+1. The form: `prereqs.advertises`, with `service` and `capability`, and items limited to a type and one more member.
+2. Checking after the test container is made rather than before it, so `${storage}` keeps its definition.
+3. Reading the description once per run, where each step read it per test.
+4. Exporting the declaration as a term, rather than writing it back as a step, which reverses what ALIGNMENT.md said.
+5. The lint making a declarable step an error.
+
+Drafted by an agent on branch `format/0.20.0-advertises`, at Erich's request; not merged, nothing deployed.
