@@ -36,22 +36,10 @@ entries:
       - https://example.org/touchstone/req/lws10-notifications-webhook/subscription-inbox-required
       - https://example.org/touchstone/req/lws10-notifications-webhook/response-type-webhook
       - https://example.org/touchstone/req/lws10-notifications-webhook/subscription-type-identifier
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: subscribe to the test container, delivering to this test's inbox
         request:
           method: POST
@@ -95,22 +83,10 @@ entries:
       - https://example.org/touchstone/req/lws10-notifications-webhook/subscription-type-and-fields
       - https://example.org/touchstone/req/lws10-notifications-webhook/subscription-expires-optional
       - https://example.org/touchstone/req/lws10-notifications-webhook/response-expires-optional
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: subscribe to the test container, delivering to this test's inbox
         request:
           method: POST
@@ -159,6 +135,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-notifications-webhook/subscription-listing-container
     prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
       hierarchy:
         - dataResource: watched
           contentType: text/plain
@@ -166,21 +144,6 @@ entries:
           authorization:
             read: [bob]
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: bob subscribes to a resource he may read, delivering to this test's inbox
         as: bob
         request:
@@ -250,22 +213,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-notifications-webhook/subscription-get-delete
       - https://example.org/touchstone/req/lws10-notifications-webhook/subscription-listing-container
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: subscribe to the test container, delivering to this test's inbox
         request:
           method: POST
@@ -336,22 +287,10 @@ entries:
     requires: [ReachableFixtures]
     requirements:
       - https://example.org/touchstone/req/lws10-notifications-webhook/delivery-lws-profile
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: subscribe to the test container, delivering to this test's inbox
         request:
           method: POST
@@ -437,22 +376,10 @@ entries:
     requires: [ReachableFixtures]
     requirements:
       - https://example.org/touchstone/req/lws10-notifications-webhook/delivery-signed
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: subscribe to the test container, delivering to this test's inbox
         request:
           method: POST
@@ -532,22 +459,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-notifications-webhook/signature-covered-components
       - https://example.org/touchstone/req/lws10-notifications-webhook/signature-input-created-keyid
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: subscribe to the test container, delivering to this test's inbox
         request:
           method: POST
@@ -660,22 +575,10 @@ entries:
       - https://example.org/touchstone/req/lws10-notifications-webhook/signature-input-created-keyid
       - https://example.org/touchstone/req/lws10-notifications-webhook/keyid-url-with-fragment
       - https://example.org/touchstone/req/lws10-notifications-webhook/storage-description-id-matches
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: subscribe to the test container, delivering to this test's inbox
         request:
           method: POST
@@ -781,22 +684,10 @@ entries:
       - https://example.org/touchstone/req/lws10-notifications-webhook/signature-covered-components
       - https://example.org/touchstone/req/lws10-notifications-webhook/inbox-verifies-signature
       - https://example.org/touchstone/req/lws10-notifications-webhook/receiver-verification-steps
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: subscribe to the test container, delivering to this test's inbox
         request:
           method: POST
@@ -893,26 +784,13 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-notifications-webhook/delivery-retry-optional
     prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
       hierarchy:
         - dataResource: watched
           contentType: text/plain
           body: watched for changes
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: script the inbox to answer 503 once, then 202
         as: anonymous
         request:
@@ -1005,26 +883,13 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-notifications-webhook/delivery-deactivation-optional
     prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
       hierarchy:
         - dataResource: watched
           contentType: text/plain
           body: watched for changes
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: script the inbox to answer 410 Gone to every delivery
         as: anonymous
         request:

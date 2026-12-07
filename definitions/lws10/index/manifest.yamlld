@@ -93,6 +93,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/authorization-enforced
       - https://example.org/touchstone/req/lws10-index/reflect-change-bounded
     prereqs:
+      advertises:
+        service: [TypeIndexService, TypeSearchService]
       hierarchy:
         - dataResource: visible
           contentType: text/turtle
@@ -103,32 +105,6 @@ entries:
           authorization:
             read: [bob]
     steps:
-      - label: the storage offers a Type Index Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeIndexService
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: alice's search finds the resource (otherwise the server derives no declared type, and this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
@@ -185,6 +161,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/no-existence-disclosure
       - https://example.org/touchstone/req/lws10-index/authorization-enforced
     prereqs:
+      advertises:
+        service: [TypeIndexService, TypeSearchService]
       hierarchy:
         - dataResource: visible
           contentType: text/turtle
@@ -201,32 +179,6 @@ entries:
             - rel: type
               href: "${test.container}#Beta"
     steps:
-      - label: the storage offers a Type Index Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeIndexService
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: alice's search finds the Beta resource (it is indexed) (otherwise the server derives no declared type, and this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
@@ -280,20 +232,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/responses-private
       - https://example.org/touchstone/req/lws10-index/no-shared-cache
+    prereqs:
+      advertises:
+        service: [TypeIndexService]
     steps:
-      - label: the storage offers a Type Index Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeIndexService
       - label: the type index is Cache-Control private or no-store
         request:
           method: GET
@@ -331,6 +273,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/type-filter
       - https://example.org/touchstone/req/lws10-index/reflect-change-bounded
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -341,19 +285,6 @@ entries:
             - rel: type
               href: "${test.container}#Beta"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: search for Alpha finds the resource (otherwise the server derives no declared type, and this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
@@ -414,6 +345,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/type-filter
       - https://example.org/touchstone/req/lws10-index/type-key-supported
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -436,19 +369,6 @@ entries:
             - rel: type
               href: "${test.container}#Gamma"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[[Alpha, Gamma]] finds all three (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -548,6 +468,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/type-key-supported
       - https://example.org/touchstone/req/lws10-index/types-from-link-headers
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -556,19 +478,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha, lws:DataResource] finds it (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -617,20 +526,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/no-match-not-error
       - https://example.org/touchstone/req/lws10-index/search-default-containerpage
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: search for a type nothing bears
         request:
           method: QUERY
@@ -660,6 +559,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/duplicate-groups-ignored
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -668,19 +569,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds the resource (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -732,6 +620,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/at-members-ignored
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -740,19 +630,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds the resource (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -803,6 +680,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/type-filter
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -811,19 +690,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds the resource (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -873,20 +739,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/empty-group-rejected
       - https://example.org/touchstone/req/lws10-index/malformed-filter-400
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: type [[]] is refused
         request:
           method: QUERY
@@ -912,20 +768,10 @@ entries:
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-index/malformed-filter-400
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: type as a bare string is refused
         request:
           method: QUERY
@@ -953,20 +799,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/malformed-filter-400
       - https://example.org/touchstone/req/lws10-index/grammar-not-extended
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: type [42] is refused
         request:
           method: QUERY
@@ -1012,20 +848,10 @@ entries:
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-index/malformed-filter-400
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: an unterminated JSON body is refused
         request:
           method: QUERY
@@ -1051,20 +877,10 @@ entries:
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-index/invalid-iri-400
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: type [Person] is refused
         request:
           method: QUERY
@@ -1101,20 +917,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/missing-content-type-400
       - https://example.org/touchstone/req/lws10-index/query-content-type-required
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: a QUERY with no Content-Type is refused
         request:
           method: QUERY
@@ -1139,20 +945,10 @@ entries:
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-index/unsupported-format-415
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: a QUERY in application/x-touchstone-query is refused
         request:
           method: QUERY
@@ -1177,20 +973,10 @@ entries:
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-index/unsupported-format-accept-query
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: the 415 carries Accept-Query naming application/lws-query+json
         request:
           method: QUERY
@@ -1220,20 +1006,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/accept-query-advertised
       - https://example.org/touchstone/req/lws10-index/accept-query-no-disclosure
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: OPTIONS names application/lws-query+json in Accept-Query, and nothing but media types
         request:
           method: OPTIONS
@@ -1265,20 +1041,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/not-acceptable-406
       - https://example.org/touchstone/req/lws10-index/search-default-containerpage
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "Accept: image/png is refused"
         request:
           method: QUERY
@@ -1321,6 +1087,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/relations-may-be-indexed
       - https://example.org/touchstone/req/lws10-index/no-match-not-error
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -1329,19 +1097,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] alone finds the resource (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -1405,6 +1160,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/structural-relations-not-indexed
       - https://example.org/touchstone/req/lws10-index/unindexed-relation-indistinguishable
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -1413,19 +1170,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] alone finds the resource (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -1479,6 +1223,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/counts-filtered
       - https://example.org/touchstone/req/lws10-index/derived-index-filtered
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: visible
           contentType: text/turtle
@@ -1495,19 +1241,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: alice's search finds both (otherwise the server derives no declared type, and this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
@@ -1575,6 +1308,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/consistency-not-for-authorization
       - https://example.org/touchstone/req/lws10-index/derived-index-filtered
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: target
           contentType: text/turtle
@@ -1583,19 +1318,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: grant bob read on the resource
         request:
           method: POST
@@ -1683,20 +1405,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/responses-private
       - https://example.org/touchstone/req/lws10-index/no-shared-cache
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: the search response is Cache-Control private or no-store
         request:
           method: QUERY
@@ -1727,6 +1439,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/types-from-link-headers
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: linked
           contentType: text/plain
@@ -1735,19 +1449,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: search for Alpha finds it
         poll: {within: 60, every: 3}
         request:
@@ -1783,24 +1484,13 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/types-from-content
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: typed
           contentType: text/turtle
           body: "<> a <${test.container}#Alpha> ."
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: search for Alpha finds it
         poll: {within: 60, every: 3}
         request:
@@ -1842,37 +1532,13 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/content-types-identical
     prereqs:
+      advertises:
+        service: [TypeSearchService, TypeIndexService]
       hierarchy:
         - dataResource: typed
           contentType: text/turtle
           body: "<> a <${test.container}#Alpha> ."
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
-      - label: the storage offers a Type Index Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeIndexService
       - label: alice's search finds the resource by the type its content states (otherwise the server derives no type from content, and this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
@@ -2005,6 +1671,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/reflect-change-bounded
       - https://example.org/touchstone/req/lws10-index/types-from-link-headers
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -2013,19 +1681,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds the resource (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -2110,6 +1765,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/reflect-change-bounded
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -2118,19 +1775,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds the resource (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -2191,20 +1835,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/vary-accept
       - https://example.org/touchstone/req/lws10-index/other-response-formats
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: the search answers plain JSON when asked (otherwise it does not negotiate, and this test does not apply)
         precondition: true
         request:
@@ -2260,6 +1894,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/query-safe-idempotent
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -2268,19 +1904,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds the resource (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -2385,6 +2008,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/result-item-id-type
       - https://example.org/touchstone/req/lws10-core/pagination-link-first
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: m1
           contentType: text/turtle
@@ -2419,19 +2044,6 @@ entries:
             - rel: type
               href: "${test.container}#Epsilon"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: the last-created resource is found (so all five are indexed) (otherwise the server derives no declared type, and this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
@@ -2517,6 +2129,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/relations-may-be-indexed
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -2525,19 +2139,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds the resource (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -2614,6 +2215,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/relations-may-be-indexed
       - https://example.org/touchstone/req/lws10-index/type-filter
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -2628,19 +2231,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds both resources (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -2790,6 +2380,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/types-from-link-headers
       - https://example.org/touchstone/req/lws10-index/relations-may-be-indexed
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: linked
           contentType: text/turtle
@@ -2806,19 +2398,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds both resources (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -2916,6 +2495,8 @@ entries:
       - https://example.org/touchstone/req/lws10-index/too-complex-422
       - https://example.org/touchstone/req/lws10-index/no-silent-narrowing
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -2924,19 +2505,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds the resource (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -3086,20 +2654,10 @@ entries:
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-index/expired-page-404-410
+    prereqs:
+      advertises:
+        service: [TypeSearchService]
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: a search names its first page (otherwise this test does not apply)
         precondition: true
         request:
@@ -3147,6 +2705,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/content-location-protected
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: secret
           contentType: text/turtle
@@ -3155,19 +2715,6 @@ entries:
             - rel: type
               href: "${test.container}#ContentLocationProtectedSecret"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: alice's search finds her resource, with its type (otherwise this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
@@ -3229,6 +2776,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/relations-not-enumerated
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: described
           contentType: text/turtle
@@ -3239,19 +2788,6 @@ entries:
             - rel: describedby
               href: "${test.container}#ShapeOne"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] with describedby [ShapeOne] finds the resource (otherwise describedby is not indexed, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
@@ -3302,6 +2838,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/extensions-uphold-authorization
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: visible
           contentType: text/turtle
@@ -3318,19 +2856,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: the search takes SPARQL (otherwise the server offers no extension the harness speaks, and this test does not apply)
         precondition: true
         request:
@@ -3405,6 +2930,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-index/result-item-metadata
     prereqs:
+      advertises:
+        service: [TypeSearchService]
       hierarchy:
         - dataResource: one
           contentType: text/turtle
@@ -3413,19 +2940,6 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: the storage offers a Type Search Service (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: TypeSearchService
       - label: "[Alpha] finds the resource, and its item carries a modified time (otherwise the server adds none, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}

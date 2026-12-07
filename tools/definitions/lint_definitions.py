@@ -13,6 +13,8 @@ what the schema cannot:
 - fixtures exist, and no executable value names an example host;
 - `${media.<name>}` names a media type of EXECUTION.md section 3, and no accept, contentType or
   rdfIsomorphicWith writes one of those media types out (README.md, authoring rule 15);
+- no precondition step checks the storage description for what `prereqs.advertises` can declare
+  (README.md, authoring rule 16, since 0.20.0);
 - `mirrors` and `supersedes` name real lws-test-suite tests and retired manifests/ tests;
 - client rules (ObservationTest, OBSERVATION.md section 2) live only under clients/, cite a
   requirement that binds a Client or Receiver, are no stronger than what they cite, and have
@@ -165,6 +167,31 @@ DRIVE_VARS = {"storage", "drive.container", "drive.inbox", "uuid"}
 DRIVE_VAR = re.compile(r"^(identity\.(alice|bob)\.cidUrl|credential\.(alice|bob)\.(privateJwk|kid|token|idToken|samlAssertion)|service\.[A-Za-z]+)$")
 
 
+def declarable(step):
+    """True when a step is a check prereqs.advertises declares (EXECUTION.md section 4.3): a
+    precondition that GETs ${storage} as application/cid, expects 200, and asks only that
+    /service or /capability have some entry of a type, with at most one more member's value."""
+    if set(step) - {"label", "precondition", "request", "response"} or step.get("precondition") is not True:
+        return False
+    if step.get("request") != {"method": "GET", "url": "${storage}", "accept": "${media.storageDescription}"}:
+        return False
+    resp = step.get("response") or {}
+    if set(resp) != {"statusCode", "json"} or resp["statusCode"] != 200 or not resp["json"]:
+        return False
+    for e in resp["json"]:
+        if set(e) != {"pointer", "some"} or e["pointer"] not in ("/service", "/capability"):
+            return False
+        types = [x for x in e["some"] if x.get("pointer") == "/type" and set(x) == {"pointer", "hasValue"}]
+        others = [x for x in e["some"] if x not in types]
+        if len(types) != 1 or len(others) > 1:
+            return False
+        for x in others:
+            keys = set(x) - {"pointer"}
+            if not re.fullmatch(r"/[a-z][A-Za-z0-9]*", x.get("pointer", "")) or len(keys) != 1                     or not keys <= {"hasValue", "equals"}:
+                return False
+    return True
+
+
 def lint_drive(t, where):
     bound = set()
     started = 0
@@ -290,6 +317,10 @@ for path in sorted(glob.glob(os.path.join(OUT, "**", "*.json"), recursive=True))
         if ("steps" in t) == ("request" in t):
             E(f"{where}: needs exactly one of steps or request/response")
         steps = t["steps"] if "steps" in t else [{"label": t.get("label"), "request": t.get("request", {}), "response": t.get("response", {})}]
+        for k, st in enumerate(steps):
+            if t.get("type") != "ObservationTest" and declarable(st):
+                E(f"{where} step {k + 1}: checks the storage description for what prereqs.advertises declares; "
+                  f"declare it there (README.md, authoring rule 16)")
         # executable values must not name example hosts (requirements, mirrors, labels and comments are prose or touchstone-only)
         for key in ("prereqs", "steps", "request", "response"):
             for sv in strings(t.get(key, {})):

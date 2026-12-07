@@ -38,20 +38,10 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/capability-move-applies-to
       - https://example.org/touchstone/req/lws10-core/capability-move-preserves-identifier
+    prereqs:
+      advertises:
+        capability: [MoveResource]
     steps:
-      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
       - label: its appliesTo, if any, is a set of Storage Resource types, and its preservesIdentifier a boolean
         request:
           method: GET
@@ -92,20 +82,10 @@ entries:
     traits: [Get, Discovery, StorageDescription]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-identifier-preserved
+    prereqs:
+      advertises:
+        capability: [MoveResource]
     steps:
-      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
       - label: it says whether moved resources keep their identifiers
         request:
           method: GET
@@ -147,6 +127,8 @@ entries:
       - https://example.org/touchstone/req/lws10-core/containment-integrity-move
       - https://example.org/touchstone/req/lws10-core/capability-move-resource
     prereqs:
+      advertises:
+        capability: [MoveResource]
       hierarchy:
         - container: source
         - container: destination
@@ -155,19 +137,6 @@ entries:
           contentType: text/plain
           body: a resource on the move
     steps:
-      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
       - label: find its linkset
         request:
           method: GET
@@ -256,6 +225,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-containment-atomic
     prereqs:
+      advertises:
+        capability: [MoveResource]
       hierarchy:
         - container: source
         - container: destination
@@ -264,19 +235,6 @@ entries:
           contentType: text/plain
           body: a resource on the move
     steps:
-      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
       - label: the container it is in has an ETag
         request:
           method: GET
@@ -369,6 +327,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-containment-atomic
     prereqs:
+      advertises:
+        capability: [MoveResource]
       hierarchy:
         - container: source
         - container: destination
@@ -381,19 +341,6 @@ entries:
           contentType: text/plain
           body: a resource that stays
     steps:
-      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
       - label: the container it is in counts its two members (otherwise this test does not apply)
         precondition: true
         request:
@@ -494,6 +441,8 @@ entries:
       - https://example.org/touchstone/req/lws10-core/capability-move-preserves-identifier
       - https://example.org/touchstone/req/lws10-core/move-preserves-content-and-links
     prereqs:
+      advertises:
+        capability: [{type: MoveResource, preservesIdentifier: true}]
       hierarchy:
         - container: source
         - container: destination
@@ -502,21 +451,6 @@ entries:
           contentType: text/plain
           body: content that travels unchanged
     steps:
-      - label: the storage's MoveResource says it preserves identifiers (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
-                - pointer: /preservesIdentifier
-                  equals: true
       - label: find its linkset
         request:
           method: GET
@@ -623,6 +557,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-identifier-preserved
     prereqs:
+      advertises:
+        capability: [MoveResource]
       hierarchy:
         - container: source
         - container: destination
@@ -631,19 +567,6 @@ entries:
           contentType: text/plain
           body: a resource that keeps its name
     steps:
-      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
       - label: find its linkset
         request:
           method: GET
@@ -720,6 +643,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-destination-existing-container
     prereqs:
+      advertises:
+        capability: [MoveResource]
       hierarchy:
         - container: nowhere
           absent: true
@@ -730,19 +655,6 @@ entries:
           contentType: text/plain
           body: a resource that stays put
     steps:
-      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
       - label: find its linkset
         request:
           method: GET
@@ -831,6 +743,8 @@ entries:
       - https://example.org/touchstone/req/lws10-core/capability-move-applies-to
       - https://example.org/touchstone/req/lws10-core/move-containment-atomic
     prereqs:
+      advertises:
+        capability: [{type: MoveResource, appliesTo: Container}]
       hierarchy:
         - container: source
         - container: destination
@@ -841,21 +755,6 @@ entries:
           contentType: text/plain
           body: carried along
     steps:
-      - label: the storage moves containers (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
-                - pointer: /appliesTo
-                  hasValue: Container
       - label: find the container's linkset
         request:
           method: GET
@@ -950,26 +849,13 @@ entries:
       - https://example.org/touchstone/req/lws10-core/move-containment-integrity-cycles
       - https://example.org/touchstone/req/lws10-core/containment-no-cycles
     prereqs:
+      advertises:
+        capability: [{type: MoveResource, appliesTo: Container}]
       hierarchy:
         - container: outer
         - container: inner
           in: outer
     steps:
-      - label: the storage moves containers (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
-                - pointer: /appliesTo
-                  hasValue: Container
       - label: find the outer container's linkset
         request:
           method: GET
@@ -1237,6 +1123,8 @@ entries:
       - https://example.org/touchstone/req/lws10-core/move-authorization-delete-and-create
       - https://example.org/touchstone/req/lws10-core/security-move-privilege-combination
     prereqs:
+      advertises:
+        capability: [MoveResource]
       hierarchy:
         - container: destination
           authorization:
@@ -1249,19 +1137,6 @@ entries:
             modify: [bob]
             delete: [bob]
     steps:
-      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
       - label: bob finds its linkset
         as: bob
         request:
@@ -1329,6 +1204,8 @@ entries:
       - https://example.org/touchstone/req/lws10-core/move-authorization-delete-and-create
       - https://example.org/touchstone/req/lws10-core/security-move-privilege-combination
     prereqs:
+      advertises:
+        capability: [MoveResource]
       hierarchy:
         - container: destination
           authorization:
@@ -1341,19 +1218,6 @@ entries:
             read: [bob]
             modify: [bob]
     steps:
-      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
       - label: bob finds its linkset
         as: bob
         request:
@@ -1421,6 +1285,9 @@ entries:
       - https://example.org/touchstone/req/lws10-core/notification-activity-move
       - https://example.org/touchstone/req/lws10-core/move-notification-single-activity
     prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
+        capability: [MoveResource]
       hierarchy:
         - container: source
         - container: destination
@@ -1429,25 +1296,6 @@ entries:
           contentType: text/plain
           body: a resource on the move
     steps:
-      - label: the storage moves resources and offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: find its linkset
         request:
           method: GET
@@ -1550,6 +1398,8 @@ entries:
       - https://example.org/touchstone/req/lws10-core/move-container-subtree-authorization
       - https://example.org/touchstone/req/lws10-core/security-move-container-subtree
     prereqs:
+      advertises:
+        capability: [{type: MoveResource, appliesTo: Container}]
       hierarchy:
         - container: destination
           authorization:
@@ -1567,21 +1417,6 @@ entries:
           authorization:
             read: [bob]
     steps:
-      - label: the storage moves containers (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
-                - pointer: /appliesTo
-                  hasValue: Container
       - label: bob finds the container's linkset
         as: bob
         request:
@@ -1681,24 +1516,13 @@ entries:
       - https://example.org/touchstone/req/lws10-core/security-move-capability-restraint
       - https://example.org/touchstone/req/lws10-core/linkset-restricted-links-preserved
     prereqs:
+      advertises:
+        capability: [MoveResource]
       hierarchy:
         - dataResource: typed
           contentType: text/plain
           body: a data resource it stays
     steps:
-      - label: the storage describes a MoveResource capability (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
       - label: find its linkset
         request:
           method: GET
@@ -1789,6 +1613,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-new-identifier-response
     prereqs:
+      advertises:
+        capability: [{type: MoveResource, preservesIdentifier: false}]
       hierarchy:
         - container: source
         - container: destination
@@ -1797,21 +1623,6 @@ entries:
           contentType: text/plain
           body: content under a new name
     steps:
-      - label: the storage says moved resources get new identifiers (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
-                - pointer: /preservesIdentifier
-                  equals: false
       - label: find its linkset
         request:
           method: GET
@@ -1920,6 +1731,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-new-identifier-response
     prereqs:
+      advertises:
+        capability: [{type: MoveResource, preservesIdentifier: false}]
       hierarchy:
         - container: source
         - container: destination
@@ -1928,21 +1741,6 @@ entries:
           contentType: text/plain
           body: content that left a forwarding address
     steps:
-      - label: the storage says moved resources get new identifiers (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
-                - pointer: /preservesIdentifier
-                  equals: false
       - label: find its linkset
         request:
           method: GET
@@ -2013,6 +1811,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-new-identifier-response
     prereqs:
+      advertises:
+        capability: [{type: MoveResource, preservesIdentifier: false}]
       hierarchy:
         - container: source
         - container: destination
@@ -2021,21 +1821,6 @@ entries:
           contentType: text/plain
           body: content whose metadata left a forwarding address
     steps:
-      - label: the storage says moved resources get new identifiers (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
-                - pointer: /preservesIdentifier
-                  equals: false
       - label: find its linkset
         request:
           method: GET
@@ -2113,6 +1898,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/privacy-move-redirect-access-control
     prereqs:
+      advertises:
+        capability: [{type: MoveResource, preservesIdentifier: false}]
       hierarchy:
         - container: source
         - container: destination
@@ -2121,21 +1908,6 @@ entries:
           contentType: text/plain
           body: for alice alone, wherever it is
     steps:
-      - label: the storage says moved resources get new identifiers (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
-                - pointer: /preservesIdentifier
-                  equals: false
       - label: find its linkset
         request:
           method: GET
@@ -2206,6 +1978,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/privacy-move-redirect-access-control
     prereqs:
+      advertises:
+        capability: [{type: MoveResource, preservesIdentifier: false}]
       hierarchy:
         - container: source
         - container: destination
@@ -2214,21 +1988,6 @@ entries:
           contentType: text/plain
           body: for alice alone, metadata and all
     steps:
-      - label: the storage says moved resources get new identifiers (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /capability
-              some:
-                - pointer: /type
-                  hasValue: MoveResource
-                - pointer: /preservesIdentifier
-                  equals: false
       - label: find its linkset
         request:
           method: GET

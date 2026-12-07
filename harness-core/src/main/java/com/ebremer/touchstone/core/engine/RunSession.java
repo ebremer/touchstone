@@ -382,6 +382,111 @@ final class RunSession implements AutoCloseable {
     }
 
     /**
+     * The storage description as {@code prereqs.advertises} reads it (EXECUTION.md section 4.3,
+     * since 0.20.0): as alice, with {@code application/cid} alone and no fallback, as the
+     * precondition steps it replaced read it. Computed on first use and kept for the run, like a
+     * derived variable. {@code body} is null when the answer is not a 200 whose body is a JSON
+     * object, and {@code problem} then says why: such a storage advertises nothing.
+     */
+    record AdvertisedDescription(String url, JsonNode body, String problem) {
+    }
+
+    AdvertisedDescription advertisedDescription(Scope scope) {
+        String storage = storage(scope);
+        return derive("storage.description.advertised", () -> {
+            Resp resp = fetch("the storage description", get(URI.create(storage), MediaTypes.STORAGE_DESCRIPTION,
+                    scope.authorization("alice")));
+            if (resp.status() != 200) {
+                return new AdvertisedDescription(storage, null,
+                        "answered " + resp.status() + " to Accept: " + MediaTypes.STORAGE_DESCRIPTION);
+            }
+            try {
+                JsonNode node = Templates.JSON.readTree(resp.body());
+                if (node != null && node.isObject()) {
+                    return new AdvertisedDescription(storage, node, null);
+                }
+            } catch (IOException e) {
+                // not JSON: falls through
+            }
+            return new AdvertisedDescription(storage, null, "is not a JSON object");
+        });
+    }
+
+    /**
+     * The first service or capability of a {@code prereqs.advertises} declaration that the
+     * description does not advertise, described for the report; null when it advertises them all.
+     * An item is advertised when the description's {@code service} (or {@code capability}) array
+     * has an entry whose {@code type} has the item's type, and, for an item that names another
+     * member, whose member has that value too, "has" as {@code hasValue} means it (section 7,
+     * item 8): equal to it, or an array with an element equal to it.
+     */
+    static String unadvertised(JsonNode declaration, AdvertisedDescription description) {
+        for (String kind : List.of("service", "capability")) {
+            for (JsonNode item : declaration.path(kind)) {
+                if (description.body() == null) {
+                    return "the storage description at " + description.url() + " " + description.problem()
+                            + ", so it advertises no " + describe(kind, item);
+                }
+                boolean advertised = false;
+                JsonNode entries = description.body().path(kind);
+                if (entries.isArray()) {
+                    for (JsonNode entry : entries) {
+                        if (advertises(entry, item)) {
+                            advertised = true;
+                            break;
+                        }
+                    }
+                }
+                if (!advertised) {
+                    return "the storage description at " + description.url() + " advertises no " + describe(kind, item);
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean advertises(JsonNode entry, JsonNode item) {
+        if (item.isTextual()) {
+            return hasValue(entry.path("type"), item);
+        }
+        for (java.util.Iterator<Map.Entry<String, JsonNode>> it = item.fields(); it.hasNext();) {
+            Map.Entry<String, JsonNode> member = it.next();
+            if (!hasValue(entry.path(member.getKey()), member.getValue())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean hasValue(JsonNode actual, JsonNode expected) {
+        if (actual.equals(expected)) {
+            return true;
+        }
+        if (actual.isArray()) {
+            for (JsonNode element : actual) {
+                if (element.equals(expected)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static String describe(String kind, JsonNode item) {
+        if (item.isTextual()) {
+            return kind + " of type " + item.asText();
+        }
+        StringBuilder out = new StringBuilder(kind).append(" of type ").append(item.path("type").asText());
+        for (java.util.Iterator<Map.Entry<String, JsonNode>> it = item.fields(); it.hasNext();) {
+            Map.Entry<String, JsonNode> member = it.next();
+            if (!member.getKey().equals("type")) {
+                out.append(" with ").append(member.getKey()).append(' ').append(member.getValue().asText());
+            }
+        }
+        return out.toString();
+    }
+
+    /**
      * The {@code serviceEndpoint}, resolved against the storage, of the first entry of a storage
      * description's {@code service} array whose type is {@code type}; null when there is none.
      */

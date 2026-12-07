@@ -52,6 +52,7 @@ const control = (pred, mutate) => {
 };
 const flow = t => Array.isArray(t.steps);
 const short = t => 'request' in t;
+const advertised = t => t.prereqs && t.prereqs.advertises;
 const pre = t => 'prereqs' in t;
 const dataPre = t => pre(t) && 'dataResource' in t.prereqs.hierarchy[0];
 const chal = t => short(t) && 'authenticationChallenge' in t.response;
@@ -109,6 +110,14 @@ const controls = {
   'minus without a bound': [ruleCredential, t => { t.expect.credential.claims = [{ pointer: '/exp', minus: '/iat' }]; }],
   'maximum that is not a number': [ruleCredential, t => { t.expect.credential.claims = [{ pointer: '/exp', maximum: '300' }]; }],
   'minus that is not a pointer': [ruleCredential, t => { t.expect.credential.claims = [{ pointer: '/exp', minus: 'iat', maximum: 300 }]; }],
+  // What the storage must advertise (format 0.20.0).
+  'empty prereqs': [advertised, t => { t.prereqs = {}; }],
+  'empty advertises': [advertised, t => { t.prereqs.advertises = {}; }],
+  'advertises with an unknown key': [advertised, t => { t.prereqs.advertises.services = ['TypeSearchService']; }],
+  'advertised type in lower case': [advertised, t => { t.prereqs.advertises.service = ['typeSearchService']; }],
+  'advertised item naming two more members': [advertised, t => { t.prereqs.advertises.service = [{ type: 'NotificationService', subscriptionType: 'WebhookSubscription', conformsTo: 'https://www.w3.org/ns/lws#AccessProfile' }]; }],
+  'advertised item without a type': [advertised, t => { t.prereqs.advertises.service = [{ subscriptionType: 'WebhookSubscription' }]; }],
+  'advertised member that is a number': [advertised, t => { t.prereqs.advertises.capability = [{ type: 'MoveResource', preservesIdentifier: 1 }]; }],
   // Paged steps (format 0.13.0).
   'pages of one': [flow, t => { t.steps[0].pages = 1; }],
   'pages that is not a number': [flow, t => { t.steps[0].pages = 'all'; }],

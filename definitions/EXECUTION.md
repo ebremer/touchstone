@@ -1,12 +1,15 @@
 # Executing the LWS test definitions
 
-**Status: format 0.19.0 (2026-12-01, DECISIONS.md D-0122, proposed, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.20.0 (2026-12-07, DECISIONS.md D-0128, proposed, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
 2026-09-23, D-0053).** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
 0.10.0 let them judge token requests, 0.11.0 the notifications a client's inbox receives, and
 0.12.0 the assertions of a session's SAML identity provider, and 0.16.0 gave them a drive
 (`OBSERVATION.md` section 12); none changes anything in this document.
+0.20.0 lets a test declare what the storage description must advertise for it to apply,
+`prereqs.advertises` (section 4.3), where it wrote a precondition step that read the description.
+No older definition changes meaning.
 0.19.0 gives a `json` expectation number bounds, `minimum` and `maximum`, and `minus`, which
 subtracts another value of the same document first (section 7, item 8), so that a definition
 can compare an access token's `exp` with its `iat`. No older definition changes meaning.
@@ -240,6 +243,24 @@ response under test. Nothing is retried, except a step that polls (section 4.4) 
 the server refuses for now with 429 or 503 (section 4.5).
 
 ### 4.3 Prerequisites
+
+`prereqs.advertises` (since 0.20.0) declares what the storage description must advertise for
+the test to apply. The engine checks it first, after the test container is created and before
+any `hierarchy` entry:
+
+- It reads `${storage}` as alice with `Accept: ${media.storageDescription}` alone, with no
+  fallback media type, once per run (the result is kept, as a derived variable's is). If the
+  answer is not 200, or its body is not a JSON object, the storage advertises nothing.
+- Each item under `service` is advertised when the description's `service` member is an array
+  with an element whose `type` has the item's value; under `capability`, likewise in
+  `capability`. An item that is an object names its type in `type` and one more member, which
+  the element's member of that name must also have. "Has" is `hasValue`'s (section 7, item 8):
+  equal to the value, or an array with an element equal to it.
+- If any item is not advertised, the test is *inapplicable*, naming the first such item;
+  nothing else is sent for it, and its container is deleted (section 10).
+
+This is what a precondition step reading the description with `${media.storageDescription}`
+did: it reads the same document and judges it the same way. A transport failure is *cantTell*.
 
 `prereqs.hierarchy` declares the resources a test needs before its first step, and the
 access to grant on them. The engine realises them, so the test's steps are only the

@@ -124,6 +124,7 @@ V = [
     ("response", P, None, "response", "The expectations on the step's response. Directly on a test, with request, it is shorthand for a test of exactly one step.", None, "lwst:ResponseExpectation"),
     ("prereqs", P, None, "prereqs", "The state the test needs before its first step; the engine establishes it (EXECUTION.md section 4.3).", "mf:ManifestEntry", "lwst:Prerequisites"),
     ("hierarchy", P, None, "hierarchy", "The resources to create, in order; an entry is created before any entry inside it.", "lwst:Prerequisites", "lwst:PrerequisiteResource"),
+    ("advertises", P, None, "advertises", "The services and capabilities the storage description must advertise for the test to apply, each by its type and optionally one more member's value (since 0.20.0). The engine checks it before any resource is created; when the description does not advertise one, the test is inapplicable.", "lwst:Prerequisites", "rdf:JSON"),
     ("container", P, None, "container", "Creates a container and binds the variable this names to the URI the server assigns.", "lwst:PrerequisiteResource", "xsd:string"),
     ("dataResource", P, None, "dataResource", "Creates a data resource with the entry's content and binds the variable this names to the URI the server assigns.", "lwst:PrerequisiteResource", "xsd:string"),
     ("in", P, None, "in", "The variable of an earlier container entry to create this resource in. Unset means ${test.container}.", "lwst:PrerequisiteResource", "xsd:string"),

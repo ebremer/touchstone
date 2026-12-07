@@ -86,7 +86,7 @@ taken.
 | 11 | Steps only collect values; the test makes one check at the end | Declined (proposed) | Touchstone checks every step, so a report says which step failed, and a test can be "not applicable" instead of "failed". |
 | 12 | Small functions for computing values (`single`, `count`, `resolve`, `form`, `greaterThan`) | Declined (proposed) | Touchstone has named checks that say what is expected, such as `bodyMatches`. |
 | 13 | Request headers written as name/value pairs | Declined (proposed) | Touchstone's named header fields are shorter and can be checked. |
-| 14 | Reuse of steps that many tests repeat | **Open** (recommended, after the re-baseline on the 3 December drafts) | Touchstone does repeat steps, mainly checks for optional features. They cannot simply be deleted, because they decide what happens on servers built to older drafts. A short declaration, checked before a test starts, would keep their rules in one place, make results consistent, and leave nothing behind on servers it does not apply to. |
+| 14 | Reuse of steps that many tests repeat | **Drafted** (format 0.20.0, D-0128, proposed) | Touchstone does repeat steps, mainly checks for optional features. They cannot simply be deleted, because they decide what happens on servers built to older drafts. A short declaration, `prereqs.advertises`, checked before a test sets anything up, keeps their rules in one place and makes results consistent. |
 
 ### Details
 
@@ -288,9 +288,10 @@ the test starts would do the same job.
    the Community Solid Server 4 type index tests end "can't tell" while 37 others end "not
    applicable" for the same cause. Checked first, all of them would be "not applicable", as D-0125
    intends.
-3. **Tests that do not apply would leave nothing behind.** Today each one creates its test container
+3. **Tests that do not apply would set nothing up.** Today each one creates its test container
    and its setup resources before it finds out. On the Community Solid Server, sparq-lws and lwsd
-   that is about 80 tests each.
+   that is about 80 tests each. (As drafted, the container is still created, because `${storage}`
+   is found from it, and is deleted at the end as always; no setup resource or grant is made.)
 4. **The drafts keep moving the storage description.** The 3 December draft moved the access
    services out of core. One function in the engine is easier to follow than 99 copies.
 
@@ -300,12 +301,15 @@ the test starts would do the same job.
   converted.
 - A few results on real servers change, all from "can't tell" to "not applicable" (point 2). The
   decision would list them.
-- On export to lws-test-suite each declaration would be written back as the step it replaces, so
-  the exported tests do not change.
+- On export to lws-test-suite the declaration goes as it is, a term of the vocabulary Touchstone
+  proposes there, like `precondition` and `poll`. (This page first said it would be written back as
+  the step it replaces. The export carries every term but Touchstone's own, and proves that nothing
+  else is lost, and lws-test-suite already declares a test's prerequisites; so the declaration
+  travels with them.)
 - It must stay small: a type, plus at most one property value. Anything more would grow into the
   kind of language row 2 declines. The 6 checks that do not fit stay as steps. The 31 checks of the
   authorization server's metadata read another document by other rules, and are left for later.
 
-It has not been drafted. It should follow the re-baseline on the drafts of 3 December, which
-touches the same access tests and may rename their services, and ideally Erich's review of format
-0.19.0.
+*Drafted* on 2026-12-07 as format 0.20.0 (D-0128, proposed, on a branch), after the re-baseline on
+the drafts of 3 December: 99 checks in 96 tests became declarations, and the 6 that do not fit stay
+steps. D-0128 records the runs against the three servers before and after.

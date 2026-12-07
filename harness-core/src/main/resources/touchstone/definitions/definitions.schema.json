@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/touchstone/schema/definitions/0-19-0",
+  "$id": "https://example.org/touchstone/schema/definitions/0-20-0",
   "title": "Touchstone LWS test definitions (YAML-LD), format 0.19.0",
   "description": "Validates the JSON form of a definitions/lws10 document (a test manifest or the identity registry) after YAML 1.2 Core Schema parsing. Strict everywhere: an unknown key is an error, never a silently ignored assertion. FROZEN on 2026-09-23 (DECISIONS.md D-0053): any change bumps $id and needs a DECISIONS.md entry. 0.8.0 adds client rules (observationTest, definitions/OBSERVATION.md); FROZEN on 2026-10-05 after Gate C (D-0079). 0.9.0 adds a rule's task and the conditions repeat and containerEmpty (D-0081). 0.10.0 adds the conditions on token requests, form, credential, credentialSource, audienceIncludesAs, identifiersAgree and realmContainsRequest, the servers openidProvider and identityHost, their roles, and the fault tokenExpired (D-0082). 0.11.0 adds deliveries, the session's requests to a client's inbox: the roles delivery and keyDocument, the conditions deliverySignature and inboxShared, and the four forgery faults (D-0083). 0.12.0 adds the credential source samlIdentityProvider, for the assertions of a client session's SAML identity provider (D-0087). 0.13.0 adds a step's pages, which reads a paged result whole (D-0093), and the variable run.id, which templates are not checked for here (D-0091). 0.14.0 adds sameOrigin to parameter and JSON expectations and a response's rdfIsomorphicWith, for the LWS drafts of 19 October 2026; the variables as.resource and as.uri now come from the RFC 9728 challenge, and as.realm is gone; the condition discoveryValid replaces realmContainsRequest (D-0100). 0.15.0 adds an identity's cidUrl, the LWS name for what was its webid, which is still accepted but not beside cidUrl (D-0101). 0.16.0 adds a client rule's drive, the steps Touchstone's client driver runs through a client's adapter to make it do what the rule judges (OBSERVATION.md section 12, driver/PROTOCOL.md); FROZEN on 2026-10-29 at Gate D (D-0104). 0.17.0 lets a response's rdfIsomorphicWith name media type parameters, such as profile, for the LWS drafts of 30 November 2026, whose LWS profile is application/ld+json with a profile parameter (D-0115). 0.18.0 makes a request's accept and contentType, a prerequisite's contentType, and a response's contentType and rdfIsomorphicWith templates, so they can name the media types of EXECUTION.md section 3 as ${media.<name>}; on a response a media variable is the only template allowed in place of a media type, and a client rule's contentType stays a media type, since rules have no variables (D-0116). 0.19.0 gives a JSON expectation number bounds, minimum and maximum, inclusive, and minus, a second pointer into the same document whose number is subtracted from the selected one first, so that a definition can compare an access token's exp with its iat (D-0122). The arguments of an operation are checked against driver/protocol.schema.json by the lint, since templates stand in their values. The vocabulary document vocab.yamlld is checked as JSON-LD only.",
   "oneOf": [
@@ -129,11 +129,43 @@
     "prereqs": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["hierarchy"],
+      "minProperties": 1,
       "properties": {
+        "advertises": {"$ref": "#/$defs/advertises"},
         "hierarchy": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/prereqResource"}}
       }
     },
+
+    "advertises": {
+      "description": "What the storage description must advertise for the test to apply (EXECUTION.md section 4.3, since 0.20.0): services and capabilities, each by its type, optionally with one more member's value.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "service": {"$ref": "#/$defs/advertisedList"},
+        "capability": {"$ref": "#/$defs/advertisedList"}
+      }
+    },
+
+    "advertisedList": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {
+        "oneOf": [
+          {"$ref": "#/$defs/advertisedType"},
+          {
+            "type": "object",
+            "required": ["type"],
+            "minProperties": 2,
+            "maxProperties": 2,
+            "propertyNames": {"pattern": "^[a-z][A-Za-z0-9]*$"},
+            "properties": {"type": {"$ref": "#/$defs/advertisedType"}},
+            "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "boolean"}]}
+          }
+        ]
+      }
+    },
+
+    "advertisedType": {"type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$"},
 
     "prereqResource": {
       "description": "A resource the engine creates as alice before the test (EXECUTION.md section 4.3). Exactly one of container or dataResource, which names the variable bound to the URI the server assigns.",

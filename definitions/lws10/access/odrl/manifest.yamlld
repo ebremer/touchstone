@@ -172,26 +172,13 @@ entries:
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-left-operands
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-objects
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/ns/lws#AccessProfile"}]
       hierarchy:
         - dataResource: created
           contentType: text/plain
           body: only within the window
     steps:
-      - label: the grant service advertises the Access Profile (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: AccessGrantService
-                - pointer: /conformsTo
-                  hasValue: https://www.w3.org/ns/lws#AccessProfile
       - label: grant bob read, constrained to a window that has closed
         request:
           method: POST
@@ -285,26 +272,13 @@ entries:
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-left-operands
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-objects
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/ns/lws#AccessProfile"}]
       hierarchy:
         - dataResource: created
           contentType: text/plain
           body: constrained five ways
     steps:
-      - label: the grant service advertises the Access Profile (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: AccessGrantService
-                - pointer: /conformsTo
-                  hasValue: https://www.w3.org/ns/lws#AccessProfile
       - label: a client constraint is accepted
         request:
           method: POST
@@ -450,6 +424,8 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-left-operands
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/ns/lws#AccessProfile"}]
       hierarchy:
         - dataResource: plain
           contentType: text/plain
@@ -458,21 +434,6 @@ entries:
           contentType: text/csv
           body: "not,a,listed,media,type"
     steps:
-      - label: the grant service advertises the Access Profile (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: AccessGrantService
-                - pointer: /conformsTo
-                  hasValue: https://www.w3.org/ns/lws#AccessProfile
       - label: grant bob read on both, for text/plain and application/json only
         request:
           method: POST
@@ -531,27 +492,14 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-left-operands
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/ns/lws#AccessProfile"}]
       hierarchy:
         - container: box
         - dataResource: doc
           contentType: text/plain
           body: a data resource
     steps:
-      - label: the grant service advertises the Access Profile (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: AccessGrantService
-                - pointer: /conformsTo
-                  hasValue: https://www.w3.org/ns/lws#AccessProfile
       - label: grant bob read on both, for data resources only
         request:
           method: POST
@@ -611,26 +559,13 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-left-operands
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/ns/lws#AccessProfile"}]
       hierarchy:
         - dataResource: created
           contentType: text/plain
           body: for one client application only
     steps:
-      - label: the grant service advertises the Access Profile (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: AccessGrantService
-                - pointer: /conformsTo
-                  hasValue: https://www.w3.org/ns/lws#AccessProfile
       - label: grant bob read, for a client that is not his
         request:
           method: POST

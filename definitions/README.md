@@ -1,7 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.19.0 (2026-12-01, DECISIONS.md D-0122), proposed, awaiting review;
-0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
+**Status: format version 0.20.0 (2026-12-07, DECISIONS.md D-0128), proposed, awaiting review;
+0.19.0 (D-0122), 0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
 (D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
 was frozen on 2026-10-05 (D-0083).** The
 context, vocabulary, schema and `EXECUTION.md` are fixed: changing any of them bumps the
@@ -205,6 +205,15 @@ could not say:
     response's `contentType: application/ld+json`, the essence of `${media.lws}`. Media types
     other specifications define (`application/json`, `text/turtle` and the like) are written
     as they are, and client rules, which have no variables, write them all out (since 0.18.0).
+16. **Declare what the storage must advertise.** A test that applies only where the storage
+    description advertises a service or a capability says so in `prereqs.advertises`
+    (`EXECUTION.md` section 4.3), not in a precondition step:
+    `advertises: {service: [{type: NotificationService, subscriptionType: WebhookSubscription}]}`.
+    An item is a type, or a type and one more member's value. The engine reads the description
+    once per run, the way such steps read it, and decides before anything is created for the
+    test. The lint rejects a precondition step that asks only that much of the description. A
+    check it cannot declare (one of two types, an absence, the description's own headers)
+    stays a step (since 0.20.0).
 
 ## Validating
 
@@ -368,6 +377,15 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.20.0 (2026-12-07, D-0128, proposed, awaiting review) adds `prereqs.advertises`:
+the services and capabilities the storage description must advertise for a test to apply, each
+by its type and optionally one more member's value (`EXECUTION.md` section 4.3). The engine reads
+the description once per run, as alice with `application/cid` alone, the way the precondition
+steps it replaces read it, and decides before anything is created for the test. 99 such steps in
+96 tests became declarations; six checks it cannot express stay steps. `prereqs` no longer needs
+a `hierarchy`. The lint rejects a precondition step that only asks what a declaration can say
+(authoring rule 16). No older definition changes meaning.
 
 Format version 0.19.0 (2026-12-01, D-0122, proposed, awaiting review) gives a JSON expectation
 number bounds: `minimum` and `maximum`, inclusive, on the selected number, and `minus`, a second

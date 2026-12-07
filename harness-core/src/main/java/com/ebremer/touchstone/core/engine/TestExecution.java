@@ -69,6 +69,16 @@ final class TestExecution {
             }
             container = created.uri();
             scope.bind("test.container", container.toString());
+            if (test.prereqs() != null && test.prereqs().has("advertises")) {
+                // 4.3: checked before anything is created for the test, so a test that does not
+                // apply leaves nothing behind but its container, and sends nothing a setup step
+                // would need the advertised service for.
+                String unadvertised = RunSession.unadvertised(test.prereqs().get("advertises"),
+                        run.advertisedDescription(scope));
+                if (unadvertised != null) {
+                    return result(Outcome.INAPPLICABLE, unadvertised, start);
+                }
+            }
             if (test.prereqs() != null && !prerequisites()) {
                 return result(outcome, reason, start);
             }

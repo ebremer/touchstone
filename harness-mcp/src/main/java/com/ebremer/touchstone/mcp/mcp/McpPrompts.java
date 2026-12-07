@@ -49,13 +49,14 @@ public class McpPrompts {
                 %s
 
                 Rules:
-                - Emit one entry for a definitions/lws10 manifest, in YAML-LD format 0.19.0: \
+                - Emit one entry for a definitions/lws10 manifest, in YAML-LD format 0.20.0: \
                 definitions/schema/definitions.schema.json is its syntax and definitions/EXECUTION.md \
                 what every key means. list_tests shows existing definitions to follow.
                 - id is "#" + name; give exactly one level (MUST, SHOULD or MAY) and a dated source; \
                 list the requirement IRI under requirements.
                 - One exchange is written as request and response; a flow as steps. Declare the \
-                resources the test needs but does not examine in prereqs.
+                resources the test needs but does not examine in prereqs, and the services or \
+                capabilities the storage must advertise for the test to apply in prereqs.advertises.
                 - Use ${...} variables, never fixed hosts: no example host passes the lint.
                 - Name the media types the LWS specifications define by their variables, such as \
                 ${media.lws} and ${media.storageDescription} (EXECUTION.md section 3), never literally.

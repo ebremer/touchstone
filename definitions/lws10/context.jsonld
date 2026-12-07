@@ -81,6 +81,7 @@
 
     "prereqs":       {"@id": "lwst:prereqs"},
     "hierarchy":     {"@id": "lwst:hierarchy", "@container": "@list"},
+    "advertises":    {"@id": "lwst:advertises", "@type": "@json"},
     "container":     {"@id": "lwst:container"},
     "dataResource":  {"@id": "lwst:dataResource"},
     "in":            {"@id": "lwst:in"},

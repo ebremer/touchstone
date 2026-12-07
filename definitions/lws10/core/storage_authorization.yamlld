@@ -250,22 +250,10 @@ entries:
       - https://example.org/touchstone/req/lws10-oauth/authz-prm-authorization-servers
       - https://example.org/touchstone/req/lws10-oauth/authz-client-prm-resource-matches
       - https://example.org/touchstone/req/lws10-oauth/authz-401-storage-link
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
-      - label: the storage offers webhook subscriptions (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${storage}"
-          accept: "${media.storageDescription}"
-        response:
-          statusCode: 200
-          json:
-            - pointer: /service
-              some:
-                - pointer: /type
-                  hasValue: NotificationService
-                - pointer: /subscriptionType
-                  hasValue: WebhookSubscription
       - label: a subscription without a token is challenged, with a link to a storage
         as: anonymous
         request:

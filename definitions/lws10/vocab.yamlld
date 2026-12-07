@@ -647,6 +647,17 @@
     domain: lwst:Prerequisites
     range: lwst:PrerequisiteResource
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1
+  - id: lwst:advertises
+    type: rdf:Property
+    label: "advertises"
+    comment: >-
+      The services and capabilities the storage description must advertise for the test to
+      apply, each by its type and optionally one more member's value (since 0.20.0). The
+      engine checks it before any resource is created; when the description does not
+      advertise one, the test is inapplicable.
+    domain: lwst:Prerequisites
+    range: rdf:JSON
+    isDefinedBy: https://www.w3.org/ns/lws-tests/v1
   - id: lwst:container
     type: rdf:Property
     label: "container"
