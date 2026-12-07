@@ -86,7 +86,7 @@ taken.
 | 11 | Steps only collect values; the test makes one check at the end | Declined (proposed) | Touchstone checks every step, so a report says which step failed, and a test can be "not applicable" instead of "failed". |
 | 12 | Small functions for computing values (`single`, `count`, `resolve`, `form`, `greaterThan`) | Declined (proposed) | Touchstone has named checks that say what is expected, such as `bodyMatches`. |
 | 13 | Request headers written as name/value pairs | Declined (proposed) | Touchstone's named header fields are shorter and can be checked. |
-| 14 | Reuse of steps that many tests repeat | **Open** | Touchstone does repeat steps, mainly checks for optional features. They cannot simply be deleted, because they decide what happens on servers built to older drafts. A one-line declaration that keeps their rules would fit better than templates. |
+| 14 | Reuse of steps that many tests repeat | **Open** (recommended, after the re-baseline on the 3 December drafts) | Touchstone does repeat steps, mainly checks for optional features. They cannot simply be deleted, because they decide what happens on servers built to older drafts. A short declaration, checked before a test starts, would keep their rules in one place, make results consistent, and leave nothing behind on servers it does not apply to. |
 
 ### Details
 
@@ -252,17 +252,60 @@ rather than testing them against features the drafts have since changed. So the 
 decision, not just repetition.
 
 *What could replace them.* A template would shorten each check but still leave a step in every
-test. A one-line declaration would fit better, for example:
+test. A short declaration would fit better, for example:
 
 ```yaml
 prereqs:
-  advertises: {service: [TypeSearchService]}
+  advertises:
+    service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
 ```
 
 The engine would make the check itself, by the check's rules, not by `${service.*}`'s: ask for
 `application/cid` only, and treat a server whose description cannot be read that way as offering
-nothing, so the test is "not applicable". No test result would change. The existing `requires`
-field cannot do this: it lists what a target's configuration says it supports (`targets.yaml`), not
-what the server itself advertises. The declaration would be a format change (0.20.0) with its own
-decision. It has not been drafted, and it is best left until format 0.19.0 and D-0116's review
-points are settled.
+nothing. The existing `requires` field cannot do this: it lists what a target's configuration says
+it supports (`targets.yaml`), not what the server itself advertises.
+
+*Would it fit?* All 105 checks of the storage description were sorted on 2026-12-07. They sit in
+101 tests, and every one comes before any other step of its test, so a declaration checked before
+the test starts would do the same job.
+
+| What the check asks | Checks | Declaration? |
+|---|---|---|
+| a service or capability of a type | 56 | yes |
+| the same, plus one property value (`subscriptionType`, `conformsTo`, `appliesTo`, `preservesIdentifier`) | 43 | yes, if one property is allowed |
+| one of two service types (a regular expression) | 2 | no, stays a step |
+| the storage description's own headers (`Vary`) | 2 | no, those tests are about the description |
+| that something is absent (the two tests D-0125 fixed) | 2 | no, stays a step |
+
+*Why it is worth more than the lines it saves (about 1,200).*
+
+1. **The rules would be written once.** Each of the 99 checks carries the same two rules: ask for
+   `application/cid`, and treat anything other than a storage description as offering nothing.
+   D-0125 found one copy of 105 wrong. Kept in the engine, they cannot drift apart.
+2. **Results would be consistent.** Today a test sets itself up before its check runs. When the
+   setup needs a service itself, as granting bob access does through the access grant service, a
+   server without a readable description fails during setup and the test ends "can't tell". So on
+   the Community Solid Server 4 type index tests end "can't tell" while 37 others end "not
+   applicable" for the same cause. Checked first, all of them would be "not applicable", as D-0125
+   intends.
+3. **Tests that do not apply would leave nothing behind.** Today each one creates its test container
+   and its setup resources before it finds out. On the Community Solid Server, sparq-lws and lwsd
+   that is about 80 tests each.
+4. **The drafts keep moving the storage description.** The 3 December draft moved the access
+   services out of core. One function in the engine is easier to follow than 99 copies.
+
+*Costs and limits.*
+
+- It is a format change (0.20.0): schema, engine, lint, a vocabulary term, and about 99 tests
+  converted.
+- A few results on real servers change, all from "can't tell" to "not applicable" (point 2). The
+  decision would list them.
+- On export to lws-test-suite each declaration would be written back as the step it replaces, so
+  the exported tests do not change.
+- It must stay small: a type, plus at most one property value. Anything more would grow into the
+  kind of language row 2 declines. The 6 checks that do not fit stay as steps. The 31 checks of the
+  authorization server's metadata read another document by other rules, and are left for later.
+
+It has not been drafted. It should follow the re-baseline on the drafts of 3 December, which
+touches the same access tests and may rename their services, and ideally Erich's review of format
+0.19.0.
