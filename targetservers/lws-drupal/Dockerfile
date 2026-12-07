@@ -8,7 +8,7 @@
 #   docker build --build-context source=/path/to/lws-drupal targetservers/lws-drupal
 
 ARG LWS_DRUPAL_REPO=https://github.com/ebremer/lws-drupal.git
-ARG LWS_DRUPAL_REF=5a4b5a5c014d74fe89ca76982aabc19a17c3d305
+ARG LWS_DRUPAL_REF=190de7a97fdb1a9b021150736dc2388bff8cebcd
 
 # ---- source ----
 FROM alpine/git:2.52.0 AS clone
@@ -25,7 +25,7 @@ COPY --from=clone /src/ /
 # path repository (copied, not linked), with ebremer/lws-client at LWS_CLIENT_REF and Drush.
 FROM drupal:11.4.9-php8.4-fpm-trixie
 ARG LWS_DRUPAL_REF
-ARG LWS_CLIENT_REF=d3202ec960d9c12fe3338a7193d2dff781f81426
+ARG LWS_CLIENT_REF=1e3cf56a538d1db98420c9d2bde2f589de2026db
 LABEL org.opencontainers.image.title="lws-drupal (LWS target server)" \
       org.opencontainers.image.source="https://github.com/ebremer/lws-drupal" \
       org.opencontainers.image.revision="${LWS_DRUPAL_REF}"

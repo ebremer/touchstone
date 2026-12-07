@@ -14,11 +14,11 @@ below is reachable as soon as it starts. A second set can be published beside th
 
 | Target | Implementation | Built from (default) | Storage | Authorization server key |
 |---|---|---|---|---|
-| `halcyon` | Halcyon, module HalcyonLWS | [halcyon-project/Halcyon](https://github.com/halcyon-project/Halcyon) `master` `c9b24d7` | `/targets/halcyon/lws/` | in its LWS store (TDB2), not a file |
-| `lws-server` | lws-server | [ebremer/lws-server](https://github.com/ebremer/lws-server) `master` `62ce47f` | `/targets/lws-server/` | `/data/lws-data/keys/oauth-es256.jwk` |
-| `sparq-lws` | sparq-lws-core, LWS 1.0 mode, built with the SAML suite (`--features authn-saml`) | [sparq-org/sparq](https://github.com/sparq-org/sparq) `main` `290049f` | `/targets/sparq-lws/` (in memory) | `/data/as-key.json` |
+| `halcyon` | Halcyon, module HalcyonLWS | [halcyon-project/Halcyon](https://github.com/halcyon-project/Halcyon) `master` `d4f89d3` | `/targets/halcyon/lws/` | in its LWS store (TDB2), not a file |
+| `lws-server` | lws-server | [ebremer/lws-server](https://github.com/ebremer/lws-server) `master` `6a3b2fe` | `/targets/lws-server/` | `/data/lws-data/keys/oauth-es256.jwk` |
+| `sparq-lws` | sparq-lws-core, LWS 1.0 mode, built with the SAML suite (`--features authn-saml`) | [sparq-org/sparq](https://github.com/sparq-org/sparq) `main` `57f9f35` | `/targets/sparq-lws/` (in memory) | `/data/as-key.json` |
 | `css` | Community Solid Server with LWS | [jeswr/CommunitySolidServer PR #126](https://github.com/jeswr/CommunitySolidServer/pull/126) `ed404e9` | `/targets/css/touchstone/` | `/data/files/.internal/lws/keys/lws-jwks$.json` |
-| `lws-drupal` | lws-drupal (Drupal 11) | [ebremer/lws-drupal](https://github.com/ebremer/lws-drupal) `main` `5a4b5a5` | `/targets/lws-drupal/lws/touchstone/` | the newest `/data/private/lws_authz/keys/*.jwk` |
+| `lws-drupal` | lws-drupal (Drupal 11) | [ebremer/lws-drupal](https://github.com/ebremer/lws-drupal) `main` `190de7a` | `/targets/lws-drupal/lws/touchstone/` | the newest `/data/private/lws_authz/keys/*.jwk` |
 | `lwsd` | lwsd (JavaScriptSolidServer with lwsd's lws plugin) | [linkedwebstorage/lwsd](https://github.com/linkedwebstorage/lwsd) `v0.0.7` `c7fb260` | `/targets/lwsd/` | `/data/as-key.json` |
 | `factoidal` | Factoidal, `factoidal lws-serve --authz` (Lean 4 compiled to wasm, in Node.js) | [danbri/factoidal-core](https://github.com/danbri/factoidal-core), as the npm package `@factoidal/core` 0.41.0 (tagged `v0.41.0`) | `/` of its own origin (see below) | a JWK Set: `factoidal authz-keys /data/as --private` |
 

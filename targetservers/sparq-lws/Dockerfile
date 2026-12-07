@@ -8,7 +8,7 @@
 #   docker build --build-context source=/path/to/sparq targetservers/sparq-lws
 
 ARG SPARQ_REPO=https://github.com/sparq-org/sparq.git
-ARG SPARQ_REF=290049f710dcd4aee56650ad33fecc58325f8ab4
+ARG SPARQ_REF=57f9f353e24fa48a84790c07c33c28b5fd158b56
 
 # ---- source ----
 FROM alpine/git:2.52.0 AS clone
