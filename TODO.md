@@ -31,15 +31,16 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 - [x] Every pin at its upstream's latest (Halcyon 95c28c1, lws-server 87aca07, lws-drupal 85b1695, lws-client e95b8da,
   sparq 9e28048, Factoidal 0.42.0); the SAI-JS data server, anonymous only; local runs, clients and interop.
   → **Done (D-0131)**, merged into master 2026-12-15.
-- [ ] **Pins:** lws-client `2d477e9` (the Swift 6.4 fix) in `clients/Dockerfile` and `lws-drupal/Dockerfile` once it is
-  pushed; until then `interop-all.sh` needs `--client-source`.
+- [x] **Pins:** lws-client `2d477e9` (the Swift 6.4 fix) in `clients/Dockerfile` and `lws-drupal/Dockerfile` once it is
+  pushed. → **Done** 2026-12-15, after the push.
 - [x] **Publish** the three pages. → **Done** 2026-12-15: /lws/conformance revision 770, /lws/conformance/clients 771,
   /lws/interop 772.
 - [ ] **SAI-JS:** an authenticated target and a client would need ID-JAG (its authorization agent's token chain), which
   no LWS suite has; ask the WG and the SAI authors.
 - [x] **Deploy** the harness (D-0130) and these targets to vulcan and ebremer.com. → **Done** 2026-12-15: master
-  `8428e29` on both; vulcan's router, halcyon, lws-server, lws-drupal, sparq-lws and the new sai rebuilt (not the interop
-  set's clients image: lws-client `e95b8da` does not build); `docker-sai` run on vulcan 63/12/3/191, as the local one.
+  `8428e29` on both; vulcan's router, halcyon, lws-server, lws-drupal, sparq-lws and the new sai rebuilt (vulcan has no
+  clients image: its interop set is driven from ebremer.com through the SBU hellion's lws-client driver, still `1e3cf56`);
+  `docker-sai` run on vulcan 63/12/3/191, as the local one.
 
 ## 2026-12-15 — the specifications of 15 December 2026 (D-0130)
 
