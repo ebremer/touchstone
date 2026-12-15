@@ -290,10 +290,17 @@ exchanges it examines. Entries are processed in order, always as alice:
    0.17.0):
 
    ```json
-   {"@context": ["https://www.w3.org/ns/lws/v1"], "type": ["AccessGrant"], "storage": "${storage}",
-    "access": [{"type": ["AccessPolicy"], "action": ["<actions>"], "assignee": "<assignee>",
-                "target": {"type": "StorageResource", "value": ["<the entry's URI>"]}}]}
+   {"@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"],
+    "type": ["AccessGrant"], "storage": "${storage}",
+    "access": [{"type": ["Agreement"], "profile": "https://www.w3.org/TR/lws10-odrl-profile/",
+                "permission": [{"action": ["<actions>"], "assigner": "${identity.alice.cidUrl}",
+                                "assignee": "<assignee>", "target": "<the entry's URI>"}]}]}
    ```
+
+   The policy is an ODRL Agreement of the LWS ODRL Access Profile (D-0130); before the profile
+   of 15 December 2026 it was `{"type": ["AccessPolicy"], "action": ..., "assignee": ...,
+   "target": {"type": "StorageResource", "value": [...]}}`. The target is the entry's URI, a
+   single Storage Resource, which for a container does not cover what it contains.
 
    The assignee is `http://xmlns.com/foaf/0.1/Agent` for `anonymous`, and
    `${identity.<name>.cidUrl}` for any other identity. A 201 with a `Location` registers

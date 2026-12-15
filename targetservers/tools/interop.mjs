@@ -344,11 +344,19 @@ async function cell (mcp, target, language) {
     const grants = service('AccessGrantService')
     if (!requests || !grants) throw new Inapplicable('the storage offers no access request and grant services')
     // An agent asks for access for itself; the owner grants it to another agent.
+    // Each policy is an ODRL Request or Agreement of the LWS ODRL Access Profile (D-0130); a grant's
+    // permission names its assigner, the agent the client acts for.
     const doc = (type, assignee) => ({
-      '@context': ['https://www.w3.org/ns/lws/v1'], type: [type], storage: description.id, inbox,
+      '@context': ['https://www.w3.org/ns/lws/v1', 'https://www.w3.org/ns/lws/odrl/v1'], type: [type],
+      storage: description.id, inbox,
       access: [{
-        type: ['AccessPolicy'], action: ['read'], assignee, target: { type: 'StorageResource', value: [container] },
-        constraint: [{ leftOperand: 'purpose', operator: 'eq', rightOperand: 'https://purpose.example/interop' }],
+        type: [type === 'AccessGrant' ? 'Agreement' : 'Request'],
+        profile: 'https://www.w3.org/TR/lws10-odrl-profile/',
+        permission: [{
+          action: ['read'], ...(type === 'AccessGrant' ? { assigner: target.agent } : {}), assignee,
+          target: { type: 'AssetCollection', source: container },
+          constraint: [{ leftOperand: 'purpose', operator: 'eq', rightOperand: { id: 'https://purpose.example/interop' } }],
+        }],
       }],
     })
     const request = (await op('request_access', { serviceUrl: requests, request: doc('AccessRequest', target.agent) })).location

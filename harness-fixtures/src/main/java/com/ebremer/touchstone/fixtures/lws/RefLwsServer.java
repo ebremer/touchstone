@@ -519,18 +519,34 @@ public final class RefLwsServer implements AutoCloseable {
                                 String expires) {
     }
 
-    /** One AccessPolicy: actions, an assignee, and the resources it covers. */
-    private record Policy(Set<String> actions, String assignee, Set<String> targets, List<Constraint> constraints) {
+    /**
+     * One permission of an access policy (an ODRL Policy of the LWS ODRL Access Profile): actions,
+     * an assignee, the single Storage Resources it targets by URI and the asset collections it
+     * targets, and its constraints. A URI target covers that resource alone, a container's
+     * contents not included; an asset collection covers its source container and everything
+     * contained in it, directly or not, that satisfies all its refinements (profile section 8).
+     */
+    private record Policy(Set<String> actions, String assignee, Set<String> targets, List<AssetCollection> collections,
+                          List<Constraint> constraints) {
     }
 
-    /** The leftOperands the Access Profile obliges a server advertising it to support. */
-    private static final Set<String> LEFT_OPERANDS = Set.of("client", "format", "type", "purpose", "dateTime");
+    /** An ODRL AssetCollection target: its source container's path and URI, and its refinements. */
+    private record AssetCollection(String sourcePath, String sourceUri, List<Constraint> refinements) {
+    }
+
+    /** The URI identifying the LWS ODRL Access Profile, a policy's profile and a service's conformsTo. */
+    static final String ODRL_PROFILE = "https://www.w3.org/TR/lws10-odrl-profile/";
+    private static final String ODRL_CONTEXT = "https://www.w3.org/ns/lws/odrl/v1";
+    /** The leftOperands the profile obliges a server advertising it to support, in constraints and in refinements. */
+    private static final Set<String> LEFT_OPERANDS = Set.of("client", "purpose", "dateTime");
+    private static final Set<String> REFINEMENT_OPERANDS = Set.of("format", "type");
     private static final Set<String> OPERATORS = Set.of("eq", "isAnyOf", "gt", "gteq", "lt", "lteq");
 
     /**
-     * An ODRL constraint of the Access Profile. {@code dateTime} compares the current time;
-     * {@code client} the access token's {@code client_id}; {@code format} and {@code type} the
-     * resource's media type and LWS type. The draft does not say how a request states its
+     * An ODRL constraint or refinement of the profile. {@code dateTime} compares the current time
+     * with a value object's {@code @value}; {@code client} the access token's {@code client_id};
+     * the refinements {@code format} and {@code type} the resource's media type and LWS type, a
+     * type given as a node object's {@code id}. The draft does not say how a request states its
      * {@code purpose}, so a purpose constraint is accepted and never satisfied (fail closed), as
      * is any operator that makes no sense for its operand.
      */
@@ -550,10 +566,10 @@ public final class RefLwsServer implements AutoCloseable {
                 return false;
             }
             return switch (operator) {
-                case "eq" -> rightOperand.isTextual() && rightOperand.asText().equals(actual);
+                case "eq" -> actual.equals(value(rightOperand));
                 case "isAnyOf" -> {
                     for (JsonNode v : rightOperand) {
-                        if (v.isTextual() && v.asText().equals(actual)) {
+                        if (actual.equals(value(v))) {
                             yield true;
                         }
                     }
@@ -563,10 +579,27 @@ public final class RefLwsServer implements AutoCloseable {
             };
         }
 
+        /**
+         * A rightOperand's value: a JSON string as itself, a node object's {@code id}, a value
+         * object's {@code @value} (profile section 9); null for anything else.
+         */
+        private static String value(JsonNode v) {
+            if (v.isTextual()) {
+                return v.asText();
+            }
+            if (v.isObject() && v.path("id").isTextual()) {
+                return v.path("id").asText();
+            }
+            if (v.isObject() && v.path("@value").isTextual()) {
+                return v.path("@value").asText();
+            }
+            return null;
+        }
+
         private boolean compare(Instant now) {
             Instant bound;
             try {
-                bound = Instant.parse(rightOperand.asText());
+                bound = Instant.parse(String.valueOf(value(rightOperand)));
             } catch (RuntimeException e) {
                 return false;
             }
@@ -1278,8 +1311,9 @@ public final class RefLwsServer implements AutoCloseable {
 
         /**
          * The storage owner and the resource's creator may do anything with it; anyone else
-         * what a grant gives them. A grant names the resource itself (whether a grant on a
-         * container reaches its members is an open question, definitions/README.md).
+         * what a grant gives them. A permission's URI target covers that resource alone, and an
+         * asset collection its source container and everything below it that satisfies its
+         * refinements (LWS ODRL Access Profile section 8).
          */
         private boolean allowed(String action, Node node, String uri, String subject, String client) {
             if (subject != null && (subject.equals(storageOwner) || subject.equals(node.owner))) {
@@ -1290,11 +1324,46 @@ public final class RefLwsServer implements AutoCloseable {
                     boolean assignee = (p.assignee().equals(FOAF_AGENT)
                             && !(subject == null && broken(Defect.PUBLIC_GRANTS_IGNORED))) || p.assignee().equals(subject);
                     // "When multiple constraint objects are present, all of them MUST be satisfied."
-                    if (assignee && p.actions().contains(action) && p.targets().contains(uri)
+                    if (assignee && p.actions().contains(action) && covers(p, node, uri, client)
                             && p.constraints().stream().allMatch(c -> c.satisfied(node, client))) {
                         return true;
                     }
                 }
+            }
+            return false;
+        }
+
+        private boolean covers(Policy p, Node node, String uri, String client) {
+            if (p.targets().contains(uri)) {
+                return true;
+            }
+            if (broken(Defect.CONTAINER_GRANTS_REACH_CONTENTS)) {
+                for (String t : p.targets()) {
+                    if (t.endsWith("/") && uri.startsWith(t)) {
+                        return true;
+                    }
+                }
+            }
+            if (broken(Defect.ASSET_COLLECTIONS_IGNORED)) {
+                return false;
+            }
+            for (AssetCollection c : p.collections()) {
+                if (within(node, store.get(c.sourcePath()))
+                        && c.refinements().stream().allMatch(r -> r.satisfied(node, client))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** Whether {@code node} is {@code source} or contained in it, directly or not. */
+        private boolean within(Node node, Node source) {
+            Node n = node;
+            for (int depth = 0; n != null && source != null && depth < 256; depth++) {
+                if (n == source) {
+                    return true;
+                }
+                n = n.parent == null ? null : store.get(n.parent);
             }
             return false;
         }
@@ -2603,7 +2672,10 @@ public final class RefLwsServer implements AutoCloseable {
             });
             grants.replaceAll((id, grant) -> new Record(grant.id(), grant.document(), grant.policies().stream()
                     .map(p -> new Policy(p.actions(), p.assignee(),
-                            Set.copyOf(p.targets().stream().map(t -> uris.getOrDefault(t, t)).toList()), p.constraints()))
+                            Set.copyOf(p.targets().stream().map(t -> uris.getOrDefault(t, t)).toList()),
+                            p.collections().stream().map(c -> new AssetCollection(paths.getOrDefault(c.sourcePath(),
+                                    c.sourcePath()), uris.getOrDefault(c.sourceUri(), c.sourceUri()), c.refinements())).toList(),
+                            p.constraints()))
                     .toList(), grant.author(), grant.etag()));
             subscriptions.replaceAll((id, s) -> new Subscription(s.id(), s.subscriber(), s.client(),
                     s.topics().stream().map(t -> uris.getOrDefault(t, t)).toList(), s.inbox(), s.expires()));
@@ -3170,11 +3242,11 @@ public final class RefLwsServer implements AutoCloseable {
             }
             service(services, prefix + "storage-root", "StorageRoot", storage);
             service(services, prefix + "access-grants", "AccessGrantService", absolute(request, GRANTS))
-                    .putArray("conformsTo").add(LWS_NS + "AccessProfile");
+                    .putArray("conformsTo").add(ODRL_PROFILE);
             ObjectNode requestService = service(services, prefix + "access-requests", "AccessRequestService",
                     absolute(request, REQUESTS));
             if (!broken(Defect.REQUEST_SERVICE_WITHOUT_CONFORMS_TO)) {
-                requestService.putArray("conformsTo").add(LWS_NS + "AccessProfile");
+                requestService.putArray("conformsTo").add(ODRL_PROFILE);
             }
             ObjectNode notifications = service(services, prefix + "notifications", "NotificationService",
                     absolute(request, SUBSCRIPTIONS));
@@ -4609,7 +4681,10 @@ public final class RefLwsServer implements AutoCloseable {
                         records.remove(id);
                         if (grantsService && broken(Defect.SUBSCRIPTION_ENDED_ON_REVOCATION)) {
                             Set<String> covered = new java.util.HashSet<>();
-                            record.policies().forEach(p -> covered.addAll(p.targets()));
+                            record.policies().forEach(p -> {
+                                covered.addAll(p.targets());
+                                p.collections().forEach(c -> covered.add(c.sourceUri()));
+                            });
                             subscriptions.values().removeIf(s -> s.topics().stream().anyMatch(covered::contains));
                         }
                         bump();
@@ -4666,7 +4741,7 @@ public final class RefLwsServer implements AutoCloseable {
                 List<Policy> policies = body == null || !body.isObject() || !hasType(body.path("type"), type)
                         || !body.path("storage").isTextual()
                         || (body.has("inbox") && !isUri(body.path("inbox")))
-                        ? null : policies(body.path("access"));
+                        ? null : policies(request, body.path("access"));
                 if (policies == null || (broken(Defect.UNKNOWN_GRANT_PROPERTIES_REFUSED) && !java.util.Set.of(
                         "@context", "id", "type", "storage", "access", "inbox").containsAll(fieldNames(body)))
                         || broken(Defect.ACCESS_EXTENSIONS_REFUSED) && extended(body)) {
@@ -4701,52 +4776,88 @@ public final class RefLwsServer implements AutoCloseable {
                 }
             }
 
-            /** The AccessPolicy entries of {@code access}, or null when they are malformed. */
-            private List<Policy> policies(JsonNode access) {
+            /**
+             * The permissions of the ODRL policies in {@code access}, or null when they are malformed
+             * (LWS ODRL Access Profile sections 4 to 10): each policy's type includes Agreement in a
+             * grant and Request in a request, its profile is this profile, and its permission is a
+             * non-empty collection; each permission has known actions, an assignee, an assigner in a
+             * grant, and a target of URIs and asset collections of this storage's containers.
+             */
+            private List<Policy> policies(Request request, JsonNode access) {
                 if (!access.isArray() || access.isEmpty()) {
                     return null;
                 }
                 List<Policy> out = new ArrayList<>();
                 for (JsonNode p : access) {
-                    // type is REQUIRED and MUST include AccessPolicy; target, when given, MUST
-                    // be an object.
-                    if (!hasType(p.path("type"), "AccessPolicy")
-                            || (p.has("target") && !p.path("target").isObject())) {
+                    if (!hasType(p.path("type"), grantsService ? "Agreement" : "Request")
+                            || !ODRL_PROFILE.equals(p.path("profile").asText(null))
+                            || !p.path("permission").isArray() || p.path("permission").isEmpty()) {
                         return null;
                     }
-                    List<Constraint> constraints = constraints(p.path("constraint"));
-                    if (constraints == null) {
-                        return null;
-                    }
-                    Set<String> actions = new LinkedHashSet<>();
-                    for (JsonNode a : p.path("action").isArray() ? p.path("action") : List.of(p.path("action"))) {
-                        if (!ACTIONS.contains(a.asText())) {
+                    for (JsonNode perm : p.path("permission")) {
+                        Policy permission = permission(request, perm);
+                        if (permission == null) {
                             return null;
                         }
-                        actions.add(a.asText());
+                        out.add(permission);
                     }
-                    String assignee = p.path("assignee").asText("");
-                    JsonNode value = p.path("target").path("value");
-                    Set<String> targets = new LinkedHashSet<>();
-                    for (JsonNode t : value.isArray() ? value : List.of(value)) {
-                        if (t.isTextual()) {
-                            targets.add(t.asText());
-                        }
-                    }
-                    if (actions.isEmpty() || assignee.isEmpty() || targets.isEmpty()) {
-                        return null;
-                    }
-                    out.add(new Policy(Set.copyOf(actions), assignee, Set.copyOf(targets), constraints));
                 }
                 return out;
             }
 
+            private Policy permission(Request request, JsonNode perm) {
+                if (!perm.isObject()) {
+                    return null;
+                }
+                List<Constraint> constraints = constraints(perm.path("constraint"), LEFT_OPERANDS);
+                if (constraints == null) {
+                    return null;
+                }
+                Set<String> actions = new LinkedHashSet<>();
+                for (JsonNode a : perm.path("action").isArray() ? perm.path("action") : List.of(perm.path("action"))) {
+                    if (!ACTIONS.contains(a.asText())) {
+                        return null;
+                    }
+                    actions.add(a.asText());
+                }
+                String assignee = perm.path("assignee").asText("");
+                // "In an access grant, this property is REQUIRED on every permission" (section 7).
+                if (grantsService && !perm.path("assigner").isTextual()
+                        && !broken(Defect.GRANT_ASSIGNER_NOT_REQUIRED)) {
+                    return null;
+                }
+                JsonNode target = perm.path("target");
+                Set<String> targets = new LinkedHashSet<>();
+                List<AssetCollection> collections = new ArrayList<>();
+                for (JsonNode t : target.isArray() ? target : List.of(target)) {
+                    if (t.isTextual() && isUri(t)) {
+                        targets.add(t.asText());
+                    } else if (t.isObject() && hasType(t.path("type"), "AssetCollection") && t.path("source").isTextual()) {
+                        String source = t.path("source").asText();
+                        String path = pathOf(request, source);
+                        List<Constraint> refinements = constraints(t.path("refinement"), REFINEMENT_OPERANDS);
+                        if (path == null || refinements == null) {
+                            return null;
+                        }
+                        collections.add(new AssetCollection(path, source, refinements));
+                    } else {
+                        return null;
+                    }
+                }
+                if (actions.isEmpty() || assignee.isEmpty() || (targets.isEmpty() && collections.isEmpty())) {
+                    return null;
+                }
+                return new Policy(Set.copyOf(actions), assignee, Set.copyOf(targets), List.copyOf(collections),
+                        constraints);
+            }
+
             /**
-             * The constraint objects of a policy, or null when they are malformed: each MUST have
-             * a leftOperand, an operator and a rightOperand, and a leftOperand this profile
-             * does not define is refused rather than silently ignored.
+             * The constraint (or refinement) objects of a permission (or asset collection), or null
+             * when they are malformed: each MUST have a leftOperand, an operator and a rightOperand,
+             * and a leftOperand this profile does not define there is refused rather than silently
+             * ignored.
              */
-            private List<Constraint> constraints(JsonNode constraint) {
+            private List<Constraint> constraints(JsonNode constraint, Set<String> leftOperands) {
                 if (constraint.isMissingNode()) {
                     return List.of();
                 }
@@ -4757,7 +4868,7 @@ public final class RefLwsServer implements AutoCloseable {
                 for (JsonNode c : constraint) {
                     String left = c.path("leftOperand").asText("");
                     String op = c.path("operator").asText("");
-                    if (!LEFT_OPERANDS.contains(left) || !OPERATORS.contains(op) || !c.has("rightOperand")
+                    if (!leftOperands.contains(left) || !OPERATORS.contains(op) || !c.has("rightOperand")
                             || (left.equals("purpose") && broken(Defect.PURPOSE_CONSTRAINTS_REFUSED))) {
                         return null;
                     }
@@ -4768,13 +4879,18 @@ public final class RefLwsServer implements AutoCloseable {
 
             /**
              * Whether an access document uses an extension the draft allows (Defect#ACCESS_EXTENSIONS_REFUSED):
-             * a @context entry beside the LWS context, or a type value beside the required one, on the
-             * document or a policy.
+             * a @context entry beside the LWS context and the profile's, or a type value beside the
+             * required one, on the document or a policy.
              */
             private boolean extended(JsonNode body) {
                 JsonNode context = body.path("@context");
-                if (context.isArray() && context.size() > 1 || context.isObject()) {
+                if (context.isObject()) {
                     return true;
+                }
+                for (JsonNode c : context.isArray() ? context : List.of(context)) {
+                    if (!c.isTextual() || !(c.asText().equals(LWS_CONTEXT) || c.asText().equals(ODRL_CONTEXT))) {
+                        return true;
+                    }
                 }
                 if (body.path("type").isArray() && body.path("type").size() > 1) {
                     return true;

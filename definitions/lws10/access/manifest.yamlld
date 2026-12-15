@@ -77,16 +77,17 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${test.container}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${test.container}"
         response:
           statusCode: 201
           location:
@@ -133,16 +134,17 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: http://xmlns.com/foaf/0.1/Agent
-                target:
-                  type: StorageResource
-                  value: ["${test.container}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: http://xmlns.com/foaf/0.1/Agent
+                    target: "${test.container}"
         response:
           statusCode: 201
           location:
@@ -205,17 +207,18 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             "urn:touchstone:note": granted by the Touchstone conformance suite
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: 201
           location:
@@ -265,17 +268,19 @@ entries:
           bodyJSON:
             "@context":
               - https://www.w3.org/ns/lws/v1
+              - https://www.w3.org/ns/lws/odrl/v1
               - grantedBy: https://touchstone.invalid/vocab#grantedBy
             type: [AccessGrant, "https://touchstone.invalid/vocab#TrialGrant"]
             storage: "${storage}"
             grantedBy: the Touchstone conformance suite
             access:
-              - type: [AccessPolicy, "https://touchstone.invalid/vocab#TrialPolicy"]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - type: [Agreement, "https://touchstone.invalid/vocab#TrialPolicy"]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: 201
           location:
@@ -323,17 +328,18 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             inbox: "${test.inbox}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${shared}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${shared}"
         response:
           statusCode: 201
           location:
@@ -388,16 +394,16 @@ entries:
           url: "${service.AccessRequestService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessRequest]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${test.container}"]
+              - type: [Request]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${test.container}"
         response:
           statusCode: 201
           location:
@@ -442,16 +448,16 @@ entries:
           url: "${service.AccessRequestService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessRequest]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${test.container}"]
+              - type: [Request]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${test.container}"
         response:
           statusCode: 201
           location:
@@ -544,17 +550,22 @@ entries:
     label: An access grant reads back in the access data model, with every required property
     comment: >-
       access-grant-create checks the type, the storage and that access is an array. This
-      checks the rest of the model a stored grant must keep: an @context ordered set including
-      the LWS context, and an access collection whose every policy has a type including
-      AccessPolicy, an action collection, an assignee and a target object with a type and a
-      value collection.
+      checks the rest of the model a stored grant must keep: an @context including the LWS
+      context and, since its policies use the ODRL Access Profile, the profile's own context; and
+      an access collection whose every policy is an ODRL Agreement in the profile, with a
+      permission collection whose every permission has an action collection, an assigner, an
+      assignee and a target (D-0130).
     status: Proposed
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-access/#json-ld-serialization
       - https://w3c.github.io/lws-protocol/lws10-access/#access-property
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-profile
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-permission
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assigner
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#jsonld-context
     traits: [Post, Get, AccessGrants]
     requires: [Authentication]
     requirements:
@@ -568,6 +579,12 @@ entries:
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-action-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-values
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-profile-uri
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-profile-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-permission-collection
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assigner-uri
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assigner-required-in-grant
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-jsonld-context
     prereqs:
       hierarchy:
         - dataResource: created
@@ -580,16 +597,17 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: 201
           location:
@@ -604,9 +622,9 @@ entries:
           statusCode: 200
           json:
             - pointer: /@context
-              jsonType: array
-            - pointer: /@context
               hasValue: https://www.w3.org/ns/lws/v1
+            - pointer: /@context
+              hasValue: https://www.w3.org/ns/lws/odrl/v1
             - pointer: /type
               hasValue: AccessGrant
             - pointer: /storage
@@ -615,30 +633,38 @@ entries:
               jsonType: array
             - pointer: /access
               some:
-                - pointer: /assignee
-                  equalsIri: "${identity.bob.cidUrl}"
+                - pointer: /permission
+                  some:
+                    - pointer: /assignee
+                      equalsIri: "${identity.bob.cidUrl}"
             - pointer: /access
               every:
                 - pointer: /type
-                  hasValue: AccessPolicy
-                - pointer: /action
+                  hasValue: Agreement
+                - pointer: /profile
+                  equalsIri: https://www.w3.org/TR/lws10-odrl-profile/
+                - pointer: /permission
                   jsonType: array
-                - pointer: /assignee
-                  jsonType: string
-                - pointer: /target
-                  jsonType: object
-                - pointer: /target/type
-                  jsonType: string
-                - pointer: /target/value
-                  jsonType: array
+                - pointer: /permission
+                  every:
+                    - pointer: /action
+                      jsonType: array
+                    - pointer: /assigner
+                      jsonType: string
+                    - pointer: /assignee
+                      jsonType: string
+                    - pointer: /target
+                      exists: true
 
   - id: "#access-grant-incomplete-refused"
     type: NegativeTest
     name: access-grant-incomplete-refused
     label: An access grant missing a required property, or with a malformed one, is refused and grants nothing
     comment: >-
-      The draft makes type, storage and access REQUIRED on a grant, and type, action and
-      assignee REQUIRED on each policy, and constrains their values, but says nothing of the
+      The drafts make type, storage and access REQUIRED on a grant; the ODRL Access Profile makes
+      type (including Agreement in a grant) and permission REQUIRED on each policy, and action,
+      assignee and target on each permission, with an assigner on every permission of a grant,
+      and constrains their values, but says nothing of the
       response to a document that breaks them. A server that accepted one would then serve
       a grant that does not conform, so refusing it is the only conforming outcome (D-0060).
       Each defective grant would otherwise give bob read access; after them all, bob still
@@ -652,8 +678,10 @@ entries:
       - https://w3c.github.io/lws-protocol/lws10-access/#access-inbox-property
       - https://w3c.github.io/lws-protocol/lws10-access/#access-property
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-permission
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-action
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assigner
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
@@ -667,7 +695,10 @@ entries:
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-request-agreement
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-action-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-permission-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-values
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assigner-required-in-grant
     prereqs:
       hierarchy:
         - dataResource: created
@@ -680,15 +711,16 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: "4xx"
       - label: a grant without storage is refused
@@ -697,15 +729,16 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: "4xx"
       - label: a grant without access is refused
@@ -714,7 +747,7 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
         response:
@@ -725,7 +758,7 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access: []
@@ -737,83 +770,140 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: "4xx"
-      - label: a policy whose type lacks AccessPolicy is refused
+      - label: a policy in a grant whose type lacks Agreement is refused
         request:
           method: POST
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: ["urn:touchstone:not-an-access-policy"]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - type: [Request]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: "4xx"
-      - label: a policy without action is refused
+      - label: a permission without action is refused
         request:
           method: POST
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: "4xx"
-      - label: a policy without assignee is refused
+      - label: a permission without assignee is refused
         request:
           method: POST
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: "4xx"
-      - label: a policy whose target is not an object is refused
+      - label: a permission whose target is neither a URI nor an object is refused
         request:
           method: POST
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target: "${created}"
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: 42
+        response:
+          statusCode: "4xx"
+      - label: a permission without target is refused
+        request:
+          method: POST
+          url: "${service.AccessGrantService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
+            type: [AccessGrant]
+            storage: "${storage}"
+            access:
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+        response:
+          statusCode: "4xx"
+      - label: a permission of a grant without assigner is refused
+        request:
+          method: POST
+          url: "${service.AccessGrantService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
+            type: [AccessGrant]
+            storage: "${storage}"
+            access:
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
+        response:
+          statusCode: "4xx"
+      - label: a policy without permission is refused
+        request:
+          method: POST
+          url: "${service.AccessGrantService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
+            type: [AccessGrant]
+            storage: "${storage}"
+            access:
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
         response:
           statusCode: "4xx"
       - label: a grant whose inbox is not a URI is refused
@@ -822,17 +912,18 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             inbox: "not a uri"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: "4xx"
       - label: none of them gave bob access
@@ -848,16 +939,17 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${created}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${created}"
         response:
           statusCode: 201
           location:

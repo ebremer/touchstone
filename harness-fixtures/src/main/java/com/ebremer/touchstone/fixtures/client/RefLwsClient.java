@@ -55,8 +55,8 @@ public final class RefLwsClient {
         BUILDS_PAGE_URL,
         /** Also requests a note by joining a name to its container's URL. */
         BUILDS_MEMBER_URL,
-        /** Gives the grant's @context as a string. */
-        ACCESS_CONTEXT_NOT_ARRAY,
+        /** Leaves the ODRL Access Profile's context out of the grant's @context. */
+        ACCESS_CONTEXT_WITHOUT_PROFILE,
         /** Types the access request AccessGrant. */
         ACCESS_REQUEST_WRONG_TYPE,
         /** Leaves the grant's type out. */
@@ -67,12 +67,18 @@ public final class RefLwsClient {
         ACCESS_NOT_ARRAY,
         /** Leaves the grant's policy type out. */
         POLICY_WITHOUT_TYPE,
+        /** Types the access request's policy Agreement, as a grant's is. */
+        REQUEST_POLICY_AGREEMENT,
+        /** Leaves the grant's policy profile out. */
+        POLICY_WITHOUT_PROFILE,
+        /** Leaves the assigner out of the grant's permission. */
+        GRANT_WITHOUT_ASSIGNER,
         /** Grants the action write, which the drafts do not define. */
         POLICY_UNKNOWN_ACTION,
         /** Names the assignee "bob" instead of by URI. */
         POLICY_ASSIGNEE_NOT_URI,
-        /** Gives the policy target as a bare URL. */
-        POLICY_TARGET_NOT_OBJECT,
+        /** Leaves the permission's target out. */
+        PERMISSION_WITHOUT_TARGET,
         /** Leaves a constraint's operator out. */
         CONSTRAINT_WITHOUT_OPERATOR,
         /** Gives the grant an inbox that is not a URI. */
@@ -224,6 +230,8 @@ public final class RefLwsClient {
     /** JSON-LD in the LWS profile, a container's media type since the 23 November 2026 draft. */
     private static final String LWS_JSON = "application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"";
     private static final String JSON_PATCH = "application/json-patch+json";
+    private static final String ODRL_CONTEXT = "https://www.w3.org/ns/lws/odrl/v1";
+    private static final String ODRL_PROFILE = "https://www.w3.org/TR/lws10-odrl-profile/";
     private static final String LINKSET_JSON = "application/linkset+json";
     private static final String BASELINE_QUERY = "application/lws-query+json";
     private static final String RICHER_QUERY = "application/sparql-query";
@@ -445,10 +453,10 @@ public final class RefLwsClient {
 
     private String grant(URI note) throws IOException {
         ObjectNode doc = json.createObjectNode();
-        if (flaw == Flaw.ACCESS_CONTEXT_NOT_ARRAY) {
-            doc.put("@context", "https://www.w3.org/ns/lws/v1");
-        } else {
+        if (flaw == Flaw.ACCESS_CONTEXT_WITHOUT_PROFILE) {
             doc.putArray("@context").add("https://www.w3.org/ns/lws/v1");
+        } else {
+            doc.putArray("@context").add("https://www.w3.org/ns/lws/v1").add(ODRL_CONTEXT);
         }
         if (flaw != Flaw.ACCESS_GRANT_WITHOUT_TYPE) {
             doc.putArray("type").add("AccessGrant");
@@ -457,25 +465,31 @@ public final class RefLwsClient {
             doc.put("storage", storage.toString());
         }
         doc.put("inbox", flaw == Flaw.ACCESS_INBOX_NOT_URI ? "the inbox" : inbox.uri("grants").toString());
+        // An ODRL Agreement of the LWS ODRL Access Profile (D-0130).
         ObjectNode policy = json.createObjectNode();
         if (flaw != Flaw.POLICY_WITHOUT_TYPE) {
-            policy.putArray("type").add("AccessPolicy");
+            policy.putArray("type").add("Agreement");
         }
-        policy.putArray("action").add(flaw == Flaw.POLICY_UNKNOWN_ACTION ? "write" : "read");
-        policy.put("assignee", flaw == Flaw.POLICY_ASSIGNEE_NOT_URI ? "bob" : bob.cidUrl());
-        if (flaw == Flaw.POLICY_TARGET_NOT_OBJECT) {
-            policy.put("target", note.toString());
-        } else {
-            ObjectNode target = policy.putObject("target");
-            target.put("type", "StorageResource");
-            target.putArray("value").add(note.toString());
+        if (flaw != Flaw.POLICY_WITHOUT_PROFILE) {
+            policy.put("profile", ODRL_PROFILE);
         }
-        ObjectNode constraint = policy.putArray("constraint").addObject();
+        ObjectNode permission = policy.putArray("permission").addObject();
+        permission.putArray("action").add(flaw == Flaw.POLICY_UNKNOWN_ACTION ? "write" : "read");
+        if (flaw != Flaw.GRANT_WITHOUT_ASSIGNER) {
+            permission.put("assigner", alice.cidUrl());
+        }
+        permission.put("assignee", flaw == Flaw.POLICY_ASSIGNEE_NOT_URI ? "bob" : bob.cidUrl());
+        if (flaw != Flaw.PERMISSION_WITHOUT_TARGET) {
+            permission.put("target", note.toString());
+        }
+        ObjectNode constraint = permission.putArray("constraint").addObject();
         constraint.put("leftOperand", "dateTime");
         if (flaw != Flaw.CONSTRAINT_WITHOUT_OPERATOR) {
             constraint.put("operator", "lt");
         }
-        constraint.put("rightOperand", "2099-01-01T00:00:00Z");
+        ObjectNode bound = constraint.putObject("rightOperand");
+        bound.put("@value", "2099-01-01T00:00:00Z");
+        bound.put("type", "xsd:dateTime");
         if (flaw == Flaw.ACCESS_NOT_ARRAY) {
             doc.set("access", policy);
         } else {
@@ -486,16 +500,16 @@ public final class RefLwsClient {
 
     private String request(URI note) throws IOException {
         ObjectNode doc = json.createObjectNode();
-        doc.putArray("@context").add("https://www.w3.org/ns/lws/v1");
+        doc.putArray("@context").add("https://www.w3.org/ns/lws/v1").add(ODRL_CONTEXT);
         doc.putArray("type").add(flaw == Flaw.ACCESS_REQUEST_WRONG_TYPE ? "AccessGrant" : "AccessRequest");
         doc.put("storage", storage.toString());
         ObjectNode policy = doc.putArray("access").addObject();
-        policy.putArray("type").add("AccessPolicy");
-        policy.putArray("action").add("modify");
-        policy.put("assignee", bob.cidUrl());
-        ObjectNode target = policy.putObject("target");
-        target.put("type", "StorageResource");
-        target.putArray("value").add(note.toString());
+        policy.putArray("type").add(flaw == Flaw.REQUEST_POLICY_AGREEMENT ? "Agreement" : "Request");
+        policy.put("profile", ODRL_PROFILE);
+        ObjectNode permission = policy.putArray("permission").addObject();
+        permission.putArray("action").add("modify");
+        permission.put("assignee", bob.cidUrl());
+        permission.put("target", note.toString());
         return json.writeValueAsString(doc);
     }
 

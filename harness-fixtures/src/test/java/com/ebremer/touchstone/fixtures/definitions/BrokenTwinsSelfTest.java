@@ -269,6 +269,10 @@ class BrokenTwinsSelfTest {
             storage(Defect.ACCESS_REQUESTS_NOT_CANCELLABLE, GRANTS + "access-request-cancel"),
             storage(Defect.REQUEST_SERVICE_WITHOUT_CONFORMS_TO, GRANTS + "access-service-conforms-to"),
             storage(Defect.PURPOSE_CONSTRAINTS_REFUSED, ODRL + "access-grant-left-operands-accepted"),
+            storage(Defect.CONTAINER_GRANTS_REACH_CONTENTS, ODRL + "access-grant-container-target-not-contents"),
+            storage(Defect.ASSET_COLLECTIONS_IGNORED, ODRL + "access-grant-asset-collection",
+                    ODRL + "access-grant-refinement-format", ODRL + "access-grant-refinement-type"),
+            storage(Defect.GRANT_ASSIGNER_NOT_REQUIRED, GRANTS + "access-grant-incomplete-refused"),
             storage(Defect.FILTERED_LISTING_WITHOUT_METADATA, CONTAINERS + "container-listing-filtered-metadata"),
             // access tokens
             storage(Defect.AUDIENCE_UNCHECKED, STORAGE_AUTHZ + "authz-token-wrong-audience-rejected"),

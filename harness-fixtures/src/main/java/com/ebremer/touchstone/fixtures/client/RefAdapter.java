@@ -554,12 +554,15 @@ public final class RefAdapter {
         if (flaw == Flaw.ACCESS_REQUEST_WRONG_TYPE) {
             doc.putArray("type").add("AccessGrant");
         }
+        if (flaw == Flaw.REQUEST_POLICY_AGREEMENT && doc.path("access").path(0) instanceof ObjectNode policy) {
+            policy.putArray("type").add("Agreement");
+        }
         return doc;
     }
 
     private ObjectNode accessGrant(ObjectNode doc) {
         switch (flaw) {
-            case ACCESS_CONTEXT_NOT_ARRAY -> doc.put("@context", "https://www.w3.org/ns/lws/v1");
+            case ACCESS_CONTEXT_WITHOUT_PROFILE -> doc.putArray("@context").add("https://www.w3.org/ns/lws/v1");
             case ACCESS_GRANT_WITHOUT_TYPE -> doc.remove("type");
             case ACCESS_WITHOUT_STORAGE -> doc.remove("storage");
             case ACCESS_INBOX_NOT_URI -> doc.put("inbox", "the inbox");
@@ -568,12 +571,18 @@ public final class RefAdapter {
         }
         JsonNode first = doc.path("access").isArray() ? doc.path("access").path(0) : null;
         if (first instanceof ObjectNode policy) {
+            // An ODRL policy of the LWS ODRL Access Profile: its first permission carries the
+            // action, assigner, assignee, target and constraints (D-0130).
+            JsonNode p = policy.path("permission").path(0);
+            ObjectNode permission = p instanceof ObjectNode o ? o : json.createObjectNode();
             switch (flaw) {
                 case POLICY_WITHOUT_TYPE -> policy.remove("type");
-                case POLICY_UNKNOWN_ACTION -> policy.putArray("action").add("write");
-                case POLICY_ASSIGNEE_NOT_URI -> policy.put("assignee", "bob");
-                case POLICY_TARGET_NOT_OBJECT -> policy.put("target", policy.path("target").path("value").path(0).asText());
-                case CONSTRAINT_WITHOUT_OPERATOR -> policy.path("constraint").forEach(c -> ((ObjectNode) c).remove("operator"));
+                case POLICY_WITHOUT_PROFILE -> policy.remove("profile");
+                case POLICY_UNKNOWN_ACTION -> permission.putArray("action").add("write");
+                case POLICY_ASSIGNEE_NOT_URI -> permission.put("assignee", "bob");
+                case GRANT_WITHOUT_ASSIGNER -> permission.remove("assigner");
+                case PERMISSION_WITHOUT_TARGET -> permission.remove("target");
+                case CONSTRAINT_WITHOUT_OPERATOR -> permission.path("constraint").forEach(c -> ((ObjectNode) c).remove("operator"));
                 default -> { }
             }
         }
