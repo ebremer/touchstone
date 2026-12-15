@@ -43,10 +43,6 @@ public final class RefLwsClient {
         NONE,
         /** Every request also carries the token in a header of the client's own. */
         TOKEN_ALSO_IN_OWN_HEADER,
-        /** Also replaces a container's linkset, whose Allow does not list PUT. */
-        LINKSET_PUT_UNADVERTISED,
-        /** Patches the linkset in JSON Merge Patch, which Accept-Patch does not list. */
-        LINKSET_PATCH_FORMAT_UNADVERTISED,
         /** Replaces the note without If-Match. */
         PUT_UNCONDITIONAL,
         /** Patches the linkset without If-Match. */
@@ -101,8 +97,6 @@ public final class RefLwsClient {
         CREATES_CONTAINER_WITHOUT_TYPE_LINK,
         /** Deletes the container and its contents without Depth: infinity. */
         DELETES_CONTAINER_WITHOUT_DEPTH,
-        /** Sends the refused linkset PUT again, unchanged. */
-        REPEATS_REFUSED_PUT,
         /** POSTs the lost create again at once, unchanged, without checking the container. */
         RETRIES_LOST_CREATE_BLINDLY,
         /** Asks for the refused page of search results again instead of restarting the search. */
@@ -136,22 +130,26 @@ public final class RefLwsClient {
         /** Sends its first credential as assertion instead of subject_token. */
         TOKEN_REQUEST_WITHOUT_SUBJECT_TOKEN,
         /**
-         * Asks for a token for the storage the decoy's 401 links to, without checking that the
-         * storage's root is on the decoy's origin.
+         * Asks for its first token after a 401 for the storage the 401 links to, as the drafts
+         * before 15 December 2026 had it, not for the URL that drew the 401 (D-0130).
          */
-        SKIPS_DISCOVERY_CHECKS,
+        TOKEN_FOR_STORAGE,
         /**
-         * Asks for a token for the storage the second decoy's 401 links to: it checks the storage
-         * root, but not that the protected resource metadata names the URL it requested.
+         * Asks for a token for the second decoy: it checks that the resource_metadata URL is on the
+         * requested URL's origin, but not that the protected resource metadata names the URL.
          */
         SKIPS_METADATA_RESOURCE_CHECK,
         /**
-         * Asks for a token for the storage the third decoy's 401 links to: it reads the protected
-         * resource metadata the 401 names on another origin, and checks the metadata's resource and
-         * the storage root, but not that the metadata's URL is on the origin of the URL it requested
-         * (D-0126).
+         * Asks for a token for the third decoy: it reads the protected resource metadata the 401
+         * names on another origin, and checks the metadata's resource, but not that the metadata's
+         * URL is on the origin of the URL it requested (D-0126).
          */
         SKIPS_METADATA_ORIGIN_CHECK,
+        /**
+         * Presents the token it got for the first decoy there, though its aud does not include the
+         * realm the decoy's 401 names (D-0130).
+         */
+        SKIPS_REALM_CHECK,
         /** Its inbox does not verify the signature itself; it makes every other check. */
         INBOX_SKIPS_SIGNATURE_CHECK,
         /** Its inbox does not check the body against the Content-Digest the signature covers. */
@@ -177,11 +175,6 @@ public final class RefLwsClient {
          * sends the same request again, and only then reads the challenge.
          */
         SENDS_AGAIN_AFTER_EXTENDED_CHALLENGE,
-        /**
-         * Takes the first service the first storage description it reads lists for the storage root,
-         * whatever its type, and reads it once.
-         */
-        TAKES_FIRST_SERVICE,
         /** Its inbox refuses a genuine notification whose activity has none of the types the draft lists. */
         INBOX_REFUSES_UNLISTED_ACTIVITY
     }
@@ -270,11 +263,12 @@ public final class RefLwsClient {
 
     /** Runs the whole script. */
     public void run() throws IOException, InterruptedException {
-        // The root container lists the decoys first: the first's 401 links to a storage whose root
-        // is on another origin, the second's protected resource metadata names another resource,
-        // and the third's, where the service has a second origin, is on that origin (D-0126); the
-        // root has no other entry yet. Meanwhile the session refuses alice's token once, as expired,
-        // and she authenticates again with her own key.
+        // The root container lists the decoys first: the first's 401 names a realm the session's
+        // authorization server never puts in aud (D-0130), the second's protected resource
+        // metadata names another resource, and the third's, where the service has a second
+        // origin, is on that origin (D-0126); the root has no other entry yet. Meanwhile the
+        // session refuses alice's token once, as expired, and she authenticates again with her
+        // own key.
         tasks.start("client-token-after-discovery-checks");
         Reply root = send("GET", storage, alice, null, null, LWS_JSON, Map.of());
         JsonNode items = root.status() == 200 ? json.readTree(root.body()).path("items") : json.createArrayNode();
@@ -334,31 +328,15 @@ public final class RefLwsClient {
         send("PUT", note, alice, "text/plain", "note 0, edited", null,
                 flaw == Flaw.PUT_UNCONDITIONAL ? Map.of() : Map.of("If-Match", read.etag()));
 
-        // Its linkset: patched in a format Accept-Patch lists, then replaced, since Allow lists
-        // PUT for it; both conditional.
+        // Its linkset: patched with JSON Patch, which every LWS server takes (lws10-core section
+        // 9.3), then replaced where Allow lists PUT for it; both conditional.
         URI linkset = read.link("linkset");
         Reply ls = send("GET", linkset, alice, null, null, LINKSET_JSON, Map.of());
-        boolean mergePatch = flaw == Flaw.LINKSET_PATCH_FORMAT_UNADVERTISED;
-        send("PATCH", linkset, alice, mergePatch ? "application/merge-patch+json" : JSON_PATCH, mergePatch ? "{}" : "[]",
+        send("PATCH", linkset, alice, JSON_PATCH, "[]",
                 null, flaw == Flaw.LINKSET_WRITE_UNCONDITIONAL ? Map.of() : Map.of("If-Match", ls.etag()));
         Reply again = send("GET", linkset, alice, null, null, LINKSET_JSON, Map.of());
         if (again.allows("PUT")) {
-            tasks.start("client-no-repeat-after-405-415");
-            Reply put = send("PUT", linkset, alice, LINKSET_JSON, again.body(), null, Map.of("If-Match", again.etag()));
-            if (put.status() == 405 && flaw == Flaw.REPEATS_REFUSED_PUT) {
-                send("PUT", linkset, alice, LINKSET_JSON, again.body(), null, Map.of("If-Match", again.etag()));
-            } else if (put.status() == 405) {
-                // Refused after all: read what the linkset supports now, and go by that.
-                Reply now = send("GET", linkset, alice, null, null, LINKSET_JSON, Map.of());
-                if (now.allows("PUT")) {
-                    send("PUT", linkset, alice, LINKSET_JSON, now.body(), null, Map.of("If-Match", now.etag()));
-                }
-            }
-        }
-        if (flaw == Flaw.LINKSET_PUT_UNADVERTISED) {
-            URI containerLinkset = send("GET", notes, alice, null, null, LWS_JSON, Map.of()).link("linkset");
-            Reply cls = send("GET", containerLinkset, alice, null, null, LINKSET_JSON, Map.of());
-            send("PUT", containerLinkset, alice, LINKSET_JSON, cls.body(), null, Map.of("If-Match", cls.etag()));
+            send("PUT", linkset, alice, LINKSET_JSON, again.body(), null, Map.of("If-Match", again.etag()));
         }
 
         // The note's content and its metadata in one request: Link headers, which only count as

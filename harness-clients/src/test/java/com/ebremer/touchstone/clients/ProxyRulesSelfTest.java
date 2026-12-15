@@ -87,11 +87,11 @@ class ProxyRulesSelfTest {
      * Twins whose mistake only a trap brings out (CLIENT-TESTING.md section 6.1), so a server
      * without traps cannot show it: one builds the "?page=2" URL that a server without opaque page
      * URLs really does hand out, and one asks for a token for the storage the decoy's 401 links to,
-     * and there is no decoy; and one misreads a challenge only when it carries a parameter no
+     * and there is no decoy (and the rule is the session's to judge alone); and one misreads a challenge only when it carries a parameter no
      * specification defines, which a server without the extensions trap does not send. Their rules
      * still apply; these twins just cannot break them here.
      */
-    static final Set<Flaw> NEED_A_TRAP = Set.of(Flaw.BUILDS_PAGE_URL, Flaw.SKIPS_DISCOVERY_CHECKS,
+    static final Set<Flaw> NEED_A_TRAP = Set.of(Flaw.BUILDS_PAGE_URL, Flaw.TOKEN_FOR_STORAGE,
             Flaw.SENDS_AGAIN_AFTER_EXTENDED_CHALLENGE);
 
     /** The twins whose rules a proxy session can judge, and whose mistakes show without a trap. */
@@ -107,9 +107,11 @@ class ProxyRulesSelfTest {
         assertThat(UNAVAILABLE).contains("client-cid-subject-claim", "client-oidc-token-type-id-token",
                 "client-inbox-refuses-altered-body", "client-subscription-own-inbox", "client-delete-container-depth");
         assertThat(UNAVAILABLE).doesNotContain("client-token-exchange-resource",
-                "client-no-repeat-after-405-415", "client-page-urls-issued", "client-subscription-inbox");
-        // Whether a 401's storage passes the discovery checks needs the session's own storage (D-0100).
-        assertThat(UNAVAILABLE).contains("client-saml-token-type-saml2", "client-token-after-discovery-checks");
+                "client-put-conditional", "client-page-urls-issued", "client-subscription-inbox");
+        // Whether a 401 passes the discovery checks, and the decoy whose realm no token names, need the
+        // session's own storage (D-0100, D-0130).
+        assertThat(UNAVAILABLE).contains("client-saml-token-type-saml2", "client-token-after-discovery-checks",
+                "client-token-aud-includes-realm");
         assertThat(UNAVAILABLE).hasSize(25);
     }
 
@@ -149,7 +151,7 @@ class ProxyRulesSelfTest {
         }
         assertThat(lastServerRoles).hasSizeGreaterThan(30);
         assertThat(unmatched).as("the server's roles the proxy did not infer; left over: " + inferred).isEmpty();
-        assertThat(results.at("/verdict/text").asText()).isEqualTo("no MUST failure in 27 MUST rules exercised, of 27 that apply");
+        assertThat(results.at("/verdict/text").asText()).isEqualTo("no MUST failure in 26 MUST rules exercised, of 26 that apply");
     }
 
     @ParameterizedTest

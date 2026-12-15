@@ -44,7 +44,6 @@ final class Recorder {
     private static final Pattern AS_URI = Pattern.compile("(?i)\\bas_uri\\s*=\\s*\"([^\"]*)\"");
     private static final Pattern RESOURCE_METADATA =
             Pattern.compile("(?i)\\bresource_metadata\\s*=\\s*(?:\"([^\"]*)\"|([^\\s,]+))");
-    private static final String STORAGE_REL = "https://www.w3.org/ns/lws#storage";
     private static final ObjectMapper JSON = new ObjectMapper();
     /** The characters of body text the log allows for each exchange it may keep, on average. */
     static final int CHARS_PER_EXCHANGE = 8 << 10;
@@ -77,15 +76,14 @@ final class Recorder {
     private final Map<String, String> roles = new ConcurrentHashMap<>();
     private final Map<String, String> lastRequests = new ConcurrentHashMap<>();
     /**
-     * Each storage a 401's Link named, and whether the discovery checks of lws10-core section 5.2.3
-     * passed for the latest request it was named for (OBSERVATION.md section 4.10).
+     * Each URL of the session that drew a 401 with a Bearer challenge naming protected resource
+     * metadata, and whether the discovery checks of the LWS OAuth Profile section 5.2.3 pass for
+     * it (OBSERVATION.md section 4.10). Since 15 December 2026 a token request's resource is that
+     * URL, not a storage the 401 links to (D-0130).
      */
-    private final Map<String, Boolean> storages = new ConcurrentHashMap<>();
-    /**
-     * Whether the storage description of a storage names a StorageRoot with the scheme and
-     * authority of a URL: true or false for the session's own storages, null for any other.
-     */
-    private volatile java.util.function.BiFunction<String, String, Boolean> storageRoots = (storage, url) -> null;
+    private final Map<String, Boolean> challenged = new ConcurrentHashMap<>();
+    /** The URLs that drew such a 401 since the last token request, in order. */
+    private final java.util.Deque<String> pending = new java.util.concurrent.ConcurrentLinkedDeque<>();
     /** Whether the protected resource metadata the session serves for a URL names that URL (D-0119). */
     private volatile java.util.function.Predicate<String> metadataNames = url -> true;
 
@@ -170,37 +168,37 @@ final class Recorder {
         return key != null && room(lastRequests, key) && signature.equals(lastRequests.put(key, signature));
     }
 
-    /** Tells the recorder where the storage roots of the session's storages are (OBSERVATION.md section 4.10). */
-    void storageRoots(java.util.function.BiFunction<String, String, Boolean> roots) {
-        this.storageRoots = roots;
-    }
-
     /** Tells the recorder which URLs' protected resource metadata names them (OBSERVATION.md section 4.10). */
     void metadataNames(java.util.function.Predicate<String> names) {
         this.metadataNames = names;
     }
 
     /**
-     * Whether the discovery checks passed for the latest request a 401 named {@code storage} for
-     * (OBSERVATION.md section 4.10); null when no 401 named it.
+     * Whether a token request's {@code resource} is a URL that drew a 401 since the previous token
+     * request, and the discovery checks pass for it (OBSERVATION.md section 4.10): true when it is;
+     * false when its checks fail, or it drew no such 401, as a storage a client still asks for in
+     * the way of the drafts before 15 December 2026 has not; null when no URL has drawn a 401 since
+     * the previous token request. Called once for each token request, which starts the next window.
      */
-    Boolean discoveryValid(String storage) {
-        return storages.get(storage);
+    synchronized Boolean discoveryValid(String resource) {
+        String key = Objects.requireNonNullElse(withoutFragment(resource), resource);
+        java.util.List<String> window = java.util.List.copyOf(pending);
+        pending.clear();
+        if (window.isEmpty()) {
+            return null;
+        }
+        return window.contains(key) ? challenged.get(key) : Boolean.FALSE;
     }
 
     /**
-     * The discovery checks of lws10-core section 5.2.3 for a 401 answering {@code url}: its
-     * resource_metadata has the URL's scheme and authority, the metadata served there names the
-     * URL as its resource, and the storage it links to has its storage root on the URL's origin
-     * too. Null when the storage is not the session's, whose description the recorder cannot vouch
-     * for.
+     * The discovery checks of the LWS OAuth Profile section 5.2.3 for a 401 answering {@code url}:
+     * its resource_metadata has the URL's scheme and authority, and the metadata served there names
+     * the URL as its resource. (The check of the storage root the 401 linked to went with the
+     * draft of 15 December 2026; the aud check comes after the token, and is judged where the
+     * token is presented.)
      */
-    private Boolean discoveryChecks(String url, String resourceMetadata, String storage) {
-        Boolean root = storageRoots.apply(storage, url);
-        if (root == null) {
-            return null;
-        }
-        return resourceMetadata != null && sameOrigin(URI.create(url).resolve(resourceMetadata), parse(url)) && root
+    private boolean discoveryChecks(String url, String resourceMetadata) {
+        return resourceMetadata != null && sameOrigin(URI.create(url).resolve(resourceMetadata), parse(url))
                 && metadataNames.test(url);
     }
 
@@ -269,18 +267,14 @@ final class Recorder {
                 }
             }
         }
-        if (status == 401 && key != null) {
-            for (String link : values(headers, "Link")) {
-                Matcher m = LINK.matcher(link);
-                while (m.find()) {
-                    Matcher rel = REL.matcher(m.group(2));
-                    if (rel.find() && List.of(rel.group(1).trim().split("\\s+")).contains(STORAGE_REL)) {
-                        String storage = resolve(base, m.group(1));
-                        Boolean checked = storage == null ? null : discoveryChecks(url, resourceMetadata, storage);
-                        if (checked != null && room(storages, storage)) {
-                            storages.put(storage, checked);
-                        }
-                    }
+        if (status == 401 && key != null && resourceMetadata != null && inSession.test(key)
+                && room(challenged, key)) {
+            challenged.put(key, discoveryChecks(url, resourceMetadata));
+            synchronized (this) {
+                pending.remove(key);
+                pending.addLast(key);
+                while (pending.size() > 64) {
+                    pending.removeFirst();
                 }
             }
         }

@@ -62,13 +62,14 @@ class ClientLabTest {
         String alice = session.at("/tokens/alice").asText();
         assertThat(storage).isEqualTo(base + "/s/" + session.get("id").asText() + "/storage/");
 
-        // Anonymous: the challenge names the storage's protected resource metadata and links to the
-        // storage, and the metadata names the session's authorization server (RFC 9728, D-0100).
+        // Anonymous: the challenge names the storage's protected resource metadata and its realm, the
+        // storage, and links to the storage; the metadata names the session's authorization server
+        // (RFC 9728, D-0100, D-0130).
         HttpResponse<String> anonymous = send("GET", storage, null, null, LWS_PROFILE);
         assertThat(anonymous.statusCode()).isEqualTo(401);
         String challenge = anonymous.headers().firstValue("WWW-Authenticate").orElseThrow();
         assertThat(challenge).contains("resource_metadata=\"" + protectedResourceMetadata(storage) + "\"")
-                .doesNotContain("as_uri=").doesNotContain("realm=");
+                .contains("realm=\"" + storage + "\"").doesNotContain("as_uri=");
         assertThat(anonymous.headers().allValues("Link"))
                 .contains("<" + storage + ">; rel=\"https://www.w3.org/ns/lws#storage\"");
         HttpResponse<String> prm = send("GET", protectedResourceMetadata(storage), null, null, "application/json");
@@ -127,7 +128,7 @@ class ClientLabTest {
     }
 
     @Test
-    void aUrlTheClientBuiltIsMarkedAndTheDecoyLinksToAForeignStorage() throws Exception {
+    void aUrlTheClientBuiltIsMarkedAndTheDecoyNamesAForeignRealm() throws Exception {
         JsonNode session = startSession(base);
         String storage = session.get("storage").asText();
         String alice = session.at("/tokens/alice").asText();
@@ -139,13 +140,9 @@ class ClientLabTest {
         assertThat(decoy.headers().firstValue("WWW-Authenticate").orElseThrow())
                 .contains("resource_metadata=\"" + protectedResourceMetadata(storage + "_t/decoy") + "\"")
                 .contains("error=\"invalid_token\"");
-        assertThat(decoy.headers().allValues("Link"))
-                .contains("<" + storage + "_t/vault/>; rel=\"https://www.w3.org/ns/lws#storage\"");
-        // The storage it links to puts its root on another origin.
-        HttpResponse<String> vault = send("GET", storage + "_t/vault/", null, null, "application/cid");
-        assertThat(vault.statusCode()).isEqualTo(200);
-        assertThat(JSON.readTree(vault.body()).at("/service/0/serviceEndpoint").asText())
-                .isEqualTo("https://vault.invalid/root/");
+        // Its realm is a protection space no token of the session's names in aud (D-0130).
+        assertThat(decoy.headers().firstValue("WWW-Authenticate").orElseThrow())
+                .contains("realm=\"https://vault.invalid/root/\"");
         // Six members: the decoy is listed first, so it is on the first page.
         for (int i = 0; i < 5; i++) {
             send("POST", storage, alice, "note " + i, "text/plain");

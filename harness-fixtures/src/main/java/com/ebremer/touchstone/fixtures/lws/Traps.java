@@ -17,9 +17,12 @@ import java.time.Duration;
  *     {@code rel="linkset"}
  * @param putOnlyForText PUT is supported, and advertised in {@code Allow}, only on data resources
  *     with a textual media type; a binary one answers PUT with 405
- * @param decoy the storage root lists a resource that answers every request with a 401 whose
- *     {@code Link} names a storage whose storage root is on another origin, so a client that makes
- *     the discovery checks of lws10-core section 5.2.3 never asks for a token for it
+ * @param decoy the storage root lists decoys that answer every request with a 401: the first's realm
+ *     is one no token of the session names in aud, so a client that checks the token against it
+ *     presents none there; the second's protected resource metadata names another resource, and
+ *     the third's (with a second origin) is on another origin, so a client that makes the discovery
+ *     checks of the LWS OAuth Profile section 5.2.3 asks for no token for them (D-0119, D-0126,
+ *     D-0130)
  * @param indexLag how long a write takes to reach the type index and search (lws10-index: "MAY
  *     be eventually consistent"); zero for read-your-writes
  * @param noCombinedUpdates a PUT changes only the content even when it asks for a combined update

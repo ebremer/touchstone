@@ -697,7 +697,9 @@ public final class ClientLab implements AutoCloseable {
             String auth = request.getHeaders().get(HttpHeader.AUTHORIZATION);
             String key = auth != null && auth.regionMatches(true, 0, "Bearer ", 0, 7) ? auth.substring(7).trim() : null;
             if (!s.keyMatches(key)) {
-                response.getHeaders().put(HttpHeader.WWW_AUTHENTICATE, "Bearer realm=\"touchstone-client-session\"");
+                // A realm is an absolute URI, as the LWS OAuth Profile has it of the session's storage.
+                response.getHeaders().put(HttpHeader.WWW_AUTHENTICATE, "Bearer realm=\"" + config.publicBase()
+                        + "/sessions/" + s.id + "\"");
                 error(response, callback, 401, "unauthorized", "the session API takes the session key as a Bearer token");
                 return;
             }

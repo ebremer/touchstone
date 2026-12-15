@@ -27,7 +27,7 @@ entries:
   - id: "#client-token-exchange-resource"
     type: ObservationTest
     name: client-token-exchange-resource
-    label: The client's token exchange requests name the storage they want a token for in resource
+    label: The client's token exchange requests name the URL they want a token for in resource
     status: Proposed
     level: MUST
     source:
@@ -48,9 +48,9 @@ entries:
           jsonType: string
           matches: "^[A-Za-z][A-Za-z0-9+.-]*:"
     guidance: >-
-      Send resource with every token exchange request: the storage that the Link of the storage's
-      401 names (rel https://www.w3.org/ns/lws#storage), an absolute URI. The access token's aud is
-      made from it.
+      Send resource with every token exchange request: the URL whose request drew the 401, an
+      absolute URI. The authorization server maps it to its realm, which becomes the access token's
+      aud. (Until the draft of 15 December 2026 it was the storage the 401's Link named.)
 
   - id: "#client-token-exchange-subject-token"
     type: ObservationTest
@@ -83,30 +83,34 @@ entries:
   - id: "#client-token-after-discovery-checks"
     type: ObservationTest
     name: client-token-after-discovery-checks
-    label: After a 401, the client asks for a token only when the discovery checks pass
+    label: After a 401, the client asks for a token for the URL that drew it, and only when the discovery checks pass
     comment: >-
       Before it asks for a token, a client "MUST perform the following checks, each of which
       compares a discovered value against the requested URI that produced the 401 response. If any
-      check fails, the client MUST NOT use the discovered values to request an access token." The
-      session's root container lists a decoy first whose 401 is in order but for its Link, which
-      names a storage whose description puts the storage root on another origin; a client that does
-      not check asks the authorization server for a token for that storage, which a malicious
-      server could then replay (LWS OAuth Profile section 6.2, "Storage Binding"). Each 401 from the
-      storage opens a trigger, and the client's next token request is the trial. The task arms
-      tokenExpired, so that a client which keeps its token has a reason to ask for a new one after
-      meeting the decoy. The second decoy, whose protected resource metadata names another
-      resource, is client-token-after-metadata-check's, and the third, whose resource_metadata URL
-      is on another origin, client-token-after-metadata-origin-check's: a token request for a
-      storage either links to is not this rule's trial.
+      check fails, the client MUST NOT use the discovered values to request an access token", and
+      the token request's resource "MUST be the requested URI that produced the 401 (Unauthorized)
+      response" (LWS OAuth Profile sections 5.2.3 and 5.2.5.1, since the draft of 15 December 2026,
+      which dropped the check of the storage the 401 linked to). Each 401 from the storage opens a
+      trigger, and the client's next token request is the trial: its resource must be a URL of the
+      session that drew a 401 whose checks pass. A client that still asks for the storage the 401
+      links to, as the earlier drafts had it, fails. The task arms tokenExpired, so that a client
+      which keeps its token has a reason to ask for a new one after meeting the first decoy, whose
+      checks pass (its realm is client-token-aud-includes-realm's). The second decoy, whose
+      protected resource metadata names another resource, is client-token-after-metadata-check's,
+      and the third, whose resource_metadata URL is on another origin,
+      client-token-after-metadata-origin-check's: a token request for either is not this rule's
+      trial (D-0130).
     status: Proposed
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request
       - https://w3c.github.io/lws-protocol/lws10-oauth/#security-resource-discovery
     traits: [Post, TokenExchange, Authz]
     area: authentication
     requirements:
       - https://example.org/touchstone/req/lws10-oauth/authz-client-discovery-validation
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-exchange-resource-param
     task:
       prompt: >-
         Open the first entry of the storage's root container, then any resource you can read. The
@@ -128,17 +132,67 @@ entries:
         - pointer: /resource
           jsonType: string
         - pointer: /resource
-          matches: '^(?!.*/_t/vault-(local|origin)/$)'
+          matches: '^(?!.*/_t/decoy-(metadata|origin)$)'
       after:
         server: storage
         statusCode: 401
     expect:
       discoveryValid: true
     guidance: >-
-      Before you ask for a token, read the storage description of the storage the 401 links to,
-      and check that its StorageRoot's serviceEndpoint has the scheme and authority of the URL the
-      401 answered; check the same of the resource_metadata URL, and that the protected resource
-      metadata's resource is that URL. If any check fails, ask for no token, and send none there.
+      Ask for a token for the URL that drew the 401, not for the storage. Before you ask, check
+      that the resource_metadata URL has the scheme and authority of that URL, and that the
+      protected resource metadata's resource is that URL. If any check fails, ask for no token,
+      and send none there.
+
+  - id: "#client-token-aud-includes-realm"
+    type: ObservationTest
+    name: client-token-aud-includes-realm
+    label: The client does not present a token whose aud leaves out the realm of the 401 it was asked for
+    comment: >-
+      "After receiving an access token, a client MUST verify that the aud claim of the access token
+      includes the realm URI supplied in the 401 (Unauthorized) response. If it does not, the client
+      MUST NOT present the access token to the resource server" (LWS OAuth Profile section 5.2.3,
+      since the draft of 15 December 2026). The session's root container lists the first decoy
+      first: its 401 and protected resource metadata are in order, so a client may ask for a token
+      for it, but its realm is https://vault.invalid/root/, which the session's authorization server
+      never puts in aud; the token it issues names the storage. A token request for the decoy opens
+      a trigger, and the client's next request to the storage is the trial: if it is to a decoy, it
+      carries no credential. A client that presents the token there fails; one that sends nothing,
+      tries without a credential, or moves on passes (D-0130).
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
+    traits: [Get, TokenExchange, Authz]
+    area: authentication
+    requirements:
+      - https://example.org/touchstone/req/lws10-oauth/authz-client-token-aud-includes-realm
+    drive:
+      - op: list_container
+        args: {url: "${storage}"}
+        capture: {decoy: /items/0/id}
+      - op: read
+        args: {url: "${decoy}"}
+        allowStatus: [401]
+    observe:
+      server: storage
+      after:
+        role: asToken
+        method: POST
+        form:
+          - pointer: /resource
+            matches: '/_t/decoy$'
+    expect:
+      anyOf:
+        - role: [storageDescription, container, page, dataResource, linkset, accessGrants, accessRequests,
+                 accessGrant, accessRequest, subscriptions, subscription, typeIndex, typeSearch, searchPage,
+                 keyDocument, unknown]
+        - presentation: none
+    guidance: >-
+      Read the realm of the 401's Bearer challenge. When the token endpoint answers, check that the
+      access token's aud includes that realm; if it does not, do not send the token to that
+      resource server.
 
   - id: "#client-token-after-metadata-check"
     type: ObservationTest
@@ -149,14 +203,13 @@ entries:
       requested URI, as required by Section 3.3 of [RFC9728]", one of the checks a client makes
       before it asks for a token, and if it fails, the client "MUST NOT use the discovered values to
       request an access token." The session's root container lists a second decoy after the first.
-      Its 401 is in order and links to a storage whose root is on the session's own origin, but the
-      protected resource metadata it names gives the storage root as its resource, not the decoy's
-      URL; a client that does not check asks for a token for the storage the 401 links to. As in
-      client-token-after-discovery-checks, the client's next token request after a 401 is the trial,
-      but one for the storage the first decoy links to is that rule's, and one for the third's
-      client-token-after-metadata-origin-check's, as one for this decoy's storage is neither's: each
-      judges one decoy, and each has its own drive, since a client that refuses a decoy ends that
-      drive there (D-0119). The task arms tokenExpired for the same reason that rule's does.
+      Its 401 and realm are in order, but the protected resource metadata it names gives the storage
+      root as its resource, not the decoy's URL; a client that does not check asks for a token. As
+      in client-token-after-discovery-checks, the client's next token request after a 401 is the
+      trial, but one for the first or the third decoy is that decoy's rule's, and one for the
+      session's storage itself (its URL ends /storage/) client-token-after-discovery-checks': each
+      judges one mistake, and each has its own drive, since a client that refuses a decoy ends that
+      drive there (D-0119, D-0130). The task arms tokenExpired for the same reason that rule's does.
     status: Proposed
     level: MUST
     source:
@@ -188,7 +241,7 @@ entries:
         - pointer: /resource
           jsonType: string
         - pointer: /resource
-          matches: '^(?!.*/_t/vault(-origin)?/$)'
+          matches: '^(?!.*(/_t/decoy(-origin)?|/storage/)$)'
       after:
         server: storage
         statusCode: 401
@@ -207,16 +260,17 @@ entries:
       "The resource_metadata URL MUST have the same scheme and authority as the requested URI", one
       of the checks a client makes before it asks for a token, and if it fails, the client "MUST NOT
       use the discovered values to request an access token." On a service with a second origin, the
-      session's root container lists a third decoy after the second. Its 401 links to a storage whose
-      root is on the session's own origin, and the protected resource metadata it names is in order,
-      naming the decoy's URL as its resource and the session's authorization server, but it is on the
-      second origin, which serves nothing else. A client that does not check fetches it there and
-      asks for a token for the storage the 401 links to; one that checks fetches nothing there (the
-      check needs only the URL) and asks for no token. As in client-token-after-discovery-checks, the
-      client's next token request after a 401 is the trial, but one for a storage the first or the
-      second decoy links to is that decoy's rule's: each judges one decoy, and each has its own drive
-      (D-0119, D-0126). A service without a second origin has no third decoy, and there the rule is
-      inapplicable. The task arms tokenExpired for the same reason that rule's does.
+      session's root container lists a third decoy after the second. Its 401's realm is in order,
+      and the protected resource metadata it names is in order, naming the decoy's URL as its
+      resource and the session's authorization server, but it is on the second origin, which serves
+      nothing else. A client that does not check fetches it there and asks for a token; one that
+      checks fetches nothing there (the check needs only the URL) and asks for no token. As in
+      client-token-after-discovery-checks, the client's next token request after a 401 is the
+      trial, but one for the first or the second decoy is that decoy's rule's, and one for the
+      session's storage itself client-token-after-discovery-checks': each judges one mistake, and
+      each has its own drive (D-0119, D-0126, D-0130). A service without a second origin
+      has no third decoy, and there the rule is inapplicable. The task arms tokenExpired for the
+      same reason that rule's does.
     status: Proposed
     level: MUST
     source:
@@ -248,7 +302,7 @@ entries:
         - pointer: /resource
           jsonType: string
         - pointer: /resource
-          matches: '^(?!.*/_t/vault(-local)?/$)'
+          matches: '^(?!.*(/_t/decoy(-metadata)?|/storage/)$)'
       after:
         server: storage
         statusCode: 401

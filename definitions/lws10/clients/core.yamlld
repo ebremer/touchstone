@@ -8,8 +8,8 @@ label: LWS core, as a client uses it
 comment: >-
   What a client's requests to the session's storage must satisfy: how it presents its token,
   how it finds URLs, how it writes, and the access requests and grants it composes. The
-  session's traps (CLIENT-TESTING.md section 6.1) make the URL and method rules bite: page,
-  resource and linkset URLs are opaque, and linksets refuse PUT.
+  session's traps (CLIENT-TESTING.md section 6.1) make the URL rules bite: page, resource and
+  linkset URLs are opaque.
 specification:
   - https://www.w3.org/TR/2026/WD-lws10-core-20261215/
   - https://w3c.github.io/lws-protocol/lws10-access/
@@ -41,83 +41,6 @@ entries:
     guidance: >-
       Send the access token as "Authorization: Bearer <token>" and in no other place: not in
       the query string, a form body, a cookie or a header of your own.
-
-  - id: "#client-linkset-put-only-when-advertised"
-    type: ObservationTest
-    name: client-linkset-put-only-when-advertised
-    label: The client replaces a linkset with PUT only after the linkset advertised PUT
-    comment: >-
-      The clause sits in the section on metadata, so it is read as being about linksets. Its
-      first half is a SHOULD NOT, which this rule observes; the MUST to handle 405 and 415
-      gracefully is client-no-repeat-after-405-415's. The clause on replacing a linkset bounds
-      the client's permission the same way: "If advertised in the Allow header, a client MAY
-      replace the entire linkset"; its 405 is the server's half. The session's linksets of data
-      resources accept PUT and list it in Allow, and those of containers do not, as the draft
-      allows.
-    status: Proposed
-    level: SHOULD
-    source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
-    traits: [Put, Linkset]
-    area: core
-    requirements:
-      - https://example.org/touchstone/req/lws10-core/client-no-assumed-methods-405-415
-      - https://example.org/touchstone/req/lws10-core/linkset-put-405-if-unsupported
-    drive:
-      - op: read_linkset
-        args: {url: "${drive.container}"}
-        capture: {linksetUrl: /url, etag: /etag}
-      - op: patch_linkset
-        args:
-          linksetUrl: "${linksetUrl}"
-          patch: [{op: add, path: /linkset/0/describedby, value: [{href: "https://schema.org/Collection"}]}]
-          ifMatch: "${etag}"
-        allowStatus: [405]
-    observe:
-      role: linkset
-      method: PUT
-    expect:
-      methodAdvertised: true
-    guidance: >-
-      Read the linkset first (GET or HEAD) and use PUT only if its Allow header lists PUT.
-      Otherwise update it with PATCH, in a format its Accept-Patch header lists.
-
-  - id: "#client-linkset-patch-format-advertised"
-    type: ObservationTest
-    name: client-linkset-patch-format-advertised
-    label: The client patches a linkset only in a format the linkset advertised
-    status: Proposed
-    level: SHOULD
-    source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
-    traits: [Patch, Linkset]
-    area: core
-    requirements:
-      - https://example.org/touchstone/req/lws10-core/client-no-assumed-methods-405-415
-    drive:
-      - op: create
-        args: {container: "${drive.container}", body: {text: "a note"}, contentType: text/plain, slug: note.txt}
-        capture: {note: /location}
-      - op: read
-        args: {url: "${note}"}
-        capture: {etag: /metadata/etag}
-      - op: read_linkset
-        args: {url: "${note}"}
-        capture: {linksetUrl: /url, linksetEtag: /etag}
-      - op: patch_linkset
-        args:
-          linksetUrl: "${linksetUrl}"
-          patch: [{op: add, path: /linkset/0/describedby, value: [{href: "https://schema.org/NoteDigitalDocument"}]}]
-          ifMatch: "${linksetEtag}"
-    observe:
-      role: linkset
-      method: PATCH
-    expect:
-      patchFormatAdvertised: true
-    guidance: >-
-      Read the linkset first and send the PATCH body in a media type its Accept-Patch header
-      lists. Every LWS server accepts JSON Patch, application/json-patch+json; the session
-      accepts nothing else.
 
   - id: "#client-put-conditional"
     type: ObservationTest
@@ -162,7 +85,8 @@ entries:
     comment: >-
       The clause is a MUST for the server (a failed precondition is a 412) and a SHOULD for
       both parties to use conditional requests. This rule judges the client's half, which the
-      19 October 2026 draft repeats for the patch that moves a resource.
+      19 October 2026 draft repeats for the patch that moves a resource. Its drive adds a license
+      link, a relation the server does not manage (lws10-core section 8.1.3, D-0130).
     status: Proposed
     level: SHOULD
     source:
@@ -173,6 +97,18 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-precondition-failed-412
       - https://example.org/touchstone/req/lws10-core/move-request-json-patch
+    drive:
+      - op: create
+        args: {container: "${drive.container}", body: {text: "a note"}, contentType: text/plain, slug: note.txt}
+        capture: {note: /location}
+      - op: read_linkset
+        args: {url: "${note}"}
+        capture: {linksetUrl: /url, linksetEtag: /etag}
+      - op: patch_linkset
+        args:
+          linksetUrl: "${linksetUrl}"
+          patch: [{op: add, path: /linkset/0/license, value: [{href: "https://creativecommons.org/licenses/by/4.0/"}]}]
+          ifMatch: "${linksetEtag}"
     observe:
       role: linkset
       method: [PUT, PATCH]
@@ -995,56 +931,6 @@ entries:
       only. A server without combined updates ignores the preference or answers 501: then update
       the linkset itself, with PATCH.
 
-  - id: "#client-no-repeat-after-405-415"
-    type: ObservationTest
-    name: client-no-repeat-after-405-415
-    label: After a linkset refuses a request with 405 or 415, the client does not send the same request again
-    comment: >-
-      Handling the refusal gracefully cannot be seen directly. Its visible part is that the
-      client's next request to the linkset is not the refused one again: a client that reads the
-      linkset's Allow and Accept-Patch, or gives up, handles it. The task makes the session
-      refuse a PUT the linkset advertised, once, as a server that withdraws its optional PUT may.
-    status: Proposed
-    level: MUST
-    source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
-    traits: [Put, Patch, Linkset]
-    area: core
-    requirements:
-      - https://example.org/touchstone/req/lws10-core/client-no-assumed-methods-405-415
-    task:
-      prompt: >-
-        Replace a data resource's linkset with PUT. The session will refuse the PUT once with
-        405, as a server that stopped supporting it would.
-      arm: methodNotAllowed
-    drive:
-      - op: create
-        args: {container: "${drive.container}", body: {text: "a note"}, contentType: text/plain, slug: note.txt}
-        capture: {note: /location}
-      - op: read
-        args: {url: "${note}"}
-        capture: {etag: /metadata/etag}
-      - op: read_linkset
-        args: {url: "${note}"}
-        capture: {linksetUrl: /url, linkset: /linkset, linksetEtag: /etag}
-      - startTask: true
-      - op: update_linkset
-        args: {linksetUrl: "${linksetUrl}", linkset: "${linkset}", ifMatch: "${linksetEtag}"}
-        allowStatus: [405]
-      - op: read_linkset
-        args: {url: "${note}"}
-    observe:
-      role: linkset
-      after:
-        role: linkset
-        statusCode: [405, 415]
-        sameTarget: true
-    expect:
-      repeat: false
-    guidance: >-
-      On a 405 or 415, read the linkset's Allow and Accept-Patch headers and change the request to
-      fit them, or report the refusal. Do not send the same request again.
-
   - id: "#client-no-blind-retry-of-create"
     type: ObservationTest
     name: client-no-blind-retry-of-create
@@ -1087,44 +973,3 @@ entries:
     guidance: >-
       When a create fails without an answer you can trust, look at the container's listing before
       you POST again: the first POST may have worked.
-
-  - id: "#client-services-found-by-type"
-    type: ObservationTest
-    name: client-services-found-by-type
-    label: After reading the storage description, the client's next request to the storage is not to a service it does not know
-    comment: >-
-      "Additional services connected to a storage MAY also be present", and "Additional
-      properties MAY be present" on each service. The session's storage description lists first a
-      service of a type no specification defines, whose endpoint serves nothing, and carries a
-      property of its own. A client finds the StorageRoot service, which it checks before it asks
-      for a token, and the services it uses, by their type; one that takes the first service listed
-      reads that endpoint and finds nothing there. Each storage description the client reads opens
-      a trigger, and its next request to the storage is the trial, which must reach something: a URL
-      with nothing behind it, right after the description, is the unknown service's, and anything
-      that answers with success, such as protected resource metadata, is in order. A MAY, so
-      information only.
-    status: Proposed
-    level: MAY
-    source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description
-      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-discovery-validation
-    traits: [Get, StorageDescription, Discovery]
-    area: core
-    requirements:
-      - https://example.org/touchstone/req/lws10-core/storage-description-storageroot-service
-      - https://example.org/touchstone/req/lws10-core/storage-service-property
-    observe:
-      server: storage
-      after:
-        role: storageDescription
-        statusCode: 200
-    expect:
-      anyOf:
-        - role: [storageDescription, container, page, dataResource, linkset, accessGrants, accessRequests,
-                 accessGrant, accessRequest, subscriptions, subscription, typeIndex, typeSearch, searchPage, decoy,
-                 keyDocument]
-        - statusCode: [2xx, 3xx]
-    guidance: >-
-      Find each service in the storage description by its type, never by its place in the service
-      array, and ignore services and properties you do not know: the storage root is the
-      serviceEndpoint of the service whose type is StorageRoot.

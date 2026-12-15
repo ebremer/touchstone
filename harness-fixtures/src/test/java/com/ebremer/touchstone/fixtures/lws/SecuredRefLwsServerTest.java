@@ -57,7 +57,7 @@ class SecuredRefLwsServerTest {
         String metadata = storage.baseUri().resolve(RefLwsServer.PROTECTED_RESOURCE_METADATA
                 + aliceContainer.getRawPath()).toString();
         assertThat(challenge).startsWith("Bearer ").contains("resource_metadata=\"" + metadata + "\"")
-                .doesNotContain("as_uri=").doesNotContain("realm=");
+                .contains("realm=\"" + storage.audience() + "\"").doesNotContain("as_uri=");
         assertThat(r.headers().allValues("Link")).anyMatch(l -> l.contains("rel=\"https://www.w3.org/ns/lws#storage\""));
 
         HttpResponse<String> prm = http.send(HttpRequest.newBuilder(URI.create(metadata)).GET().build(),

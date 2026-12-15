@@ -92,7 +92,7 @@ NOT_JUDGED = {
     "lws10-core/subscription-request-additional-fields": ("permission", "A client may send the further fields a subscription type asks for; either way is allowed."),
     "lws10-notifications-webhook/subscription-expires-optional": ("permission", "A client may ask for an expiry or not; either is allowed."),
     "lws10-core/pagination-first-page-flow": ("permission", "Its keyword lets servers offer direct access to pages. The flow it describes for clients, following the links given, is judged by `client-page-urls-issued`."),
-    "lws10-core/prefer-link-relations-filtering": ("permission", "A client may use the preference or not, and the draft leaves its syntax for naming relations open."),
+    "lws10-core/linkset-user-defined-links": ("permission", "A client may add or remove links of relations the server does not manage, or not; either is allowed. Its writes to a linkset are judged by `client-linkset-write-conditional`."),
     "lws10-index/query-safe-idempotent": ("permission", "A client may repeat, retry or cache a search; each is allowed."),
     "lws10-index/type-filter": ("permission", "A client may filter by type or not; either is allowed."),
     "lws10-index/client-415-accept-query": ("permission", "A client may consult Accept-Query after a 415. While the session accepts only the baseline format, doing so looks the same as `client-query-baseline-after-415` (D-0078)."),

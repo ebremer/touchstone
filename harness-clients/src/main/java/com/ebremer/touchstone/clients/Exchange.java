@@ -62,8 +62,8 @@ record Exchange(long seq, String at, long millis, String method, String url,
      * @param audienceIncludesAs whether the credential's aud names the session's authorization
      *     server, or null
      * @param identifiersAgree whether the credential's sub, iss and client_id agree, or null
-     * @param discoveryValid whether a token request's resource is a storage a 401 named for a
-     *     URL whose discovery checks pass, or null
+     * @param discoveryValid whether a token request's resource is a URL that drew a 401 whose
+     *     discovery checks pass, or null
      * @param deliverySignature for a delivery, how its signature was made: genuine, or the forgery it
      *     carries; null for anything else
      * @param inboxShared for a subscription request, whether a subscription the storage holds
