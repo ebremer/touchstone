@@ -33,11 +33,13 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
   → **Done (D-0131)**, merged into master 2026-12-15.
 - [ ] **Pins:** lws-client `2d477e9` (the Swift 6.4 fix) in `clients/Dockerfile` and `lws-drupal/Dockerfile` once it is
   pushed; until then `interop-all.sh` needs `--client-source`.
-- [ ] **Publish** the three pages (built, in the deploy repo's `ebremer.com/pages/pending-20261215/`) when ebremer.com's
-  ssh answers again.
+- [x] **Publish** the three pages. → **Done** 2026-12-15: /lws/conformance revision 770, /lws/conformance/clients 771,
+  /lws/interop 772.
 - [ ] **SAI-JS:** an authenticated target and a client would need ID-JAG (its authorization agent's token chain), which
   no LWS suite has; ask the WG and the SAI authors.
-- [ ] **Deploy** the harness (D-0130) and these targets to vulcan and ebremer.com.
+- [x] **Deploy** the harness (D-0130) and these targets to vulcan and ebremer.com. → **Done** 2026-12-15: master
+  `8428e29` on both; vulcan's router, halcyon, lws-server, lws-drupal, sparq-lws and the new sai rebuilt (not the interop
+  set's clients image: lws-client `e95b8da` does not build); `docker-sai` run on vulcan 63/12/3/191, as the local one.
 
 ## 2026-12-15 — the specifications of 15 December 2026 (D-0130)
 
