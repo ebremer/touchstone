@@ -6668,3 +6668,82 @@ is misspelled in section 8.1.1.
 
 Drafted by agents on branch `catalog/drafts-2026-12-15` (with `-odrl` and `-clients`, merged into it), at Erich's
 request; nothing merged into master, nothing deployed.
+Merged into master at Erich's request (2026-12-15), with D-0131; nothing deployed.
+
+### D-0131 — the servers and clients Touchstone tests, at their latest versions (15 December), and the SAI-JS data server, anonymous only
+2026-12-15. Erich asked for every server and client Touchstone tests to be at its latest version, and for the client and
+server of SAI-JS (https://sai.js.org/) to be added; then, SAI-JS's authentication being what it is (below), for its data
+server to be added as a limited, anonymous-only target. Each pin against its upstream that afternoon, from D-0129's:
+
+| Implementation | D-0129 | Now |
+|---|---|---|
+| Halcyon (`master`) | `d4f89d3` | `95c28c1`: the specifications of 14 and 15 December (#323 metadata, #325 the realm, #324 ODRL policies) |
+| lws-server (`master`) | `6a3b2fe` | `87aca07`: the same drafts |
+| lws-drupal (`main`) | `190de7a` | `85b1695` (R6): the same drafts |
+| lws-client, in lws-drupal and the clients image | `1e3cf56` | `e95b8da`: the drafts of 15 December in all eleven languages |
+| sparq-lws-core (`main`) | `57f9f35` | `9e28048`: 109 commits, mostly the zk crates; sparq-lws-core's own (history, CRDT, WAC) name no draft of 23 November or later |
+| Factoidal, server and client | 0.41.0 | 0.42.0 (npm, 9 December, tagged `v0.42.0`) |
+| Community Solid Server | PR #126, `ed404e9` | unchanged: still the PR's head |
+| lwsd | `v0.0.7`, `c7fb260` | unchanged: still its newest tag and npm version |
+
+**SAI-JS** (hackers4peace/sai-js, v1.0.0, 30 November; MIT) implements Solid Application Interoperability. Its data server
+is a fork of the Community Solid Server with LWS (elf-pavlik/CommunitySolidServer, branch `lws-sai`, 8.0.0-alpha.3, on top
+of the PR #126 work of 6 November) configured with SAI's components; its client is `@hackers4peace/sai-auth` 1.0.0, a
+library (browsers and Node). Neither fits Touchstone as it is:
+- a SAI storage accepts **only ID-JAG subject tokens** (the IETF OAuth Identity Assertion JWT Authorization Grant draft),
+  minted by SAI's own authorization agent from the user's credential, with the access the user's SAI grants give carried
+  in the token; no LWS authentication suite issues one, so neither Touchstone's identities nor its client sessions can
+  get a token there, and `sai-auth` asks the user's authorization agent for an ID-JAG before it asks a storage for a token;
+- its deployment serves each storage on a subdomain over HTTPS, with Postgres, Fuseki, Temporal and S3 (Garage) behind it.
+
+So **`targetservers/sai`** runs the data server's code without SAI's authorization (decided by Erich: "a limited
+anonymous-only target"): sai-js `main` `e99a2e2` and the fork at `ed92249`, both built from source (neither the fork's
+`dist/` nor `sai-components` is published), with SAI's LWS handler, its storage role describer (`DataStorage` in the
+storage description) and its NDJSON notifications, but data on disk, pods by path, CSS's allow-all authorization and one
+seeded pod. Two parts of SAI's configuration are left out: its access service describer (the owner-scoped access request
+and grant services are its authorization agent's, and its pod endpoint store makes a dependency cycle without SAI's
+storage configuration) and its Postgres-backed stores. `run-all.sh` takes **`TS_AUTH=none`**: no key, no token, no
+`Authentication` capability, the run root made anonymously. The router keeps the path prefix for it, as for CSS. No
+client of SAI-JS is driven: an adapter for `sai-auth` would stop at its first token request.
+
+**Runs** (local, `run-all.sh` on Erich's PC, Touchstone `catalog/drafts-2026-12-15` + these pins: 269 server tests). The
+first `run-all.sh` of all seven was stopped by the PC running low on memory during sparq-lws's run; sparq-lws and SAI
+were run afterwards on their own.
+
+| Target | Run | Passed | Failed | cantTell | Inapplicable | Verdict |
+|---|---|---:|---:|---:|---:|---|
+| lws-drupal | `5446663a` | 248 | 1 | 0 | 20 | conformant |
+| lws-server | `2c6742c1` | 244 | 1 | 0 | 24 | conformant |
+| halcyon | `19408adc` | 240 | 2 | 0 | 27 | conformant |
+| factoidal | `0d8f8765` | 180 | 48 | 0 | 41 | not conformant |
+| sparq-lws | `33d44dc2` | 130 | 22 | 0 | 117 | not conformant (18 MUST) |
+| lwsd | `b37286fd` | 91 | 55 | 0 | 123 | not conformant (49 MUST) |
+| css | `0ed660c6` | 90 | 44 | 19 | 116 | not conformant (54 MUST) |
+| sai | `8fae6275` | 63 | 12 | 3 | 191 | not conformant (14 MUST) |
+
+The three servers on the drafts of 15 December pass every new test of D-0130; their failures are the SHOULD
+`move-preserves-identifier` (all three) and Halcyon's SHOULD `post-to-non-container-405`. The other five are on drafts
+before 23 November (SAI's fork included): the storage description's media type and model, members' `representations`, the
+read-only links and description resources, and, for sparq-lws-core, access documents as ODRL policies.
+
+**Clients.** `touchstone drive` on this PC (local client-session service with a second origin, 59 rules): all eleven
+lws-client languages at `e95b8da` 58/0/1, no MUST failure in 45 of 46; Factoidal 0.42.0 39/2/18 (it asks for a token for
+the storage a 401 links to, `client-token-after-discovery-checks`, and subscribes as `application/lws+json`; its adapter
+cannot express access documents as ODRL policies, so the access rules are untested). **lws-client's Swift client does
+not compile with Swift 6.4** at `e95b8da` (a function reference a new default argument breaks); its column, and the
+interop run's clients image (`--client-source`), are lws-client `2d477e9`, which fixes that one line and is now its
+`main` (not pushed). The pins stay at `e95b8da` until it is.
+
+**Interop.** `interop-all.sh --factoidal-client --client-source <2d477e9>`: **34 of 96**. Every lws-client language works
+with Halcyon, lws-drupal and lws-server; lwsd and the Community Solid Server refuse a token for a URL that is not a
+storage (`invalid_target`), Factoidal and sparq-lws-core the new subscription media type (415) and access documents in the
+new shape (400), and lws-client finds SAI's storage description typed a Container. Factoidal's client works with SAI only.
+Two fixes to the runner: its linkset step added a `describedby` link, read-only since D-0130, so every server on the new
+drafts refused it (it adds a `license` link now); and `--factoidal-client` mounts Touchstone's `driver/` into the clients'
+driver and registers Factoidal's adapter, as earlier runs did with a local copy of the script.
+
+The pages (/lws/conformance, /lws/conformance/clients, /lws/interop) are built from these runs; publishing waits on
+ebremer.com's ssh, which timed out all evening.
+
+Drafted by an agent on branch `pins/2026-12-15` (on `catalog/drafts-2026-12-15`), at Erich's request, and merged into
+master at his request (2026-12-15); nothing deployed.

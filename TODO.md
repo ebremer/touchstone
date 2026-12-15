@@ -26,13 +26,26 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-15 — the servers and clients at their latest versions, and SAI-JS (D-0131)
+
+- [x] Every pin at its upstream's latest (Halcyon 95c28c1, lws-server 87aca07, lws-drupal 85b1695, lws-client e95b8da,
+  sparq 9e28048, Factoidal 0.42.0); the SAI-JS data server, anonymous only; local runs, clients and interop.
+  → **Done (D-0131)**, merged into master 2026-12-15.
+- [ ] **Pins:** lws-client `2d477e9` (the Swift 6.4 fix) in `clients/Dockerfile` and `lws-drupal/Dockerfile` once it is
+  pushed; until then `interop-all.sh` needs `--client-source`.
+- [ ] **Publish** the three pages (built, in the deploy repo's `ebremer.com/pages/pending-20261215/`) when ebremer.com's
+  ssh answers again.
+- [ ] **SAI-JS:** an authenticated target and a client would need ID-JAG (its authorization agent's token chain), which
+  no LWS suite has; ask the WG and the SAI authors.
+- [ ] **Deploy** the harness (D-0130) and these targets to vulcan and ebremer.com.
+
 ## 2026-12-15 — the specifications of 15 December 2026 (D-0130)
 
 - [x] Re-baseline on the core WD of 15 December 2026 and the editor's drafts at w3c/lws-protocol `c7e94f0`
   (#323 metadata, #325 the realm, #324 ODRL policies): 341 requirements, 269 server tests, 59 client rules,
   format 0.21.0. → **Done (D-0130)** on branch `catalog/drafts-2026-12-15`, not merged.
 - [ ] **Erich: review** D-0130's six points.
-- [ ] **Merge** `catalog/drafts-2026-12-15` into master (and delete it with `-odrl` and `-clients`).
+- [x] **Merge** `catalog/drafts-2026-12-15` into master (and delete it with `-odrl` and `-clients`). → **Done** 2026-12-15.
 - [ ] **Deploy** to vulcan and ebremer.com, and re-run the target servers and the clients: every target should
   now fail the realm, read-only-link, description-resource and access tests until it follows the new drafts.
 - [ ] **Drop** the fallback for a challenge without `realm` once the targets send one.
