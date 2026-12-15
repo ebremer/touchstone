@@ -36,7 +36,7 @@
   {
    "i": 4,
    "slug": "oauth-profile-conformance",
-   "summary": "An LWS Server conforms to the requirements for a storage server, and an LWS Client to those for a client, in the LWS OAuth Profile.",
+   "summary": "An LWS Server conforms to the requirements for a resource server, and an LWS Client to those for a client, in the LWS OAuth Profile.",
    "appliesTo": [
     "Server",
     "Client"

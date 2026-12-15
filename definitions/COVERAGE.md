@@ -7,16 +7,16 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **262 tests**: 189 MUST, 55 SHOULD, 18 MAY; 175 validation tests, 87 negative tests.
-- **59 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 43 MUST, 11 SHOULD, 5 MAY. They cite 68 of the 89 requirements that bind a client or a receiver; the other 21 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 5 obligations that do not show in what a client sends, 0 checks the session's one origin never puts to the test, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
-- **296 catalog requirements** cited, 256 of the 278 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
+- **269 tests**: 196 MUST, 55 SHOULD, 18 MAY; 181 validation tests, 88 negative tests.
+- **59 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 46 MUST, 9 SHOULD, 4 MAY. They cite 76 of the 99 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
+- **306 catalog requirements** cited, 266 of the 292 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
 - **manifests/ (retired, D-0055):** 30 of its 33 tests have a successor; the other 3 were dropped because the specification no longer says what they tested (table 2).
 
 | Module | Tests | MUST | SHOULD | MAY |
 |---|---:|---:|---:|---:|
 | `access/manifest` | 11 | 5 | 4 | 2 |
-| `access/odrl/manifest` | 8 | 8 | 0 | 0 |
+| `access/odrl/manifest` | 10 | 10 | 0 | 0 |
 | `auth/cid/manifest` | 22 | 22 | 0 | 0 |
 | `auth/oidc/manifest` | 6 | 6 | 0 | 0 |
 | `auth/saml/manifest` | 3 | 3 | 0 | 0 |
@@ -25,11 +25,11 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `core/containers` | 25 | 15 | 5 | 5 |
 | `core/data_resources` | 24 | 9 | 14 | 1 |
 | `core/discovery` | 8 | 7 | 1 | 0 |
-| `core/linksets` | 13 | 9 | 2 | 2 |
+| `core/linksets` | 19 | 15 | 2 | 2 |
 | `core/moving` | 22 | 15 | 7 | 0 |
 | `core/notifications` | 17 | 14 | 2 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
-| `core/storage_authorization` | 20 | 20 | 0 | 0 |
+| `core/storage_authorization` | 19 | 19 | 0 | 0 |
 | `index/manifest` | 43 | 32 | 6 | 5 |
 | `notifications/webhook/manifest` | 11 | 8 | 1 | 2 |
 
@@ -100,7 +100,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `core/etag-on-head-and-container-listing` | `core/conditional_requests#conditional-get-container-304`, `core/containers#container-head-parity`, `core/data_resources#data-resource-head-parity` |
 | `core/head-parity` | `core/data_resources#data-resource-head-parity` |
 | `core/link-up-on-resources` | `core/data_resources#createDataResource`, `core/data_resources#readDataResource`, `core/data_resources#data-resource-head-parity` |
-| `core/linkset-discovery-and-patch-advertisement` | `core/linksets#getLinkset`, `core/linksets#linkset-advertises-patch` |
+| `core/linkset-discovery-and-patch-advertisement` | `core/linksets#getLinkset` |
 | `core/patch-merge-patch-baseline` | None. The 5 October 2026 draft made JSON Patch the baseline patch format in place of JSON Merge Patch; `core/data_resources#patch-json-patch-baseline` tests the new one. |
 | `core/post-to-non-container-405` | `core/data_resources#post-to-non-container-405` |
 | `core/put-replace-with-if-match` | `core/conditional_requests#update-changes-strong-etag`, `core/data_resources#updateDataResource` |
@@ -132,10 +132,12 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `getContainer-public-read` | Validation | MUST | Authentication | getContainer |
 | `readDataResource-public-read` | Validation | MUST | Authentication | readDataResource |
 | `access-grant-authenticated-agent` | Validation | MUST | Authentication |  |
+| `access-grant-container-target-not-contents` | Validation | MUST | Authentication |  |
+| `access-grant-asset-collection` | Validation | MUST | Authentication |  |
 | `access-grant-constraints-all-satisfied` | Validation | MUST | Authentication |  |
 | `access-grant-left-operands-accepted` | Validation | MUST | Authentication |  |
-| `access-grant-constraint-format` | Validation | MUST | Authentication |  |
-| `access-grant-constraint-type` | Validation | MUST | Authentication |  |
+| `access-grant-refinement-format` | Validation | MUST | Authentication |  |
+| `access-grant-refinement-type` | Validation | MUST | Authentication |  |
 | `access-grant-constraint-client` | Validation | MUST | Authentication |  |
 
 ### `auth/cid/manifest`
@@ -295,18 +297,24 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | Test | Type | Level | Requires | Mirrors |
 |---|---|---|---|---|
 | `getLinkset` | Validation | MUST |  | getLinkset |
-| `linkset-advertises-patch` | Validation | MUST |  |  |
 | `linkset-conditional-412` | Negative | MUST |  |  |
 | `linkset-conneg-vary` | Validation | SHOULD |  |  |
 | `linkset-unconditional-patch` | Validation | MAY |  |  |
-| `linkset-put-405-when-unsupported` | Negative | MUST |  |  |
 | `linkset-removed-with-resource` | Validation | MUST |  |  |
 | `linkset-ready-at-create` | Validation | MUST |  |  |
 | `linkset-up-not-redirected` | Negative | MUST |  |  |
 | `linkset-patch-stays-linkset` | Validation | MUST |  |  |
 | `linkset-patch-json-patch` | Validation | SHOULD |  |  |
-| `linkset-patch-preserves-server-links` | Validation | MUST |  |  |
+| `linkset-patch-preserves-server-links` | Negative | MUST |  |  |
 | `prefer-link-relations-tolerated` | Validation | MAY |  |  |
+| `linkset-server-links` | Validation | MUST |  |  |
+| `linkset-root-without-up` | Validation | MUST |  |  |
+| `linkset-anchors-explicit` | Validation | MUST |  |  |
+| `linkset-read-only-links-refused` | Negative | MUST |  |  |
+| `read-links-from-linkset` | Validation | MUST |  |  |
+| `description-resource-served` | Validation | MUST |  |  |
+| `description-removed-with-resource` | Validation | MUST |  |  |
+| `discovery-exposed-metadata-capability` | Validation | MUST |  |  |
 
 ### `core/moving`
 
@@ -374,7 +382,6 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `getContainer-private-unauthorized` | Negative | MUST | Authentication | getContainer-private-unauthorized, discovery-unauthorized-response-headers, authn-oidc-server-metadata-discovery |
 | `protected-resource-metadata` | Validation | MUST | Authentication |  |
 | `protected-resource-metadata-data-resource` | Validation | MUST | Authentication |  |
-| `storage-root-same-origin` | Validation | MUST | Authentication |  |
 | `notification-service-challenge` | Validation | MUST | Authentication, ReachableFixtures |  |
 | `getContainer-authenticated-owner` | Validation | MUST | Authentication | getContainer-authenticated-owner |
 | `createDataResource-unauthorized` | Negative | MUST | Authentication | createDataResource-unauthorized |
@@ -464,9 +471,9 @@ client sessions ([CLIENT-TESTING.md](../CLIENT-TESTING.md)) answer for the Clien
 
 | Role | Requirements | MUST | SHOULD | MAY | Cited by a test | Cited by a client rule |
 |---|---:|---:|---:|---:|---:|---:|
-| Server | 253 | 197 | 23 | 33 | 232 | 38 |
+| Server | 267 | 209 | 23 | 35 | 242 | 44 |
 | AuthorizationServer | 27 | 24 | 1 | 2 | 24 | 2 |
-| Client | 85 | 66 | 6 | 13 | 70 | 64 |
+| Client | 95 | 76 | 6 | 13 | 79 | 72 |
 | IdentityProvider | 16 | 15 | 1 | 0 | 16 | 6 |
 | Receiver | 4 | 4 | 0 | 0 | 4 | 4 |
 | Specification | 2 | 2 | 0 | 0 | 2 | 0 |
@@ -481,7 +488,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 
 | Level | Requirements | Judged by a client rule | Not judged: a permission | Not judged: unobservable | Not judged: the conformance class |
 |---|---:|---:|---:|---:|---:|
-| MUST | 70 | 60 | 0 | 5 | 5 |
+| MUST | 80 | 68 | 0 | 6 | 5 |
 | SHOULD | 6 | 6 | 0 | 0 | 0 |
 | MAY | 13 | 2 | 11 | 0 | 0 |
 
@@ -492,7 +499,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-access/access-extra-properties-allowed` | MAY | Server | Other properties may be present on access requests and access grants. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may add properties or not; either is allowed. |
 | `lws10-access/access-inbox-optional` | MAY | Server | The inbox property is optional. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may leave the inbox out. One it gives is judged by `client-access-document-inbox`. |
 | `lws10-access/access-inbox-uri` | MUST | Server | The inbox property value is a URI. | `access-grant-incomplete-refused` | `client-access-document-inbox` |
-| `lws10-access/access-jsonld-context-lws-v1` | MUST | Server | Access request/grant JSON-LD documents include an @context ordered set containing https://www.w3.org/ns/lws/v1; extension contexts are allowed. | `access-grant-document-shape`, `access-grant-extensions-accepted` | `client-access-document-context` |
+| `lws10-access/access-jsonld-context-lws-v1` | MUST | Server | Access request/grant JSON-LD documents include an @context whose value includes https://www.w3.org/ns/lws/v1 (no longer necessarily an ordered set); extension contexts are allowed, and an access profile may define its own context (the ODRL profile's is https://www.w3.org/ns/lws/odrl/v1). | `access-grant-document-shape`, `access-grant-extensions-accepted` | `client-access-document-context` |
 | `lws10-access/access-storage-required` | MUST | Server | The storage property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-document-storage` |
 | `lws10-access/access-storage-uri` | MUST | Server | The storage property value is a URI. | `access-grant-create` | `client-access-document-storage` |
 | `lws10-access/access-type-required` | MUST | Server | The type property on access requests and grants is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-grant-type`, `client-access-request-type` |
@@ -512,7 +519,6 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/capability-move-applies-to` | MUST | Server | The MoveResource appliesTo property is optional and, if present, a set of Storage Resource type names; absent, the capability covers data resources only. | `discovery-move-capability`, `move-container`, `move-container-refused-without-container-support` | *Not judged: unobservable.* As `capability-move-resource`: moving a container where only data resources move shows only as a refused patch of its linkset. |
 | `lws10-core/capability-move-preserves-identifier` | MUST | Server | The MoveResource preservesIdentifier property is optional and, if present, a boolean; absent, clients do not assume identifiers are preserved and rely on the update's response. | `discovery-move-capability`, `move-keeps-identifier-content-and-links` | *Not judged: unobservable.* Whether a client takes a moved resource's URI from the response shows only in what it requests next. The session's storage keeps identifiers, without saying so, so a client that assumes it is never caught out. |
 | `lws10-core/capability-move-resource` | MUST | Server | A storage that lets clients change the up link of a Storage Resource describes a MoveResource capability; clients do not assume the up link is modifiable without it. | `move-data-resource`, `move-refused-without-capability` | *Not judged: unobservable.* A client's assumption shows only as a patch of an up link the capability does not cover, a container's in a session, which the storage refuses; no rule yet tells such a patch from an edit of a container's other links. |
-| `lws10-core/client-no-assumed-methods-405-415` | MUST |  | Clients do not assume PUT or patch-format support unless advertised, and handle 405 and 415 gracefully. |  | `client-linkset-patch-format-advertised`, `client-linkset-put-only-when-advertised`, `client-no-repeat-after-405-415` |
 | `lws10-core/conformance-client-class` | MUST |  | An LWS Client is an HTTP client that complies with all relevant MUST statements, specifically those in the Operations and the Authentication and Authorization sections. |  | *Not judged: the conformance class.* The client conformance class itself: the session's verdict, which only MUST rules decide, answers for it. |
 | `lws10-core/create-container-type-link` | MUST | Server | Creating a container is signalled by a request Link header rel=type pointing at lws#Container; the server materializes a container accordingly. | `createContainer` | `client-create-container-type-link` |
 | `lws10-core/create-post-not-idempotent` | SHOULD |  | POST is not idempotent; clients should avoid unintentional retries or use unique identifiers. | `create-post-twice-distinct` | `client-no-blind-retry-of-create` |
@@ -520,13 +526,12 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/delete-if-match-optional` | MAY |  | DELETE targets the resource URI; clients may include If-Match for concurrency checks. | `conditional-delete-container-if-match-412`, `conditional-delete-stale-if-match-412` | `client-delete-conditional` |
 | `lws10-core/delete-non-empty-container-409-depth` | MUST | Server | Non-recursive DELETE of a non-empty container is rejected with 409; recursive deletion is requested via Depth: infinity. | `delete-container-recursive`, `delete-container-recursive-deep`, `delete-non-empty-container-409` | `client-delete-container-depth` |
 | `lws10-core/linkset-precondition-failed-412` | MUST | Server | A conditional PUT or PATCH on a linkset whose precondition fails is rejected with 412 Precondition Failed; servers and clients SHOULD use conditional requests there. | `linkset-conditional-412` | `client-linkset-write-conditional` |
-| `lws10-core/linkset-put-405-if-unsupported` | MUST | Server | PUT may replace the entire linkset if advertised; otherwise the server rejects it with 405 Method Not Allowed. | `linkset-put-405-when-unsupported` | `client-linkset-put-only-when-advertised` |
+| `lws10-core/linkset-user-defined-links` | MAY |  | Clients may freely add or remove links of relation types that are not server-managed, including links whose anchor is not the primary resource. | `linkset-patch-json-patch` | *Not judged: a permission.* A client may add or remove links of relations the server does not manage, or not; either is allowed. Its writes to a linkset are judged by `client-linkset-write-conditional`. |
 | `lws10-core/move-identifier-preserved` | MUST | Server | Servers should preserve the identifier of a moved resource and should declare whether they do with preservesIdentifier; absent it, clients do not assume they do. | `move-capability-declares-preserves-identifier`, `move-keeps-identifier-content-and-links`, `move-preserves-identifier` | *Not judged: unobservable.* The clients' half restates `capability-move-preserves-identifier`, unobservable for the same reason. |
 | `lws10-core/move-request-json-patch` | MUST | Server | A move is a JSON Patch of the resource's linkset replacing the up target, which servers must accept; clients should send If-Match, and servers may answer an unconditional one with 428. | `linkset-unconditional-patch`, `move-data-resource` | `client-linkset-write-conditional` |
-| `lws10-core/oauth-profile-conformance` | MUST | Server | An LWS Server conforms to the requirements for a storage server, and an LWS Client to those for a client, in the LWS OAuth Profile. |  | *Not judged: the conformance class.* That a client conforms to the LWS OAuth Profile's client requirements: the session's verdict on the rules citing them answers for it, as for the conformance class. |
+| `lws10-core/oauth-profile-conformance` | MUST | Server | An LWS Server conforms to the requirements for a resource server, and an LWS Client to those for a client, in the LWS OAuth Profile. |  | *Not judged: the conformance class.* That a client conforms to the LWS OAuth Profile's client requirements: the session's verdict on the rules citing them answers for it, as for the conformance class. |
 | `lws10-core/pagination-first-page-flow` | MAY | Server | The composite resource URI yields the first page; servers may support direct access to specific pages. | `pagination-first-page` | *Not judged: a permission.* Its keyword lets servers offer direct access to pages. The flow it describes for clients, following the links given, is judged by `client-page-urls-issued`. |
 | `lws10-core/pagination-uris-opaque` | SHOULD |  | Pagination URIs are opaque; clients use the URIs the server provides. |  | `client-page-urls-issued` |
-| `lws10-core/prefer-link-relations-filtering` | MAY |  | Clients may use Prefer with lws#PreferLinkRelations to include or omit specific relations. | `prefer-link-relations-tolerated` | *Not judged: a permission.* A client may use the preference or not, and the draft leaves its syntax for naming relations open. |
 | `lws10-core/put-clients-use-conditional-requests` | SHOULD | Server | Clients SHOULD make PUT conditional (RFC 9110) to avoid overwriting concurrent changes; PUT is idempotent for existing resources. |  | `client-put-conditional` |
 | `lws10-core/subscription-create-post-lws-profile` | MUST |  | A subscription is created by an authenticated POST to the NotificationService endpoint whose body uses application/ld+json with the LWS profile and conforms to the profile. | `subscription-create` | `client-subscription-media-type` |
 | `lws10-core/subscription-request-additional-fields` | MAY |  | A subscription request may carry further fields required by its subscription type. | `subscription-create` | *Not judged: a permission.* A client may send the further fields a subscription type asks for; either way is allowed. |
@@ -558,24 +563,36 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-oauth/authn-issuer-claim-uri` | MUST | IdentityProvider | The issuer claim is required and its value is a URI. | `authn-cid-didkey-missing-issuer` | `client-cid-issuer-claim` |
 | `lws10-oauth/authn-subject-claim-uri` | MUST | IdentityProvider | The subject claim is required and its value is a URI. | `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
 | `lws10-oauth/authz-bearer-presentation-rfc6750` | MUST |  | Clients present access tokens via the Authorization header per RFC 6750. | `getContainer-authenticated-owner` | `client-token-in-authorization-header` |
-| `lws10-oauth/authz-client-discovery-validation` | MUST |  | Before requesting an access token a client performs the discovery checks against the requested URI, and does not use the discovered values if any check fails. |  | `client-challenge-extra-params-tolerated`, `client-token-after-discovery-checks`, `client-token-after-metadata-check`, `client-token-after-metadata-origin-check` |
+| `lws10-oauth/authz-client-discovery-validation` | MUST |  | Before requesting an access token, a client checks every value the resource server's 401 supplied against the requested URI, and uses none of them if any check fails. |  | `client-challenge-extra-params-tolerated`, `client-token-after-discovery-checks`, `client-token-after-metadata-check`, `client-token-after-metadata-origin-check` |
 | `lws10-oauth/authz-client-prm-resource-matches` | MUST | Server | The resource value of the protected resource metadata document is identical to the requested URI (RFC 9728 section 3.3). | `notification-service-challenge`, `protected-resource-metadata`, `protected-resource-metadata-data-resource` | `client-token-after-metadata-check` |
 | `lws10-oauth/authz-client-resource-metadata-same-origin` | MUST | Server | The resource_metadata URL has the same scheme and authority as the requested URI. | `getContainer-private-unauthorized` | `client-token-after-metadata-origin-check` |
-| `lws10-oauth/authz-client-storage-root-same-origin` | MUST | Server | The client obtains the storage description of the storage the Link header names, whose StorageRoot serviceEndpoint has the same scheme and authority as the requested URI. | `storage-root-same-origin` | `client-services-found-by-type`, `client-token-after-discovery-checks` |
-| `lws10-oauth/authz-token-exchange-resource-param` | MUST | AuthorizationServer | The resource parameter is a required URI that populates aud, and is the URI of the storage that contains the requested resource, as the 401's Link header gave it; requests naming unknown or untrusted storages are rejected. | `authz-token-exchange-invalid-resource`, `authz-token-exchange-missing-resource`, `authz-token-exchange-valid` | `client-token-exchange-resource` |
+| `lws10-oauth/authz-client-token-aud-includes-realm` | MUST |  | After receiving an access token, a client verifies that its aud claim includes the realm URI of the 401, and does not present the token to the resource server if it does not. |  | `client-token-aud-includes-realm` |
+| `lws10-oauth/authz-token-exchange-resource-param` | MUST | AuthorizationServer | The token request's resource parameter (RFC 8707) is required and is the requested URI that produced the 401; the authorization server maps it to its realm URI for the aud claim, and rejects a resource outside the realms it issues tokens for with invalid_target. | `authz-token-exchange-invalid-resource`, `authz-token-exchange-missing-resource`, `authz-token-exchange-valid` | `client-token-after-discovery-checks`, `client-token-exchange-resource` |
 | `lws10-oauth/authz-token-exchange-subject-token-param` | MUST | AuthorizationServer | The subject_token parameter is required and carries a valid subject token such as an authentication credential. | `authz-token-exchange-missing-subject-token`, `authz-token-exchange-valid` | `client-token-exchange-subject-token` |
-| `lws10-oauth/conformance-product-classes` | MUST | Server, AuthorizationServer | The profile has three conformance classes, a client, an authorization server and a storage server; a product conforms if it complies with every MUST that applies to its class. |  | *Not judged: the conformance class.* The LWS OAuth Profile's conformance classes: for a client, the session's verdict on the rules citing the profile answers for it. |
+| `lws10-oauth/conformance-product-classes` | MUST | Server, AuthorizationServer | The profile has three conformance classes, a client, an authorization server and a resource server; a product conforms if it complies with every MUST that applies to its class. |  | *Not judged: the conformance class.* The LWS OAuth Profile's conformance classes: for a client, the session's verdict on the rules citing the profile answers for it. |
 | `lws10-odrl-profile/conformance-product-classes` | MUST | Server | A server that advertises the profile and a client that uses it conform if they comply with every MUST that applies to them. |  | *Not judged: the conformance class.* The conformance classes of the LWS ODRL Access Profile: for a client using the profile, the session's verdict on the rules citing it answers for it. |
+| `lws10-odrl-profile/policy-action-create-target` | MUST | Server | For create, a single-resource target is a container (create directly in it); an asset-collection target allows creating in any member container, provided the new resource is itself a member satisfying all refinements. |  | *Not judged: unobservable.* Whether a create permission's single target is a container depends on what the URI names, which a request alone does not show; the session's tasks grant read and modify only. |
 | `lws10-odrl-profile/policy-action-required` | MUST | Server | The action property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-action` |
-| `lws10-odrl-profile/policy-action-values` | MUST | Server | The action property is a collection of server-recognized operation strings; read, modify, create and delete are mandatory to support. | `access-grant-authenticated-agent` | `client-access-policy-action` |
+| `lws10-odrl-profile/policy-action-values` | MUST | Server | A permission's action is a collection of server-recognized operation strings; read, modify, create and delete are mandatory to support. | `access-grant-authenticated-agent` | `client-access-policy-action` |
 | `lws10-odrl-profile/policy-assignee-required` | MUST | Server | The assignee property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-assignee` |
-| `lws10-odrl-profile/policy-assignee-uri-foaf-agent` | MUST | Server | The assignee is a URI; public access may be assigned via foaf:Agent. | `getContainer-public-read`, `readDataResource-public-read` | `client-access-policy-assignee` |
-| `lws10-odrl-profile/policy-constraint-objects` | MUST | Server | The constraint property, if present, is a collection of constraint objects with the defined members. | `access-grant-constraints-all-satisfied`, `access-grant-left-operands-accepted` | `client-access-policy-constraint` |
+| `lws10-odrl-profile/policy-assignee-uri-foaf-agent` | MUST | Server | The assignee is a URI; public access may be assigned via foaf:Agent, which denotes the PartyCollection of all agents, unauthenticated ones included. | `getContainer-public-read`, `readDataResource-public-read` | `client-access-policy-assignee` |
+| `lws10-odrl-profile/policy-assigner-required-in-grant` | MUST | Server | Every permission of an access grant has an assigner (ODRL Agreement); in an access request it is optional. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-grant-assigner` |
+| `lws10-odrl-profile/policy-assigner-uri` | MUST | Server | The assigner of a permission is a URI. | `access-grant-document-shape` | `client-access-grant-assigner` |
+| `lws10-odrl-profile/policy-constraint-objects` | MUST | Server | The constraint property, if present, is a collection of constraint objects with leftOperand, operator and rightOperand. | `access-grant-constraints-all-satisfied`, `access-grant-left-operands-accepted` | `client-access-policy-constraint` |
 | `lws10-odrl-profile/policy-constraint-optional` | MAY | Server | The constraint property is optional. | `access-grant-extra-properties-accepted` | *Not judged: a permission.* A client may leave constraints out. Those it gives are judged by `client-access-policy-constraint`. |
-| `lws10-odrl-profile/policy-target-object` | MUST | Server | The target property is an object containing the defined properties. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-target` |
-| `lws10-odrl-profile/policy-target-optional` | MAY | Server | The target property is optional. |  | *Not judged: a permission.* A client may leave the target out. One it gives is judged by `client-access-policy-target`. |
-| `lws10-odrl-profile/policy-type-access-policy` | MUST | Server | A policy type includes AccessPolicy; additional types are allowed. | `access-grant-document-shape`, `access-grant-extensions-accepted`, `access-grant-incomplete-refused` | `client-access-policy-type` |
-| `lws10-odrl-profile/policy-type-required` | MUST | Server | The policy type property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-type` |
+| `lws10-odrl-profile/policy-constraint-right-operand-encoding` | MUST | Server | A rightOperand that is a URI is a node object with id; any other non-string value is a value object with @value and type; a JSON string is an xsd:string. | `access-grant-left-operands-accepted`, `access-grant-refinement-type` | `client-access-policy-constraint` |
+| `lws10-odrl-profile/policy-jsonld-context` | MUST | Server | An access request or grant whose policies use this profile has an @context including both https://www.w3.org/ns/lws/v1 and https://www.w3.org/ns/lws/odrl/v1. | `access-grant-document-shape` | `client-access-document-context` |
+| `lws10-odrl-profile/policy-permission-collection` | MUST | Server | A policy's permission is a collection of one or more permission objects, each holding action, assignee, assigner, target and constraint. | `access-grant-document-shape` | `client-access-policy-profile` |
+| `lws10-odrl-profile/policy-permission-required` | MUST | Server | The policy permission property is required. | `access-grant-incomplete-refused` | `client-access-policy-profile` |
+| `lws10-odrl-profile/policy-profile-required` | MUST | Server | The policy profile property is required. | `access-grant-document-shape` | `client-access-policy-profile` |
+| `lws10-odrl-profile/policy-profile-uri` | MUST | Server | A policy conforming to the profile has profile https://www.w3.org/TR/lws10-odrl-profile/; a server supporting the profile should list that URI in the conformsTo of its access request and access grant service descriptions. | `access-grant-document-shape` | `client-access-policy-profile` |
+| `lws10-odrl-profile/policy-refinement-objects` | MUST | Server | An asset collection's refinement, if present, is a collection of one or more refinement objects shaped like constraint objects; a member is covered only if it satisfies all of them. | `access-grant-left-operands-accepted`, `access-grant-refinement-format`, `access-grant-refinement-type` | *Not judged: untried here.* The session's tasks never ask a client for an asset collection, so the refinements a client would give one are not seen; the shape matches the constraints `client-access-policy-constraint` judges. |
+| `lws10-odrl-profile/policy-refinement-optional` | MAY | Server | The refinement property is optional. |  | *Not judged: a permission.* A client may leave refinements out of an asset collection; either is allowed. |
+| `lws10-odrl-profile/policy-target-asset-collection` | MUST | Server | An asset-collection target has type AssetCollection and source the container's URI, may carry refinements, and covers the container and every resource contained in it directly or indirectly. | `access-grant-asset-collection`, `access-grant-refinement-format`, `access-grant-refinement-type` | `client-access-policy-target` |
+| `lws10-odrl-profile/policy-target-required` | MUST | Server | The target property is required. | `access-grant-container-target-not-contents`, `access-grant-incomplete-refused` | `client-access-policy-target` |
+| `lws10-odrl-profile/policy-target-values` | MUST | Server | A permission's target is one or more values, each a URI identifying a single Storage Resource (for a container, not its contents) or an asset-collection object. | `access-grant-asset-collection`, `access-grant-container-target-not-contents`, `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-target` |
+| `lws10-odrl-profile/policy-type-request-agreement` | MUST | Server | Each access policy is an ODRL Policy whose type includes Request in an access request and Agreement in an access grant; additional types are allowed. | `access-grant-document-shape`, `access-grant-extensions-accepted`, `access-grant-incomplete-refused` | `client-access-policy-type`, `client-access-request-policy-type` |
+| `lws10-odrl-profile/policy-type-required` | MUST | Server | The policy type property is required. | `access-grant-document-shape`, `access-grant-incomplete-refused` | `client-access-policy-type`, `client-access-request-policy-type` |
 
 ## 5. Client rules
 
@@ -588,7 +605,8 @@ Each rule judges the exchanges an LWS client sends to a client session (definiti
 |---|---|---|---|
 | `client-token-exchange-resource` | MUST | authentication | `authz-token-exchange-resource-param` |
 | `client-token-exchange-subject-token` | MUST | authentication | `authz-token-exchange-subject-token-param` |
-| `client-token-after-discovery-checks` | MUST | authentication | `authz-client-discovery-validation`, `authz-client-storage-root-same-origin` |
+| `client-token-after-discovery-checks` | MUST | authentication | `authz-client-discovery-validation`, `authz-token-exchange-resource-param` |
+| `client-token-aud-includes-realm` | MUST | authentication | `authz-client-token-aud-includes-realm` |
 | `client-token-after-metadata-check` | MUST | authentication | `authz-client-prm-resource-matches`, `authz-client-discovery-validation` |
 | `client-token-after-metadata-origin-check` | MUST | authentication | `authz-client-resource-metadata-same-origin`, `authz-client-discovery-validation` |
 | `client-challenge-extra-params-tolerated` | MAY | authentication | `authz-challenge-extra-params`, `authz-client-discovery-validation` |
@@ -611,31 +629,30 @@ Each rule judges the exchanges an LWS client sends to a client session (definiti
 | Rule | Level | Area | Requirements |
 |---|---|---|---|
 | `client-token-in-authorization-header` | MUST | core | `authz-bearer-presentation-rfc6750` |
-| `client-linkset-put-only-when-advertised` | SHOULD | core | `client-no-assumed-methods-405-415`, `linkset-put-405-if-unsupported` |
-| `client-linkset-patch-format-advertised` | SHOULD | core | `client-no-assumed-methods-405-415` |
 | `client-put-conditional` | SHOULD | core | `put-clients-use-conditional-requests` |
 | `client-linkset-write-conditional` | SHOULD | core | `linkset-precondition-failed-412`, `move-request-json-patch` |
 | `client-page-urls-issued` | SHOULD | core | `pagination-uris-opaque` |
 | `client-member-urls-issued` | SHOULD | core | `uri-independent-of-hierarchy` |
-| `client-access-document-context` | MUST | core | `access-jsonld-context-lws-v1` |
+| `client-access-document-context` | MUST | core | `access-jsonld-context-lws-v1`, `policy-jsonld-context` |
 | `client-access-request-type` | MUST | core | `access-type-required`, `access-type-values` |
 | `client-access-grant-type` | MUST | core | `access-type-required`, `access-type-values` |
 | `client-access-document-storage` | MUST | core | `access-storage-required`, `access-storage-uri` |
 | `client-access-document-access` | MUST | core | `access-access-required`, `access-access-collection` |
-| `client-access-policy-type` | MUST | core | `policy-type-required`, `policy-type-access-policy` |
+| `client-access-policy-type` | MUST | core | `policy-type-required`, `policy-type-request-agreement` |
+| `client-access-request-policy-type` | MUST | core | `policy-type-required`, `policy-type-request-agreement` |
+| `client-access-policy-profile` | MUST | core | `policy-profile-uri`, `policy-profile-required`, `policy-permission-collection`, `policy-permission-required` |
 | `client-access-policy-action` | MUST | core | `policy-action-required`, `policy-action-values` |
 | `client-access-policy-assignee` | MUST | core | `policy-assignee-required`, `policy-assignee-uri-foaf-agent` |
-| `client-access-policy-target` | MUST | core | `policy-target-object` |
-| `client-access-policy-constraint` | MUST | core | `policy-constraint-objects` |
+| `client-access-grant-assigner` | MUST | core | `policy-assigner-required-in-grant`, `policy-assigner-uri` |
+| `client-access-policy-target` | MUST | core | `policy-target-required`, `policy-target-values`, `policy-target-asset-collection` |
+| `client-access-policy-constraint` | MUST | core | `policy-constraint-objects`, `policy-constraint-right-operand-encoding` |
 | `client-access-document-inbox` | MUST | core | `access-inbox-uri` |
 | `client-delete-conditional` | MAY | core | `delete-if-match-optional` |
 | `client-create-no-server-managed-links` | MUST | core | `create-server-managed-metadata-protected` |
 | `client-create-container-type-link` | MUST | core | `create-container-type-link` |
 | `client-delete-container-depth` | MUST | core | `delete-non-empty-container-409-depth` |
 | `client-combined-update-prefer-set-linkset` | MUST | core | `update-content-vs-metadata-prefer-set-linkset` |
-| `client-no-repeat-after-405-415` | MUST | core | `client-no-assumed-methods-405-415` |
 | `client-no-blind-retry-of-create` | SHOULD | core | `create-post-not-idempotent` |
-| `client-services-found-by-type` | MAY | core | `storage-description-storageroot-service`, `storage-service-property`, `authz-client-storage-root-same-origin` |
 
 ### `clients/index`
 

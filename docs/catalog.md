@@ -19,10 +19,10 @@ links are all computed from those citations.
 
 | File | Source document | Requirements |
 |---|---|---:|
-| `catalog/lws10-core.ttl` | LWS Protocol 1.0, Working Draft of 3 December 2026 | 144 |
-| `catalog/lws10-oauth.ttl` | LWS OAuth Profile 1.0, editor's draft as of 3 December 2026 | 39 |
-| `catalog/lws10-access.ttl` | LWS Access Requests and Grants 1.0, editor's draft as of 3 December 2026 | 23 |
-| `catalog/lws10-odrl-profile.ttl` | LWS ODRL Access Profile 1.0, editor's draft as of 3 December 2026 | 15 |
+| `catalog/lws10-core.ttl` | LWS Protocol 1.0, Working Draft of 15 December 2026 | 146 |
+| `catalog/lws10-oauth.ttl` | LWS OAuth Profile 1.0, editor's draft as of 15 December 2026 | 39 |
+| `catalog/lws10-access.ttl` | LWS Access Requests and Grants 1.0, editor's draft as of 15 December 2026 | 23 |
+| `catalog/lws10-odrl-profile.ttl` | LWS ODRL Access Profile 1.0, editor's draft as of 15 December 2026 | 27 |
 | `catalog/lws10-authn-openid.ttl` | OpenID Connect authentication suite, WD 3 December 2026 | 8 |
 | `catalog/lws10-authn-ssi-cid.ttl` | Self-signed identity using Controlled Identifiers, WD 16 November 2026 | 14 |
 | `catalog/lws10-authn-saml.ttl` | SAML 2.0 authentication suite, WD 16 November 2026 | 7 |
@@ -31,7 +31,7 @@ links are all computed from those citations.
 | `catalog/vocab/touchstone-vocab.ttl` | The catalog vocabulary | |
 | `catalog/sources/` | The archived draft snapshots and raw extraction output | |
 
-The catalog holds 327 requirements in total: 260 MUST, 28 SHOULD and 39 MAY. Thirty-nine of them are from the LWS OAuth Profile (D-0115), 23 from the LWS Access Requests and Grants and 15 from the LWS ODRL Access Profile (D-0127), twenty from the webhook notification suite (D-0066) and 57 from the search and type index services (D-0067), all five editor's drafts.
+The catalog holds 341 requirements in total: 272 MUST, 28 SHOULD and 41 MAY. Thirty-nine of them are from the LWS OAuth Profile (D-0115), 23 from the LWS Access Requests and Grants and 27 from the LWS ODRL Access Profile (D-0127, D-0130), twenty from the webhook notification suite (D-0066) and 57 from the search and type index services (D-0067), all five editor's drafts.
 
 ## A requirement
 

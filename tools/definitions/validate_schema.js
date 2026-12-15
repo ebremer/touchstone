@@ -110,7 +110,7 @@ const controls = {
   'minus without a bound': [ruleCredential, t => { t.expect.credential.claims = [{ pointer: '/exp', minus: '/iat' }]; }],
   'maximum that is not a number': [ruleCredential, t => { t.expect.credential.claims = [{ pointer: '/exp', maximum: '300' }]; }],
   'minus that is not a pointer': [ruleCredential, t => { t.expect.credential.claims = [{ pointer: '/exp', minus: 'iat', maximum: 300 }]; }],
-  // What the storage must advertise (format 0.20.0).
+  // What the storage must advertise (since format 0.20.0).
   'empty prereqs': [advertised, t => { t.prereqs = {}; }],
   'empty advertises': [advertised, t => { t.prereqs.advertises = {}; }],
   'advertises with an unknown key': [advertised, t => { t.prereqs.advertises.services = ['TypeSearchService']; }],

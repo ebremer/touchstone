@@ -26,6 +26,19 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-15 — the specifications of 15 December 2026 (D-0130)
+
+- [x] Re-baseline on the core WD of 15 December 2026 and the editor's drafts at w3c/lws-protocol `c7e94f0`
+  (#323 metadata, #325 the realm, #324 ODRL policies): 341 requirements, 269 server tests, 59 client rules,
+  format 0.21.0. → **Done (D-0130)** on branch `catalog/drafts-2026-12-15`, not merged.
+- [ ] **Erich: review** D-0130's six points.
+- [ ] **Merge** `catalog/drafts-2026-12-15` into master (and delete it with `-odrl` and `-clients`).
+- [ ] **Deploy** to vulcan and ebremer.com, and re-run the target servers and the clients: every target should
+  now fail the realm, read-only-link, description-resource and access tests until it follows the new drafts.
+- [ ] **Drop** the fallback for a challenge without `realm` once the targets send one.
+- [ ] **WG issues:** `lws:properties` typed boolean; index draft's `describedby`; move section's JSON Patch
+  reference; ODRL client identifiers as strings and `uid` without keyword; `decribedBy` (deploy repo `LWSWG.md`).
+
 ## 2026-12-07 — the servers and clients tested, at their latest versions (D-0129)
 
 - [x] **Re-pin** every target and client to its newest version, rebuild, run them all and the interop matrix.

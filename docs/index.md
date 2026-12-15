@@ -80,11 +80,11 @@ As of October 2026:
   Controlled Identifier authentication suites) and the editor's drafts of the LWS OAuth
   Profile, the LWS Access Requests and Grants, the LWS ODRL Access Profile, the webhook
   notification suite and the search and type index services.
-- **Tests:** 262 [YAML-LD definitions](definitions.md) (189 MUST, 55 SHOULD, 18 MAY),
-  format 0.20.0. They follow the specifications as of 3 December 2026, the 3 December core
+- **Tests:** 269 [YAML-LD definitions](definitions.md) (196 MUST, 55 SHOULD, 18 MAY),
+  format 0.21.0. They follow the specifications as of 15 December 2026, the 15 December core
   Working Draft and the editor's drafts of the LWS OAuth Profile, the access requests and
-  grants, the webhook notification suite and the search and type index services, cover all 27 tests
-  of the LWS test group's `lws-test-suite`, and cover 256 of the 278 catalogued requirements
+  grants, the ODRL access profile, the webhook notification suite and the search and type index services, cover all 27 tests
+  of the LWS test group's `lws-test-suite`, and cover 266 of the 292 catalogued requirements
   that bind a server or an authorization server. Every one is shown to fail against a broken
   twin of the reference that gets wrong what it tests. Run `touchstone coverage` for the current figures.
 - **Authentication:** the access-token negative matrix, RFC 8693 token exchange, access

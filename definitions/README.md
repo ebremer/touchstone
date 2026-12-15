@@ -1,6 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.20.0 (2026-12-07, DECISIONS.md D-0128), proposed, awaiting review;
+**Status: format version 0.21.0 (2026-12-15, DECISIONS.md D-0130), proposed, awaiting review;
+0.20.0 (D-0128) awaits review too;
 0.19.0 (D-0122), 0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
 (D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
 was frozen on 2026-10-05 (D-0083).** The
@@ -377,6 +378,11 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.21.0 (2026-12-15, D-0130, proposed, awaiting review) adds the variable
+`${as.realm}`, the realm of the 401's challenge, which an access token's `aud` must include, and
+makes `${as.resource}` the URI that drew the 401, the token request's resource (LWS OAuth Profile
+of 15 December 2026; `EXECUTION.md` section 3).
 
 Format version 0.20.0 (2026-12-07, D-0128, proposed, awaiting review) adds `prereqs.advertises`:
 the services and capabilities the storage description must advertise for a test to apply, each

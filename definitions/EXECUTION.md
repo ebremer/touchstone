@@ -1,6 +1,6 @@
 # Executing the LWS test definitions
 
-**Status: format 0.20.0 (2026-12-07, DECISIONS.md D-0128, proposed, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.21.0 (2026-12-15, DECISIONS.md D-0130, proposed, awaiting review; 0.20.0 on 2026-12-07, D-0128, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
 2026-09-23, D-0053).** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
@@ -10,6 +10,11 @@ frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2
 0.20.0 lets a test declare what the storage description must advertise for it to apply,
 `prereqs.advertises` (section 4.3), where it wrote a precondition step that read the description.
 No older definition changes meaning.
+0.21.0 follows the LWS OAuth Profile of 15 December 2026, whose challenge names a realm, the
+access token's audience, and whose token request names the URI that drew the 401: it adds
+`${as.realm}`, and `${as.resource}` becomes that URI where it was the storage (section 3). A
+definition that compared an access token's `aud` with `${as.resource}` now compares it with
+`${as.realm}`; against a target whose challenge has no realm the two are the storage, as before.
 0.19.0 gives a `json` expectation number bounds, `minimum` and `maximum`, and `minus`, which
 subtracts another value of the same document first (section 7, item 8), so that a definition
 can compare an access token's `exp` with its `iat`. No older definition changes meaning.

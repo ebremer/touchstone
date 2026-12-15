@@ -6538,3 +6538,133 @@ vulcan's own Halcyon at the same commit (236 / 2 / 0 / 24): it depends on timing
 `webhook-subscription-listed` inapplicable there, as before (bob's subscriptions left by earlier runs).
 
 Drafted by an agent on branch `pins/2026-12-07`, and merged into master at Erich's request (2026-12-07).
+
+### D-0130 — the specifications of 15 December 2026: metadata, the realm, and access policies as ODRL (proposed)
+2026-12-15. Erich asked to update Touchstone to the W3C LWS specifications of 15 December 2026. W3C published a new
+Working Draft of the core protocol that day, and three w3c/lws-protocol commits after D-0127's baseline (`c301ba4`)
+change a specification:
+
+| Commit | Document | Change |
+|---|---|---|
+| **#323** (`dee55cc`, 14 Dec) | core WD 15 December 2026 | Metadata becomes section 8, ahead of Operations (now 9). Every container and data resource has a **linkset resource** (application/linkset+json, every link context object with an explicit `anchor`) whose `linkset`, `describedby` and `lws#storage` links are **read-only** (exactly one each; a client's attempt to modify them "MUST be rejected") and whose `up` and `type` links are server-managed (the storage root has no `up`); other relations are the client's. Every container and data resource has an **auxiliary description resource**, served as `text/turtle`, whose properties a storage may expose in container listings under a new **ExposedMetadata** capability (`properties`, a set of IRIs). "All responses MUST include all the links described in the associated linkset resource, as HTTP Link headers." The old Resource metadata subsection goes, and with it the Allow, Accept-Patch, ETag, PATCH and PUT rules for linksets. |
+| **#325** (`44b0657`, 15 Dec) | LWS OAuth Profile (editor's draft) | The profile no longer depends on the core. A conforming challenge carries `realm`, an absolute URI, beside `resource_metadata`; the **realm URI** is the access token's audience. A token request's `resource` is the requested URI that drew the 401 (RFC 8707); the authorization server maps it to its realm, and answers a resource outside its realms with `invalid_target`. After receiving a token a client MUST check that `aud` includes the realm. The 401's Link to the storage and the client's check of the storage description are gone. |
+| **#324** (`c7e94f0`, 15 Dec) | LWS ODRL Access Profile, LWS Access Requests and Grants (editor's drafts) | The profile is itself an ODRL profile: each item of `access` is an ODRL Policy, `Request` in a request and `Agreement` in a grant, with `uid`, `profile` `https://www.w3.org/TR/lws10-odrl-profile/` and `permission[]` holding action, assignee, **assigner** (required on every permission of a grant), target, constraint. A target is a URI of a single Storage Resource (a container's URI no longer covers its contents) or an `AssetCollection` whose `source` is a container, narrowed by `refinement`s on `format` and `type`; constraints are on `client`, `purpose`, `dateTime`, URI right operands as node objects. The profile has its own context, `https://www.w3.org/ns/lws/odrl/v1`; `AccessPolicy` and `AccessProfile` leave `lws/v1`. |
+
+The OpenID Connect, SAML and CID suites, the webhook suite and the index services did not change.
+
+**The catalog: 341 requirements in nine modules** (272 MUST, 28 SHOULD, 41 MAY; was 327), 292 binding a server or an
+authorization server (was 278).
+- **`lws10-core.ttl` moves to WD-lws10-core-20261215: 146 requirements** (was 144). The 16 blocks of the old Resource
+  metadata subsection are retired, among them the Approved seed `link-up-on-non-root-resources`, whose successor is the
+  Draft entry `linkset-up-link`. 18 entries are new: `capability-exposed-metadata`, `-properties`,
+  `contained-description-exposed-properties`, `linkset-resource-required`, `linkset-explicit-anchor`,
+  `linkset-additional-server-managed-relations`, `linkset-read-only-links-rejected`, `-exactly-one`, `linkset-self-link`,
+  `linkset-describedby-link`, `linkset-storage-link`, `linkset-type-link`, `linkset-up-link`, `linkset-user-defined-links`
+  (Client), `description-resource-required`, `description-resource-conflation`, `exposed-metadata-capability-declared`,
+  `exposed-metadata-serialization`. The curation file keeps every other block's entry, aligned by sequence; eleven changed
+  only section numbers, and `read-type-distinction-metadata-links` now requires every link of the linkset as a Link
+  header and holds the PreferLinkRelations MAY (`prefer-link-relations-filtering` is retired into it).
+- **`lws10-oauth.ttl`** re-rendered (normative text `44b0657`): `authz-401-storage-link` and
+  `authz-client-storage-root-same-origin` retired; new `authz-challenge-realm-uri` (Server) and
+  `authz-client-token-aud-includes-realm` (Client); eleven entries take new words ("resource server" for "storage
+  server", the realm in the challenge, the resource parameter and aud). Still 39.
+- **`lws10-odrl-profile.ttl`** re-rendered (`c7e94f0`): **27 requirements** (was 15). `policy-type-access-policy`,
+  `policy-target-object`, `-extra-types` and `-optional` retired; eleven keep their slugs (five with new words); sixteen
+  are new (Request/Agreement type, profile, permission, assigner, create target, target values and asset collections,
+  right-operand encoding, refinements, the JSON-LD context).
+- **`lws10-access.ttl`**: `access-jsonld-context-lws-v1` takes the new words (the context need only include lws/v1; a
+  profile may define its own). Still 23.
+- The superseded snapshots are removed; `anchors.json` is rebuilt from the new ones.
+
+**The bundled contexts.** `lws-v1.jsonld` is the WG's build of 15 December (`vocabulary.context.jsonld`, Last-Modified
+15 December 2026 15:19 GMT, sha256 `5a7ca607…`), which defines ExposedMetadata and no longer the access-policy terms;
+`lws-odrl-v1.jsonld` is the profile's `context.jsonld` at `c7e94f0` (sha256 `23807036…`), bundled for
+`https://www.w3.org/ns/lws/odrl/v1`. W3C serves neither IRI yet.
+
+**Format 0.21.0** (awaiting review): a new derived variable, **`${as.realm}`**, the challenge's realm; `${as.resource}`
+is now the URI that drew the 401, the token request's resource. A target whose challenge has `resource_metadata` but no
+`realm` (the drafts of 19 October to 14 December) is still read as they had it: resource and realm are then the storage
+its Link names, so it fails only the realm tests. Harness-issued tokens carry `aud [${as.realm}]`; every `aud`
+assertion of the auth suites names `${as.realm}`.
+
+**The server definitions: 269 tests** (196 MUST, 55 SHOULD, 18 MAY; was 262), covering **266 of the 292**
+requirements that bind a server or an authorization server.
+- *Metadata (#323), `core/linksets`* (now "linksets and description resources"). Retired: `linkset-advertises-patch`,
+  `linkset-put-405-when-unsupported` (their requirements are gone). New, all MUST: `linkset-server-links`,
+  `linkset-root-without-up`, `linkset-anchors-explicit`, `linkset-read-only-links-refused`, `read-links-from-linkset`,
+  `description-resource-served`, `description-removed-with-resource`, `discovery-exposed-metadata-capability` (applies to a
+  storage that describes the capability). `linkset-patch-preserves-server-links` becomes a NegativeTest: a patch that
+  would drop the server's links must now be refused, where it could be applied with the links kept. `getLinkset` no
+  longer asks for an ETag. Every citation of a retired entry names its successor.
+- *Index.* The three type-search tests that added a `describedby` link through the linkset (now read-only, so refused)
+  add a `license` link instead: the index draft lets a server index any descriptive relation.
+- *OAuth (#325).* `discovery-unauthorized-response-headers` asks for the challenge's realm, an absolute URI, where it
+  asked for a Link to the storage; `notification-service-challenge` likewise; `storage-root-same-origin` is retired with
+  the client check it tested. `authz-token-exchange-invalid-resource` requires `invalid_target` (invalid_request no
+  longer passes); `authz-token-exchange-valid` requests the resource that drew the 401 and checks `aud` includes the realm.
+- *Access (#324).* Every grant and request in the definitions (access, access/odrl, notifications, index) has the new
+  shape and both contexts, and every `advertises` names the profile by its new URI. New: `access-grant-container-target-not-contents`,
+  `access-grant-asset-collection`. Renamed: `access-grant-constraint-format`/`-type` are `access-grant-refinement-format`/`-type`
+  (so `touchstone diff` shows them removed and added). `access-grant-document-shape`, `-incomplete-refused` (now also a
+  Request in a grant, a missing target, assigner or permission) and `-left-operands-accepted` follow the profile.
+- **The reference storage** has the read-only links, refuses changes to them (409), serves a description resource per
+  resource (`.desc`, text/turtle, PUT of Turtle), sends its linkset's links as Link headers, sends `realm` (its URI) in
+  every challenge, and enforces the ODRL policies (single-resource and asset-collection targets, refinements, assigner).
+  The reference authorization server maps a resource to its realm (`realmOf`) and mints `aud` the realm. It describes no
+  ExposedMetadata capability, so that test is inapplicable against every reference deployment.
+- New defects and twins: READ_ONLY_LINKS_MISSING, READ_ONLY_LINKS_WRITABLE, ROOT_LINKSET_HAS_UP,
+  LINKSET_CONTEXT_WITHOUT_ANCHOR, LINKSET_LINKS_NOT_IN_HEADERS, DESCRIPTION_RESOURCE_UNSERVED,
+  DESCRIPTION_OUTLIVES_RESOURCE, EXPOSED_METADATA_MALFORMED, CHALLENGE_WITHOUT_REALM, CONTAINER_GRANTS_REACH_CONTENTS,
+  ASSET_COLLECTIONS_IGNORED, GRANT_ASSIGNER_NOT_REQUIRED; LINKSET_WITHOUT_ACCEPT_PATCH and
+  LINKSET_PUT_ACCEPTED_UNADVERTISED are gone with their tests.
+
+**The client rules: 59** (46 MUST, 9 SHOULD, 4 MAY; was 59), citing 76 of the 99 requirements that bind a client or a
+receiver.
+- Retired: `client-linkset-put-only-when-advertised`, `client-linkset-patch-format-advertised`,
+  `client-no-repeat-after-405-415` (the linkset 405/415 clauses are gone) and `client-services-found-by-type` (its one
+  client-binding citation was the retired storage-root check), with their flaws.
+- New: `client-token-aud-includes-realm` (MUST): the first decoy's challenge names a realm the session's authorization
+  server never puts in `aud`; a client that then presents its token there fails (twin SKIPS_REALM_CHECK).
+  `client-token-after-discovery-checks` now also cites `authz-token-exchange-resource-param`: a token request's resource
+  must be a URL that drew a 401, with its checks passing (twin TOKEN_FOR_STORAGE). Every decoy's 401 links to the
+  session's own storage; the vault storages are gone.
+- New for #324: `client-access-request-policy-type`, `client-access-policy-profile`, `client-access-grant-assigner`
+  (MUST, with twins); the other `client-access-*` rules look inside `permission[]`, and the context rule asks for both
+  contexts. `client-linkset-write-conditional` has a drive of its own (a license link).
+- The reference client asks for a token for the URL it requested and keeps it only if `aud` includes the realm.
+
+**Effect on servers.** Every target server is on the drafts of 3 December at best, so each should now fail at least: the
+realm tests (no `realm`), the read-only-link and description-resource tests (no `describedby`, no description resource),
+`linkset-patch-preserves-server-links` where it applied a patch that dropped its links, the invalid-resource test where it
+answers `invalid_request`, and every access test, whose grants they cannot read in the new shape. Not run (TODO).
+
+Verified: `clause_hash.py --check` and `check_drift.py` (no drift, no dead anchor) on the four re-baselined catalogs;
+`check_published.py` reports each current; `tools/definitions/check.py` 10 of 10; `./mvnw -B -o clean verify` green
+(core 135, fixtures 32, client sessions 123, driver 82, CLI 18, MCP 10), including `DefinitionsSelfTest` (all 269 against every reference deployment, the expected ones inapplicable) and
+`BrokenTwinsSelfTest` (every twin fails the tests aimed at it, every server definition is caught by a twin).
+
+**For Erich to review.**
+1. *Retirements.* Seven tests and rules go because the WG removed their clauses (Allow/Accept-Patch/PUT 405 on linksets,
+   405/415 handling by clients, the storage-root check); `client-services-found-by-type` goes because its remaining
+   citations bind only a server (the alternative: let `storage-service-property` bind Client too).
+2. *Stricter than before.* `linkset-patch-preserves-server-links` now demands refusal; `invalid_target` is the only error
+   accepted; a grant permission without assigner must be refused (in `access-grant-incomplete-refused`, a MUST).
+3. *`linkset-user-defined-links` binds Client* (a permission), and `linkset-patch-json-patch` stays a SHOULD, since a
+   server may treat more relations as its own.
+4. *ODRL.* Policies carry no `uid` (ODRL requires one; the profile gives no keyword); `profile` must be the profile URI
+   exactly; `format` and `type` are accepted only as refinements; for create, the reference judges an asset collection's
+   refinements against the target container, not the resource being created.
+5. *Client rules.* The aud rule judges only the next storage request after the decoy's token request; the decoy rules
+   exclude the session storage by its path suffix `/storage/`; the `methodNotAllowed` fault stays in the format though no
+   rule uses it now.
+6. *Old challenges.* A target without `realm` is tested as before (resource and realm the storage), failing only the
+   realm tests; drop this fallback once the targets follow.
+
+WG issues (deploy repo `LWSWG.md`): `lws:properties` typed `xsd:boolean` where the text says a set of IRIs; the index draft
+still uses `describedby` as a client-added relation; the move section cites a linkset JSON Patch requirement section 8 no
+longer has; the ODRL examples give client identifiers as plain strings where URI right operands must be node objects;
+ODRL's `uid` has no keyword in the profile; the profile has no section anchors for format/type refinements; `decribedBy`
+is misspelled in section 8.1.1.
+
+Drafted by agents on branch `catalog/drafts-2026-12-15` (with `-odrl` and `-clients`, merged into it), at Erich's
+request; nothing merged into master, nothing deployed.
