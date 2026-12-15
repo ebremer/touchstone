@@ -493,6 +493,9 @@ public final class RefLwsServer implements AutoCloseable {
         volatile List<String> typeOverride;
         /** A patched document that is no linkset, stored as it is ({@link Defect#LINKSET_PATCH_UNCHECKED}). */
         volatile JsonNode rawLinkset;
+        /** Its auxiliary description resource's Turtle, as a client last stored it (lws10-core section 8.2). */
+        volatile byte[] description = new byte[0];
+        volatile String descriptionEtag = newEtag();
 
         Node(boolean container) {
             this.container = container;
@@ -1193,24 +1196,26 @@ public final class RefLwsServer implements AutoCloseable {
             }
             String resourcePath = linksetSubject(path);
             boolean linkset = resourcePath != null;
-            String target = linkset ? resourcePath : path;
+            String describedPath = linkset ? null : descriptionSubject(path);
+            boolean described = describedPath != null;
+            String target = linkset ? resourcePath : described ? describedPath : path;
             // The storage description is public: a client refused with a 401 finds the services
             // through it, and a webhook receiver finds the delivery signing key in it. The root
             // container's listing, served at the same URI for the LWS container types, is not.
             // Only on an explicit request for it, so an anonymous probe of the root without an
             // Accept still meets the challenge the engine discovers the authorization server by.
             String accept = request.getHeaders().get("Accept");
-            boolean description = target.equals(STORAGE_PATH) && !linkset
+            boolean description = target.equals(STORAGE_PATH) && !linkset && !described
                     && (method.equals("GET") || method.equals("HEAD"))
                     && namesDescription(accept);
             if (page == 0) {
                 Node addressed = store.get(target);
                 // With opaque page URLs a page number in the query names nothing.
                 boolean builtPage = traps.opaquePageUrls() && hasPageParameter(request);
-                role(request, linkset ? "linkset" : description ? "storageDescription"
+                role(request, linkset ? "linkset" : described ? "description" : description ? "storageDescription"
                         : addressed == null || builtPage ? "unknown" : !addressed.container ? "dataResource"
                         : requestedPage(request) > 1 ? "page" : "container");
-                if (addressed != null && addressed.container && !linkset && !description) {
+                if (addressed != null && addressed.container && !linkset && !described && !description) {
                     request.setAttribute(MEMBERS_ATTRIBUTE, addressed.children.size());
                 }
             }
@@ -1221,8 +1226,8 @@ public final class RefLwsServer implements AutoCloseable {
             if (authMode == AuthMode.SECURED && !description) {
                 String action = switch (method) {
                     case "GET", "HEAD", "OPTIONS" -> "read";
-                    case "POST" -> linkset ? "modify" : "create";
-                    case "DELETE" -> linkset ? "modify" : "delete";
+                    case "POST" -> linkset || described ? "modify" : "create";
+                    case "DELETE" -> linkset || described ? "modify" : "delete";
                     default -> "modify";
                 };
                 Node node = store.get(target);
@@ -1238,6 +1243,10 @@ public final class RefLwsServer implements AutoCloseable {
 
             if (linkset) {
                 linksetResource(request, response, callback, resourcePath, method, subject, client);
+                return true;
+            }
+            if (described) {
+                descriptionResource(request, response, callback, describedPath, method);
                 return true;
             }
             switch (method) {
@@ -1301,6 +1310,12 @@ public final class RefLwsServer implements AutoCloseable {
                 // "Other headers and parameters MAY be included" (LWS OAuth Profile section 5.2.1).
                 params.add(EXTENSION_PARAMETER);
             }
+            // "realm ... whose value MUST be an absolute URI [RFC3986] that identifies the
+            // protection space to which the requested resource belongs" (LWS OAuth Profile
+            // section 5.2.1, since 15 December 2026): the storage, the audience of its tokens.
+            if (!broken(Defect.CHALLENGE_WITHOUT_REALM)) {
+                params.add("realm=\"" + audience() + '"');
+            }
             if (asUri != null) {
                 params.add("resource_metadata=\"" + protectedResourceMetadataUrl(requestUrl(request)) + '"');
             }
@@ -1309,6 +1324,7 @@ public final class RefLwsServer implements AutoCloseable {
             }
             response.getHeaders().put(HttpHeader.WWW_AUTHENTICATE, "Bearer" + (params.isEmpty() ? "" : " ")
                     + String.join(", ", params));
+            // No longer required (#325), but "Other headers and parameters MAY be included".
             response.getHeaders().add("Link", storageLink(request));
             status(request, response, callback, 401);
         }
@@ -2104,6 +2120,13 @@ public final class RefLwsServer implements AutoCloseable {
                         status(request, response, callback, 409);
                         return;
                     }
+                    // "Links described in this section can not be modified by clients. Any attempt by
+                    // a client to modify them is an error and MUST be rejected as such by the server"
+                    // (section 8.1.1): linkset, describedby and the storage link.
+                    if (!readOnlyLinksKept(own, ownContext(rendered, uri)) && !broken(Defect.READ_ONLY_LINKS_WRITABLE)) {
+                        status(request, response, callback, 409);
+                        return;
+                    }
                     if (!java.util.Objects.equals(own.get("type"), ownContext(rendered, uri).get("type"))) {
                         if (!broken(Defect.TYPE_LINK_WRITABLE)) {
                             status(request, response, callback, 409);
@@ -2141,6 +2164,9 @@ public final class RefLwsServer implements AutoCloseable {
                     }
                     own.remove("up");
                     own.remove("type");
+                    if (!broken(Defect.READ_ONLY_LINKS_WRITABLE)) {
+                        READ_ONLY_RELATIONS.forEach(own::remove);
+                    }
                     if (destination != null && broken(Defect.MOVE_IGNORED)) {
                         destination = null;
                     }
@@ -2208,11 +2234,18 @@ public final class RefLwsServer implements AutoCloseable {
                         status(request, response, callback, 422);
                         return;
                     }
-                    // The server's links are kept as they are, whatever the replacement says of them.
+                    // The read-only links must be in the replacement as they are (section 8.1.1); the up
+                    // and type links are kept as they are, whatever the replacement says of them.
                     ObjectNode own = ownContext(replacement, absolute(request, path));
+                    if ((own == null || !readOnlyLinksKept(own, ownContext(linksetDocument(request, path, node),
+                            absolute(request, path)))) && !broken(Defect.READ_ONLY_LINKS_WRITABLE)) {
+                        status(request, response, callback, 409);
+                        return;
+                    }
                     if (own != null) {
                         own.remove("up");
                         own.remove("type");
+                        READ_ONLY_RELATIONS.forEach(own::remove);
                     }
                     node.linkset = (ObjectNode) replacement;
                     node.linksetEtag = newEtag();
@@ -2243,8 +2276,19 @@ public final class RefLwsServer implements AutoCloseable {
                 own = ((ArrayNode) doc.get("linkset")).insertObject(0);
                 own.put("anchor", uri);
             }
-            if (!path.equals(STORAGE_PATH)) {
-                own.putArray("up").addObject().put("href", absolute(request, parentOf(path)));
+            // The read-only links, exactly one of each, anchored at the resource (section 8.1.1).
+            if (!broken(Defect.READ_ONLY_LINKS_MISSING)) {
+                ObjectNode self = own.putArray("linkset").addObject();
+                self.put("href", absolute(request, linksetOf(path)));
+                self.put("type", LINKSET_JSON);
+                ObjectNode describedBy = own.putArray("describedby").addObject();
+                describedBy.put("href", absolute(request, descriptionOf(path)));
+                describedBy.put("type", TURTLE);
+                own.putArray(LWS_NS + "storage").addObject().put("href", absolute(request, STORAGE_PATH));
+            }
+            if (!path.equals(STORAGE_PATH) || broken(Defect.ROOT_LINKSET_HAS_UP)) {
+                own.putArray("up").addObject().put("href", absolute(request, path.equals(STORAGE_PATH)
+                        ? STORAGE_PATH : parentOf(path)));
             }
             ArrayNode type = own.putArray("type");
             if (node.typeOverride != null) {
@@ -2252,7 +2296,104 @@ public final class RefLwsServer implements AutoCloseable {
             } else {
                 type.addObject().put("href", LWS_NS + (node.container ? "Container" : "DataResource"));
             }
+            if (broken(Defect.LINKSET_CONTEXT_WITHOUT_ANCHOR)) {
+                own.remove("anchor");
+            }
             return doc;
+        }
+
+        /** The relations of the read-only server-managed links of a linkset (section 8.1.1). */
+        private static final List<String> READ_ONLY_RELATIONS = List.of("linkset", "describedby", LWS_NS + "storage");
+
+        /** Whether a patched link context keeps the read-only links of the one served, all of them as they were. */
+        private static boolean readOnlyLinksKept(JsonNode patched, JsonNode served) {
+            for (String rel : READ_ONLY_RELATIONS) {
+                if (!java.util.Objects.equals(patched.get(rel), served == null ? null : served.get(rel))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // ---- auxiliary description resources ----
+
+        /** A resource's auxiliary description resource lives beside it; the suffix is this fixture's convention. */
+        private String descriptionOf(String path) {
+            if (path.equals(STORAGE_PATH)) {
+                return "/.desc";
+            }
+            return path.endsWith("/") ? path.substring(0, path.length() - 1) + ".desc" : path + ".desc";
+        }
+
+        /**
+         * The path of the resource whose description {@code path} is, or null when it is not one.
+         * A resource of the storage's own whose name ends .desc is itself.
+         */
+        private String descriptionSubject(String path) {
+            if (!path.endsWith(".desc") || store.containsKey(path)) {
+                return null;
+            }
+            String stem = path.substring(0, path.length() - ".desc".length());
+            if (stem.isEmpty() || stem.equals("/")) {
+                return STORAGE_PATH;
+            }
+            if (store.containsKey(stem)) {
+                return stem;
+            }
+            if (store.containsKey(stem + "/")) {
+                return stem + "/";
+            }
+            // The resource is gone, and its description with it: the path answers 404.
+            return stem;
+        }
+
+        /**
+         * A resource's auxiliary description resource (section 8.2): created with it, deleted with
+         * it, served as text/turtle, and replaced by a PUT of Turtle. The fixture does not read the
+         * Turtle, and exposes none of it in container listings, so it describes no ExposedMetadata
+         * capability.
+         */
+        private void descriptionResource(Request request, Response response, Callback callback, String path,
+                                         String method) throws Exception {
+            Node node = store.get(path);
+            if (node == null || broken(Defect.DESCRIPTION_RESOURCE_UNSERVED)) {
+                if (node == null && broken(Defect.DESCRIPTION_OUTLIVES_RESOURCE)) {
+                    response.setStatus(200);
+                    response.getHeaders().put(HttpHeader.CONTENT_TYPE, TURTLE);
+                    send(response, callback, new byte[0], method.equals("GET"));
+                    return;
+                }
+                status(request, response, callback, 404);
+                return;
+            }
+            response.getHeaders().put(HttpHeader.ALLOW, "GET, HEAD, PUT");
+            switch (method) {
+                case "GET", "HEAD" -> {
+                    response.setStatus(200);
+                    response.getHeaders().put(HttpHeader.CONTENT_TYPE, TURTLE);
+                    response.getHeaders().put(HttpHeader.ETAG, node.descriptionEtag);
+                    send(response, callback, node.description, method.equals("GET"));
+                }
+                case "PUT" -> {
+                    String contentType = request.getHeaders().get("Content-Type");
+                    if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith(TURTLE)) {
+                        status(request, response, callback, 415);
+                        return;
+                    }
+                    String ifMatch = request.getHeaders().get("If-Match");
+                    if (ifMatch != null && !ifMatch.equals("*") && !ifMatch.equals(node.descriptionEtag)) {
+                        status(request, response, callback, 412);
+                        return;
+                    }
+                    try (InputStream in = Content.Source.asInputStream(request)) {
+                        node.description = in.readAllBytes();
+                    }
+                    node.descriptionEtag = newEtag();
+                    response.getHeaders().put(HttpHeader.ETAG, node.descriptionEtag);
+                    status(request, response, callback, 204);
+                }
+                default -> methodNotAllowed(request, response, callback, "GET, HEAD, PUT");
+            }
         }
 
         /** The link context object of a linkset document whose anchor is {@code uri}, or null. */
@@ -3009,6 +3150,16 @@ public final class RefLwsServer implements AutoCloseable {
                     }
                 }
             }
+            if (broken(Defect.EXPOSED_METADATA_MALFORMED)) {
+                // A storage that exposes description properties in listings "MUST describe a
+                // capability whose type equals ExposedMetadata", whose properties "MUST be a set
+                // of IRIs" (section 5.1.3.2); the fixture exposes none, so only its twin has one.
+                ArrayNode capabilities = root.has("capability") ? (ArrayNode) root.get("capability")
+                        : root.putArray("capability");
+                ObjectNode exposed = capabilities.addObject();
+                exposed.put("type", "ExposedMetadata");
+                exposed.put("properties", "http://purl.org/dc/terms/title");
+            }
             String prefix = broken(Defect.DESCRIPTION_IDS_NOT_URIS) ? "" : storage + "#";
             ArrayNode services = root.putArray("service");
             if (traps.extensions()) {
@@ -3093,6 +3244,40 @@ public final class RefLwsServer implements AutoCloseable {
                 response.getHeaders().add("Link", "<" + absolute(request, linksetOf(path))
                         + ">; rel=\"linkset\"; type=\"" + LINKSET_JSON + "\"");
             }
+            // "All responses MUST include all the links described in the associated linkset
+            // resource, as HTTP Link headers" (section 9.2): the description resource, and the
+            // links a client stored in the linkset, with an anchor where it is not the resource.
+            if (!broken(Defect.LINKSET_LINKS_NOT_IN_HEADERS)) {
+                response.getHeaders().add("Link", "<" + absolute(request, descriptionOf(path))
+                        + ">; rel=\"describedby\"; type=\"" + TURTLE + "\"");
+                String uri = absolute(request, path);
+                ObjectNode stored = node.linkset;
+                if (stored != null) {
+                    for (JsonNode context : stored.path("linkset")) {
+                        String anchor = context.path("anchor").asText(uri);
+                        context.fields().forEachRemaining(f -> {
+                            if (f.getKey().equals("anchor") || !f.getValue().isArray()) {
+                                return;
+                            }
+                            for (JsonNode target : f.getValue()) {
+                                String href = target.path("href").asText(null);
+                                if (href == null) {
+                                    continue;
+                                }
+                                String resolved;
+                                try {
+                                    resolved = URI.create(uri).resolve(href).toString();
+                                } catch (IllegalArgumentException e) {
+                                    continue;
+                                }
+                                String rel = f.getKey().replace("\"", "");
+                                response.getHeaders().add("Link", "<" + resolved + ">; rel=\"" + rel + "\""
+                                        + (anchor.equals(uri) ? "" : "; anchor=\"" + anchor.replace("\"", "") + "\""));
+                            }
+                        });
+                    }
+                }
+            }
         }
 
         /**
@@ -3112,6 +3297,9 @@ public final class RefLwsServer implements AutoCloseable {
                         return LINKSET_PREFIX + node.linksetToken;
                     }
                 }
+            }
+            if (path.equals(STORAGE_PATH)) {
+                return "/.meta";
             }
             return path.endsWith("/") ? path.substring(0, path.length() - 1) + ".meta" : path + ".meta";
         }

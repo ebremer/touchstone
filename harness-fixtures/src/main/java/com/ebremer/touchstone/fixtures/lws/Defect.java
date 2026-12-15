@@ -159,6 +159,25 @@ public enum Defect {
     LINKSET_PATCH_DISCARDED,
     /** A patch may change a resource's {@code rel="type"}, a link the client may not modify. */
     TYPE_LINK_WRITABLE,
+    /** A linkset carries no linkset, describedby or storage link: the read-only links are missing. */
+    READ_ONLY_LINKS_MISSING,
+    /** A patch may change or remove the linkset, describedby and storage links, which the client may not modify. */
+    READ_ONLY_LINKS_WRITABLE,
+    /** The storage root's linkset carries an up link. */
+    ROOT_LINKSET_HAS_UP,
+    /** The resource's own link context object is served without its anchor member. */
+    LINKSET_CONTEXT_WITHOUT_ANCHOR,
+    /** A resource's responses carry neither its describedby link nor the links a client stored in its linkset. */
+    LINKSET_LINKS_NOT_IN_HEADERS,
+
+    // ---- auxiliary description resources ----
+
+    /** The describedby link names a description resource that is never served. */
+    DESCRIPTION_RESOURCE_UNSERVED,
+    /** A deleted resource's description resource is still served. */
+    DESCRIPTION_OUTLIVES_RESOURCE,
+    /** The storage description describes an ExposedMetadata capability whose properties is a string, not a set of IRIs. */
+    EXPOSED_METADATA_MALFORMED,
 
     // ---- moving ----
 
@@ -272,6 +291,8 @@ public enum Defect {
     NOT_BEFORE_UNCHECKED,
     /** An access token's {@code iat} is not checked. */
     ISSUED_AT_UNCHECKED,
+    /** A 401's Bearer challenge carries no realm parameter. */
+    CHALLENGE_WITHOUT_REALM,
 
     // ---- type index and type search ----
 

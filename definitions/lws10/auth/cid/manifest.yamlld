@@ -89,7 +89,7 @@ entries:
               - pointer: /sub
                 equals: "${identity.cid.cidUrl}"
               - pointer: /aud
-                hasValue: "${as.resource}"
+                hasValue: "${as.realm}"
 
   - id: "#authn-cid-unknown-kid"
     type: NegativeTest
@@ -661,7 +661,7 @@ entries:
               - pointer: /sub
                 equals: "${identity.didkey.cidUrl}"
               - pointer: /aud
-                hasValue: "${as.resource}"
+                hasValue: "${as.realm}"
 
   - id: "#authn-cid-didkey-invalid-signature"
     type: NegativeTest

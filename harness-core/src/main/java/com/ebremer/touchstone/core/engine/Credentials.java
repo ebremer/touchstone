@@ -235,7 +235,9 @@ final class Credentials {
             header.put("kid", key.getKeyID());
         }
         long now = Instant.now().getEpochSecond();
-        String storage = scope.resolve("as.resource").asText();
+        // The audience is the challenge's realm URI (LWS OAuth Profile section 5.2.5.2, since 15
+        // December 2026); for a target on the earlier drafts, the storage its 401 links to.
+        String storage = scope.resolve("as.realm").asText();
         ObjectNode claims = Templates.JSON.createObjectNode();
         claims.put("iss", scope.resolve("as.issuer").asText());
         claims.putArray("aud").add(storage);

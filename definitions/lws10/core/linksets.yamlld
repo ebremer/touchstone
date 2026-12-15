@@ -1,15 +1,18 @@
-# Linksets: per-resource metadata (LWS 1.0 core section 9.1, RFC 9264).
+# Linksets and description resources: per-resource metadata (LWS 1.0 core section 8, RFC 9264).
 "@context":
   - ../context.jsonld
   - ../touchstone.jsonld
 id: "#manifest"
 type: Manifest
-label: "LWS 1.0 core: linksets"
+label: "LWS 1.0 core: linksets and description resources"
 comment: >-
   A resource's metadata lives in a linkset resource that a client finds only through
-  rel="linkset"; no path convention is one a client may assume, so every test here
-  follows the relation the server advertises. Section 8.1 then fixes how the linkset
-  is served, advertised, edited and retired.
+  rel="linkset", and in an auxiliary description resource it finds through
+  rel="describedby"; no path convention is one a client may assume, so every test here
+  follows the relation the server advertises. Section 8 fixes how the linkset is served,
+  which of its links are the server's (linkset, describedby and the storage link are
+  read-only; up and type are server-managed), how it is edited, and that each resource's
+  linkset and description resource are created and deleted with it (D-0130).
 specification:
   - https://www.w3.org/TR/2026/WD-lws10-core-20261215/
 entries:
@@ -17,11 +20,13 @@ entries:
   - id: "#getLinkset"
     type: ValidationTest
     name: getLinkset
-    label: The linkset a resource advertises is served as application/linkset+json with an ETag
+    label: The linkset a resource advertises is served as application/linkset+json
     comment: >-
       lws-test-suite's version fetched /alice/notes/.meta directly; .meta appears in the
       draft only in examples. Here the linkset of a data resource and of a container are
-      each reached through their rel="linkset" link, and each is a linkset document.
+      each reached through their rel="linkset" link, and each is a linkset document. Until
+      the draft of 15 December 2026 it also had to carry an ETag; section 8.1 no longer
+      says so, so the test no longer asks (D-0130).
     status: Proposed
     level: MUST
     source:
@@ -54,9 +59,6 @@ entries:
         response:
           statusCode: 200
           contentType: application/linkset+json
-          otherHeaders:
-            - headerName: ETag
-              present: true
           json:
             - pointer: /linkset
               jsonType: array
@@ -81,51 +83,6 @@ entries:
           json:
             - pointer: /linkset
               jsonType: array
-
-  - id: "#linkset-advertises-patch"
-    type: ValidationTest
-    name: linkset-advertises-patch
-    label: A linkset advertises GET and PATCH in Allow and JSON Patch in Accept-Patch
-    comment: >-
-      A client that cannot learn whether a linkset takes PATCH, or in which format, has
-      to guess and handle the 405 or 415 it gets wrong. Both headers are MUSTs.
-    status: Proposed
-    level: MUST
-    source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
-    traits: [Get, Linkset]
-    requirements:
-      - https://example.org/touchstone/req/lws10-core/linkset-allow-get-patch
-      - https://example.org/touchstone/req/lws10-core/linkset-accept-patch-json-patch
-      - https://example.org/touchstone/req/lws10-core/metadata-capability-advertising
-    supersedes: [core/linkset-discovery-and-patch-advertisement]
-    prereqs:
-      hierarchy:
-        - dataResource: created
-          contentType: text/plain
-          body: a resource with metadata
-    steps:
-      - label: find its linkset
-        request:
-          method: GET
-          url: "${created}"
-        response:
-          statusCode: 200
-          linkHeaders:
-            - rel: linkset
-              capture: linkset
-      - label: the linkset says how it may be edited
-        request:
-          method: GET
-          url: "${linkset}"
-          accept: application/linkset+json
-        response:
-          statusCode: 200
-          otherHeaders:
-            - headerName: Allow
-              matches: '(?i)^(?=.*\bGET\b)(?=.*\bPATCH\b)'
-            - headerName: Accept-Patch
-              matches: '(?i)application/json-patch\+json'
 
   - id: "#linkset-conditional-412"
     type: NegativeTest
@@ -291,65 +248,6 @@ entries:
                 - href: https://creativecommons.org/licenses/by/4.0/
         response:
           statusCode: [200, 204, 428]
-
-  - id: "#linkset-put-405-when-unsupported"
-    type: NegativeTest
-    name: linkset-put-405-when-unsupported
-    label: A linkset that does not advertise PUT refuses it with 405
-    comment: >-
-      PUT on a linkset is optional and advertised through Allow; "If the server does not
-      support PUT, it MUST reject the request with 405 Method Not Allowed". A linkset
-      whose Allow names PUT makes the test inapplicable.
-    status: Proposed
-    level: MUST
-    source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
-    traits: [Put, Linkset]
-    requirements:
-      - https://example.org/touchstone/req/lws10-core/linkset-put-405-if-unsupported
-      - https://example.org/touchstone/req/lws10-core/linkset-optional-methods-advertised
-    prereqs:
-      hierarchy:
-        - dataResource: created
-          contentType: text/plain
-          body: a resource with metadata
-    steps:
-      - label: find its linkset
-        request:
-          method: GET
-          url: "${created}"
-        response:
-          statusCode: 200
-          linkHeaders:
-            - rel: linkset
-              capture: linkset
-      - label: the linkset does not advertise PUT (otherwise this test does not apply)
-        precondition: true
-        request:
-          method: GET
-          url: "${linkset}"
-          accept: application/linkset+json
-        response:
-          statusCode: 200
-          otherHeaders:
-            - headerName: Allow
-              matches: '(?i)^(?!.*\bPUT\b)'
-      - label: a PUT is refused with 405 and the methods that are allowed
-        request:
-          method: PUT
-          url: "${linkset}"
-          contentType: application/linkset+json
-          ifMatch: current
-          bodyJSON:
-            linkset:
-              - anchor: "${created}"
-                license:
-                  - href: https://creativecommons.org/licenses/by/4.0/
-        response:
-          statusCode: 405
-          otherHeaders:
-            - headerName: Allow
-              present: true
 
   - id: "#linkset-removed-with-resource"
     type: ValidationTest
@@ -573,12 +471,12 @@ entries:
     name: linkset-patch-json-patch
     label: A JSON Patch adds a user-managed link to a linkset
     comment: >-
-      Servers "MUST support PATCH using application/json-patch+json" on linksets, and
-      "MAY restrict modifications to specific links", so whether a given patch is accepted
-      depends on restrictions the draft leaves open. The happy path is therefore a SHOULD:
-      add a license link to the first link context object, which is the resource's own,
-      and read it back. Unlike a merge patch, which replaced the whole linkset array, the
-      patch leaves every other link alone.
+      "Links with any relation type that is not server-managed MAY be freely added or removed
+      by clients in the linkset resource" (section 8.1.3), and a server "MUST minimally support
+      JSON Patch" (section 9.3). A server "MAY consider as server-managed more relation types"
+      than the draft lists, so whether a given link is the client's depends on the server: the
+      happy path is a SHOULD. It adds a license link to the first link context object, which
+      is the resource's own, and reads it back; the patch leaves every other link alone.
     status: Proposed
     level: SHOULD
     source:
@@ -631,15 +529,17 @@ entries:
                       equals: https://creativecommons.org/licenses/by/4.0/
 
   - id: "#linkset-patch-preserves-server-links"
-    type: ValidationTest
+    type: NegativeTest
     name: linkset-patch-preserves-server-links
-    label: A patch that leaves out the server's links does not remove them
+    label: A patch that would remove the server's links is refused, and they stay
     comment: >-
-      "Servers MUST preserve the links a client is not permitted to modify when applying a
-      patch." The patch replaces the linkset array with one link context that holds only a
-      license link, leaving out whatever the server keeps there, such as up and type. The
-      server may refuse it, or apply what it allows; either way the resource still has its
-      parent, its type and its linkset afterwards.
+      The linkset, describedby and storage links "can not be modified by clients. Any attempt
+      by a client to modify them is an error and MUST be rejected as such by the server", and
+      every linkset holds exactly one of each, and one up link and an LWS type (section 8.1).
+      The patch replaces the linkset array with one link context that holds only a license
+      link, leaving all of them out, so it must be refused; the resource still has its
+      parent, its type and its linkset afterwards. Until the draft of 15 December 2026 a server
+      could instead apply the patch and keep its links, which no longer suffices (D-0130).
     status: Proposed
     level: MUST
     source:
@@ -665,7 +565,7 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
-      - label: replace the linkset array with a license link alone (refusal and acceptance are both allowed)
+      - label: replacing the linkset array with a license link alone is refused
         request:
           method: PATCH
           url: "${linkset}"
@@ -679,7 +579,7 @@ entries:
                   license:
                     - href: https://creativecommons.org/licenses/by/4.0/
         response:
-          statusCode: ["2xx", "4xx"]
+          statusCode: "4xx"
       - label: the resource keeps its parent, its type and its linkset
         request:
           method: GET
@@ -700,7 +600,8 @@ entries:
     label: A read that asks with Prefer to include or omit link relations is answered as one without it
     comment: >-
       "Clients MAY use the Prefer header [RFC7240] with the URI
-      https://www.w3.org/ns/lws#PreferLinkRelations to include or omit specific relations." The draft
+      https://www.w3.org/ns/lws#PreferLinkRelations to include or omit specific relations"
+      (section 9.2, since the draft of 15 December 2026; section 8.1 before). The draft
       gives the URI but not how a request names the relations, so what a server that applies the
       preference sends back cannot be judged, and a server that does not apply it needs nothing: RFC
       7240 section 2 has a server ignore a preference it does not recognize or cannot comply with,
@@ -769,3 +670,540 @@ entries:
               headerValue: return=representation; omit="https://www.w3.org/ns/lws#PreferLinkRelations"
         response:
           statusCode: 200
+
+  - id: "#linkset-server-links"
+    type: ValidationTest
+    name: linkset-server-links
+    label: A linkset holds the server's links, each once, anchored at its resource
+    comment: >-
+      Every linkset holds exactly one linkset link, to itself, one describedby link, to the
+      resource's auxiliary description resource, and one link to the storage description,
+      all anchored at the resource (section 8.1.1); one up link, to the parent container; and a
+      type link naming lws:DataResource or lws:Container (section 8.1.2). The test reads the
+      linkset of a data resource and of the test container. The description resource is the
+      one the resource's own describedby Link header names, since every link of the linkset
+      is also a Link header of the resource (section 9.2).
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-only-server-managed-links
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#modifiable-server-managed-links
+    traits: [Get, Linkset, DataResource, Container]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/linkset-read-only-links-exactly-one
+      - https://example.org/touchstone/req/lws10-core/linkset-self-link
+      - https://example.org/touchstone/req/lws10-core/linkset-describedby-link
+      - https://example.org/touchstone/req/lws10-core/linkset-storage-link
+      - https://example.org/touchstone/req/lws10-core/linkset-up-link
+      - https://example.org/touchstone/req/lws10-core/linkset-type-link
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: a resource with metadata
+    steps:
+      - label: reading the data resource names its linkset and its description resource
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+            - rel: describedby
+              capture: described
+      - label: its linkset holds each server link once, anchored at the resource
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              some:
+                - pointer: /anchor
+                  equalsIri: "${created}"
+                - pointer: /linkset
+                  count: 1
+                - pointer: /linkset/0/href
+                  equalsIri: "${linkset}"
+                - pointer: /describedby
+                  count: 1
+                - pointer: /describedby/0/href
+                  equalsIri: "${described}"
+                - pointer: /https:~1~1www.w3.org~1ns~1lws#storage
+                  count: 1
+                - pointer: /https:~1~1www.w3.org~1ns~1lws#storage/0/href
+                  equalsIri: "${storage}"
+                - pointer: /up
+                  count: 1
+                - pointer: /up/0/href
+                  equalsIri: "${test.container}"
+                - pointer: /type
+                  some:
+                    - pointer: /href
+                      equalsIri: https://www.w3.org/ns/lws#DataResource
+      - label: the test container names its linkset
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: containerLinkset
+      - label: and that linkset holds the container's own links, typed Container
+        request:
+          method: GET
+          url: "${containerLinkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              some:
+                - pointer: /anchor
+                  equalsIri: "${test.container}"
+                - pointer: /linkset
+                  count: 1
+                - pointer: /linkset/0/href
+                  equalsIri: "${containerLinkset}"
+                - pointer: /describedby
+                  count: 1
+                - pointer: /https:~1~1www.w3.org~1ns~1lws#storage
+                  count: 1
+                - pointer: /up
+                  count: 1
+                - pointer: /type
+                  some:
+                    - pointer: /href
+                      equalsIri: https://www.w3.org/ns/lws#Container
+
+  - id: "#linkset-root-without-up"
+    type: ValidationTest
+    name: linkset-root-without-up
+    label: The storage root's linkset has no up link
+    comment: >-
+      Every linkset holds one up link, "As an exception, the storage root's linkset resource
+      MUST NOT contain that link" (section 8.1.2). Reading the storage root is the
+      deployment's grant, not the draft's, so a target where alice may not read it makes the
+      test inapplicable rather than failed.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#modifiable-server-managed-links
+    traits: [Get, Linkset, Container]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/linkset-up-link
+    steps:
+      - label: alice may read the storage root, which names its linkset (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${service.StorageRoot}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: rootLinkset
+      - label: the root's own link context has no up link
+        request:
+          method: GET
+          url: "${rootLinkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              some:
+                - pointer: /anchor
+                  equalsIri: "${service.StorageRoot}"
+            - pointer: /linkset
+              none:
+                - pointer: /anchor
+                  equalsIri: "${service.StorageRoot}"
+                - pointer: /up
+                  exists: true
+
+  - id: "#linkset-anchors-explicit"
+    type: ValidationTest
+    name: linkset-anchors-explicit
+    label: Every link context object of a linkset names its anchor
+    comment: >-
+      "In the application/linkset+json representation of the linkset resource, all link
+      context objects (Section 4.2.2 of [RFC9264]) MUST have an explicit anchor member"
+      (section 8.1), where RFC 9264 lets the anchor default to the linkset's own context.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#linkset-resource
+      - https://www.rfc-editor.org/rfc/rfc9264#section-4.2.2
+    traits: [Get, Linkset]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/linkset-explicit-anchor
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: a resource with metadata
+    steps:
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: every link context object has an anchor
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              every:
+                - pointer: /anchor
+                  jsonType: string
+
+  - id: "#linkset-read-only-links-refused"
+    type: NegativeTest
+    name: linkset-read-only-links-refused
+    label: Patches that change, add or remove the linkset's read-only links are refused
+    comment: >-
+      The linkset, describedby and storage links "can not be modified by clients. Any
+      attempt by a client to modify them is an error and MUST be rejected as such by the
+      server" (section 8.1.1). Three patches, each conditional on the linkset's current
+      entity tag: one points describedby elsewhere, one adds a second storage link, one
+      removes the linkset link. Each is refused with a 4xx, and the linkset still holds the
+      links it held, each once. The first link context object is taken to be the
+      resource's own, as linkset-patch-json-patch does.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-only-server-managed-links
+    traits: [Patch, Get, Linkset]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/linkset-read-only-links-rejected
+      - https://example.org/touchstone/req/lws10-core/linkset-read-only-links-exactly-one
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: a resource whose read-only links stay
+    steps:
+      - label: find its linkset and its description resource
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+            - rel: describedby
+              capture: described
+      - label: pointing describedby elsewhere is refused
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/describedby
+              value:
+                - href: https://description.invalid/elsewhere
+        response:
+          statusCode: "4xx"
+      - label: adding a second storage link is refused
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: add
+              path: /linkset/0/https:~1~1www.w3.org~1ns~1lws#storage/-
+              value:
+                href: https://storage.invalid/
+        response:
+          statusCode: "4xx"
+      - label: removing the linkset link is refused
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: remove
+              path: /linkset/0/linkset
+        response:
+          statusCode: "4xx"
+      - label: the read-only links are as they were
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              some:
+                - pointer: /anchor
+                  equalsIri: "${created}"
+                - pointer: /linkset
+                  count: 1
+                - pointer: /linkset/0/href
+                  equalsIri: "${linkset}"
+                - pointer: /describedby
+                  count: 1
+                - pointer: /describedby/0/href
+                  equalsIri: "${described}"
+                - pointer: /https:~1~1www.w3.org~1ns~1lws#storage
+                  count: 1
+                - pointer: /https:~1~1www.w3.org~1ns~1lws#storage/0/href
+                  equalsIri: "${storage}"
+
+  - id: "#read-links-from-linkset"
+    type: ValidationTest
+    name: read-links-from-linkset
+    label: A resource's responses carry the links of its linkset, a client's among them
+    comment: >-
+      "All responses MUST include all the links described in the associated linkset
+      resource, as HTTP Link headers. This includes in particular links with rel="linkset",
+      rel="up", and rel="type"" (section 9.2). The test adds a license link to the linkset
+      and reads the resource: its Link headers name the license and the description
+      resource. A server that refuses the license link, which it may treat as its own
+      (section 8.1), makes the test inapplicable.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#linkset-resource
+    traits: [Get, Patch, Linkset, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/read-type-distinction-metadata-links
+      - https://example.org/touchstone/req/lws10-core/linkset-describedby-link
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: a resource whose links are read
+    steps:
+      - label: find its linkset and its description resource
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+            - rel: describedby
+              capture: described
+      - label: a license link is added to the linkset (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: add
+              path: /linkset/0/license
+              value:
+                - href: https://creativecommons.org/licenses/by/4.0/
+        response:
+          statusCode: [200, 204]
+      - label: reading the resource names the license, the description resource and the linkset
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: license
+              href: https://creativecommons.org/licenses/by/4.0/
+            - rel: describedby
+              href: "${described}"
+            - rel: linkset
+              href: "${linkset}"
+      - label: and so does a HEAD
+        request:
+          method: HEAD
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: license
+              href: https://creativecommons.org/licenses/by/4.0/
+            - rel: describedby
+              href: "${described}"
+
+  - id: "#description-resource-served"
+    type: ValidationTest
+    name: description-resource-served
+    label: The description resource a resource's describedby link names is served as text/turtle
+    comment: >-
+      "Every container or data resource MUST have an associated description resource ...
+      The descripton resource MUST be available as text/turtle" (section 8.2), and the
+      describedby link of its linkset names it (section 8.1.1). The test follows the
+      describedby Link header of a data resource and of the test container and reads each
+      as Turtle. It does not judge what the Turtle says, which is the client's.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#auxiliary-description-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-only-server-managed-links
+    traits: [Get, DataResource, Container]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/description-resource-required
+      - https://example.org/touchstone/req/lws10-core/linkset-describedby-link
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: a resource with a description
+    steps:
+      - label: the data resource names its description resource
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: describedby
+              capture: described
+      - label: which is served as Turtle
+        request:
+          method: GET
+          url: "${described}"
+          accept: text/turtle
+        response:
+          statusCode: 200
+          contentType: text/turtle
+      - label: the test container names its description resource
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: describedby
+              capture: containerDescribed
+      - label: which is served as Turtle too
+        request:
+          method: GET
+          url: "${containerDescribed}"
+          accept: text/turtle
+        response:
+          statusCode: 200
+          contentType: text/turtle
+
+  - id: "#description-removed-with-resource"
+    type: ValidationTest
+    name: description-removed-with-resource
+    label: Deleting a resource removes its description resource
+    comment: >-
+      A description resource "is only deleted when the primary resource is deleted", and an
+      auxiliary resource's "lifetime is bound to the primary resource" (sections 8.2 and 3).
+      A description outliving its resource would describe nothing.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#auxiliary-description-resource
+    traits: [Delete, Get, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/description-resource-required
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: a resource that will be deleted
+    steps:
+      - label: find its description resource
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: describedby
+              capture: described
+      - label: the description resource exists
+        request:
+          method: GET
+          url: "${described}"
+          accept: text/turtle
+        response:
+          statusCode: 200
+      - label: delete the resource
+        request:
+          method: DELETE
+          url: "${created}"
+          ifMatch: current
+        response:
+          statusCode: 204
+      - label: its description resource is gone with it
+        request:
+          method: GET
+          url: "${described}"
+          accept: text/turtle
+        response:
+          statusCode: [404, 410]
+
+  - id: "#discovery-exposed-metadata-capability"
+    type: ValidationTest
+    name: discovery-exposed-metadata-capability
+    label: An ExposedMetadata capability lists its exposed properties as a set of IRIs
+    comment: >-
+      A storage that exposes properties of description resources in container listings
+      "MUST describe a capability whose type equals ExposedMetadata", whose properties "is
+      REQUIRED. Its value MUST be a set of IRIs" (section 5.1.3.2). Applies to a storage that
+      describes the capability. The test does not judge the listings, which "MAY" carry the
+      properties.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#capability-exposedmetadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#enriching-contained-resource-descriptions
+    traits: [Get, Discovery, StorageDescription]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/capability-exposed-metadata
+      - https://example.org/touchstone/req/lws10-core/capability-exposed-metadata-properties
+      - https://example.org/touchstone/req/lws10-core/exposed-metadata-capability-declared
+    prereqs:
+      advertises:
+        capability: [ExposedMetadata]
+    steps:
+      - label: its properties is an array of IRIs
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: ExposedMetadata
+                - pointer: /properties
+                  jsonType: array
+            - pointer: /capability
+              none:
+                - pointer: /type
+                  hasValue: ExposedMetadata
+                - pointer: /properties
+                  some:
+                    - pointer: ""
+                      matches: '^(?![A-Za-z][A-Za-z0-9+.-]*:)'

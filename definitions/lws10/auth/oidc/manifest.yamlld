@@ -82,7 +82,7 @@ entries:
               - pointer: /sub
                 equals: "${identity.oidc.cidUrl}"
               - pointer: /aud
-                hasValue: "${as.resource}"
+                hasValue: "${as.realm}"
 
   - id: "#authn-oidc-expired-id-token"
     type: NegativeTest

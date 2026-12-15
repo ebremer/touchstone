@@ -202,9 +202,30 @@ public final class RefAuthorizationServer implements AutoCloseable {
         return baseUri().resolve("token");
     }
 
-    /** A storage this server issues tokens for: its URI, which access tokens carry as aud. */
+    /**
+     * A realm this server issues tokens for: a storage's URI, the realm URI of every resource in
+     * the storage, which access tokens carry as aud (LWS OAuth Profile section 5.2.5, since 15
+     * December 2026).
+     */
     public void addResource(String storage) {
         resources.add(storage);
+    }
+
+    /**
+     * The realm URI of the resource a token request names: the realm it is, or is inside (a
+     * storage's resources all share its URI as their prefix); null for a resource outside every
+     * realm, which is refused with invalid_target.
+     */
+    String realmOf(String resource) {
+        if (resources.contains(resource)) {
+            return resource;
+        }
+        for (String realm : resources) {
+            if (realm.endsWith("/") && resource.startsWith(realm)) {
+                return realm;
+            }
+        }
+        return null;
     }
 
     /**
@@ -394,7 +415,11 @@ public final class RefAuthorizationServer implements AutoCloseable {
             if (broken) {
                 subject = subjectTokens.unverified(subjectToken, type);
             } else {
-                if (!resources.contains(resource)) {
+                // "The authorization server MUST determine the realm URI of the identified resource
+                // ... MUST reject any request in which the resource parameter identifies a resource
+                // that does not belong to a realm for which it issues access tokens, using the
+                // invalid_target error code".
+                if (realmOf(resource) == null) {
                     error(response, callback, "invalid_target", "this server issues no tokens for " + resource);
                     return;
                 }
@@ -413,7 +438,8 @@ public final class RefAuthorizationServer implements AutoCloseable {
             // seconds or less)".
             int lifetime = defects.contains(Defect.ACCESS_TOKENS_LONG_LIVED) ? 3600 : 300;
             body.put("access_token", issue(sub, subject.clientId(),
-                    defects.contains(Defect.ACCESS_TOKENS_FOR_WRONG_AUDIENCE) ? issuer() : resource,
+                    defects.contains(Defect.ACCESS_TOKENS_FOR_WRONG_AUDIENCE) ? issuer()
+                            : realmOf(resource) != null ? realmOf(resource) : resource,
                     java.time.Duration.ofSeconds(lifetime)));
             body.put("issued_token_type", ACCESS_TOKEN_TYPE);
             body.put("token_type", "Bearer");

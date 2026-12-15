@@ -117,6 +117,8 @@ final class Scope implements Templates.Resolver {
                 return TextNode.valueOf(run.asUri(this));
             case "as.resource":
                 return TextNode.valueOf(run.challenge(this).resource());
+            case "as.realm":
+                return TextNode.valueOf(run.challenge(this).realm());
             case "as.metadataUrl":
                 return TextNode.valueOf(run.metadataUrl(this));
             case "as.issuer":

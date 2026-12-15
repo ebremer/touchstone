@@ -75,7 +75,7 @@ entries:
               - pointer: /sub
                 equals: "${identity.saml.cidUrl}"
               - pointer: /aud
-                hasValue: "${as.resource}"
+                hasValue: "${as.realm}"
 
   - id: "#authn-saml-invalid-signature"
     type: NegativeTest

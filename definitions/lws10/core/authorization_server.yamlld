@@ -259,7 +259,7 @@ entries:
               - pointer: /iss
                 equals: "${as.issuer}"
               - pointer: /aud
-                hasValue: "${as.resource}"
+                hasValue: "${as.realm}"
               - pointer: /sub
                 equals: "${identity.didkey.cidUrl}"
               - pointer: /client_id

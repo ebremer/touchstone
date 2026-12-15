@@ -65,12 +65,15 @@ final class RunSession implements AutoCloseable {
 
     /**
      * What the 401 an anonymous request draws says about getting a token: the protected resource
-     * metadata URL of its Bearer challenge, and the storage its Link names, which a token is
-     * requested for. {@code asUri} is set only for the challenge of the drafts before 19 October
-     * 2026, which named the authorization server itself (D-0100); otherwise it is read from the
-     * protected resource metadata.
+     * metadata URL of its Bearer challenge; the resource a token is requested for, which is the
+     * URI that drew the 401 (LWS OAuth Profile section 5.2.5.1, since 15 December 2026); and the
+     * realm URI of the challenge, which the token's aud must include (D-0130). A challenge
+     * without a realm, as the drafts from 19 October to 14 December 2026 had it, is read as they
+     * had it: resource and realm are then the storage the 401's Link names. {@code asUri} is set
+     * only for the challenge of the drafts before 19 October 2026, which named the authorization
+     * server itself (D-0100); otherwise it is read from the protected resource metadata.
      */
-    record Challenge(String resourceMetadata, String resource, String asUri) {
+    record Challenge(String resourceMetadata, String resource, String realm, String asUri) {
     }
 
     /** A container POST: the URI created, or why not, and the exchange either way. */
@@ -301,11 +304,23 @@ final class RunSession implements AutoCloseable {
             List<Challenges.Challenge> challenges = Challenges.parse(resp.header("WWW-Authenticate"));
             for (Challenges.Challenge c : challenges) {
                 if (c.scheme().equalsIgnoreCase("Bearer") && c.param("resource_metadata") != null) {
-                    if (storage == null) {
-                        throw Unresolvable.cantTell("an anonymous GET of " + uri + " answered 401 with no Link whose"
-                                + " rel is " + LWS + "storage, so the storage a token is for is unknown");
+                    String metadata = LinkValues.resolve(uri, c.param("resource_metadata"));
+                    String realm = c.param("realm");
+                    if (realm != null && !realm.isBlank()) {
+                        return new Challenge(metadata, uri.toString(), realm, null);
                     }
-                    return new Challenge(LinkValues.resolve(uri, c.param("resource_metadata")), storage, null);
+                    // The challenge of the drafts from 19 October to 14 December 2026: no realm,
+                    // and the storage the 401 links to is the token's resource and audience.
+                    // Accepted so that a server not yet following the new draft can still be
+                    // tested; the tests of the realm fail it (D-0130).
+                    if (storage == null) {
+                        throw Unresolvable.cantTell("an anonymous GET of " + uri + " answered 401 with a challenge"
+                                + " that carries no realm, and no Link whose rel is " + LWS + "storage, so the"
+                                + " audience of a token is unknown");
+                    }
+                    LOG.warn("target '{}': the 401 challenge carries no realm; ${as.realm} and ${as.resource} are"
+                            + " the storage its Link names, as the drafts before 15 December 2026 had it", target.id());
+                    return new Challenge(metadata, storage, storage, null);
                 }
             }
             // The challenge of the drafts before 19 October 2026: as_uri named the authorization
@@ -316,7 +331,7 @@ final class RunSession implements AutoCloseable {
                     LOG.warn("target '{}': the 401 challenge carries as_uri and realm, not resource_metadata;"
                             + " ${as.*} is derived from them as the drafts before 19 October 2026 had it",
                             target.id());
-                    return new Challenge(null, c.param("realm"), c.param("as_uri"));
+                    return new Challenge(null, c.param("realm"), c.param("realm"), c.param("as_uri"));
                 }
             }
             throw Unresolvable.cantTell("an anonymous GET of " + uri + " answered 401 without a Bearer challenge"
