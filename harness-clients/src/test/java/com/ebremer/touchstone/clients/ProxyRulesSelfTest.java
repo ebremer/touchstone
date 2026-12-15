@@ -149,7 +149,7 @@ class ProxyRulesSelfTest {
         }
         assertThat(lastServerRoles).hasSizeGreaterThan(30);
         assertThat(unmatched).as("the server's roles the proxy did not infer; left over: " + inferred).isEmpty();
-        assertThat(results.at("/verdict/text").asText()).isEqualTo("no MUST failure in 24 MUST rules exercised, of 24 that apply");
+        assertThat(results.at("/verdict/text").asText()).isEqualTo("no MUST failure in 27 MUST rules exercised, of 27 that apply");
     }
 
     @ParameterizedTest

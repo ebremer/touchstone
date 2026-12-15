@@ -1324,16 +1324,17 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${target}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${target}"
         response:
           statusCode: 201
           location:
@@ -1591,16 +1592,17 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${typed}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${typed}"
         response:
           statusCode: 201
           location:

@@ -550,16 +550,19 @@ the draft, so nothing can be checked. `client-415-accept-query` cannot be told a
 | `client-linkset-write-conditional` | SHOULD | `linkset-precondition-failed-412` | PUT or PATCH to a linkset | `If-Match` or `If-Unmodified-Since` |
 | `client-page-urls-issued` | SHOULD | `pagination-uris-opaque` | page requests, and URLs built from a container's or page's URL by query | the URL was issued |
 | `client-member-urls-issued` | SHOULD | `uri-independent-of-hierarchy` | storage requests for containers, data resources and linksets, and URLs built by path | the URL was issued |
-| `client-access-document-context` | MUST | `access-jsonld-context-lws-v1` | POSTs of access requests and grants | `@context` is an array with the LWS context |
+| `client-access-document-context` | MUST | `access-jsonld-context-lws-v1`, `policy-jsonld-context` | POSTs of access requests and grants | `@context` includes the LWS context and the ODRL Access Profile's |
 | `client-access-request-type` | MUST | `access-type-required`, `access-type-values` | POSTs of access requests | `type` includes `AccessRequest` |
 | `client-access-grant-type` | MUST | `access-type-required`, `access-type-values` | POSTs of access grants | `type` includes `AccessGrant` |
 | `client-access-document-storage` | MUST | `access-storage-required`, `access-storage-uri` | POSTs of access requests and grants | `storage` is a URI |
 | `client-access-document-access` | MUST | `access-access-required`, `access-access-collection` | POSTs of access requests and grants | `access` is an array of one or more objects |
-| `client-access-policy-type` | MUST | `policy-type-required`, `policy-type-access-policy` | those whose `access` is an array | every policy's `type` includes `AccessPolicy` |
-| `client-access-policy-action` | MUST | `policy-action-required`, `policy-action-values` | the same | every `action` is an array of one or more of read, modify, create, delete |
-| `client-access-policy-assignee` | MUST | `policy-assignee-required`, `policy-assignee-uri-foaf-agent` | the same | every `assignee` is a URI |
-| `client-access-policy-target` | MUST | `policy-target-object` | those with a policy target | each target is an object with a `type` and a `value` array of strings |
-| `client-access-policy-constraint` | MUST | `policy-constraint-objects` | those with constraints | each is an array of objects with `leftOperand`, `operator`, `rightOperand` |
+| `client-access-policy-type` | MUST | `policy-type-required`, `policy-type-request-agreement` | grants whose `access` is an array | every policy's `type` includes `Agreement` |
+| `client-access-request-policy-type` | MUST | `policy-type-required`, `policy-type-request-agreement` | requests whose `access` is an array | every policy's `type` includes `Request` |
+| `client-access-policy-profile` | MUST | `policy-profile-uri`, `-required`, `policy-permission-collection`, `-required` | those whose `access` is an array | every policy's `profile` is the profile's URI, and its `permission` an array of one or more objects |
+| `client-access-policy-action` | MUST | `policy-action-required`, `policy-action-values` | the same | every permission's `action` is an array of one or more of read, modify, create, delete |
+| `client-access-policy-assignee` | MUST | `policy-assignee-required`, `policy-assignee-uri-foaf-agent` | the same | every permission's `assignee` is a URI |
+| `client-access-grant-assigner` | MUST | `policy-assigner-required-in-grant`, `policy-assigner-uri` | grants whose `access` is an array | every permission's `assigner` is a URI |
+| `client-access-policy-target` | MUST | `policy-target-required`, `policy-target-values`, `policy-target-asset-collection` | those whose `access` is an array | every permission has a target; one given as a string is a URI, one given as an object has a `source` |
+| `client-access-policy-constraint` | MUST | `policy-constraint-objects`, `policy-constraint-right-operand-encoding` | those with constraints | each is an array of objects with `leftOperand`, `operator`, `rightOperand`; no dateTime is a bare string |
 | `client-access-document-inbox` | MUST | `access-inbox-uri` | those with an `inbox` | it is a URI |
 | `client-delete-conditional` | MAY | `delete-if-match-optional` | DELETE of a data resource or container | `If-Match` |
 | `client-subscription-media-type` | MUST | `subscription-create-post-lws-profile` | POSTs to the NotificationService | `application/ld+json` with the LWS profile (`application/lws+json` before D-0115), a JSON object naming the LWS context |

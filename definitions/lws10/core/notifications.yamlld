@@ -334,16 +334,17 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${shared}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${shared}"
         response:
           statusCode: 201
           location:
@@ -833,16 +834,17 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${revoked}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${revoked}"
         response:
           statusCode: 201
           location:
@@ -1006,16 +1008,17 @@ entries:
           url: "${service.AccessGrantService}"
           contentType: "${media.lws}"
           bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1"]
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
             type: [AccessGrant]
             storage: "${storage}"
             access:
-              - type: [AccessPolicy]
-                action: [read]
-                assignee: "${identity.bob.cidUrl}"
-                target:
-                  type: StorageResource
-                  value: ["${revoked}"]
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${revoked}"
         response:
           statusCode: 201
           location:

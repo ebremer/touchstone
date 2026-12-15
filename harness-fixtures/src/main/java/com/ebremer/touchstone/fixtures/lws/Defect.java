@@ -259,6 +259,12 @@ public enum Defect {
     REQUEST_SERVICE_WITHOUT_CONFORMS_TO,
     /** A grant constrained by {@code purpose} is refused. */
     PURPOSE_CONSTRAINTS_REFUSED,
+    /** A grant whose target is a container's URI also covers what the container holds (ODRL Access Profile section 8.1). */
+    CONTAINER_GRANTS_REACH_CONTENTS,
+    /** A grant whose target is an asset collection covers nothing (ODRL Access Profile section 8.2). */
+    ASSET_COLLECTIONS_IGNORED,
+    /** A grant with a permission that names no assigner is accepted (ODRL Access Profile section 7). */
+    GRANT_ASSIGNER_NOT_REQUIRED,
     /** A listing read by anyone but the storage owner gives its data resource members no metadata. */
     FILTERED_LISTING_WITHOUT_METADATA,
 

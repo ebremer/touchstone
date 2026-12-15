@@ -217,17 +217,20 @@ final class TestExecution {
                 continue;
             }
             ObjectNode body = Templates.JSON.createObjectNode();
-            body.putArray("@context").add("https://www.w3.org/ns/lws/v1");
+            // An ODRL Agreement of the LWS ODRL Access Profile (D-0130): alice, who grants, is the
+            // assigner, and the target is the resource itself, a single Storage Resource.
+            body.putArray("@context").add("https://www.w3.org/ns/lws/v1").add("https://www.w3.org/ns/lws/odrl/v1");
             body.putArray("type").add("AccessGrant");
             body.put("storage", scope.resolve("storage").asText());
             ObjectNode policy = body.putArray("access").addObject();
-            policy.putArray("type").add("AccessPolicy");
-            ArrayNode actions = policy.putArray("action");
+            policy.putArray("type").add("Agreement");
+            policy.put("profile", "https://www.w3.org/TR/lws10-odrl-profile/");
+            ObjectNode permission = policy.putArray("permission").addObject();
+            ArrayNode actions = permission.putArray("action");
             g.getValue().forEach(actions::add);
-            policy.put("assignee", assignee);
-            ObjectNode target = policy.putObject("target");
-            target.put("type", "StorageResource");
-            target.putArray("value").add(resource.toString());
+            permission.put("assigner", run.credentials().cidUrl("alice", scope));
+            permission.put("assignee", assignee);
+            permission.put("target", resource.toString());
             String text = body.toString();
             List<Map.Entry<String, String>> headers = new ArrayList<>();
             headers.add(Http.header("Content-Type", RunSession.LWS_PROFILE));
