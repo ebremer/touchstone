@@ -40,7 +40,8 @@ const die = (message) => { console.error(message); process.exit(2) }
 if (!opts.config || !opts.out) die('usage: interop.mjs --config <file|-> --out <dir> [--languages a,b] [--targets x,y]')
 const config = JSON.parse(readFileSync(opts.config === '-' ? 0 : opts.config, 'utf8'))
 const PERSON = 'https://schema.org/Person'
-const DESCRIBEDBY = 'https://example.org/shapes/person'
+// A relation the client owns: describedby is a read-only link of every linkset since lws10-core of 15 December 2026.
+const LICENSE = 'https://creativecommons.org/licenses/by/4.0/'
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const hasType = (types, term) => (types ?? []).some((t) => t === term || t.endsWith(`#${term}`) || t === `lws:${term}`)
 
@@ -51,7 +52,7 @@ const STEPS = [
   { id: 'create-read', label: 'Create and read a resource', detail: 'create text/plain, read it back with its ETag' },
   { id: 'conditional', label: 'Conditional requests', detail: 'If-None-Match read (304), If-Match update, and a stale If-Match refused (412)' },
   { id: 'json-patch', label: 'JSON Patch', detail: 'create JSON with a type, PATCH it with If-Match (application/json-patch+json), read it back' },
-  { id: 'linkset', label: 'Linkset', detail: 'read the linkset, add a describedby link (PATCH, or PUT where PATCH is refused), read it back' },
+  { id: 'linkset', label: 'Linkset', detail: 'read the linkset, add a license link (PATCH, or PUT where PATCH is refused), read it back' },
   { id: 'listing', label: 'Container listing', detail: 'seven members, read through every page of the listing' },
   { id: 'type-search', label: 'Type index and search', detail: 'list_types names the type, search finds the resource (where the storage offers both services)' },
   { id: 'notifications', label: 'Notifications', detail: 'subscribe a webhook inbox, update, receive a delivery the client verifies, unsubscribe (where offered)' },
@@ -272,14 +273,14 @@ async function cell (mcp, target, language) {
   await step('linkset', async () => {
     check(profile, 'no resource (JSON Patch step)')
     const linkset = await op('read_linkset', { url: profile })
-    const add = [{ op: 'add', path: '/linkset/0/describedby', value: [{ href: DESCRIBEDBY }] }]
+    const add = [{ op: 'add', path: '/linkset/0/license', value: [{ href: LICENSE }] }]
     let how = 'PATCH'
     try {
       await op('patch_linkset', { linksetUrl: linkset.url, patch: add, ifMatch: linkset.etag })
     } catch (e) {
       if (!(e.kind === 'http' && [405, 415].includes(e.status))) throw e
       const doc = structuredClone(linkset.linkset)
-      doc.linkset[0].describedby = [{ href: DESCRIBEDBY }]
+      doc.linkset[0].license = [{ href: LICENSE }]
       try {
         await op('update_linkset', { linksetUrl: linkset.url, linkset: doc, ifMatch: linkset.etag })
       } catch (put) {
@@ -288,8 +289,8 @@ async function cell (mcp, target, language) {
       how = 'PUT (PATCH refused)'
     }
     const again = await op('read_linkset', { url: profile })
-    const links = (again.linkset?.linkset ?? []).flatMap((c) => c.describedby ?? [])
-    check(links.some((l) => l.href === DESCRIBEDBY), 'the describedby link is not in the linkset read back')
+    const links = (again.linkset?.linkset ?? []).flatMap((c) => c.license ?? [])
+    check(links.some((l) => l.href === LICENSE), 'the license link is not in the linkset read back')
     return how
   })
   await step('listing', async () => {

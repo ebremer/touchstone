@@ -14,6 +14,9 @@
 #   --project <p>    the compose project, network and image prefix (default lws-local-interop)
 #   --client-source <dir>  build the clients from this lws-client checkout instead of the commit clients/Dockerfile
 #                    pins: for a change to lws-client that is not pushed yet
+#   --factoidal-client  drive Factoidal's client too: Touchstone's driver/ (adapters/factoidal, with its node_modules
+#                    installed by npm ci there first, and the kits it imports) mounted into the clients' driver as the
+#                    language "factoidal"
 #
 # DOCKER overrides the docker command (for example DOCKER="sudo docker").
 #
@@ -41,6 +44,7 @@ NOCACHE=()
 LANGS=()
 TARGETS=()
 CLIENT_SOURCE=
+FACTOIDAL_CLIENT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --languages) LANGS=(--languages "$2"); shift 2 ;;
@@ -49,6 +53,7 @@ while [ $# -gt 0 ]; do
     --no-cache) NOCACHE=(--no-cache --pull); shift ;;
     --project) PROJECT=$2; shift 2 ;;
     --client-source) CLIENT_SOURCE=$(cd "$2" && pwd $PWD_FORM); shift 2 ;;
+    --factoidal-client) FACTOIDAL_CLIENT=1; shift ;;
     -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
     -*) echo "unknown option $1" >&2; exit 2 ;;
     *) TARGETS+=("$1"); shift ;;
@@ -74,6 +79,17 @@ if [ -n "$CLIENT_SOURCE" ]; then
   printf 'services:\n  clients:\n    build:\n      additional_contexts:\n        source: "%s"\n' "$CLIENT_SOURCE" \
     > "$STATE/compose.client-source.yaml"
   EXTRA=(-f "$STATE/compose.client-source.yaml")
+fi
+# With --factoidal-client, one more gives the driver Factoidal's adapter as the language "factoidal".
+if [ "$FACTOIDAL_CLIENT" = 1 ]; then
+  [ -d "$REPO/driver/adapters/factoidal/node_modules/@factoidal/core" ] \
+    || { echo "--factoidal-client: run npm ci in driver/adapters/factoidal first" >&2; exit 2; }
+  printf '%s\n' 'services:' '  clients:' '    volumes:' \
+    "      - \"$(cd "$REPO/driver" && pwd $PWD_FORM):/opt/touchstone-driver:ro\"" \
+    '    environment:' \
+    "      SPRING_APPLICATION_JSON: '{\"lws\":{\"driver\":{\"languages\":{\"factoidal\":{\"command\":[\"node\",\"/opt/touchstone-driver/adapters/factoidal/adapter.mjs\"]}}}}}'" \
+    > "$STATE/compose.factoidal-client.yaml"
+  EXTRA+=(-f "$STATE/compose.factoidal-client.yaml")
 fi
 compose() {
   $DOCKER compose -p "$PROJECT" -f "$HERE/compose.yaml" -f "$HERE/compose.local.yaml" -f "$HERE/compose.interop.yaml" \
