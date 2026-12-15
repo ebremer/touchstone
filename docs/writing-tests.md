@@ -211,7 +211,7 @@ expression takes its JSON value, so `"${now+300}"` becomes a number.
 | `uuid`, `now`, `now+N`, `now-N` | A fresh UUID; the time in seconds since the epoch. |
 | `media.lws`, `media.storageDescription`, `media.typeQuery` | The media types the LWS drafts define: JSON-LD in the LWS profile, a storage description's, and the Type Search Service's query format. Since 0.18.0; see below. |
 | `storage` | The storage, from the `lws#storage` link on the test container. |
-| `as.resource`, `as.uri`, `as.metadataUrl` | From the 401 an anonymous request draws: the storage its `Link` names, which a token is requested for; the authorization server its protected resource metadata names (RFC 9728); and that server's metadata URL. |
+| `as.resource`, `as.realm`, `as.uri`, `as.metadataUrl` | From the 401 an anonymous request draws: the URL that drew it, which a token is requested for; the realm its challenge names, which the token's `aud` must include (since 0.21.0); the authorization server its protected resource metadata names (RFC 9728); and that server's metadata URL. |
 | `as.issuer`, `as.tokenEndpoint`, `as.jwksUri` | From the authorization server's metadata. |
 | `service.<Type>` | A service's endpoint in the storage description, such as `service.AccessGrantService`. |
 | `identity.<name>.cidUrl`, `credential.<name>` | An identity's CID URL, its agent IRI (`identity.<name>.webid` before format 0.15.0); a subject credential minted for this test. |

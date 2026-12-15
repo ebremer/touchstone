@@ -10,10 +10,10 @@ coverage = requirements × tests, counted over the requirements a server run ans
 | File | Content |
 |---|---|
 | `vocab/touchstone-vocab.ttl` | the catalog vocabulary (subclass of EARL's TestRequirement) |
-| `lws10-core.ttl` | requirements for LWS Protocol 1.0 core (WD 2026-12-03) — 144 |
-| `lws10-oauth.ttl` | LWS OAuth Profile 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-07) — 39 |
-| `lws10-access.ttl` | LWS Access Requests and Grants 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-07) — 23 |
-| `lws10-odrl-profile.ttl` | LWS ODRL Access Profile 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-07) — 15 |
+| `lws10-core.ttl` | requirements for LWS Protocol 1.0 core (WD 2026-12-15) — 146 |
+| `lws10-oauth.ttl` | LWS OAuth Profile 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-15) — 39 |
+| `lws10-access.ttl` | LWS Access Requests and Grants 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-15) — 23 |
+| `lws10-odrl-profile.ttl` | LWS ODRL Access Profile 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-15) — 27 |
 | `lws10-authn-openid.ttl` | OpenID Connect authentication suite (WD 2026-12-03) — 8 |
 | `lws10-authn-ssi-cid.ttl` | Self-signed Identity using Controlled Identifiers (WD 2026-11-16) — 14 |
 | `lws10-authn-saml.ttl` | SAML 2.0 authentication suite (WD 2026-11-16) — 7 |
@@ -21,9 +21,9 @@ coverage = requirements × tests, counted over the requirements a server run ans
 | `lws10-index.ttl` | Search and Type Index Services (editor's draft, not on /TR; snapshot rendered 2026-12-01) — 57 |
 | `sources/` | archived spec snapshots + raw extraction output (provenance) |
 
-327 requirements across nine spec modules: 260 MUST, 28 SHOULD, 39 MAY. By the roles they
-bind: Server 253, Client 85, AuthorizationServer 27, IdentityProvider 16, Receiver 4,
-Specification 2 (a clause binding several roles counts in each); 278 bind a server or an
+341 requirements across nine spec modules: 272 MUST, 28 SHOULD, 41 MAY. By the roles they
+bind: Server 267, Client 95, AuthorizationServer 27, IdentityProvider 16, Receiver 4,
+Specification 2 (a clause binding several roles counts in each); 292 bind a server or an
 authorization server. The LWS OAuth Profile (D-0115), the LWS Access Requests and Grants and the
 LWS ODRL Access Profile (D-0127), the webhook
 notification suite (D-0066) and the search and type index services (D-0067) are baselined on
@@ -107,3 +107,21 @@ client identifier (#315), and the OAuth Profile an authorization server to suppo
 subject identifier type, listed as `"https"` (#312), which raises
 `authz-metadata-subject-identifier-types` from SHOULD to MUST. The core module went from 180
 requirements to 144, and the whole catalog from 325 to 327.
+
+**Re-baselined 2026-12-15** onto the specifications of 15 December 2026 (DECISIONS.md D-0130):
+the 15 December 2026 core WD and the editor's drafts of the LWS OAuth Profile, the LWS Access
+Requests and Grants and the LWS ODRL Access Profile as of w3c/lws-protocol `c7e94f0`. The core
+draft gives Metadata a section of its own (#323): every container and data resource has a linkset
+resource, whose linkset, describedby and storage links are read-only and whose up and type links
+are the server's, and an auxiliary description resource served as Turtle, whose properties a
+storage may expose in listings under a new ExposedMetadata capability. The 16 entries of the old
+Resource metadata subsection are retired (the Allow, Accept-Patch, ETag, PATCH and PUT rules for
+linksets without successor; the Approved seed `link-up-on-non-root-resources` with the Draft
+successor `linkset-up-link`), and 18 are new. The OAuth Profile no longer depends on the core
+(#325): a challenge carries a realm, the realm URI is a token's audience, and a token request
+names the requested URI as its resource; `authz-401-storage-link` and
+`authz-client-storage-root-same-origin` are retired and two entries are new. The ODRL Access
+Profile is itself an ODRL profile (#324): access policies are ODRL Requests and Agreements with
+permissions, assigners, single-resource or AssetCollection targets and refinements; four entries
+are retired and sixteen new. The core module went from 144 requirements to 146, the ODRL profile
+from 15 to 27, and the whole catalog from 327 to 341.
