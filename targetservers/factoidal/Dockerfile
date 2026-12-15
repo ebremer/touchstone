@@ -5,13 +5,13 @@
 # default mode). See ../README.md for the contract and entrypoint.sh for the settings. Adapted from factoidal-core's own
 # deploy/lws-target.
 #
-# The source is the published package @factoidal/core at FACTOIDAL_VERSION (0.41.0, published 2026-12-02 and tagged
-# v0.41.0 in factoidal-core; `lws-serve --authz` is in 0.18.0 and later), checked against
+# The source is the published package @factoidal/core at FACTOIDAL_VERSION (0.42.0, published 2026-12-09 and tagged
+# v0.42.0 in factoidal-core; `lws-serve --authz` is in 0.18.0 and later), checked against
 # FACTOIDAL_INTEGRITY, the registry's dist.integrity. To build a local checkout instead (factoidal-core's npm/factoidal, after its wasm build):
 #   docker build --build-context source=/path/to/factoidal-core/npm/factoidal targetservers/factoidal
 
-ARG FACTOIDAL_VERSION=0.41.0
-ARG FACTOIDAL_INTEGRITY=sha512-aZSLhi7t3174pvamgTyGcNpMnSHCznrbVpRHKRhkqFM6P7tm3y2OhUq09F+I4XNNclxj3aD6CQiSsViXt6oYoA==
+ARG FACTOIDAL_VERSION=0.42.0
+ARG FACTOIDAL_INTEGRITY=sha512-68rTJhnF5O5Y1gqFc0O0jCrm3XZfOHupQNn+53kb/V4oMiAQo5B9IaVDkvQ7PkzK17gmQTRgmG56q3Myo0lcqg==
 
 # ---- source: the package, unpacked ----
 FROM node:24.21.0-trixie-slim AS fetch
