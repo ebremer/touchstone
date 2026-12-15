@@ -2114,12 +2114,17 @@ entries:
   - id: "#type-search-relation-filter"
     type: ValidationTest
     name: type-search-relation-filter
-    label: A describedby link in a resource's linkset can be searched on
+    label: A license link in a resource's linkset can be searched on
     comment: >-
       "A server MAY additionally index other descriptive link relations. Such a relation is
        filtered by using the relation itself as a key alongside type". An Alpha resource whose
-       linkset gains describedby a shape is found by type [Alpha] and describedby [shape]. A server
-       that does not index describedby fails this MAY.
+       linkset gains a license link is found by type [Alpha] and license [that license]. A server
+       that does not index license links fails this MAY.
+    note: >-
+      Until the core draft of 15 December 2026 the relation was describedby, which is now a
+      read-only link of every linkset, naming the resource's description resource (lws10-core
+      section 8.1.1), so a client can no longer add one; license is a relation a client may
+      still add (D-0130).
     status: Proposed
     level: MAY
     source:
@@ -2164,7 +2169,7 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
-      - label: add describedby ShapeOne to ${one} through its linkset (otherwise this test does not apply)
+      - label: add license LicenseOne to ${one} through its linkset (otherwise this test does not apply)
         precondition: true
         request:
           method: PATCH
@@ -2173,12 +2178,12 @@ entries:
           contentType: application/json-patch+json
           bodyJSON:
             - op: add
-              path: /linkset/0/describedby
+              path: /linkset/0/license
               value:
-                - href: "${test.container}#ShapeOne"
+                - href: "${test.container}#LicenseOne"
         response:
           statusCode: "2xx"
-      - label: "[Alpha] with describedby [shape] finds it"
+      - label: "[Alpha] with license [license] finds it"
         poll: {within: 60, every: 3}
         request:
           method: QUERY
@@ -2186,7 +2191,7 @@ entries:
           contentType: "${media.typeQuery}"
           bodyJSON:
             type: ["${test.container}#Alpha"]
-            describedby: ["${test.container}#ShapeOne"]
+            license: ["${test.container}#LicenseOne"]
         response:
           statusCode: 200
           json:
@@ -2202,9 +2207,14 @@ entries:
     comment: >-
       An indexed relation is filtered "with exactly the same conjunctive-normal-form semantics as
        type (a nested array is an OR group, sibling array elements form AND groups ...)". Two Alpha
-       resources are describedby shape one and shape two, through their linksets: describedby
-       [[one, two]] finds both, and describedby [one, two] finds neither. Applies when the server
-       indexes describedby.
+       resources get license links to license one and license two, through their linksets: license
+       [[one, two]] finds both, and license [one, two] finds neither. Applies when the server
+       indexes license.
+    note: >-
+      Until the core draft of 15 December 2026 the relation was describedby, which is now a
+      read-only link of every linkset, naming the resource's description resource (lws10-core
+      section 8.1.1), so a client can no longer add one; license is a relation a client may
+      still add (D-0130).
     status: Proposed
     level: MAY
     source:
@@ -2260,7 +2270,7 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linksetOne
-      - label: add describedby ShapeOne to ${one} through its linkset (otherwise this test does not apply)
+      - label: add license LicenseOne to ${one} through its linkset (otherwise this test does not apply)
         precondition: true
         request:
           method: PATCH
@@ -2269,9 +2279,9 @@ entries:
           contentType: application/json-patch+json
           bodyJSON:
             - op: add
-              path: /linkset/0/describedby
+              path: /linkset/0/license
               value:
-                - href: "${test.container}#ShapeOne"
+                - href: "${test.container}#LicenseOne"
         response:
           statusCode: "2xx"
       - label: find the linkset of ${two}
@@ -2283,7 +2293,7 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linksetTwo
-      - label: add describedby ShapeTwo to ${two} through its linkset (otherwise this test does not apply)
+      - label: add license LicenseTwo to ${two} through its linkset (otherwise this test does not apply)
         precondition: true
         request:
           method: PATCH
@@ -2292,12 +2302,12 @@ entries:
           contentType: application/json-patch+json
           bodyJSON:
             - op: add
-              path: /linkset/0/describedby
+              path: /linkset/0/license
               value:
-                - href: "${test.container}#ShapeTwo"
+                - href: "${test.container}#LicenseTwo"
         response:
           statusCode: "2xx"
-      - label: describedby [shape one] finds the first (otherwise describedby is not indexed, and this test does not apply)
+      - label: license [license one] finds the first (otherwise license is not indexed, and this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
         request:
@@ -2306,7 +2316,7 @@ entries:
           contentType: "${media.typeQuery}"
           bodyJSON:
             type: ["${test.container}#Alpha"]
-            describedby: ["${test.container}#ShapeOne"]
+            license: ["${test.container}#LicenseOne"]
         response:
           statusCode: 200
           json:
@@ -2314,7 +2324,7 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${one}"
-      - label: describedby [[shape one, shape two]] finds both
+      - label: license [[license one, license two]] finds both
         poll: {within: 60, every: 3}
         request:
           method: QUERY
@@ -2322,8 +2332,8 @@ entries:
           contentType: "${media.typeQuery}"
           bodyJSON:
             type: ["${test.container}#Alpha"]
-            describedby:
-              - ["${test.container}#ShapeOne", "${test.container}#ShapeTwo"]
+            license:
+              - ["${test.container}#LicenseOne", "${test.container}#LicenseTwo"]
         response:
           statusCode: 200
           json:
@@ -2335,14 +2345,14 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${two}"
-      - label: describedby [shape one, shape two] finds neither
+      - label: license [license one, license two] finds neither
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
           contentType: "${media.typeQuery}"
           bodyJSON:
             type: ["${test.container}#Alpha"]
-            describedby: ["${test.container}#ShapeOne", "${test.container}#ShapeTwo"]
+            license: ["${test.container}#LicenseOne", "${test.container}#LicenseTwo"]
         response:
           statusCode: 200
           json:
@@ -2360,14 +2370,19 @@ entries:
   - id: "#type-search-relation-from-link-header"
     type: ValidationTest
     name: type-search-relation-from-link-header
-    label: A describedby link sent as a Link header on create is searchable like one in the linkset
+    label: A license link sent as a Link header on create is searchable like one in the linkset
     comment: >-
       Relation targets "are derived by the server in the same way as types (HTTP Link headers,
        server-intrinsic state, or parsed content) and all sources MUST be treated identically", and
-       types SHOULD be derived from the Link headers of a create. One Alpha resource gains describedby
-       a shape through its linkset; another declares the same link as a Link header when it is
-       created. Once the first is found by describedby [shape], the second should be too. Applies
-       when the server indexes describedby.
+       types SHOULD be derived from the Link headers of a create. One Alpha resource gains a license
+       link through its linkset; another declares the same link as a Link header when it is
+       created. Once the first is found by license [license], the second should be too. Applies
+       when the server indexes license.
+    note: >-
+      Until the core draft of 15 December 2026 the relation was describedby, which is now a
+      read-only link of every linkset, naming the resource's description resource (lws10-core
+      section 8.1.1), so a client can no longer add one; license is a relation a client may
+      still add (D-0130).
     status: Proposed
     level: SHOULD
     source:
@@ -2389,8 +2404,8 @@ entries:
           linkHeaders:
             - rel: type
               href: "${test.container}#Alpha"
-            - rel: describedby
-              href: "${test.container}#ShapeOne"
+            - rel: license
+              href: "${test.container}#LicenseOne"
         - dataResource: patched
           contentType: text/turtle
           body: "<> a <${test.container}#Alpha> ."
@@ -2427,7 +2442,7 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
-      - label: add describedby ShapeOne to ${patched} through its linkset (otherwise this test does not apply)
+      - label: add license LicenseOne to ${patched} through its linkset (otherwise this test does not apply)
         precondition: true
         request:
           method: PATCH
@@ -2436,12 +2451,12 @@ entries:
           contentType: application/json-patch+json
           bodyJSON:
             - op: add
-              path: /linkset/0/describedby
+              path: /linkset/0/license
               value:
-                - href: "${test.container}#ShapeOne"
+                - href: "${test.container}#LicenseOne"
         response:
           statusCode: "2xx"
-      - label: describedby [shape] finds the linkset resource (otherwise describedby is not indexed, and this test does not apply)
+      - label: license [license] finds the linkset resource (otherwise license is not indexed, and this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
         request:
@@ -2450,7 +2465,7 @@ entries:
           contentType: "${media.typeQuery}"
           bodyJSON:
             type: ["${test.container}#Alpha"]
-            describedby: ["${test.container}#ShapeOne"]
+            license: ["${test.container}#LicenseOne"]
         response:
           statusCode: 200
           json:
@@ -2458,7 +2473,7 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${patched}"
-      - label: describedby [shape] comes to find the Link-header resource too
+      - label: license [license] comes to find the Link-header resource too
         poll: {within: 60, every: 3}
         request:
           method: QUERY
@@ -2466,7 +2481,7 @@ entries:
           contentType: "${media.typeQuery}"
           bodyJSON:
             type: ["${test.container}#Alpha"]
-            describedby: ["${test.container}#ShapeOne"]
+            license: ["${test.container}#LicenseOne"]
         response:
           statusCode: 200
           json:

@@ -259,41 +259,44 @@ entries:
   - id: "#discovery-unauthorized-response-headers"
     type: NegativeTest
     name: discovery-unauthorized-response-headers
-    label: A 401 from a protected resource links to the storage
+    label: A 401 from a protected resource names its realm, an absolute URI
     comment: >-
-      Lets a client that is refused learn which storage it needs a token for, and where the
-      storage description is, without a hard-coded path. Until the 19 October 2026 draft the
-      level was unclear: section 6.1.2 required the link on all GET and HEAD responses, while
-      the section 9.2 notes said servers SHOULD include it on 401 responses. The 19 October
-      draft settled it: "The response MUST also include a Link header identifying the storage
-      that contains the requested resource", which is what a client then asks for a token for,
-      and the 23 November one dropped the create operation's SHOULD, leaving that MUST, which
-      the LWS OAuth Profile now holds (w3c/lws-protocol#299). The 401 challenge itself is
-      tested by getContainer-private-unauthorized.
+      Lets a client that is refused learn which protection space it needs a token for, without
+      a hard-coded path. From the 19 October 2026 draft the 401 had to link to the storage
+      (rel lws#storage), which was the token request's resource and the token's audience. The
+      LWS OAuth Profile of 15 December 2026 drops that link: a conforming challenge carries a
+      realm, "whose value MUST be an absolute URI [RFC3986] that identifies the protection space
+      to which the requested resource belongs. This URI is the realm URI of the requested
+      resource. An access token for the requested resource is audience-restricted to its realm
+      URI" (section 5.2.1, w3c/lws-protocol#325). The rest of the challenge is tested by
+      getContainer-private-unauthorized (D-0130).
     status: Proposed
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-binding
+      - https://www.rfc-editor.org/rfc/rfc9110#section-11.5
     traits: [Get, Discovery, Private, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
       - https://example.org/touchstone/req/lws10-oauth/authz-challenge-realm-uri
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
     mirrors: lws10/manifest.jsonld#discovery-unauthorized-response-headers
     note: >-
       lws-test-suite's version also asserted the challenge (a MUST) and used
       rel="storageDescription" with a /storage_1/metadata target; the challenge moved to
-      getContainer-private-unauthorized and the relation to lws#storage.
+      getContainer-private-unauthorized and the relation to lws#storage, which the profile no
+      longer asks of a 401, so the test now asks for the realm instead.
     request:
       method: GET
       url: "${test.container}"
     response:
       statusCode: 401
-      linkHeaders:
-        - rel: https://www.w3.org/ns/lws#storage
-          href: "${storage}"
-
+      authenticationChallenge:
+        wwwAuthenticate: Bearer
+        params:
+          - paramName: realm
+            matches: '^[A-Za-z][A-Za-z0-9+.-]*:'
   - id: "#discovery-storage-root-is-container"
     type: ValidationTest
     name: discovery-storage-root-is-container

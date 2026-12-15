@@ -139,12 +139,8 @@ public enum Defect {
     LINKSET_WITHOUT_VARY,
     /** An unconditional linkset PATCH is refused with 412, not the 428 a server that requires a condition uses. */
     UNCONDITIONAL_LINKSET_PATCH_412,
-    /** A linkset advertises no {@code Accept-Patch}. */
-    LINKSET_WITHOUT_ACCEPT_PATCH,
     /** {@code If-Match} on a linkset is ignored. */
     LINKSET_IGNORES_IF_MATCH,
-    /** A linkset whose {@code Allow} leaves PUT out accepts a PUT anyway. */
-    LINKSET_PUT_ACCEPTED_UNADVERTISED,
     /** A deleted resource's linkset is still served. */
     LINKSET_OUTLIVES_RESOURCE,
     /** A linkset is served only once its resource has been read, not as soon as it is created. */

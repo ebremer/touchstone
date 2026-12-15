@@ -189,11 +189,9 @@ class BrokenTwinsSelfTest {
             storage(Defect.DESCRIPTION_IDS_NOT_URIS, DISCOVERY + "discovery-storage-description-ids-are-uris"),
             // linksets
             storage(Defect.LINKSET_SERVED_AS_JSON, LINKSETS + "getLinkset", LINKSETS + "linkset-ready-at-create"),
-            storage(Defect.LINKSET_WITHOUT_ACCEPT_PATCH, LINKSETS + "linkset-advertises-patch"),
             storage(Defect.LINKSET_IGNORES_IF_MATCH, LINKSETS + "linkset-conditional-412"),
             storage(Defect.LINKSET_WITHOUT_VARY, LINKSETS + "linkset-conneg-vary"),
             storage(Defect.UNCONDITIONAL_LINKSET_PATCH_412, LINKSETS + "linkset-unconditional-patch"),
-            storage(Defect.LINKSET_PUT_ACCEPTED_UNADVERTISED, LINKSETS + "linkset-put-405-when-unsupported"),
             storage(Defect.LINKSET_OUTLIVES_RESOURCE, LINKSETS + "linkset-removed-with-resource",
                     CONTAINERS + "delete-container-recursive-deep"),
             storage(Defect.LINKSET_CREATED_LAZILY, LINKSETS + "linkset-ready-at-create"),
@@ -203,6 +201,17 @@ class BrokenTwinsSelfTest {
             storage(Defect.LINKSET_PATCH_DISCARDED, LINKSETS + "linkset-patch-json-patch"),
             storage(Defect.TYPE_LINK_WRITABLE, MOVING + "move-capability-keeps-type-link"),
             storage(Defect.PREFER_LINK_RELATIONS_REFUSED, LINKSETS + "prefer-link-relations-tolerated"),
+            storage(Defect.READ_ONLY_LINKS_MISSING, LINKSETS + "linkset-server-links",
+                    LINKSETS + "linkset-read-only-links-refused"),
+            storage(Defect.READ_ONLY_LINKS_WRITABLE, LINKSETS + "linkset-read-only-links-refused"),
+            storage(Defect.ROOT_LINKSET_HAS_UP, LINKSETS + "linkset-root-without-up"),
+            storage(Defect.LINKSET_CONTEXT_WITHOUT_ANCHOR, LINKSETS + "linkset-anchors-explicit"),
+            storage(Defect.LINKSET_LINKS_NOT_IN_HEADERS, LINKSETS + "read-links-from-linkset"),
+            // auxiliary description resources
+            storage(Defect.DESCRIPTION_RESOURCE_UNSERVED, LINKSETS + "description-resource-served",
+                    LINKSETS + "description-removed-with-resource"),
+            storage(Defect.DESCRIPTION_OUTLIVES_RESOURCE, LINKSETS + "description-removed-with-resource"),
+            storage(Defect.EXPOSED_METADATA_MALFORMED, LINKSETS + "discovery-exposed-metadata-capability"),
             // moving
             storage(Defect.MOVE_CAPABILITY_MALFORMED, MOVING + "discovery-move-capability"),
             storage(Defect.MOVE_IGNORED, MOVING + "move-data-resource", MOVING + "move-container",
@@ -266,6 +275,8 @@ class BrokenTwinsSelfTest {
             storage(Defect.ISSUER_UNCHECKED, STORAGE_AUTHZ + "authz-token-wrong-issuer-rejected"),
             storage(Defect.NOT_BEFORE_UNCHECKED, STORAGE_AUTHZ + "authz-token-not-yet-valid-rejected"),
             storage(Defect.ISSUED_AT_UNCHECKED, STORAGE_AUTHZ + "authz-token-issued-in-future-rejected"),
+            storage(Defect.CHALLENGE_WITHOUT_REALM, DISCOVERY + "discovery-unauthorized-response-headers",
+                    STORAGE_AUTHZ + "notification-service-challenge"),
             // type index and type search
             storage(Defect.INDEX_SERVICE_WITHOUT_ENDPOINT, INDEX + "index-services-advertised"),
             storage(Defect.TYPE_INDEX_EMPTY, INDEX + "type-index-lists-readable-types"),

@@ -47,6 +47,8 @@ class DefinitionsSelfTest {
      * presents it as one page does not apply to it; every other definition does.
      */
     private static final String SINGLE_PAGE = "core/pagination#pagination-single-page";
+    /** The reference exposes no description properties in listings, so it describes no ExposedMetadata capability (D-0130). */
+    private static final String NO_EXPOSED_METADATA = "core/linksets#discovery-exposed-metadata-capability";
     /** For a storage that describes no MoveResource capability: the open deployment. */
     private static final String NO_MOVES = "core/moving#move-refused-without-capability";
     /** For a storage that moves data resources but not containers: the trapped deployment. */
@@ -83,7 +85,6 @@ class DefinitionsSelfTest {
             "core/storage_authorization#getContainer-private-unauthorized",
             "core/storage_authorization#protected-resource-metadata",
             "core/storage_authorization#protected-resource-metadata-data-resource",
-            "core/storage_authorization#storage-root-same-origin",
             "core/storage_authorization#notification-service-challenge",
             "core/storage_authorization#createDataResource-unauthorized",
             "core/storage_authorization#updateDataResource-unauthorized",
@@ -149,7 +150,7 @@ class DefinitionsSelfTest {
 
             assertThat(run.results()).hasSize(definitions.tests().size());
             Set<String> expected = new TreeSet<>(RENAMING_MOVES);
-            expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES, BATCHES));
+            expected.addAll(List.of(SINGLE_PAGE, NO_EXPOSED_METADATA, NO_MOVES, NO_CONTAINER_MOVES, BATCHES));
             assertThat(notPassed(run).keySet()).as(details(run)).isEqualTo(expected);
             assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
             assertThat(run.conformant()).isTrue();
@@ -173,7 +174,8 @@ class DefinitionsSelfTest {
 
             Set<String> expected = new TreeSet<>(FULL_MOVES);
             expected.addAll(RENAMING_MOVES);
-            expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, BATCHES, "index/manifest#type-search-reflects-update"));
+            expected.addAll(List.of(SINGLE_PAGE, NO_EXPOSED_METADATA, NO_MOVES, BATCHES,
+                    "index/manifest#type-search-reflects-update"));
             assertNotPassed(run, expected, Set.of(DECLARES_IDENTIFIERS));
             assertThat(run.results()).filteredOn(r -> r.testId().endsWith("#type-search-reflects-update"))
                     .singleElement().extracting(TestResult::reason).asString().contains("Preference-Applied");
@@ -192,6 +194,7 @@ class DefinitionsSelfTest {
                     .map(TestDefinition::id).collect(Collectors.toCollection(TreeSet::new));
             Set<String> expected = new TreeSet<>(needAuthentication);
             expected.add(SINGLE_PAGE);
+            expected.add(NO_EXPOSED_METADATA);
             // It moves nothing, so only the test of a storage that moves nothing applies.
             expected.addAll(ANY_MOVES);
             expected.addAll(FULL_MOVES);
@@ -214,7 +217,8 @@ class DefinitionsSelfTest {
             scenario.storage().moveCapability(true, false);
             RunResult run = run(scenario);
 
-            assertNotPassed(run, Set.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES, KEEPS_IDENTIFIERS, BATCHES),
+            assertNotPassed(run, Set.of(SINGLE_PAGE, NO_EXPOSED_METADATA, NO_MOVES, NO_CONTAINER_MOVES,
+                    KEEPS_IDENTIFIERS, BATCHES),
                     Set.of(PRESERVES_IDENTIFIERS));
             assertThat(scenario.storage().residue()).as("left on the storage").isEmpty();
         }
@@ -232,7 +236,7 @@ class DefinitionsSelfTest {
             RunResult run = run(scenario);
 
             Set<String> expected = new TreeSet<>(RENAMING_MOVES);
-            expected.addAll(List.of(SINGLE_PAGE, NO_MOVES, NO_CONTAINER_MOVES));
+            expected.addAll(List.of(SINGLE_PAGE, NO_EXPOSED_METADATA, NO_MOVES, NO_CONTAINER_MOVES));
             assertThat(notPassed(run).keySet()).as(details(run)).isEqualTo(expected);
             assertThat(notPassed(run).values()).containsOnly(Outcome.INAPPLICABLE);
             assertThat(scenario.storage().residue()).as("left on the storage").isEmpty();

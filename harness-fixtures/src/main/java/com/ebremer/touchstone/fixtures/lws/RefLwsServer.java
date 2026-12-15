@@ -2045,9 +2045,7 @@ public final class RefLwsServer implements AutoCloseable {
             boolean puttable = linksetPut && !node.container;
             String allow = puttable ? "GET, HEAD, PUT, PATCH" : "GET, HEAD, PATCH";
             response.getHeaders().put(HttpHeader.ALLOW, allow);
-            if (!broken(Defect.LINKSET_WITHOUT_ACCEPT_PATCH)) {
-                response.getHeaders().put("Accept-Patch", JSON_PATCH);
-            }
+            response.getHeaders().put("Accept-Patch", JSON_PATCH);
             boolean checkIfMatch = !broken(Defect.LINKSET_IGNORES_IF_MATCH);
             switch (method) {
                 case "GET", "HEAD" -> {
@@ -2205,7 +2203,7 @@ public final class RefLwsServer implements AutoCloseable {
                     status(request, response, callback, 204);
                 }
                 case "PUT" -> {
-                    if (!puttable && !broken(Defect.LINKSET_PUT_ACCEPTED_UNADVERTISED)) {
+                    if (!puttable) {
                         methodNotAllowed(request, response, callback, allow);
                         return;
                     }

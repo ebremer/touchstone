@@ -1510,7 +1510,7 @@ entries:
     level: MUST
     source:
       - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#security-moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata-0
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#modifiable-server-managed-links
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/security-move-capability-restraint

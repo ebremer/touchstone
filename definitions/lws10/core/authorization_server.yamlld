@@ -179,12 +179,15 @@ entries:
   - id: "#authz-token-exchange-valid"
     type: ValidationTest
     name: authz-token-exchange-valid
-    label: Token exchange issues an RFC 9068 access token for the storage
+    label: Token exchange issues an RFC 9068 access token for the realm of the resource requested
     comment: >-
       The response must follow RFC 6749 section 5.1 and RFC 8693 (issued_token_type is
       REQUIRED, Cache-Control no-store is a MUST), and the access token must be an RFC 9068
-      JWT, verifiable against the published keys, carrying iss, aud naming the storage,
-      sub naming the agent, client_id, exp, iat and jti. lws-test-suite compared the whole
+      JWT, verifiable against the published keys, carrying iss, aud including the realm URI
+      of the resource requested, sub naming the agent, client_id, exp, iat and jti. Since the
+      profile of 15 December 2026 the resource parameter is the URI that drew the 401,
+      ${as.resource}, and the authorization server maps it to its realm, the challenge's
+      realm, ${as.realm} (D-0130). lws-test-suite compared the whole
       response to a fixture holding a placeholder token and no issued_token_type.
     status: Proposed
     level: MUST
@@ -226,7 +229,7 @@ entries:
             - pointer: /subject_token_types_supported
               optional: true
               hasValue: urn:ietf:params:oauth:token-type:jwt
-      - label: exchange a did:key credential for an access token to the storage
+      - label: exchange a did:key credential for an access token to the resource that drew the 401
         request:
           method: POST
           url: "${as.tokenEndpoint}"
@@ -358,18 +361,19 @@ entries:
   - id: "#authz-token-exchange-invalid-resource"
     type: NegativeTest
     name: authz-token-exchange-invalid-resource
-    label: Token exchange for an unknown storage is refused with an OAuth error
+    label: Token exchange for a resource outside every realm is refused with invalid_target
     comment: >-
       "The authorization server MUST reject any request in which the resource parameter
-      identifies an unknown or untrusted storage." RFC 8693 section 2.2.2 says
-      invalid_target SHOULD be used for exactly this; the draft's example shows
-      invalid_request. Either is accepted.
+      identifies a resource that does not belong to a realm for which it issues access tokens,
+      using the invalid_target error code defined in [RFC8707]" (section 5.2.5.1, since 15
+      December 2026). Until then the profile named no error code, and invalid_request, which
+      its example showed, was accepted too; it no longer is (D-0130).
     status: Proposed
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-response
-      - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
+      - https://www.rfc-editor.org/rfc/rfc8707#section-2
     traits: [Post, TokenExchange]
     requires: [Authentication]
     as: anonymous
@@ -389,13 +393,13 @@ entries:
           json:
             - pointer: /subject_identifier_types_supported
               hasValue: did:key
-      - label: ask for a token to a storage the server has never heard of
+      - label: ask for a token to a resource on a storage the server has never heard of
         request:
           method: POST
           url: "${as.tokenEndpoint}"
           bodyForm:
             grant_type: urn:ietf:params:oauth:grant-type:token-exchange
-            resource: https://unknown-storage.invalid/
+            resource: https://unknown-storage.invalid/notes/note1
             subject_token: "${credential.didkey}"
             subject_token_type: urn:ietf:params:oauth:token-type:jwt
         response:
@@ -403,7 +407,7 @@ entries:
           contentType: application/json
           json:
             - pointer: /error
-              matches: '^(invalid_target|invalid_request)$'
+              equals: invalid_target
 
   - id: "#authz-token-exchange-missing-resource"
     type: NegativeTest
