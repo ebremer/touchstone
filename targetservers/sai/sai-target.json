@@ -1,0 +1,92 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/@solid/community-server/^8.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/asynchronous-handlers/^1.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@hackers4peace/sai-components/^1.0.0/components/context.jsonld"
+  ],
+  "import": [
+    "css:config/app/init/static-root.json",
+    "css:config/app/main/default.json",
+    "css:config/app/variables/default.json",
+    "css:config/http/handler/lws.json",
+    "css:config/http/middleware/default.json",
+    "css:config/http/notifications/all.json",
+    "sai:config/http/notifications/ndjson.json",
+    "css:config/http/server-factory/http.json",
+    "css:config/http/static/default.json",
+    "css:config/identity/access/public.json",
+    "css:config/identity/email/default.json",
+    "css:config/identity/handler/no-accounts.json",
+    "css:config/identity/lws/default.json",
+    "css:config/identity/oidc/disabled.json",
+    "css:config/identity/ownership/token.json",
+    "css:config/identity/pod/static.json",
+    "css:config/ldp/authentication/lws.json",
+    "css:config/ldp/authorization/allow-all.json",
+    "sai:config/ldp/handler/lws.json",
+    "css:config/ldp/metadata-parser/lws.json",
+    "css:config/ldp/metadata-writer/lws.json",
+    "css:config/ldp/modes/lws.json",
+    "css:config/storage/backend/file.json",
+    "css:config/storage/key-value/resource-store.json",
+    "css:config/storage/location/pod.json",
+    "css:config/storage/middleware/lws.json",
+    "css:config/util/auxiliary/empty.json",
+    "css:config/util/identifiers/suffix.json",
+    "css:config/util/index/default.json",
+    "css:config/util/logging/winston.json",
+    "css:config/util/representation-conversion/lws.json",
+    "css:config/util/resource-locker/file.json",
+    "css:config/util/variables/default.json",
+    "sai:config/overrides/disable-v6-migration.json",
+    "sai:config/storage/no-cache.json"
+  ],
+  "@graph": [
+    {
+      "comment": "SAI's data server (sai-js packages/components/config/data.json) for an anonymous-only Touchstone target: SAI's LWS handler, storage description and NDJSON notifications on the CSS fork, with data on disk, pods by path (suffix identifiers), allow-all authorization instead of SAI's policy engine and ID-JAG tokens, and no Postgres, Fuseki, S3 or Temporal. One account and its pod are seeded at the first start (entrypoint.sh)."
+    },
+    {
+      "@id": "urn:sai:default:DataStorageTypeDescriber",
+      "@type": "SaiStorageTypeDescriber",
+      "storageType": "DataStorage"
+    },
+    {
+      "comment": "SAI's owner-scoped access request and grant services are its authorization agent's, which this target does not run, so the storage description keeps CSS's notification service describer and gets SAI's storage role (DataStorage), as sai-js's data.json adds it, without SAI's access service describer (whose pod endpoint store makes a dependency cycle without SAI's storage configuration).",
+      "@id": "urn:sai:default:OverrideStorageDescribers",
+      "@type": "Override",
+      "overrideInstance": {
+        "@id": "urn:solid-server:default:LwsStorageDescriptionHandler"
+      },
+      "overrideSteps": [
+        {
+          "@type": "OverrideParameters",
+          "overrideValue": {
+            "@type": "LwsStorageDescriptionHandler",
+            "storageStrategy": {
+              "@id": "urn:solid-server:default:StorageLocationStrategy"
+            },
+            "resourceSet": {
+              "@id": "urn:solid-server:default:CachedResourceSet"
+            },
+            "wildcardDescribes": true,
+            "describers": [
+              {
+                "@type": "LwsNotificationServiceDescriber",
+                "baseUrl": {
+                  "@id": "urn:solid-server:default:variable:baseUrl"
+                },
+                "path": ".notifications/lws/",
+                "signer": {
+                  "@id": "urn:solid-server:default:LwsNotificationSigner"
+                }
+              },
+              {
+                "@id": "urn:sai:default:DataStorageTypeDescriber"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

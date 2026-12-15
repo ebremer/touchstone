@@ -129,9 +129,12 @@ for t in "${TARGETS[@]}"; do
   url=$(url_of "$t")
   base=$url/$TS_BASE
   fx=$(fixtures_of "$t")
-  caps="$TS_CAPABILITIES, ReachableFixtures"
+  caps="${TS_CAPABILITIES:+$TS_CAPABILITIES, }ReachableFixtures"
   props=("fixtures.baseUrl: '$fx/'" "fixtures.bind: '0.0.0.0:18080'")
-  if [ "$TS_AUTH" = didkey ]; then
+  if [ "$TS_AUTH" = none ]; then
+    # Anonymous only (D-0131): no key and no token; the run root is made without credentials.
+    token=
+  elif [ "$TS_AUTH" = didkey ]; then
     props+=("didkey.jwk.alice: '$(cat "$STATE/alice.jwk")'" "didkey.jwk.bob: '$(cat "$STATE/bob.jwk")'")
     token=$(tool exchange /state/alice.jwk "$url$TS_ISSUER" "$url/$TS_STORAGE")
   else

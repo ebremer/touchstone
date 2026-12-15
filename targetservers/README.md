@@ -21,6 +21,7 @@ below is reachable as soon as it starts. A second set can be published beside th
 | `lws-drupal` | lws-drupal (Drupal 11) | [ebremer/lws-drupal](https://github.com/ebremer/lws-drupal) `main` `85b1695` | `/targets/lws-drupal/lws/touchstone/` | the newest `/data/private/lws_authz/keys/*.jwk` |
 | `lwsd` | lwsd (JavaScriptSolidServer with lwsd's lws plugin) | [linkedwebstorage/lwsd](https://github.com/linkedwebstorage/lwsd) `v0.0.7` `c7fb260` | `/targets/lwsd/` | `/data/as-key.json` |
 | `factoidal` | Factoidal, `factoidal lws-serve --authz` (Lean 4 compiled to wasm, in Node.js) | [danbri/factoidal-core](https://github.com/danbri/factoidal-core), as the npm package `@factoidal/core` 0.42.0 (tagged `v0.42.0`) | `/` of its own origin (see below) | a JWK Set: `factoidal authz-keys /data/as --private` |
+| `sai` | SAI-JS data server, **anonymous only**: its fork of the Community Solid Server with LWS and SAI's components, with allow-all authorization, data on disk and pods by path (D-0131) | [hackers4peace/sai-js](https://github.com/hackers4peace/sai-js) `main` `e99a2e2`, with [elf-pavlik/CommunitySolidServer](https://github.com/elf-pavlik/CommunitySolidServer) `lws-sai` `ed92249` | `/targets/sai/touchstone/` | none: it takes no credentials |
 
 The key paths are inside each container's `/data` volume. A deployment that lets Touchstone mint its own tokens
 (`HarnessIssuedTokens`) reads the key from there, for example with `docker compose exec`.
@@ -31,6 +32,13 @@ prefix, and it answers 404 to a prefixed path, so no `$prefix_mode` helps. `run-
 `http://factoidal:8080/` on their network instead (its `touchstone.env`, `TS_URL`; `compose.local.yaml`), and a
 deployment needs an origin of its own for it until it takes a base URL with a path (D-0102). It is in the compose
 profile `own-origin`, so a plain `docker compose up -d` leaves it out; naming it starts it.
+
+SAI-JS (https://sai.js.org/) implements Solid Application Interoperability. In its own deployment a storage accepts
+only ID-JAG subject tokens from SAI's authorization agent (an IETF OAuth draft, not one of the LWS authentication
+suites), serves each storage on a subdomain over HTTPS, and keeps its data in Postgres, Fuseki and S3. The `sai` target
+runs the same data-server code without any of that: every request is anonymous and allowed (`TS_AUTH=none`, no
+capabilities), so Touchstone tests what the server does as a storage, and every test that needs authentication, a
+challenge or access control does not apply. It says nothing about SAI's authorization (D-0131).
 
 ## Layout
 
@@ -135,6 +143,8 @@ no account, key or public address: everything a run needs is made for it.
   readable anonymously), how alice and bob get their tokens, where the server keeps its key, and its name and language;
   for a server that must be at the root of an origin (Factoidal), `TS_URL` is that origin on the network, and the
   harness goes there instead of through the router.
+  `TS_AUTH=none` (the SAI-JS data server) registers a target that takes no credentials: no key, no token, no
+  `Authentication` capability; its run root is made anonymously.
   Where runs go in the storage root itself (sparq-lws-core, lws-drupal), `TS_REGISTER=storage` registers the target by
   its storage URL, and Touchstone finds the root in the storage description as a client would; the others are
   registered by the container (`baseUrl`).

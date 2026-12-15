@@ -95,6 +95,17 @@ services:
       LWS_OWNER: ${LWSD_OWNER:-}
     volumes: [lwsd-data:/data]
 
+  # Anonymous only: allow-all authorization (sai/Dockerfile, D-0131).
+  sai:
+    <<: *target
+    build:
+      context: sai
+      args: [SAI_REPO, SAI_REF, CSS_SAI_REPO, CSS_SAI_REF]
+    image: ${LWS_TARGETS_IMAGE_PREFIX:-lws-targets}/sai
+    environment:
+      LWS_PUBLIC_URL: ${LWS_ORIGIN:-http://localhost:8480}/${LWS_TARGETS_PATH:-targets}/sai
+    volumes: [sai-data:/data]
+
   # Only when named (run-all.sh, interop-all.sh, `docker compose up -d factoidal`): it needs an origin of its own, as
   # its root-relative references are wrong under the router's path prefix (README.md).
   factoidal:
@@ -143,3 +154,4 @@ volumes:
   lws-drupal-db:
   lwsd-data:
   factoidal-data:
+  sai-data:

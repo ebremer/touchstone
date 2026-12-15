@@ -13,7 +13,8 @@
 //   lws.mjs samlidps <entity-id> <pem-file>    the JSON object {entity: PEM} of a trusted SAML identity provider
 //   lws.mjs cid <jwk-file> <url>               the controlled identifier document of the agent <url> whose
 //                                              authentication key is the public half of <jwk-file>, as <url>#key
-//   lws.mjs ensure <token> <container-url>     make the container (POST to its parent, with a Slug) if it is not there
+//   lws.mjs ensure <token> <container-url>     make the container (POST to its parent, with a Slug) if it is not there;
+//                                              an empty token sends no credentials
 //   lws.mjs wait <url> [seconds]               wait until <url> answers anything but a gateway error
 //   lws.mjs summary <runs-dir>                 a Markdown table of the report bundles in <runs-dir>
 import { generateKeyPairSync, createHash, createPrivateKey, createPublicKey, sign, randomUUID, randomBytes } from 'node:crypto'
@@ -91,7 +92,7 @@ async function exchange (jwk, issuer, storage) {
 }
 
 async function ensure (token, url) {
-  const auth = { Authorization: 'Bearer ' + token }
+  const auth = token ? { Authorization: 'Bearer ' + token } : {}
   const got = await fetch(url, { headers: { ...auth, Accept: 'application/ld+json; profile="https://www.w3.org/ns/lws/v1", application/lws+json;q=0.5' } })
   if (got.status !== 404) return `${url}: ${got.status}, there`
   const parent = url.replace(/[^/]+\/$/, '')
