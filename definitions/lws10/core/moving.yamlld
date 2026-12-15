@@ -17,7 +17,7 @@ comment: >-
   linkset is laid out otherwise does not apply. Every patch is conditional on the linkset's
   current ETag, as clients SHOULD make it.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261203/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261215/
 entries:
 
   - id: "#discovery-move-capability"
@@ -33,7 +33,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-capabilities
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-capabilities
     traits: [Get, Discovery, StorageDescription]
     requirements:
       - https://example.org/touchstone/req/lws10-core/capability-move-applies-to
@@ -77,8 +77,8 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-capabilities
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-capabilities
     traits: [Get, Discovery, StorageDescription]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-identifier-preserved
@@ -117,8 +117,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#containment-integrity
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#containment-integrity
     traits: [Patch, Get, Linkset, DataResource, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-server-support
@@ -220,7 +220,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
     traits: [Patch, Get, Linkset, Container, Conditional]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-containment-atomic
@@ -322,7 +322,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
     traits: [Patch, Get, Linkset, Container, Conditional]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-containment-atomic
@@ -433,8 +433,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-capabilities
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-capabilities
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-identifier-preserved
@@ -552,7 +552,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-identifier-preserved
@@ -638,7 +638,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-destination-existing-container
@@ -735,8 +735,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-capabilities
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-capabilities
     traits: [Patch, Get, Linkset, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-containers-applies-to
@@ -841,9 +841,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#security-moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#containment-integrity
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#security-moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#containment-integrity
     traits: [Patch, Get, Linkset, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-containment-integrity-cycles
@@ -941,8 +941,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-capabilities
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-capabilities
     traits: [Patch, Get, Linkset, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-containers-applies-to
@@ -1032,8 +1032,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-capabilities
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-capabilities
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-server-support
@@ -1115,8 +1115,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#security-moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#security-moving-resources
     traits: [Patch, Get, Linkset, DataResource, Authz, AccessGrants]
     requires: [Authentication]
     requirements:
@@ -1196,8 +1196,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#security-moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#security-moving-resources
     traits: [Patch, Get, Linkset, DataResource, Authz, AccessGrants]
     requires: [Authentication]
     requirements:
@@ -1277,8 +1277,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#activity-types
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
     traits: [Patch, Get, Linkset, Notifications]
     requires: [ReachableFixtures]
     requirements:
@@ -1390,8 +1390,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#security-moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#security-moving-resources
     traits: [Patch, Get, Linkset, Container, Authz, AccessGrants]
     requires: [Authentication]
     requirements:
@@ -1509,12 +1509,12 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#security-moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata-0
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#security-moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata-0
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/security-move-capability-restraint
-      - https://example.org/touchstone/req/lws10-core/linkset-restricted-links-preserved
+      - https://example.org/touchstone/req/lws10-core/move-preserves-content-and-links
     prereqs:
       advertises:
         capability: [MoveResource]
@@ -1607,8 +1607,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-capabilities
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-capabilities
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-new-identifier-response
@@ -1726,7 +1726,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-new-identifier-response
@@ -1806,7 +1806,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-new-identifier-response
@@ -1892,7 +1892,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#privacy-moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#privacy-moving-resources
     traits: [Patch, Get, Linkset, DataResource, Private, Authz]
     requires: [Authentication]
     requirements:
@@ -1972,7 +1972,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#privacy-moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#privacy-moving-resources
     traits: [Patch, Get, Linkset, DataResource, Private, Authz]
     requires: [Authentication]
     requirements:

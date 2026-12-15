@@ -38,14 +38,17 @@ import org.apache.jena.sparql.util.IsoMatcher;
  * <p>Contexts ship with the harness and nothing is fetched (D-0026): the context IRI comes
  * from the server's response, which is untrusted input (DESIGN.md section 7.3).
  * {@code lws/v1} is the context the Working Group's CI builds from the LWS vocabulary
- * (w3c/lws-protocol 81768d3, 30 November 2026, which defines a data resource's
- * representations), since W3C still serves nothing at its IRI (D-0100, D-0115);
- * {@code cid/v1} is the live W3C document.
+ * (w3c/lws-protocol c7e94f0, 15 December 2026, which defines the ExposedMetadata capability
+ * and no longer the access policy terms), since W3C still serves nothing at its IRI (D-0100,
+ * D-0115, D-0130); {@code lws/odrl/v1} is the LWS ODRL Access Profile's context, from the same
+ * commit (lws10-odrl-profile/context.jsonld), for the same reason; {@code cid/v1} is the live W3C
+ * document.
  */
 final class JsonLdGraphs {
 
     private static final Map<String, String> BUNDLED = Map.of(
             "https://www.w3.org/ns/lws/v1", "/touchstone/context/lws-v1.jsonld",
+            "https://www.w3.org/ns/lws/odrl/v1", "/touchstone/context/lws-odrl-v1.jsonld",
             "https://www.w3.org/ns/cid/v1", "/touchstone/context/cid-v1.jsonld");
 
     private static final Context PARSER_CONTEXT = RIOT.getContext().copy()

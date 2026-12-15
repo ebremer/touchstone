@@ -1,109 +1,22 @@
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="utf-8">
-<meta name="generator" content="ReSpec 37.8.0">
+<meta name="generator" content="ReSpec 37.8.3">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <style>
-span.example-title{text-transform:none}
-:is(aside,div).example,div.illegal-example{padding:.5em;margin:1em 0;position:relative;clear:both}
-div.illegal-example{color:red}
-div.illegal-example p{color:#000}
-aside.example div.example{border-left-width:.1em;border-color:#999;background:#fff}
+span.example-title{text-transform:none}:is(aside,div).example,div.illegal-example{clear:both;margin:1em 0;padding:.5em;position:relative}div.illegal-example{color:red}div.illegal-example p{color:#000}aside.example div.example{background:#fff;border-color:#999;border-left-width:.1em}
 </style>
 <style>
-.issue-label{text-transform:initial}
-.warning>p:first-child{margin-top:0}
-.warning{padding:.5em;border-left-width:.5em;border-left-style:solid}
-span.warning{padding:.1em .5em .15em}
-.issue.closed span.issue-number{text-decoration:line-through}
-.issue.closed span.issue-number::after{content:" (Closed)";font-size:smaller}
-.warning{border-color:#f11;border-color:var(--warning-border,#f11);border-width:.2em;border-style:solid;background:#fbe9e9;background:var(--warning-bg,#fbe9e9);color:#000;color:var(--text,#000)}
-.warning-title:before{content:"⚠";font-size:1.3em;float:left;padding-right:.3em;margin-top:-.3em}
-li.task-list-item{list-style:none}
-input.task-list-item-checkbox{margin:0 .35em .25em -1.6em;vertical-align:middle}
-.issue a.respec-gh-label{padding:5px;margin:0 2px 0 2px;font-size:10px;text-transform:none;text-decoration:none;font-weight:700;border-radius:4px;position:relative;bottom:2px;border:none;display:inline-block}
+.issue-label{text-transform:initial}.warning>p:first-child{margin-top:0}.warning{border-left-style:solid;border-left-width:.5em;padding:.5em}span.warning{padding:.1em .5em .15em}.issue.closed span.issue-number{text-decoration:line-through}.issue.closed span.issue-number:after{content:" (Closed)";font-size:smaller}#issue-summary li.closed{text-decoration:line-through}#issue-summary li.closed .closed-status{font-size:smaller}.warning{border-color:#f11;border-color:var(--warning-border,#f11);background:#fbe9e9;background:var(--warning-bg,#fbe9e9);color:var(--text,black);border-style:solid;border-width:.2em}.warning-title:before{content:"⚠";float:left;margin-top:-.3em;padding-right:.3em;font-size:1.3em}li.task-list-item{list-style:none}input.task-list-item-checkbox{vertical-align:middle;margin:0 .35em .25em -1.6em}.issue a.respec-gh-label{text-transform:none;border:none;border-radius:4px;margin:0 2px;padding:5px;font-size:10px;font-weight:700;text-decoration:none;display:inline-block;position:relative;bottom:2px}
 </style>
 <style>
-dfn{cursor:pointer}
-.dfn-panel{position:absolute;z-index:35;min-width:300px;max-width:500px;padding:.5em .75em;margin-top:.6em;font-family:"Helvetica Neue",sans-serif;font-size:small;background:#fff;background:var(--indextable-hover-bg,#fff);color:#000;color:var(--text,#000);box-shadow:0 1em 3em -.4em rgba(0,0,0,.3),0 0 1px 1px rgba(0,0,0,.05);box-shadow:0 1em 3em -.4em var(--tocsidebar-shadow,rgba(0,0,0,.3)),0 0 1px 1px var(--tocsidebar-shadow,rgba(0,0,0,.05));border-radius:2px}
-.dfn-panel:not(.docked)>.caret{position:absolute;top:-9px}
-.dfn-panel:not(.docked)>.caret::after,.dfn-panel:not(.docked)>.caret::before{content:"";position:absolute;border:10px solid transparent;border-top:0;border-bottom:10px solid #fff;border-bottom-color:var(--indextable-hover-bg,#fff);top:0}
-.dfn-panel:not(.docked)>.caret::before{border-bottom:9px solid #a2a9b1;border-bottom-color:var(--indextable-hover-bg,#a2a9b1)}
-.dfn-panel *{margin:0}
-.dfn-panel b{display:block;color:#000;color:var(--text,#000);margin-top:.25em}
-.dfn-panel ul a[href]{color:#333;color:var(--text,#333)}
-.dfn-panel>div{display:flex}
-.dfn-panel a.self-link{font-weight:700;margin-right:auto}
-.dfn-panel .marker{padding:.1em;margin-left:.5em;border-radius:.2em;text-align:center;white-space:nowrap;font-size:90%;color:#040b1c}
-.dfn-panel .marker.dfn-exported{background:#d1edfd;box-shadow:0 0 0 .125em #1ca5f940}
-.dfn-panel .marker.idl-block{background:#8ccbf2;box-shadow:0 0 0 .125em #0670b161}
-.dfn-panel .marker.cddl-block{background:#8ccbf2;box-shadow:0 0 0 .125em #0670b161}
-.dfn-panel a:not(:hover){text-decoration:none!important;border-bottom:none!important}
-.dfn-panel a[href]:hover{border-bottom-width:1px}
-.dfn-panel ul{padding:0}
-.dfn-panel li{margin-left:1em}
-.dfn-panel.docked{position:fixed;left:.5em;top:unset;bottom:2em;margin:0 auto;max-width:calc(100vw - .75em * 2 - .5em - .2em * 2);max-height:30vh;overflow:auto}
-.dfn-panel .dfn-panel-lt{list-style:none;padding:0}
-.dfn-panel .dfn-panel-lt code{-webkit-user-select:all;user-select:all}
-.dfn-panel .dfn-panel-copy-btn{display:inline-flex;align-items:center;gap:.25em;padding:0;border:0;background:0 0;font:inherit;color:inherit;cursor:pointer;text-align:start}
-.dfn-panel .dfn-panel-copy-btn svg{display:block;box-sizing:content-box;height:.85em;width:auto;padding:0 .2em;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:.2em;fill:currentColor;opacity:0}
-.dfn-panel .dfn-panel-copy-btn:focus svg,.dfn-panel .dfn-panel-lt li:hover .dfn-panel-copy-btn svg{opacity:1}
-.dfn-panel .dfn-panel-copy-btn:hover svg{background:color-mix(in srgb,currentColor 15%,transparent)}
-.dfn-panel .dfn-panel-copy-btn:active svg{background:color-mix(in srgb,currentColor 30%,transparent);box-shadow:inset 0 1px 2px color-mix(in srgb,currentColor 50%,transparent)}
-.respec-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+dfn{cursor:pointer}.dfn-panel{z-index:35;background:#fff;background:var(--indextable-hover-bg,#fff);color:var(--text,black);min-width:300px;max-width:500px;box-shadow:0 1em 3em -.4em #0000004d,0 0 1px 1px #0000000d;box-shadow:0 1em 3em -.4em var(--tocsidebar-shadow,#0000004d), 0 0 1px 1px var(--tocsidebar-shadow,#0000000d);border-radius:2px;margin-top:.6em;padding:.5em .75em;font-family:Helvetica Neue,sans-serif;font-size:small;position:absolute}.dfn-panel:not(.docked)>.caret{position:absolute;top:-9px}.dfn-panel:not(.docked)>.caret:before,.dfn-panel:not(.docked)>.caret:after{content:"";border:10px solid #0000;border-top:0;border-bottom-color:#fff;border-bottom-color:var(--indextable-hover-bg,#fff);position:absolute;top:0}.dfn-panel:not(.docked)>.caret:before{border-bottom:9px solid #a2a9b1;border-bottom-color:var(--indextable-hover-bg,#a2a9b1)}.dfn-panel *{margin:0}.dfn-panel b{color:var(--text,#000);margin-top:.25em;display:block}.dfn-panel ul a[href]{color:var(--text,#333)}.dfn-panel>div{display:flex}.dfn-panel a.self-link{margin-right:auto;font-weight:700}.dfn-panel .marker{text-align:center;white-space:nowrap;color:#040b1c;border-radius:.2em;margin-left:.5em;padding:.1em;font-size:90%}.dfn-panel .marker.dfn-exported{background:#d1edfd;box-shadow:0 0 0 .125em #1ca5f940}.dfn-panel .marker.idl-block,.dfn-panel .marker.cddl-block{background:#8ccbf2;box-shadow:0 0 0 .125em #0670b161}.dfn-panel a:not(:hover){border-bottom:none!important;text-decoration:none!important}.dfn-panel a[href]:hover{border-bottom-width:1px}.dfn-panel ul{padding:0}.dfn-panel li{margin-left:1em}.dfn-panel.docked{left:.5em;top:unset;max-width:calc(100vw - 2.4em);max-height:30vh;margin:0 auto;position:fixed;bottom:2em;overflow:auto}.dfn-panel .dfn-panel-lt{padding:0;list-style:none}.dfn-panel .dfn-panel-lt code{-webkit-user-select:all;user-select:all}.dfn-panel .dfn-panel-copy-btn{font:inherit;color:inherit;cursor:pointer;text-align:start;background:0 0;border:0;align-items:center;gap:.25em;padding:0;display:inline-flex}.dfn-panel .dfn-panel-copy-btn svg{box-sizing:content-box;border:1px solid color-mix(in srgb, currentColor 30%, transparent);fill:currentColor;opacity:0;border-radius:.2em;width:auto;height:.85em;padding:0 .2em;display:block}.dfn-panel .dfn-panel-lt li:hover .dfn-panel-copy-btn svg,.dfn-panel .dfn-panel-copy-btn:focus svg{opacity:1}.dfn-panel .dfn-panel-copy-btn:hover svg{background:color-mix(in srgb, currentColor 15%, transparent)}.dfn-panel .dfn-panel-copy-btn:active svg{background:color-mix(in srgb, currentColor 30%, transparent);box-shadow:inset 0 1px 2px color-mix(in srgb, currentColor 50%, transparent)}.respec-visually-hidden{clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}
 </style>
     
     
 <title>Linked Web Storage OAuth Profile 1.0</title>
     
 <style id="respec-mainstyle">
-@keyframes pop{
-0%{transform:scale(1,1)}
-25%{transform:scale(1.25,1.25);opacity:.75}
-100%{transform:scale(1,1)}
-}
-a.internalDFN{color:inherit;border-bottom:1px solid #99c;text-decoration:none}
-a.externalDFN{color:inherit;border-bottom:1px dotted #ccc;text-decoration:none}
-a.bibref{text-decoration:none}
-.respec-offending-element:target{animation:pop .25s ease-in-out 0s 1}
-.respec-offending-element,a[href].respec-offending-element{text-decoration:red wavy underline}
-@supports not (text-decoration:red wavy underline){
-.respec-offending-element:not(pre){display:inline-block}
-.respec-offending-element{background:url(data:image/gif;base64,R0lGODdhBAADAPEAANv///8AAP///wAAACwAAAAABAADAEACBZQjmIAFADs=) bottom repeat-x}
-}
-#references :target{background:#eaf3ff;animation:pop .4s ease-in-out 0s 1}
-@media (prefers-color-scheme:dark){
-#references :target{background:color-mix(in srgb, #eaf3ff 15%, transparent)}
-}
-body:has(input[name=color-scheme][value=dark]:checked) #references :target{background:color-mix(in srgb, #eaf3ff 15%, transparent)}
-cite .bibref{font-style:italic}
-a[href].orcid{padding-left:4px;padding-right:4px}
-a[href].orcid>svg{margin-bottom:-2px}
-ol.tof,ul.tof{list-style:none outside none}
-.caption{margin-top:.5em;font-style:italic}
-#issue-summary>ul{column-count:2}
-#issue-summary li{list-style:none}
-details.respec-tests-details{margin-left:1em;display:inline-block;vertical-align:top}
-details.respec-tests-details>*{padding-right:2em}
-details.respec-tests-details[open]{z-index:999999;position:absolute;border:thin solid #cad3e2;border-radius:.3em;background-color:#fff;padding-bottom:.5em}
-details.respec-tests-details[open]>summary{border-bottom:thin solid #cad3e2;padding-left:1em;margin-bottom:1em;line-height:2em}
-details.respec-tests-details>ul{width:100%;margin-top:-.3em}
-details.respec-tests-details>li{padding-left:1em}
-.self-link:hover{opacity:1;text-decoration:none;background-color:transparent}
-aside.example .marker>a.self-link{color:inherit}
-.header-wrapper{display:flex;align-items:baseline}
-:is(h2,h3,h4,h5,h6):not(:where(#toc>h2,#abstract>h2,#sotd>h2,.head>h2)):has(+a.self-link){position:relative;left:-.5em}
-:is(h2,h3,h4,h5,h6):not(:where(#toch2))+a.self-link{color:inherit;order:-1;position:relative;left:-1.1em;font-size:1rem;opacity:.8;text-decoration:none}
-:is(h2,h3,h4,h5,h6)+a.self-link::before{content:"§"}
-:is(h2,h3)+a.self-link{top:-.2em}
-:is(h2,h3)+a.self-link::before{color:var(--heading-text)}
-@media (max-width:767px){
-dd{margin-left:0}
-}
-@media print{
-.removeOnSave{display:none}
-}
-body:has(input[name=color-scheme][value=light]:checked),head:not(:has(meta[name=color-scheme][content~=dark]))+body{color-scheme:light}
-body:has(input[name=color-scheme][value=dark]:checked){color-scheme:dark}
+@keyframes pop{0%{transform:scale(1)}25%{opacity:.75;transform:scale(1.25)}to{transform:scale(1)}}a.internalDFN{color:inherit;border-bottom:1px solid #99c;text-decoration:none}a.externalDFN{color:inherit;border-bottom:1px dotted #ccc;text-decoration:none}a.bibref{text-decoration:none}.respec-offending-element:target{animation:.25s ease-in-out pop}.respec-offending-element,a[href].respec-offending-element{-webkit-text-decoration:underline wavy red;text-decoration:underline wavy red}@supports not ((-webkit-text-decoration:red wavy underline) or (text-decoration:red wavy underline)){.respec-offending-element:not(pre){display:inline-block}.respec-offending-element{background:url(data:image/gif;base64,R0lGODdhBAADAPEAANv///8AAP///wAAACwAAAAABAADAEACBZQjmIAFADs=) bottom repeat-x}}#references :target{background:#eaf3ff;animation:.4s ease-in-out pop}@media (prefers-color-scheme:dark){#references :target{background:#eaf3ff26}}body:has(input[name=color-scheme][value=dark]:checked) #references :target{background:#eaf3ff26}cite .bibref{font-style:italic}a[href].orcid{padding-left:4px;padding-right:4px}a[href].orcid>svg{margin-bottom:-2px}ul.tof,ol.tof{list-style:none}.caption{margin-top:.5em;font-style:italic}#issue-summary>ul{column-count:2}#issue-summary li{list-style:none}details.respec-tests-details{vertical-align:top;margin-left:1em;display:inline-block}details.respec-tests-details>*{padding-right:2em}details.respec-tests-details[open]{z-index:999999;background-color:#fff;border:thin solid #cad3e2;border-radius:.3em;padding-bottom:.5em;position:absolute}details.respec-tests-details[open]>summary{border-bottom:thin solid #cad3e2;margin-bottom:1em;padding-left:1em;line-height:2em}details.respec-tests-details>ul{width:100%;margin-top:-.3em}details.respec-tests-details>li{padding-left:1em}.self-link:hover{opacity:1;background-color:#0000;text-decoration:none}aside.example .marker>a.self-link{color:inherit}.header-wrapper{align-items:baseline;display:flex}:is(h2,h3,h4,h5,h6):not(:where(#toc>h2,#abstract>h2,#sotd>h2,.head>h2)):has(+a.self-link){position:relative;left:-.5em}:is(h2,h3,h4,h5,h6):not(:where(#toc h2))+a.self-link{color:inherit;opacity:.8;order:-1;font-size:1rem;text-decoration:none;position:relative;left:-1.1em}:is(h2,h3,h4,h5,h6)+a.self-link:before{content:"§"}:is(h2,h3)+a.self-link{top:-.2em}:is(h2,h3)+a.self-link:before{color:var(--heading-text)}@media (max-width:767px){dd{margin-left:0}}#back-to-top{text-align:end}#back-to-top a{box-sizing:border-box;text-align:center;padding-block:.5em;padding-inline:1em;min-width:44px;min-height:44px;padding-block:max(.5em,22px - .5lh);text-decoration:none;display:inline-block}@media print{.removeOnSave,#back-to-top{display:none}}head:not(:has(meta[name=color-scheme][content~=dark]))+body{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light}body:has(input[name=color-scheme][value=light]:checked){--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light}body:has(input[name=color-scheme][value=dark]:checked){--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark}
 </style>
     
 <link rel="stylesheet" href="local.css">
@@ -112,75 +25,15 @@ body:has(input[name=color-scheme][value=dark]:checked){color-scheme:dark}
 <meta name="color-scheme" content="light">
 <meta name="description" content="This document defines an OAuth profile for the Linked Web Storage (LWS) protocol. It describes how
         agents are authenticated, how a client discovers an authorization server and obtains an access token
-        for a storage, and how a storage server validates that access token.">
+        for a protected resource, and how a resource server validates that access token.">
 <style>
-.hljs,body:has(input[name=color-scheme][value=light]:checked) .hljs,head:not(:has(meta[name=color-scheme][content~=dark]))+body .hljs{--base:#fafafa;--mono-1:#383a42;--mono-2:#686b77;--mono-3:#717277;--hue-1:#0b76c5;--hue-2:#336ae3;--hue-3:#a626a4;--hue-4:#42803c;--hue-5:#ca4706;--hue-5-2:#c91243;--hue-6:#986801;--hue-6-2:#9a6a01}
-@media (prefers-color-scheme:dark){
-.hljs{
-  --base: #282c34;
-  --mono-1: #abb2bf;
-  --mono-2: #818896;
-  --mono-3: #5c6370;
-  --hue-1: #56b6c2;
-  --hue-2: #61aeee;
-  --hue-3: #c678dd;
-  --hue-4: #98c379;
-  --hue-5: #e06c75;
-  --hue-5-2: #be5046;
-  --hue-6: #d19a66;
-  --hue-6-2: #e6c07b;
-}
-}
-body:has(input[name=color-scheme][value=dark]:checked) .hljs{
-  --base: #282c34;
-  --mono-1: #abb2bf;
-  --mono-2: #818896;
-  --mono-3: #5c6370;
-  --hue-1: #56b6c2;
-  --hue-2: #61aeee;
-  --hue-3: #c678dd;
-  --hue-4: #98c379;
-  --hue-5: #e06c75;
-  --hue-5-2: #be5046;
-  --hue-6: #d19a66;
-  --hue-6-2: #e6c07b;
-}
-.hljs{display:block;overflow-x:auto;padding:.5em;color:#383a42;color:var(--mono-1,#383a42);background:#fafafa;background:var(--base,#fafafa)}
-.hljs-comment,.hljs-quote{color:#717277;color:var(--mono-3,#717277);font-style:italic}
-.hljs-doctag,.hljs-formula,.hljs-keyword{color:#a626a4;color:var(--hue-3,#a626a4)}
-.hljs-deletion,.hljs-name,.hljs-section,.hljs-selector-tag,.hljs-subst{color:#ca4706;color:var(--hue-5,#ca4706);font-weight:700}
-.hljs-literal{color:#0b76c5;color:var(--hue-1,#0b76c5)}
-.hljs-addition,.hljs-attribute,.hljs-meta-string,.hljs-regexp,.hljs-string{color:#42803c;color:var(--hue-4,#42803c)}
-.hljs-built_in,.hljs-class .hljs-title{color:#9a6a01;color:var(--hue-6-2,#9a6a01)}
-.hljs-attr,.hljs-number,.hljs-selector-attr,.hljs-selector-class,.hljs-selector-pseudo,.hljs-template-variable,.hljs-type,.hljs-variable{color:#986801;color:var(--hue-6,#986801)}
-.hljs-bullet,.hljs-link,.hljs-meta,.hljs-selector-id,.hljs-symbol,.hljs-title{color:#336ae3;color:var(--hue-2,#336ae3)}
-.hljs-emphasis{font-style:italic}
-.hljs-strong{font-weight:700}
-.hljs-link{text-decoration:underline}
+.hljs{--base:#fafafa;--mono-1:#383a42;--mono-2:#686b77;--mono-3:#717277;--hue-1:#0b76c5;--hue-2:#336ae3;--hue-3:#a626a4;--hue-4:#42803c;--hue-5:#ca4706;--hue-5-2:#c91243;--hue-6:#986801;--hue-6-2:#9a6a01}head:not(:has(meta[name=color-scheme][content~=dark]))+body .hljs{--base:#fafafa;--mono-1:#383a42;--mono-2:#686b77;--mono-3:#717277;--hue-1:#0b76c5;--hue-2:#336ae3;--hue-3:#a626a4;--hue-4:#42803c;--hue-5:#ca4706;--hue-5-2:#c91243;--hue-6:#986801;--hue-6-2:#9a6a01}body:has(input[name=color-scheme][value=light]:checked) .hljs{--base:#fafafa;--mono-1:#383a42;--mono-2:#686b77;--mono-3:#717277;--hue-1:#0b76c5;--hue-2:#336ae3;--hue-3:#a626a4;--hue-4:#42803c;--hue-5:#ca4706;--hue-5-2:#c91243;--hue-6:#986801;--hue-6-2:#9a6a01}@media (prefers-color-scheme:dark){.hljs{--base:#282c34;--mono-1:#abb2bf;--mono-2:#818896;--mono-3:#5c6370;--hue-1:#56b6c2;--hue-2:#61aeee;--hue-3:#c678dd;--hue-4:#98c379;--hue-5:#e06c75;--hue-5-2:#be5046;--hue-6:#d19a66;--hue-6-2:#e6c07b}}body:has(input[name=color-scheme][value=dark]:checked) .hljs{--base:#282c34;--mono-1:#abb2bf;--mono-2:#818896;--mono-3:#5c6370;--hue-1:#56b6c2;--hue-2:#61aeee;--hue-3:#c678dd;--hue-4:#98c379;--hue-5:#e06c75;--hue-5-2:#be5046;--hue-6:#d19a66;--hue-6-2:#e6c07b}.hljs{color:var(--mono-1,#383a42);background:#fafafa;background:var(--base,#fafafa);padding:.5em;display:block;overflow-x:auto}.hljs-comment,.hljs-quote{color:var(--mono-3,#717277);font-style:italic}.hljs-doctag,.hljs-keyword,.hljs-formula{color:var(--hue-3,#a626a4)}.hljs-section,.hljs-name,.hljs-selector-tag,.hljs-deletion,.hljs-subst{color:var(--hue-5,#ca4706);font-weight:700}.hljs-literal{color:var(--hue-1,#0b76c5)}.hljs-string,.hljs-regexp,.hljs-addition,.hljs-attribute,.hljs-meta-string{color:var(--hue-4,#42803c)}.hljs-built_in,.hljs-class .hljs-title{color:var(--hue-6-2,#9a6a01)}.hljs-attr,.hljs-variable,.hljs-template-variable,.hljs-type,.hljs-selector-class,.hljs-selector-attr,.hljs-selector-pseudo,.hljs-number{color:var(--hue-6,#986801)}.hljs-symbol,.hljs-bullet,.hljs-link,.hljs-meta,.hljs-selector-id,.hljs-title{color:var(--hue-2,#336ae3)}.hljs-emphasis{font-style:italic}.hljs-strong{font-weight:700}.hljs-link{text-decoration:underline}
 </style>
 <style>
-var:hover{text-decoration:underline;cursor:pointer}
-var.respec-hl{color:var(--color,#000);background-color:var(--bg-color);box-shadow:0 0 0 2px var(--bg-color)}
-@media (prefers-color-scheme:dark){
-var.respec-hl{filter:saturate(.9) brightness(.9)}
-}
-var.respec-hl-c1{--bg-color:#f4d200}
-var.respec-hl-c2{--bg-color:#ff87a2}
-var.respec-hl-c3{--bg-color:#96e885}
-var.respec-hl-c4{--bg-color:#3eeed2}
-var.respec-hl-c5{--bg-color:#eacfb6}
-var.respec-hl-c6{--bg-color:#82ddff}
-var.respec-hl-c7{--bg-color:#ffbcf2}
-@media print{
-var.respec-hl{background:0 0;color:#000;box-shadow:unset}
-}
+var:hover{cursor:pointer;text-decoration:underline}var.respec-hl{color:var(--color,#000);background-color:var(--bg-color);box-shadow:0 0 0px 2px var(--bg-color)}@media (prefers-color-scheme:dark){var.respec-hl{filter:saturate(.9)brightness(.9)}}var.respec-hl-c1{--bg-color:#f4d200}var.respec-hl-c2{--bg-color:#ff87a2}var.respec-hl-c3{--bg-color:#96e885}var.respec-hl-c4{--bg-color:#3eeed2}var.respec-hl-c5{--bg-color:#eacfb6}var.respec-hl-c6{--bg-color:#82ddff}var.respec-hl-c7{--bg-color:#ffbcf2}@media print{var.respec-hl{color:#000;box-shadow:unset;background:0 0}}
 </style>
 <style>
-var[data-type]{position:relative}
-var[data-type]::after,var[data-type]::before{position:absolute;left:50%;top:-6px;opacity:0;transition:opacity .4s;pointer-events:none}
-var[data-type]::before{content:"";transform:translateX(-50%);border-width:4px 6px 0 6px;border-style:solid;border-color:transparent;border-top-color:#222}
-var[data-type]::after{content:attr(data-type);transform:translateX(-50%) translateY(-100%);background:#222;text-align:center;font-family:"Dank Mono","Fira Code",monospace;font-style:normal;padding:6px;border-radius:3px;color:#daca88;text-indent:0;font-weight:400}
-var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
+var[data-type]{position:relative}var[data-type]:before,var[data-type]:after{opacity:0;pointer-events:none;transition:opacity .4s;position:absolute;top:-6px;left:50%}var[data-type]:before{content:"";border:6px solid #0000;border-top:4px solid #222;border-bottom-width:0;transform:translate(-50%)}var[data-type]:after{content:attr(data-type);text-align:center;color:#daca88;text-indent:0;background:#222;border-radius:3px;padding:6px;font-family:Dank Mono,Fira Code,monospace;font-style:normal;font-weight:400;transform:translate(-50%)translateY(-100%)}var[data-type]:hover:after,var[data-type]:hover:before{opacity:1}
 </style>
 <script id="initialUserConfig" type="application/json">{
   "specStatus": "ED",
@@ -214,9 +67,9 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       "id": "lws10-core"
     }
   },
-  "publishDate": "2026-12-07",
-  "publishISODate": "2026-12-07T00:00:00.000Z",
-  "generatedSubtitle": "W3C Editor's Draft 07 December 2026"
+  "publishDate": "2026-12-15",
+  "publishISODate": "2026-12-15T00:00:00.000Z",
+  "generatedSubtitle": "W3C Editor's Draft 15 December 2026"
 }</script>
 <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/W3C-ED">
 <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/dark.css" disabled=""></head>
@@ -224,7 +77,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
     <p class="logos"><a class="logo" href="https://www.w3.org/"><img crossorigin="" alt="W3C" height="48" src="https://www.w3.org/StyleSheets/TR/2021/logos/W3C" width="72">
   </a></p>
     <h1 id="title" class="title">Linked Web Storage OAuth Profile 1.0</h1> 
-    <p id="w3c-state"><a href="https://www.w3.org/standards/types#ED">W3C Editor's Draft</a> <time class="dt-published" datetime="2026-12-07">07 December 2026</time></p>
+    <p id="w3c-state"><a href="https://www.w3.org/standards/types#ED">W3C Editor's Draft</a> <time class="dt-published" datetime="2026-12-15">15 December 2026</time></p>
     <details open="">
       <summary>More details about this document</summary>
       <dl>
@@ -282,8 +135,8 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
     <section id="abstract" class="introductory"><h2>Abstract</h2>
       <p>
         This document defines an OAuth profile for the Linked Web Storage (LWS) protocol. It describes how
-        <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agents</a> are authenticated, how a client discovers an authorization server and obtains an access token
-        for a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a>, and how a storage server validates that access token.
+        <a href="#dfn-agents" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-agents-1">agents</a> are authenticated, how a client discovers an authorization server and obtains an access token
+        for a protected resource, and how a resource server validates that access token.
       </p>
     </section>
     <section id="sotd" class="introductory"><h2>Status of This Document</h2><p><em>This section describes the status of this
@@ -325,19 +178,16 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
   </p><p>
                           This document is governed by the
                           <a id="w3c_process_revision" href="https://www.w3.org/policies/process/20250818/">18 August 2025 <abbr title="World Wide Web Consortium">W3C</abbr> Process Document</a>.
-                        </p></section><nav id="toc"><h2 class="introductory" id="table-of-contents">Table of Contents</h2><ol class="toc"><li class="tocline"><a class="tocxref" href="#abstract">Abstract</a></li><li class="tocline"><a class="tocxref" href="#sotd">Status of This Document</a></li><li class="tocline"><a class="tocxref" href="#introduction"><bdi class="secno">1. </bdi>Introduction</a></li><li class="tocline"><a class="tocxref" href="#conformance"><bdi class="secno">2. </bdi>Conformance</a></li><li class="tocline"><a class="tocxref" href="#terminology"><bdi class="secno">3. </bdi>Terminology</a></li><li class="tocline"><a class="tocxref" href="#authentication"><bdi class="secno">4. </bdi>Authentication</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#authentication-data-model"><bdi class="secno">4.1 </bdi>Authentication Credential Data Model</a></li><li class="tocline"><a class="tocxref" href="#authentication-validation"><bdi class="secno">4.2 </bdi>Authentication Credential Validation</a></li><li class="tocline"><a class="tocxref" href="#authentication-type-identifier"><bdi class="secno">4.3 </bdi>Authentication Credential Type Identifiers</a></li></ol></li><li class="tocline"><a class="tocxref" href="#authorization"><bdi class="secno">5. </bdi>Authorization</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#authorization-roles"><bdi class="secno">5.1 </bdi>Roles</a></li><li class="tocline"><a class="tocxref" href="#authorization-protocol-flow"><bdi class="secno">5.2 </bdi>Protocol Flow</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#authorization-server-discovery"><bdi class="secno">5.2.1 </bdi>Authorization Server Discovery</a></li><li class="tocline"><a class="tocxref" href="#protected-resource-metadata"><bdi class="secno">5.2.2 </bdi>Protected Resource Metadata</a></li><li class="tocline"><a class="tocxref" href="#authorization-discovery-validation"><bdi class="secno">5.2.3 </bdi>Discovery Validation by a Client</a></li><li class="tocline"><a class="tocxref" href="#authorization-server-metadata"><bdi class="secno">5.2.4 </bdi>Authorization Server Metadata</a></li><li class="tocline"><a class="tocxref" href="#authorization-token-exchange"><bdi class="secno">5.2.5 </bdi>Token Exchange</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#authorization-token-exchange-request"><bdi class="secno">5.2.5.1 </bdi>Request</a></li><li class="tocline"><a class="tocxref" href="#authorization-token-exchange-response"><bdi class="secno">5.2.5.2 </bdi>Response</a></li><li class="tocline"><a class="tocxref" href="#authorization-example-access-token"><bdi class="secno">5.2.5.3 </bdi>Example access token</a></li></ol></li><li class="tocline"><a class="tocxref" href="#authorization-token-validation"><bdi class="secno">5.2.6 </bdi>Token Validation by a Storage Server</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#authorization-token-validation-presentation"><bdi class="secno">5.2.6.1 </bdi>Presentation</a></li><li class="tocline"><a class="tocxref" href="#authorization-token-validation-verification"><bdi class="secno">5.2.6.2 </bdi>Validation</a></li></ol></li></ol></li></ol></li><li class="tocline"><a class="tocxref" href="#security-considerations"><bdi class="secno">6. </bdi>Security Considerations</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#security-token-security"><bdi class="secno">6.1 </bdi>Token Security</a></li><li class="tocline"><a class="tocxref" href="#security-resource-discovery"><bdi class="secno">6.2 </bdi>Resource Discovery</a></li></ol></li><li class="tocline"><a class="tocxref" href="#privacy-considerations"><bdi class="secno">7. </bdi>Privacy Considerations</a></li><li class="tocline"><a class="tocxref" href="#iana-considerations"><bdi class="secno">8. </bdi>IANA Considerations</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#iana-well-known-registry"><bdi class="secno">8.1 </bdi>well-known URI Registry</a></li><li class="tocline"><a class="tocxref" href="#iana-oauth-authorization-server-metadata-registry"><bdi class="secno">8.2 </bdi>OAuth Authorization Server Metadata Registry</a></li></ol></li><li class="tocline"><a class="tocxref" href="#references"><bdi class="secno">A. </bdi>References</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#normative-references"><bdi class="secno">A.1 </bdi>Normative references</a></li><li class="tocline"><a class="tocxref" href="#informative-references"><bdi class="secno">A.2 </bdi>Informative references</a></li></ol></li></ol></nav>
+                        </p></section><nav id="toc"><h2 class="introductory" id="table-of-contents">Table of Contents</h2><ol class="toc"><li class="tocline"><a class="tocxref" href="#abstract">Abstract</a></li><li class="tocline"><a class="tocxref" href="#sotd">Status of This Document</a></li><li class="tocline"><a class="tocxref" href="#introduction"><bdi class="secno">1. </bdi>Introduction</a></li><li class="tocline"><a class="tocxref" href="#conformance"><bdi class="secno">2. </bdi>Conformance</a></li><li class="tocline"><a class="tocxref" href="#terminology"><bdi class="secno">3. </bdi>Terminology</a></li><li class="tocline"><a class="tocxref" href="#authentication"><bdi class="secno">4. </bdi>Authentication</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#authentication-data-model"><bdi class="secno">4.1 </bdi>Authentication Credential Data Model</a></li><li class="tocline"><a class="tocxref" href="#authentication-validation"><bdi class="secno">4.2 </bdi>Authentication Credential Validation</a></li><li class="tocline"><a class="tocxref" href="#authentication-type-identifier"><bdi class="secno">4.3 </bdi>Authentication Credential Type Identifiers</a></li></ol></li><li class="tocline"><a class="tocxref" href="#authorization"><bdi class="secno">5. </bdi>Authorization</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#authorization-roles"><bdi class="secno">5.1 </bdi>Roles</a></li><li class="tocline"><a class="tocxref" href="#authorization-protocol-flow"><bdi class="secno">5.2 </bdi>Protocol Flow</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#authorization-server-discovery"><bdi class="secno">5.2.1 </bdi>Authorization Server Discovery</a></li><li class="tocline"><a class="tocxref" href="#protected-resource-metadata"><bdi class="secno">5.2.2 </bdi>Protected Resource Metadata</a></li><li class="tocline"><a class="tocxref" href="#authorization-discovery-validation"><bdi class="secno">5.2.3 </bdi>Discovery Validation by a Client</a></li><li class="tocline"><a class="tocxref" href="#authorization-server-metadata"><bdi class="secno">5.2.4 </bdi>Authorization Server Metadata</a></li><li class="tocline"><a class="tocxref" href="#authorization-token-exchange"><bdi class="secno">5.2.5 </bdi>Token Exchange</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#authorization-token-exchange-request"><bdi class="secno">5.2.5.1 </bdi>Request</a></li><li class="tocline"><a class="tocxref" href="#authorization-token-exchange-response"><bdi class="secno">5.2.5.2 </bdi>Response</a></li><li class="tocline"><a class="tocxref" href="#authorization-example-access-token"><bdi class="secno">5.2.5.3 </bdi>Example access token</a></li></ol></li><li class="tocline"><a class="tocxref" href="#authorization-token-validation"><bdi class="secno">5.2.6 </bdi>Token Validation by a Resource Server</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#authorization-token-validation-presentation"><bdi class="secno">5.2.6.1 </bdi>Presentation</a></li><li class="tocline"><a class="tocxref" href="#authorization-token-validation-verification"><bdi class="secno">5.2.6.2 </bdi>Validation</a></li></ol></li></ol></li></ol></li><li class="tocline"><a class="tocxref" href="#security-considerations"><bdi class="secno">6. </bdi>Security Considerations</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#security-token-security"><bdi class="secno">6.1 </bdi>Token Security</a></li><li class="tocline"><a class="tocxref" href="#security-resource-discovery"><bdi class="secno">6.2 </bdi>Resource Discovery</a></li></ol></li><li class="tocline"><a class="tocxref" href="#privacy-considerations"><bdi class="secno">7. </bdi>Privacy Considerations</a></li><li class="tocline"><a class="tocxref" href="#iana-considerations"><bdi class="secno">8. </bdi>IANA Considerations</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#iana-well-known-registry"><bdi class="secno">8.1 </bdi>well-known URI Registry</a></li><li class="tocline"><a class="tocxref" href="#iana-oauth-authorization-server-metadata-registry"><bdi class="secno">8.2 </bdi>OAuth Authorization Server Metadata Registry</a></li></ol></li><li class="tocline"><a class="tocxref" href="#references"><bdi class="secno">A. </bdi>References</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#normative-references"><bdi class="secno">A.1 </bdi>Normative references</a></li><li class="tocline"><a class="tocxref" href="#informative-references"><bdi class="secno">A.2 </bdi>Informative references</a></li></ol></li></ol></nav>
 
     <section id="introduction"><div class="header-wrapper"><h2 id="x1-introduction"><bdi class="secno">1. </bdi>Introduction</h2><a class="self-link" href="#introduction" aria-label="Permalink for Section 1."></a></div>
       
       <p>
         The Linked Web Storage Protocol [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>] defines how client applications access and manage resources
-        in a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a>. Access to those resources is governed by the identity and permissions of an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a>.
+        in a storage. Access to those resources is governed by the identity and permissions of an <a href="#dfn-agents" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-agents-2">agent</a>.
         This specification profiles the OAuth 2.0 Authorization Framework [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc6749" title="The OAuth 2.0 Authorization Framework">RFC6749</a></cite>] and related specifications to
-        define the interactions among a client, an authorization server, and a storage server, so that a client can
-        obtain and present an access token for a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a>.
-      </p>
-      <p>
-        An <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-lws-server">LWS Server</a> and an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-lws-client">LWS Client</a> are required to conform to this profile by [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>].
+        define the interactions among a client, an authorization server, and a resource server, so that a client can
+        obtain and present an access token for a protected resource.
       </p>
     </section>
 
@@ -351,7 +201,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       </p>
       <p>
         This specification defines conformance criteria for three classes of product: a client, an authorization
-        server, and a storage server. A product conforms to this specification if it complies with all of the
+        server, and a resource server. A product conforms to this specification if it complies with all of the
         "<em class="rfc2119">MUST</em>" statements that apply to its class.
       </p>
     </section>
@@ -368,20 +218,11 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
       </p>
 
       <p>
-        The terms "<dfn data-lt="agents" id="dfn-agents" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a></dfn>",
-        "<dfn id="dfn-lws-server" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-lws-server">LWS Server</a></dfn>",
-        "<dfn id="dfn-lws-client" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-lws-client">LWS Client</a></dfn>",
-        "<dfn id="dfn-storage" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a></dfn>",
-        "<dfn id="dfn-storage-description" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-storage-description">storage description</a></dfn>", and
-        "<dfn id="dfn-storage-root" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-storage-root">storage root</a></dfn>" are defined by the Linked Web Storage
-        Protocol [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>].
-      </p>
-
-      <p>
         This specification defines the following terms:
       </p>
       <ul>
-        <li><dfn data-lt="authentication credentials|authentication credential" id="dfn-authentication-credentials" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">authentication credential</dfn> — a security token that asserts claims about an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a> or end user. This token is secured with a cryptographic proof.
+        <li><dfn data-lt="agents|agent" id="dfn-agents" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">agent</dfn> — a person, social entity, or software identified by a URI.</li>
+        <li><dfn data-lt="authentication credentials|authentication credential" id="dfn-authentication-credentials" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">authentication credential</dfn> — a security token that asserts claims about an <a href="#dfn-agents" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-agents-3">agent</a> or end user. This token is secured with a cryptographic proof.
           Examples of authentication credentials include assertions of identity such as OpenID Connect ID Tokens and SAML-based assertions as well as assertions of
           capability such as ZCAPs.
         </li>
@@ -392,7 +233,7 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
     <section id="authentication"><div class="header-wrapper"><h2 id="x4-authentication"><bdi class="secno">4. </bdi>Authentication</h2><a class="self-link" href="#authentication" aria-label="Permalink for Section 4."></a></div>
       
       <p>
-  This section defines a mechanism for identifying <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agents</a> and end users that interact
+  This section defines a mechanism for identifying <a href="#dfn-agents" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-agents-4">agents</a> and end users that interact
   with a linked web storage server. This specification does not mandate a particular
   format for an <a href="#dfn-authentication-credentials" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-authentication-credentials-2">authentication credential</a>, though it does describe how existing identity systems
   can be used in conjunction with the linked web storage authorization framework.
@@ -445,13 +286,11 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
     <section id="authorization"><div class="header-wrapper"><h2 id="x5-authorization"><bdi class="secno">5. </bdi>Authorization</h2><a class="self-link" href="#authorization" aria-label="Permalink for Section 5."></a></div>
       
       <p>
-  Linked Web Storage describes a mechanism for persisting and managing protected data on the Web. Authorization is the mechanism
-  by which <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agents</a> request and present access tokens in order to access this protected data.
+  This specification defines an OAuth 2.0 [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc6749" title="The OAuth 2.0 Authorization Framework">RFC6749</a></cite>] profile for authorizing agents to access protected data on the Web.
 </p>
 
 <p>
-  This section defines an authorization framework based on OAuth 2.0 [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc6749" title="The OAuth 2.0 Authorization Framework">RFC6749</a></cite>] for obtaining and presenting
-  access tokens.
+  An agent's client obtains an access token from an authorization server and presents it to a resource server, which validates the token and applies its authorization policy to the request.
 </p>
 
 <section id="authorization-roles"><div class="header-wrapper"><h3 id="x5-1-roles"><bdi class="secno">5.1 </bdi>Roles</h3><a class="self-link" href="#authorization-roles" aria-label="Permalink for Section 5.1"></a></div>
@@ -461,9 +300,9 @@ var[data-type]:hover::after,var[data-type]:hover::before{opacity:1}
     The roles in LWS authorization are the same as those defined by OAuth 2.0 Section 1.1 [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc6749" title="The OAuth 2.0 Authorization Framework">RFC6749</a></cite>]: 
 <dfn id="dfn-resource-owner" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.rfc-editor.org/info/rfc6749/#section-1.1">resource owner</a></dfn>,
 <dfn id="dfn-resource-server" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.rfc-editor.org/info/rfc6749/#section-1.1">resource server</a></dfn>,
-client (called in this specification <dfn id="dfn-authorization-client" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.rfc-editor.org/info/rfc6749/#section-1.1">authorization client</a></dfn> to avoid ambiguity), and
+<dfn class="respec-offending-element externalDFN" title="This is defined more than once in the document." id="respec-offender-this-is-defined-more-than-once-in-the-document" data-no-export="" data-dfn-type="dfn"><a href="https://www.rfc-editor.org/info/rfc6749/#section-1.1">client</a></dfn>, and
 <dfn id="dfn-authorization-server" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.rfc-editor.org/info/rfc6749/#section-1.1">authorization server</a></dfn>.
-    A storage server is an <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-lws-server">LWS Server</a> [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>] acting in the OAuth 2.0 resource server role.
+    For example, an LWS Server [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>] acts in the OAuth 2.0 resource server role.
   </p>
 </section>
 
@@ -473,39 +312,47 @@ client (called in this specification <dfn id="dfn-authorization-client" class="e
 
   <p>
     This specification describes the interaction between a client and an authorization server as well as
-    the interaction between a client and a conforming storage server.
+    the interaction between a client and a conforming resource server.
   </p>
 
   <p>
-    A storage server validates access tokens using the authorization server's metadata and signing keys, as described
-    in <a href="#authorization-token-validation" class="sec-ref"><bdi class="secno">5.2.6 </bdi>Token Validation by a Storage Server</a>. The authorization server can be the same server as the storage
-    server or it can be a separate entity. How a storage server and an authorization server establish trust in each
+    A resource server validates access tokens using the authorization server's metadata and signing keys, as described
+    in <a href="#authorization-token-validation" class="sec-ref"><bdi class="secno">5.2.6 </bdi>Token Validation by a Resource Server</a>. The authorization server can be the same server as the resource
+    server or it can be a separate entity. How a resource server and an authorization server establish trust in each
     other is out of scope of this specification.
   </p>
+
+  <figure id="fig-authorization-flow">
+    <img src="diagrams/fig-authorization-flow.svg" alt="Sequence diagram of a client discovering an authorization server, exchanging a subject token for an access token, and presenting it to a resource server.">
+    <figcaption><a class="self-link" href="#fig-authorization-flow">Figure <bdi class="figno">1</bdi></a> <span class="fig-title">Obtaining and presenting an access token (informative).</span></figcaption>
+  </figure>
 
   <section id="authorization-server-discovery"><div class="header-wrapper"><h4 id="x5-2-1-authorization-server-discovery"><bdi class="secno">5.2.1 </bdi>Authorization Server Discovery</h4><a class="self-link" href="#authorization-server-discovery" aria-label="Permalink for Section 5.2.1"></a></div>
     
 
     <p>
-      All protected resources managed by a storage server require a valid access token, generated by a trusted
+      All protected resources managed by a resource server require a valid access token, generated by a trusted
       authorization server. A client can discover the location of a trusted authorization server by making an
       unauthorized HTTP request to a protected resource.
     </p>
 
     <p>
-      A storage server generating a 401 (Unauthorized) response <em class="rfc2119">MUST</em> send a <code>WWW-Authenticate</code> header field
-      containing at least one conforming challenge. A conforming challenge <em class="rfc2119">MUST</em> include the
-      <code>resource_metadata</code> parameter defined in Section 5.1 of [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9728" title="OAuth 2.0 Protected Resource Metadata">RFC9728</a></cite>], whose value is the URL of the
-      <a href="#dfn-protected-resource-metadata" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-protected-resource-metadata-1">protected resource metadata</a> document for the requested resource.
+      A resource server generating a 401 (Unauthorized) response <em class="rfc2119">MUST</em> send a <code>WWW-Authenticate</code> header field
+      containing at least one conforming challenge. A conforming challenge <em class="rfc2119">MUST</em> include the following parameters:
     </p>
 
-    <p>
-      The response <em class="rfc2119">MUST</em> also include a <code>Link</code> header identifying the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a> that contains the
-      requested resource, as described in
-      <a href="https://www.w3.org/TR/lws10-core/#storage-description-binding">Discovery and Binding</a> [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>]. A client supplies this URI as the
-      <code>resource</code> parameter when requesting an access token, as described in
-      <a href="#authorization-token-exchange-request" class="sec-ref"><bdi class="secno">5.2.5.1 </bdi>Request</a>.
-    </p>
+    <ul>
+      <li>
+        <code>resource_metadata</code>, as defined in Section 5.1 of [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9728" title="OAuth 2.0 Protected Resource Metadata">RFC9728</a></cite>], whose value is the URL of the
+        <a href="#dfn-protected-resource-metadata" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-protected-resource-metadata-1">protected resource metadata</a> document for the requested resource.
+      </li>
+      <li>
+        <code>realm</code>, as defined in Section 11.5 of [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9110" title="HTTP Semantics">RFC9110</a></cite>], whose value <em class="rfc2119">MUST</em> be an absolute URI [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc3986" title="Uniform Resource Identifier (URI): Generic Syntax">RFC3986</a></cite>] that
+        identifies the protection space to which the requested resource belongs. This URI is the
+        <dfn id="dfn-realm-uri" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">realm URI</dfn> of the requested resource. An access token for the requested resource is
+        audience-restricted to its <a href="#dfn-realm-uri" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-realm-uri-1">realm URI</a>.
+      </li>
+    </ul>
 
     <p>
       Other headers and parameters <em class="rfc2119">MAY</em> be included.
@@ -518,9 +365,9 @@ client (called in this specification <dfn id="dfn-authorization-client" class="e
     <div class="example" id="example-unauthorized-response">
         <div class="marker">
     <a class="self-link" href="#example-unauthorized-response">Example<bdi> 1</bdi></a>
-  </div> <pre aria-busy="false"><code class="hljs javascript"><span class="hljs-variable constant_">HTTP</span>/<span class="hljs-number">2</span> <span class="hljs-number">401</span> <span class="hljs-title class_">Unauthorized</span>
-<span class="hljs-title class_">Link</span>: <span class="language-xml">&lt;https://storage.example/storage_1&gt;</span>; rel=<span class="hljs-string">"https://www.w3.org/ns/lws#storage"</span>
-<span class="hljs-variable constant_">WWW</span>-<span class="hljs-title class_">Authenticate</span>: <span class="hljs-title class_">Bearer</span> resource_metadata=<span class="hljs-string">"https://storage.example/.well-known/oauth-protected-resource/storage_1/photos/img.jpg"</span>,
+  </div> <pre aria-busy="false"><code class="hljs css">HTTP/<span class="hljs-number">2</span> <span class="hljs-number">401</span> Unauthorized
+WWW-Authenticate: Bearer realm=<span class="hljs-string">"https://storage.example/storage_1"</span>,
+                resource_metadata=<span class="hljs-string">"https://storage.example/.well-known/oauth-protected-resource/storage_1/photos/img.jpg"</span>,
                 error=<span class="hljs-string">"invalid_token"</span></code></pre>
       </div>
   </section>
@@ -545,9 +392,9 @@ client (called in this specification <dfn id="dfn-authorization-client" class="e
     </p>
 
     <div class="note" role="note" id="issue-container-generatedID"><div class="note-title marker" id="h-note"><span>Note</span></div><p class="">
-      The <code>resource</code> value in a protected resource metadata document identifies the requested resource, not
-      the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a> that contains it. By contrast, the <code>resource</code> parameter of a token request
-      identifies the storage, which becomes the audience of the access token.
+      The <code>resource</code> value in a protected resource metadata document and the <code>resource</code> parameter
+      of a token request both identify the requested resource. The audience of the resulting access token is the
+      <a href="#dfn-realm-uri" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-realm-uri-2">realm URI</a>, which can differ from the requested resource URI.
     </p></div>
 
     <p>
@@ -568,7 +415,7 @@ client (called in this specification <dfn id="dfn-authorization-client" class="e
     
 
     <p>
-      The values a client uses to obtain an access token are supplied by the storage server in a 401 (Unauthorized)
+      The values a client uses to obtain an access token are supplied by the resource server in a 401 (Unauthorized)
       response. Before requesting an access token, a client <em class="rfc2119">MUST</em> perform the following checks, each of which compares a
       discovered value against the requested URI that produced the 401 response. If any check fails, the client <em class="rfc2119">MUST NOT</em>
       use the discovered values to request an access token.
@@ -582,19 +429,21 @@ client (called in this specification <dfn id="dfn-authorization-client" class="e
         The <code>resource</code> value of the <a href="#dfn-protected-resource-metadata" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-protected-resource-metadata-2">protected resource metadata</a> document <em class="rfc2119">MUST</em> be identical to the
         requested URI, as required by Section 3.3 of [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9728" title="OAuth 2.0 Protected Resource Metadata">RFC9728</a></cite>].
       </li>
-      <li>
-        The client <em class="rfc2119">MUST</em> obtain the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-description">storage description</a> of the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a> identified by the <code>Link</code>
-        header, and the <code>serviceEndpoint</code> of its <code>StorageRoot</code> service <em class="rfc2119">MUST</em> have the same scheme
-        and authority as the requested URI.
-      </li>
     </ul>
 
+    <p>
+      After receiving an access token, a client <em class="rfc2119">MUST</em> verify that the <code>aud</code> claim of the access token
+      includes the <a href="#dfn-realm-uri" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-realm-uri-3">realm URI</a> supplied in the 401 (Unauthorized) response. If it does not, the client <em class="rfc2119">MUST NOT</em>
+      present the access token to the resource server.
+    </p>
+
     <div class="note" role="note" id="issue-container-generatedID-0"><div class="note-title marker" id="h-note-0"><span>Note</span></div><p class="">
-      These checks ensure that the protected resource metadata and the storage both describe the server to which the
-      client sent its request, so that the TLS server authentication described in Section 7.3 of [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9728" title="OAuth 2.0 Protected Resource Metadata">RFC9728</a></cite>] applies to
-      the metadata. Without them, a malicious server could cause a client to obtain an access token for a different
-      storage and then replay that token. A client can cache a storage description to avoid retrieving it before each
-      token request. See <a href="#security-resource-discovery" class="sec-ref"><bdi class="secno">6.2 </bdi>Resource Discovery</a>.
+      These checks ensure that the protected resource metadata describes the server to which the client sent its
+      request, so that the TLS server authentication described in Section 7.3 of [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9728" title="OAuth 2.0 Protected Resource Metadata">RFC9728</a></cite>] applies to the metadata.
+      Together with the requirement that an authorization server map the requested resource to its realm, as described
+      in <a href="#authorization-token-exchange-request" class="sec-ref"><bdi class="secno">5.2.5.1 </bdi>Request</a>, they prevent a malicious server from causing a client to
+      obtain an access token for a different resource server and then replay that token.
+      See <a href="#security-resource-discovery" class="sec-ref"><bdi class="secno">6.2 </bdi>Resource Discovery</a>.
     </p></div>
   </section>
 
@@ -669,7 +518,7 @@ client (called in this specification <dfn id="dfn-authorization-client" class="e
 
     <p>
       An LWS authorization server is a conforming OAuth 2.0 authorization server, capable of issuing access tokens to a client
-      for use with a storage server. In order to issue an access token, a client must first present a valid subject token,
+      for use with a resource server. In order to issue an access token, a client must first present a valid subject token,
       such as an <a href="#dfn-authentication-credentials" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-authentication-credentials-8">authentication credential</a>, to the authorization server via OAuth 2.0 Token Exchange [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8693" title="OAuth 2.0 Token Exchange">RFC8693</a></cite>].
     </p>
 
@@ -687,11 +536,12 @@ client (called in this specification <dfn id="dfn-authorization-client" class="e
       </p>
 
       <ul>
-        <li>The <code>resource</code> parameter is <em class="rfc2119">REQUIRED</em>. The value of this parameter <em class="rfc2119">MUST</em> be a URI and will be used
-        to populate the <code>aud</code> (audience) claim in the resulting access token. The supplied value <em class="rfc2119">MUST</em> be the
-        URI of the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a> that contains the requested resource, as provided in the <code>Link</code> header of
-        an unauthorized response. The authorization server <em class="rfc2119">MUST</em> reject any request in which the resource parameter
-        identifies an unknown or untrusted <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a>.
+        <li>The <code>resource</code> parameter, as defined in [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8707" title="Resource Indicators for OAuth 2.0">RFC8707</a></cite>], is <em class="rfc2119">REQUIRED</em>. The supplied value <em class="rfc2119">MUST</em> be the
+        requested URI that produced the 401 (Unauthorized) response. The authorization server <em class="rfc2119">MUST</em> determine the
+        <a href="#dfn-realm-uri" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-realm-uri-4">realm URI</a> of the identified resource and will use it to populate the <code>aud</code> (audience) claim
+        in the resulting access token. The authorization server <em class="rfc2119">MUST</em> reject any request in which the resource
+        parameter identifies a resource that does not belong to a realm for which it issues access tokens, using the
+        <code>invalid_target</code> error code defined in [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8707" title="Resource Indicators for OAuth 2.0">RFC8707</a></cite>].
         </li>
 
         <li>
@@ -716,7 +566,7 @@ client (called in this specification <dfn id="dfn-authorization-client" class="e
 <span class="hljs-attribute">Content-Type</span><span class="hljs-punctuation">: </span>application/x-www-form-urlencoded
 
 grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange
-&amp;resource=https%3A%2F%2Fstorage.example%2Fstorage_1
+&amp;resource=https%3A%2F%2Fstorage.example%2Fstorage_1%2Fphotos%2Fimg.jpg
 &amp;subject_token=eyJ0eXAiOiJhcytqd3QiLCJhbGciO...fiK51VwhsxJ-siBMR-YFiA
 &amp;subject_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aid_token</code></pre>
       </div>
@@ -737,7 +587,7 @@ grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange
 
       <ul>
         <li>
-          <code>sub</code> (subject) — <strong><em class="rfc2119">REQUIRED</em></strong>. This claim <em class="rfc2119">MUST</em> be a URI identifying the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a> performing the operation
+          <code>sub</code> (subject) — <strong><em class="rfc2119">REQUIRED</em></strong>. This claim <em class="rfc2119">MUST</em> be a URI identifying the <a href="#dfn-agents" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-agents-5">agent</a> performing the operation
         </li>
         <li>
           <code>iss</code> (issuer) — <strong><em class="rfc2119">REQUIRED</em></strong>. This claim <em class="rfc2119">MUST</em> be the URI of the authorization server
@@ -746,9 +596,9 @@ grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange
           <code>client_id</code> (client id) — <strong><em class="rfc2119">REQUIRED</em></strong>. This claim <em class="rfc2119">MUST</em> be a URI identifying the client.
         </li>
         <li>
-          <code>aud</code> (audience) — <strong><em class="rfc2119">REQUIRED</em></strong>. This claim <em class="rfc2119">MUST</em> include the URI supplied by the
-          client in the resource parameter, which is the URI of a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a>. This value will be used to restrict
-          the entities for which the access token is valid.
+          <code>aud</code> (audience) — <strong><em class="rfc2119">REQUIRED</em></strong>. This claim <em class="rfc2119">MUST</em> include the <a href="#dfn-realm-uri" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-realm-uri-5">realm URI</a> of the
+          resource identified by the client in the resource parameter. This value will be used to restrict the
+          entities for which the access token is valid.
         </li>
         <li>
           <code>exp</code> (expiration) — <strong><em class="rfc2119">REQUIRED</em></strong>. Authorization servers <em class="rfc2119">SHOULD</em> issue tokens with short lifetimes
@@ -828,19 +678,19 @@ signature</code></pre>
       </div>
     </section>
   </section>
-  <section id="authorization-token-validation"><div class="header-wrapper"><h4 id="x5-2-6-token-validation-by-a-storage-server"><bdi class="secno">5.2.6 </bdi>Token Validation by a Storage Server</h4><a class="self-link" href="#authorization-token-validation" aria-label="Permalink for Section 5.2.6"></a></div>
+  <section id="authorization-token-validation"><div class="header-wrapper"><h4 id="x5-2-6-token-validation-by-a-resource-server"><bdi class="secno">5.2.6 </bdi>Token Validation by a Resource Server</h4><a class="self-link" href="#authorization-token-validation" aria-label="Permalink for Section 5.2.6"></a></div>
     
 
     <p>
-      Once a client is in possession of an access token, it will present this token to a storage server.
-      The storage server is responsible for verifying this token before performing any operation.
+      Once a client is in possession of an access token, it will present this token to a resource server.
+      The resource server is responsible for verifying this token before performing any operation.
     </p>
 
     <section id="authorization-token-validation-presentation"><div class="header-wrapper"><h5 id="x5-2-6-1-presentation"><bdi class="secno">5.2.6.1 </bdi>Presentation</h5><a class="self-link" href="#authorization-token-validation-presentation" aria-label="Permalink for Section 5.2.6.1"></a></div>
       
 
       <p>
-        A client <em class="rfc2119">MUST</em> present an access token to a storage server using the <code>Authorization</code> header
+        A client <em class="rfc2119">MUST</em> present an access token to a resource server using the <code>Authorization</code> header
         with an authentication scheme as defined in [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc6750" title="The OAuth 2.0 Authorization Framework: Bearer Token Usage">RFC6750</a></cite>].
       </p>
 
@@ -855,21 +705,20 @@ signature</code></pre>
       
 
       <p>
-        A storage server <em class="rfc2119">MUST</em> validate an access token by performing the following checks, rejecting the request upon any failure:
+        A resource server <em class="rfc2119">MUST</em> validate an access token by performing the following checks, rejecting the request upon any failure:
       </p>
 
       <ul>
         <li>
           JWT Signature Validation: Verify the JWT signature using the authorization server's public key retrieved from the
-          <code>jwks_uri</code> specified in the authorization server metadata. Storage servers <em class="rfc2119">SHOULD</em> cache these keys and
+          <code>jwks_uri</code> specified in the authorization server metadata. Resource servers <em class="rfc2119">SHOULD</em> cache these keys and
           <em class="rfc2119">MUST</em> support key rotation.
         </li>
         <li>
           Issuer Validation: Verify the <code>iss</code> claim matches the expected authorization server identifier.
         </li>
         <li>
-          Audience Validation: Verify the <code>aud</code> claim includes the URI of the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a> that contains
-          the target resource.
+          Audience Validation: Verify the <code>aud</code> claim includes the <a href="#dfn-realm-uri" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-realm-uri-6">realm URI</a> of the target resource.
         </li>
         <li>
           Temporal Validation, subject to an allowable clock skew between systems.
@@ -888,14 +737,14 @@ signature</code></pre>
       </ul>
 
       <p>
-        If validation fails, the storage server <em class="rfc2119">MUST</em> return 401 Unauthorized with a <code>WWW-Authenticate</code> header
-        containing the <code>resource_metadata</code> parameter and an appropriate error parameter (e.g.,
-        <code>invalid_token</code>).
+        If validation fails, the resource server <em class="rfc2119">MUST</em> return 401 Unauthorized with a <code>WWW-Authenticate</code> header
+        containing a conforming challenge, as described in <a href="#authorization-server-discovery" class="sec-ref"><bdi class="secno">5.2.1 </bdi>Authorization Server Discovery</a>, and an
+        appropriate error parameter (e.g., <code>invalid_token</code>).
       </p>
 
       <p>
         If the token is otherwise valid but an authorization policy does not allow the requested operation,
-        the storage server <em class="rfc2119">MUST</em> reject the request.
+        the resource server <em class="rfc2119">MUST</em> reject the request.
       </p>
     </section>
   </section>
@@ -925,7 +774,7 @@ signature</code></pre>
       Audience Binding: Binding an access token to a specific destination server, by means such as the <code>aud</code>
       claim, protects against the token being replayed to a different server. An access token whose audience includes
       more than one server can be replayed by any of those servers to the others, which authorization servers avoid by
-      issuing tokens with a single storage URI as the audience. Applications that handle credentials with an
+      issuing tokens with a single <a href="#dfn-realm-uri" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-realm-uri-7">realm URI</a> as the audience. Applications that handle credentials with an
       unrestricted audience need to be careful when sending these credentials to other entities, especially untrusted
       authorization servers. If a credential issuer is unable to restrict the audience of a token, clients can use a
       mechanism such as OAuth 2.0 Token Exchange [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8693" title="OAuth 2.0 Token Exchange">RFC8693</a></cite>] to create audience-constrained credentials before
@@ -933,11 +782,11 @@ signature</code></pre>
     </li>
     <li>
       Sender-Constrained Tokens: A bearer token can be used by any party that obtains it, and an audience restriction
-      does not prevent an exfiltrated token from being replayed to the intended storage server. Because the audience is
-      a storage, a stolen token is usable for every resource within that storage that the agent is authorized to access.
+      does not prevent an exfiltrated token from being replayed to the intended resource server. Because the audience is
+      a realm, a stolen token is usable for every resource within that realm that the agent is authorized to access.
       Binding an access token to a client key, such as with OAuth 2.0 Demonstrating Proof of Possession (DPoP)
       [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9449" title="OAuth 2.0 Demonstrating Proof of Possession (DPoP)">RFC9449</a></cite>], limits use of a stolen token to the holder of that key. A protected resource metadata document can
-      advertise the DPoP proof algorithms that a storage server supports and whether it requires DPoP-bound access
+      advertise the DPoP proof algorithms that a resource server supports and whether it requires DPoP-bound access
       tokens, using the <code>dpop_signing_alg_values_supported</code> and
       <code>dpop_bound_access_tokens_required</code> parameters defined in [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9728" title="OAuth 2.0 Protected Resource Metadata">RFC9728</a></cite>].
     </li>
@@ -951,13 +800,13 @@ signature</code></pre>
   
 
   <p>
-    A client learns the location of an authorization server from a response sent by a storage server that the client
+    A client learns the location of an authorization server from a response sent by a resource server that the client
     might not trust. The following considerations apply to this discovery process.
   </p>
 
   <ul>
     <li>
-      Untrusted Metadata: A malicious storage server can direct a client to an authorization server that the client does
+      Untrusted Metadata: A malicious resource server can direct a client to an authorization server that the client does
       not trust, and a client that presents an <a href="#dfn-authentication-credentials" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-authentication-credentials-10">authentication credential</a> to that authorization server discloses
       the credential. Clients can reduce this risk by applying their own policy about which authorization servers to
       trust. The checks in <a href="#authorization-discovery-validation" class="sec-ref"><bdi class="secno">5.2.3 </bdi>Discovery Validation by a Client</a>, which require that the protected resource
@@ -966,20 +815,21 @@ signature</code></pre>
       <a href="#dfn-authentication-credentials" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-authentication-credentials-11">authentication credential</a> whose audience is limited to the authorization server to which it is sent.
     </li>
     <li>
-      Storage Binding: A client obtains the storage URI from a <code>Link</code> header in a response from the storage
-      server. A malicious server can supply the URI of a different storage, causing the client to obtain an access token
-      for that storage and present it to the malicious server, which can then replay it. For this reason, a client is
-      required to confirm, using the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-description">storage description</a>, that the requested URI is served from the same origin
-      as the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-root">storage root</a> before requesting an access token, as described in
-      <a href="#authorization-discovery-validation" class="sec-ref"><bdi class="secno">5.2.3 </bdi>Discovery Validation by a Client</a>.
+      Realm Binding: A client obtains the <a href="#dfn-realm-uri" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-realm-uri-8">realm URI</a> from a challenge in a response from the resource server.
+      A malicious server can supply the realm of a different resource server, or relay a challenge from one, hoping
+      that the client will obtain an access token for that realm and present it to the malicious server, which can
+      then replay it. Two checks together prevent this: (1) A client requests an access token for the URI that produced
+      the challenge (in the <code>resource</code> parameter) and the authorization server rejects that request unless the URI belongs to a realm for which it 
+      issues access tokens, as described in <a href="#authorization-token-exchange-request" class="sec-ref"><bdi class="secno">5.2.5.1 </bdi>Request</a>. And (2), a client also
+      confirms that the audience of the issued access token (in the <code>aud</code> field of the JWT) includes the <a href="#dfn-realm-uri" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-realm-uri-9">realm URI</a> from the challenge, as
+      described in <a href="#authorization-discovery-validation" class="sec-ref"><bdi class="secno">5.2.3 </bdi>Discovery Validation by a Client</a>. Neither check alone is sufficient.
     </li>
     <li>
-      Server-Side Request Forgery: The <code>resource_metadata</code> URL in a challenge, the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage">storage</a> URI in a
-      <code>Link</code> header, and the issuer identifiers in a protected resource metadata document are chosen by the
-      storage server, and a client retrieves the documents they identify. Clients that perform this retrieval on behalf
-      of other parties, such as a server-side application, are exposed to server-side request forgery, as described in
-      Section 7.7 of [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9728" title="OAuth 2.0 Protected Resource Metadata">RFC9728</a></cite>]. Precautions include restricting retrieval to the <code>https</code> scheme and
-      blocking requests to internal IP address ranges.
+      Server-Side Request Forgery: The <code>resource_metadata</code> URL in a challenge and the issuer identifiers in
+      a protected resource metadata document are chosen by the resource server, and a client retrieves the documents
+      they identify. Clients that perform this retrieval on behalf of other parties, such as a server-side application,
+      are exposed to server-side request forgery, as described in Section 7.7 of [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc9728" title="OAuth 2.0 Protected Resource Metadata">RFC9728</a></cite>]. Precautions include
+      restricting retrieval to the <code>https</code> scheme and blocking requests to internal IP address ranges.
     </li>
   </ul>
 </section>
@@ -989,7 +839,7 @@ signature</code></pre>
     <section id="privacy-considerations" class="informative"><div class="header-wrapper"><h2 id="x7-privacy-considerations"><bdi class="secno">7. </bdi>Privacy Considerations</h2><a class="self-link" href="#privacy-considerations" aria-label="Permalink for Section 7."></a></div><p><em>This section is non-normative.</em></p>
       
       <p>
-  Credentials carry information about users and <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agents</a>. While digital signatures can protect against tampering,
+  Credentials carry information about users and <a href="#dfn-agents" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-agents-6">agents</a>. While digital signatures can protect against tampering,
   it is possible for clients or third parties to read the values inside an unencrypted credential.
 </p>
 
@@ -1004,9 +854,9 @@ signature</code></pre>
 </p>
 
 <p>
-  When using pseudonymous identifiers in JWTs, a storage server may still be able to correlate requests from the same <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agent">agent</a> over time.
+  When using pseudonymous identifiers in JWTs, a resource server may still be able to correlate requests from the same <a href="#dfn-agents" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-agents-7">agent</a> over time.
   To preserve user privacy in this case, a client application can request a batch issuance of JWTs where each JWT is used only one time.
-  This does not prevent the storage server from using other information such as similarities in JWT content or originating IP address
+  This does not prevent the resource server from using other information such as similarities in JWT content or originating IP address
   to correlate requests. When using pseudonymous identifiers, the authorization server will need to be careful not to issue the same identifier more than once.
 </p>
 
@@ -1080,10 +930,10 @@ signature</code></pre>
 
 <section id="references" class="appendix"><div class="header-wrapper"><h2 id="a-references"><bdi class="secno">A. </bdi>References</h2><a class="self-link" href="#references" aria-label="Permalink for Appendix A."></a></div><section id="normative-references"><div class="header-wrapper"><h3 id="a-1-normative-references"><bdi class="secno">A.1 </bdi>Normative references</h3><a class="self-link" href="#normative-references" aria-label="Permalink for Appendix A.1"></a></div>
     
-    <dl class="bibliography"><dt id="bib-lws10-core">[LWS10-CORE]</dt><dd>
-      <a href="https://www.w3.org/TR/lws10-core/"><cite>Linked Web Storage Protocol 1.0</cite></a>.  W3C. FPWD. URL: <a href="https://www.w3.org/TR/lws10-core/">https://www.w3.org/TR/lws10-core/</a>
-    </dd><dt id="bib-rfc2119">[RFC2119]</dt><dd>
+    <dl class="bibliography"><dt id="bib-rfc2119">[RFC2119]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc2119/"><cite>Key words for use in RFCs to Indicate Requirement Levels</cite></a>. S. Bradner.  IETF. March 1997. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc2119/">https://www.rfc-editor.org/info/rfc2119/</a>
+    </dd><dt id="bib-rfc3986">[RFC3986]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc3986/"><cite>Uniform Resource Identifier (URI): Generic Syntax</cite></a>. T. Berners-Lee; R. Fielding; L. Masinter.  IETF. January 2005. Internet Standard. URL: <a href="https://www.rfc-editor.org/info/rfc3986/">https://www.rfc-editor.org/info/rfc3986/</a>
     </dd><dt id="bib-rfc6749">[RFC6749]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc6749/"><cite>The OAuth 2.0 Authorization Framework</cite></a>. D. Hardt, Ed. IETF. October 2012. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc6749/">https://www.rfc-editor.org/info/rfc6749/</a>
     </dd><dt id="bib-rfc6750">[RFC6750]</dt><dd>
@@ -1096,6 +946,8 @@ signature</code></pre>
       <a href="https://www.rfc-editor.org/info/rfc8414/"><cite>OAuth 2.0 Authorization Server Metadata</cite></a>. M. Jones; N. Sakimura; J. Bradley.  IETF. June 2018. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc8414/">https://www.rfc-editor.org/info/rfc8414/</a>
     </dd><dt id="bib-rfc8693">[RFC8693]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc8693/"><cite>OAuth 2.0 Token Exchange</cite></a>. M. Jones; A. Nadalin; B. Campbell, Ed.; J. Bradley; C. Mortimore.  IETF. January 2020. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc8693/">https://www.rfc-editor.org/info/rfc8693/</a>
+    </dd><dt id="bib-rfc8707">[RFC8707]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc8707/"><cite>Resource Indicators for OAuth 2.0</cite></a>. B. Campbell; J. Bradley; H. Tschofenig.  IETF. February 2020. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc8707/">https://www.rfc-editor.org/info/rfc8707/</a>
     </dd><dt id="bib-rfc9068">[RFC9068]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc9068/"><cite>JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens</cite></a>. V. Bertocci.  IETF. October 2021. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc9068/">https://www.rfc-editor.org/info/rfc9068/</a>
     </dd><dt id="bib-rfc9110">[RFC9110]</dt><dd>
@@ -1105,16 +957,41 @@ signature</code></pre>
     </dd></dl>
   </section><section id="informative-references"><div class="header-wrapper"><h3 id="a-2-informative-references"><bdi class="secno">A.2 </bdi>Informative references</h3><a class="self-link" href="#informative-references" aria-label="Permalink for Appendix A.2"></a></div>
     
-    <dl class="bibliography"><dt id="bib-rfc5785">[RFC5785]</dt><dd>
+    <dl class="bibliography"><dt id="bib-lws10-core">[LWS10-CORE]</dt><dd>
+      <a href="https://www.w3.org/TR/lws10-core/"><cite>Linked Web Storage Protocol 1.0</cite></a>.  W3C. FPWD. URL: <a href="https://www.w3.org/TR/lws10-core/">https://www.w3.org/TR/lws10-core/</a>
+    </dd><dt id="bib-rfc5785">[RFC5785]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc5785/"><cite>Defining Well-Known Uniform Resource Identifiers (URIs)</cite></a>. M. Nottingham; E. Hammer-Lahav.  IETF. April 2010. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc5785/">https://www.rfc-editor.org/info/rfc5785/</a>
     </dd><dt id="bib-rfc9449">[RFC9449]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc9449/"><cite>OAuth 2.0 Demonstrating Proof of Possession (DPoP)</cite></a>. D. Fett; B. Campbell; J. Bradley; T. Lodderstedt; M. Jones; D. Waite.  IETF. September 2023. Proposed Standard. URL: <a href="https://www.rfc-editor.org/info/rfc9449/">https://www.rfc-editor.org/info/rfc9449/</a>
     </dd><dt id="bib-rfc9700">[RFC9700]</dt><dd>
       <a href="https://www.rfc-editor.org/info/rfc9700/"><cite>Best Current Practice for OAuth 2.0 Security</cite></a>. T. Lodderstedt; J. Bradley; A. Labunets; D. Fett.  IETF. January 2025. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc9700/">https://www.rfc-editor.org/info/rfc9700/</a>
     </dd></dl>
-  </section></section><p role="navigation" id="back-to-top">
-    <a href="#title"><abbr title="Back to Top">↑</abbr></a>
-  </p><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-authentication-credentials" aria-label="Details for definition: authentication credential">
+  </section></section><p id="back-to-top">
+    <a href="#title"><span aria-hidden="true">↑</span> Back to Top</a>
+  </p><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-agents" aria-label="Details for definition: agent">
+      <span class="caret"></span>
+      <div>
+        <a class="self-link" href="#dfn-agents" aria-label="Permalink for definition: agent. Activate to close this dialog.">Permalink</a>
+         
+        
+      </div>
+      <p><b>Referenced in:</b></p>
+      <ul class="dfn-panel-refs">
+    <li>
+      <a href="#ref-for-dfn-agents-1" title="§ Abstract">§ Abstract</a> 
+    </li><li>
+      <a href="#ref-for-dfn-agents-2" title="§ 1. Introduction">§ 1. Introduction</a> 
+    </li><li>
+      <a href="#ref-for-dfn-agents-3" title="§ 3. Terminology">§ 3. Terminology</a> 
+    </li><li>
+      <a href="#ref-for-dfn-agents-4" title="§ 4. Authentication">§ 4. Authentication</a> 
+    </li><li>
+      <a href="#ref-for-dfn-agents-5" title="§ 5.2.5.2 Response">§ 5.2.5.2 Response</a> 
+    </li><li>
+      <a href="#ref-for-dfn-agents-6" title="§ 7. Privacy Considerations">§ 7. Privacy Considerations</a> <a href="#ref-for-dfn-agents-7" title="Reference 2">(2)</a> 
+    </li>
+  </ul> 
+    </div><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-authentication-credentials" aria-label="Details for definition: authentication credential">
       <span class="caret"></span>
       <div>
         <a class="self-link" href="#dfn-authentication-credentials" aria-label="Permalink for definition: authentication credential. Activate to close this dialog.">Permalink</a>
@@ -1198,6 +1075,33 @@ signature</code></pre>
       <ul class="dfn-panel-refs">
       <li>Not referenced in this document.</li>
     </ul> 
+    </div><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-realm-uri" aria-label="Details for definition: realm URI">
+      <span class="caret"></span>
+      <div>
+        <a class="self-link" href="#dfn-realm-uri" aria-label="Permalink for definition: realm URI. Activate to close this dialog.">Permalink</a>
+         
+        
+      </div>
+      <p><b>Referenced in:</b></p>
+      <ul class="dfn-panel-refs">
+    <li>
+      <a href="#ref-for-dfn-realm-uri-1" title="§ 5.2.1 Authorization Server Discovery">§ 5.2.1 Authorization Server Discovery</a> 
+    </li><li>
+      <a href="#ref-for-dfn-realm-uri-2" title="§ 5.2.2 Protected Resource Metadata">§ 5.2.2 Protected Resource Metadata</a> 
+    </li><li>
+      <a href="#ref-for-dfn-realm-uri-3" title="§ 5.2.3 Discovery Validation by a Client">§ 5.2.3 Discovery Validation by a Client</a> 
+    </li><li>
+      <a href="#ref-for-dfn-realm-uri-4" title="§ 5.2.5.1 Request">§ 5.2.5.1 Request</a> 
+    </li><li>
+      <a href="#ref-for-dfn-realm-uri-5" title="§ 5.2.5.2 Response">§ 5.2.5.2 Response</a> 
+    </li><li>
+      <a href="#ref-for-dfn-realm-uri-6" title="§ 5.2.6.2 Validation">§ 5.2.6.2 Validation</a> 
+    </li><li>
+      <a href="#ref-for-dfn-realm-uri-7" title="§ 6.1 Token Security">§ 6.1 Token Security</a> 
+    </li><li>
+      <a href="#ref-for-dfn-realm-uri-8" title="§ 6.2 Resource Discovery">§ 6.2 Resource Discovery</a> <a href="#ref-for-dfn-realm-uri-9" title="Reference 2">(2)</a> 
+    </li>
+  </ul> 
     </div><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-protected-resource-metadata" aria-label="Details for definition: protected resource metadata">
       <span class="caret"></span>
       <div>
@@ -1235,390 +1139,4 @@ signature</code></pre>
       <ul class="dfn-panel-refs">
       <li>Not referenced in this document.</li>
     </ul> 
-    </div><script id="respec-highlight-vars">(() => {
-// @ts-check
-
-if (document.respec) {
-  document.respec.ready.then(setupVarHighlighter);
-} else {
-  setupVarHighlighter();
-}
-
-function setupVarHighlighter() {
-  document
-    .querySelectorAll("var")
-    .forEach(varElem => varElem.addEventListener("click", highlightListener));
-}
-
-/**
- * @param {MouseEvent} ev
- */
-function highlightListener(ev) {
-  ev.stopPropagation();
-  const varElem = /** @type {HTMLElement} */ (ev.target);
-  const hightligtedElems = highlightVars(varElem);
-  const resetListener = () => {
-    const hlColor = getHighlightColor(varElem);
-    hightligtedElems.forEach(el => removeHighlight(el, hlColor));
-    [...HL_COLORS.keys()].forEach(key => HL_COLORS.set(key, true));
-  };
-  if (hightligtedElems.length) {
-    document.body.addEventListener("click", resetListener, { once: true });
-  }
-}
-
-// availability of highlight colors. colors from var.css
-const HL_COLORS = new Map([
-  ["respec-hl-c1", true],
-  ["respec-hl-c2", true],
-  ["respec-hl-c3", true],
-  ["respec-hl-c4", true],
-  ["respec-hl-c5", true],
-  ["respec-hl-c6", true],
-  ["respec-hl-c7", true],
-]);
-
-/**
- * @param {HTMLElement} target
- */
-function getHighlightColor(target) {
-  // return current colors if applicable
-  const { value } = target.classList;
-  const re = /respec-hl-\w+/;
-  const activeClass = re.test(value) && value.match(re);
-  if (activeClass) return activeClass[0];
-
-  // first color preference
-  if (HL_COLORS.get("respec-hl-c1") === true) return "respec-hl-c1";
-
-  // otherwise get some other available color
-  return [...HL_COLORS.keys()].find(c => HL_COLORS.get(c)) || "respec-hl-c1";
-}
-
-/**
- * @param {HTMLElement} varElem
- */
-function highlightVars(varElem) {
-  const textContent = norm(varElem.textContent);
-  const parent = /** @type {HTMLElement} */ (
-    varElem.closest(".algorithm, section")
-  );
-  if (!parent) return [];
-  const highlightColor = getHighlightColor(varElem);
-
-  const varsToHighlight = [...parent.querySelectorAll("var")].filter(
-    el =>
-      norm(el.textContent) === textContent &&
-      el.closest(".algorithm, section") === parent
-  );
-
-  // update availability of highlight color
-  const colorStatus = varsToHighlight[0].classList.contains("respec-hl");
-  HL_COLORS.set(highlightColor, colorStatus);
-
-  // highlight vars
-  if (colorStatus) {
-    varsToHighlight.forEach(el => removeHighlight(el, highlightColor));
-    return [];
-  } else {
-    varsToHighlight.forEach(el => addHighlight(el, highlightColor));
-  }
-  return varsToHighlight;
-}
-
-/**
- * @param {HTMLElement} el
- * @param {string} highlightColor
- */
-function removeHighlight(el, highlightColor) {
-  el.classList.remove("respec-hl", highlightColor);
-  // clean up empty class attributes so they don't come in export
-  if (!el.classList.length) el.removeAttribute("class");
-}
-
-/**
- * @param {HTMLElement} elem
- * @param {string} highlightColor
- */
-function addHighlight(elem, highlightColor) {
-  elem.classList.add("respec-hl", highlightColor);
-}
-
-/**
- * Same as `norm` from src/core/utils, but our build process doesn't allow
- * imports in runtime scripts, so duplicated here.
- * @param {string} str
- */
-function norm(str) {
-  return str.trim().replace(/\s+/g, " ");
-}
-})()</script><script id="respec-dfn-panel">(() => {
-// @ts-check
-if (document.respec) {
-  document.respec.ready.then(setupPanel);
-} else {
-  setupPanel();
-}
-
-function setupPanel() {
-  const listener = panelListener();
-  document.body.addEventListener("keydown", listener);
-  document.body.addEventListener("click", listener);
-  setupCopyButtons();
-}
-
-function panelListener() {
-  /** @type {HTMLElement | null} */
-  let panel = null;
-  /**
-   * @param {KeyboardEvent|MouseEvent} event
-   */
-  return event => {
-    const { target, type } = event;
-
-    if (!(target instanceof HTMLElement)) return;
-
-    // For keys, we only care about Enter key to activate the panel
-    // otherwise it's activated via a click.
-    if (
-      type === "keydown" &&
-      /** @type {KeyboardEvent} */ (event).key !== "Enter"
-    )
-      return;
-
-    const action = deriveAction(event);
-
-    switch (action) {
-      case "show": {
-        hidePanel(panel);
-        /** @type {HTMLElement | null} */
-        const dfn = target.closest("dfn, .index-term");
-        if (!dfn?.id) break;
-        panel = document.getElementById(`dfn-panel-for-${dfn.id}`);
-        if (!panel) break;
-        const coords = deriveCoordinates(
-          /** @type {MouseEvent|KeyboardEvent} */ (event)
-        );
-        displayPanel(dfn, panel, coords);
-        break;
-      }
-      case "dock": {
-        if (panel) {
-          panel.style.left = "";
-          panel.style.top = "";
-          panel.classList.add("docked");
-        }
-        break;
-      }
-      case "hide": {
-        hidePanel(panel);
-        panel = null;
-        break;
-      }
-    }
-  };
-}
-
-/**
- * @param {MouseEvent|KeyboardEvent} event
- */
-function deriveCoordinates(event) {
-  const target = /** @type HTMLElement */ (event.target);
-
-  // We prevent synthetic AT clicks from putting
-  // the dialog in a weird place. The AT events sometimes
-  // lack coordinates, so they have clientX/Y = 0
-  const rect = target.getBoundingClientRect();
-  if (
-    event instanceof MouseEvent &&
-    event.clientX >= rect.left &&
-    event.clientY >= rect.top
-  ) {
-    // The event probably happened inside the bounding rect...
-    return { x: event.clientX, y: event.clientY };
-  }
-
-  // Offset to the middle of the element
-  const x = rect.x + rect.width / 2;
-  // Placed at the bottom of the element
-  const y = rect.y + rect.height;
-  return { x, y };
-}
-
-/**
- * @param {Event} event
- */
-function deriveAction(event) {
-  const target = /** @type {HTMLElement} */ (event.target);
-  const hitALink = !!target.closest("a");
-  if (target.closest("dfn:not([data-cite]), .index-term")) {
-    return hitALink ? "none" : "show";
-  }
-  if (target.closest(".dfn-panel")) {
-    // Copy buttons keep the panel open regardless of docked state.
-    if (target.closest(".dfn-panel-copy-btn")) {
-      return "none";
-    }
-    if (hitALink) {
-      return target.classList.contains("self-link") ? "hide" : "dock";
-    }
-
-    const panel = /** @type {HTMLElement} */ (target.closest(".dfn-panel"));
-    return panel.classList.contains("docked") ? "hide" : "none";
-  }
-  if (document.querySelector(".dfn-panel:not([hidden])")) {
-    return "hide";
-  }
-  return "none";
-}
-
-/**
- * @param {HTMLElement} dfn
- * @param {HTMLElement} panel
- * @param {{ x: number, y: number }} clickPosition
- */
-function displayPanel(dfn, panel, { x, y }) {
-  panel.hidden = false;
-  // distance (px) between edge of panel and the pointing triangle (caret)
-  const MARGIN = 20;
-
-  const dfnRects = dfn.getClientRects();
-  // Find the `top` offset when the `dfn` can be spread across multiple lines
-  let closestTop = 0;
-  let minDiff = Infinity;
-  for (const rect of dfnRects) {
-    const { top, bottom } = rect;
-    const diffFromClickY = Math.abs((top + bottom) / 2 - y);
-    if (diffFromClickY < minDiff) {
-      minDiff = diffFromClickY;
-      closestTop = top;
-    }
-  }
-
-  const top = window.scrollY + closestTop + dfnRects[0].height;
-  const left = x - MARGIN;
-  panel.style.left = `${left}px`;
-  panel.style.top = `${top}px`;
-
-  // Find if the panel is flowing out of the window
-  const panelRect = panel.getBoundingClientRect();
-  const SCREEN_WIDTH = Math.min(window.innerWidth, window.screen.width);
-  if (panelRect.right > SCREEN_WIDTH) {
-    const newLeft = Math.max(MARGIN, x + MARGIN - panelRect.width);
-    const newCaretOffset = left - newLeft;
-    panel.style.left = `${newLeft}px`;
-    /** @type {HTMLElement | null} */
-    const caret = panel.querySelector(".caret");
-    if (caret) caret.style.left = `${newCaretOffset}px`;
-  }
-
-  // As it's a dialog, we trap focus.
-  // TODO: when <dialog> becomes a implemented, we should really
-  // use that.
-  trapFocus(panel, dfn);
-}
-
-/**
- * @param {HTMLElement} panel
- * @param {HTMLElement} dfn
- * @returns
- */
-function trapFocus(panel, dfn) {
-  /** @type NodeListOf<HTMLElement> */
-  const focusableElements = panel.querySelectorAll(
-    "a[href], button:not([disabled])"
-  );
-  // No need to trap focus
-  if (!focusableElements.length) return;
-
-  // Move focus to first anchor element
-  const first = focusableElements.item(0);
-  first.focus();
-
-  const trapListener = createTrapListener(focusableElements, panel, dfn);
-  panel.addEventListener("keydown", trapListener);
-
-  // Hiding the panel releases the trap
-  const mo = new MutationObserver(records => {
-    const [record] = records;
-    const target = /** @type HTMLElement */ (record.target);
-    if (target.hidden) {
-      panel.removeEventListener("keydown", trapListener);
-      mo.disconnect();
-    }
-  });
-  mo.observe(panel, { attributes: true, attributeFilter: ["hidden"] });
-}
-
-/**
- *
- * @param {NodeListOf<HTMLElement>} focusableElements
- * @param {HTMLElement} panel
- * @param {HTMLElement} dfn
- * @returns
- */
-function createTrapListener(focusableElements, panel, dfn) {
-  const lastIndex = focusableElements.length - 1;
-  /**
-   * @param {KeyboardEvent} event
-   */
-  return event => {
-    switch (event.key) {
-      // Hitting "Tab" traps us in a nice loop around elements.
-      case "Tab": {
-        event.preventDefault();
-        let index = [...focusableElements].indexOf(
-          /** @type {HTMLElement} */ (document.activeElement)
-        );
-        index += event.shiftKey ? -1 : +1;
-        if (index < 0) {
-          index = lastIndex;
-        } else if (index > lastIndex) {
-          index = 0;
-        }
-        focusableElements.item(index).focus();
-        break;
-      }
-
-      // Hitting "Enter" on an anchor releases the trap.
-      case "Enter":
-        if (
-          event.target instanceof HTMLElement &&
-          event.target.closest("a[href]")
-        ) {
-          hidePanel(panel);
-        }
-        break;
-
-      // Hitting "Escape" returns focus to dfn.
-      case "Escape":
-        hidePanel(panel);
-        dfn.focus();
-        return;
-    }
-  };
-}
-
-/** @param {HTMLElement | null} panel */
-function hidePanel(panel) {
-  if (!panel) return;
-  panel.hidden = true;
-  panel.classList.remove("docked");
-}
-
-function setupCopyButtons() {
-  document.body.addEventListener("click", event => {
-    // The icon is an SVG, which is an Element but not an HTMLElement.
-    const target = event.target;
-    const btn =
-      target instanceof Element && target.closest(".dfn-panel-copy-btn");
-    if (!btn) return;
-    const text = btn.querySelector("code")?.textContent;
-    if (!text) return;
-    navigator.clipboard?.writeText(text).then(
-      () => btn.ariaNotify?.("Copied"),
-      () => {}
-    );
-  });
-}
-})()</script><script src="https://www.w3.org/scripts/TR/2021/fixup.js"></script></body></html>
+    </div><script id="respec-highlight-vars">(()=>{document.respec?document.respec.ready.then(e):e();function e(){document.querySelectorAll(`var`).forEach(e=>e.addEventListener(`click`,t))}function t(e){e.stopPropagation();let t=e.target,o=i(t);o.length&&document.body.addEventListener(`click`,()=>{let e=r(t);o.forEach(t=>a(t,e)),[...n.keys()].forEach(e=>n.set(e,!0))},{once:!0})}let n=new Map([[`respec-hl-c1`,!0],[`respec-hl-c2`,!0],[`respec-hl-c3`,!0],[`respec-hl-c4`,!0],[`respec-hl-c5`,!0],[`respec-hl-c6`,!0],[`respec-hl-c7`,!0]]);function r(e){let{value:t}=e.classList,r=/respec-hl-\w+/,i=r.test(t)&&t.match(r);return i?i[0]:n.get(`respec-hl-c1`)===!0?`respec-hl-c1`:[...n.keys()].find(e=>n.get(e))||`respec-hl-c1`}function i(e){let t=s(e.textContent),i=e.closest(`.algorithm, section`);if(!i)return[];let c=r(e),l=[...i.querySelectorAll(`var`)].filter(e=>s(e.textContent)===t&&e.closest(`.algorithm, section`)===i),u=l[0].classList.contains(`respec-hl`);return n.set(c,u),u?(l.forEach(e=>a(e,c)),[]):(l.forEach(e=>o(e,c)),l)}function a(e,t){e.classList.remove(`respec-hl`,t),e.classList.length||e.removeAttribute(`class`)}function o(e,t){e.classList.add(`respec-hl`,t)}function s(e){return e.trim().replace(/\s+/g,` `)}})();</script><script id="respec-dfn-panel">(()=>{document.respec?document.respec.ready.then(e):e();function e(){let e=t();document.body.addEventListener(`keydown`,e),document.body.addEventListener(`click`,e),c()}function t(){let e=null;return t=>{let{target:a,type:o}=t;if(!(!(a instanceof HTMLElement)||o===`keydown`&&t.key!==`Enter`))switch(r(t)){case`show`:{s(e);let r=a.closest(`dfn, .index-term`);if(!r?.id||(e=document.getElementById(`dfn-panel-for-${r.id}`),!e))break;let o=n(t);i(r,e,o);break}case`dock`:e&&(e.style.left=``,e.style.top=``,e.classList.add(`docked`));break;case`hide`:s(e),e=null}}}function n(e){let t=e.target.getBoundingClientRect();return e instanceof MouseEvent&&e.clientX>=t.left&&e.clientY>=t.top?{x:e.clientX,y:e.clientY}:{x:t.x+t.width/2,y:t.y+t.height}}function r(e){let t=e.target,n=!!t.closest(`a`);return t.closest(`dfn:not([data-cite]), .index-term`)?n?`none`:`show`:t.closest(`.dfn-panel`)?t.closest(`.dfn-panel-copy-btn`)?`none`:n?t.classList.contains(`self-link`)?`hide`:`dock`:t.closest(`.dfn-panel`).classList.contains(`docked`)?`hide`:`none`:document.querySelector(`.dfn-panel:not([hidden])`)?`hide`:`none`}function i(e,t,{x:n,y:r}){t.hidden=!1;let i=e.getClientRects(),o=0,s=1/0;for(let e of i){let{top:t,bottom:n}=e,i=Math.abs((t+n)/2-r);i<s&&(s=i,o=t)}let c=window.scrollY+o+i[0].height,l=n-20;t.style.left=`${l}px`,t.style.top=`${c}px`;let u=t.getBoundingClientRect(),d=Math.min(window.innerWidth,window.screen.width);if(u.right>d){let e=Math.max(20,n+20-u.width),r=l-e;t.style.left=`${e}px`;let i=t.querySelector(`.caret`);i&&(i.style.left=`${r}px`)}a(t,e)}function a(e,t){let n=e.querySelectorAll(`a[href], button:not([disabled])`);if(!n.length)return;n.item(0).focus();let r=o(n,e,t);e.addEventListener(`keydown`,r);let i=new MutationObserver(t=>{let[n]=t;n.target.hidden&&(e.removeEventListener(`keydown`,r),i.disconnect())});i.observe(e,{attributes:!0,attributeFilter:[`hidden`]})}function o(e,t,n){let r=e.length-1;return i=>{switch(i.key){case`Tab`:{i.preventDefault();let t=[...e].indexOf(document.activeElement);t+=i.shiftKey?-1:1,t<0?t=r:t>r&&(t=0),e.item(t).focus();break}case`Enter`:i.target instanceof HTMLElement&&i.target.closest(`a[href]`)&&s(t);break;case`Escape`:s(t),n.focus();return}}}function s(e){e&&(e.hidden=!0,e.classList.remove(`docked`))}function c(){document.body.addEventListener(`click`,e=>{let t=e.target,n=t instanceof Element&&t.closest(`.dfn-panel-copy-btn`);if(!n)return;let r=n.querySelector(`code`)?.textContent;r&&navigator.clipboard?.writeText(r).then(()=>n.ariaNotify?.(`Copied`),()=>{})})}})();</script><script src="https://www.w3.org/scripts/TR/2021/fixup.js"></script></body></html>

@@ -115,58 +115,6 @@
                 }
             }
         },
-        "AccessProfile": "https://www.w3.org/ns/lws#AccessProfile",
-        "AccessPolicy": {
-            "@id": "https://www.w3.org/ns/lws#AccessPolicy",
-            "@context": {
-                "@protected": true,
-                "id": "@id",
-                "type": "@type",
-                "action": {
-                    "@id": "http://www.w3.org/ns/odrl/2/action",
-                    "@type": "@vocab",
-                    "@context": {
-                        "read": "http://www.w3.org/ns/odrl/2/read",
-                        "modify": "http://www.w3.org/ns/odrl/2/modify",
-                        "delete": "http://www.w3.org/ns/odrl/2/delete",
-                        "create": "https://www.w3.org/ns/lws#create",
-                        "@vocab": "lws:INVALID_VALUE:"
-                    }
-                },
-                "assignee": "http://www.w3.org/ns/odrl/2/assignee",
-                "target": "http://www.w3.org/ns/odrl/2/target",
-                "constraint": "http://www.w3.org/ns/odrl/2/constraint",
-                "leftOperand": {
-                    "@id": "http://www.w3.org/ns/odrl/2/leftOperand",
-                    "@type": "@vocab",
-                    "@context": {
-                        "purpose": "http://www.w3.org/ns/odrl/2/purpose",
-                        "dateTime": "http://www.w3.org/ns/odrl/2/dateTime",
-                        "client": "https://www.w3.org/ns/lws#client",
-                        "type": "http://purl.org/dc/terms/type",
-                        "format": "http://purl.org/dc/terms/format",
-                        "@vocab": "lws:INVALID_VALUE:"
-                    }
-                },
-                "operator": {
-                    "@id": "http://www.w3.org/ns/odrl/2/operator",
-                    "@type": "@vocab",
-                    "@context": {
-                        "eq": "http://www.w3.org/ns/odrl/2/eq",
-                        "neq": "http://www.w3.org/ns/odrl/2/neq",
-                        "lt": "http://www.w3.org/ns/odrl/2/lt",
-                        "gt": "http://www.w3.org/ns/odrl/2/gt",
-                        "lteq": "http://www.w3.org/ns/odrl/2/lteq",
-                        "gteq": "http://www.w3.org/ns/odrl/2/gteq",
-                        "isAnyOf": "http://www.w3.org/ns/odrl/2/isAnyOf",
-                        "isAllOf": "http://www.w3.org/ns/odrl/2/isAllOf",
-                        "isNoneOf": "http://www.w3.org/ns/odrl/2/isNoneOf",
-                        "@vocab": "lws:INVALID_VALUE:"
-                    }
-                },
-                "rightOperand": "http://www.w3.org/ns/odrl/2/rightOperand"
-            }
-        },
         "AccessGrant": {
             "@id": "https://www.w3.org/ns/lws#AccessGrant",
             "@context": {
@@ -212,6 +160,18 @@
                 "appliesTo": "https://www.w3.org/ns/lws#appliesTo",
                 "preservesIdentifier": {
                     "@id": "https://www.w3.org/ns/lws#preservesIdentifier",
+                    "@type": "http://www.w3.org/2001/XMLSchema#boolean"
+                }
+            }
+        },
+        "ExposedMetadata": {
+            "@id": "https://www.w3.org/ns/lws#ExposedMetadata",
+            "@context": {
+                "@protected": true,
+                "id": "@id",
+                "type": "@type",
+                "properties": {
+                    "@id": "https://www.w3.org/ns/lws#properties",
                     "@type": "http://www.w3.org/2001/XMLSchema#boolean"
                 }
             }

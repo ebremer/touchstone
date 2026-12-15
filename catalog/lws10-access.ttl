@@ -1,11 +1,11 @@
 # Requirements catalog - Linked Web Storage Access Requests and Grants 1.0.
 #
-# Source: "Linked Web Storage Access Requests and Grants 1.0", W3C Editor's Draft (not published on /TR as of 2026-12-07).
+# Source: "Linked Web Storage Access Requests and Grants 1.0", W3C Editor's Draft (not published on /TR as of 2026-12-15).
 #   editors-draft: https://w3c.github.io/lws-protocol/lws10-access/
 #   shortname:     lws10-access
-#   snapshot:      catalog/sources/ED-lws10-access-20261207.html (rendered with W3C's spec
-#                  generator from the editor's draft on 2026-12-07; its normative text is that of
-#                  w3c/lws-protocol 258e503, #310, 2026-12-03)
+#   snapshot:      catalog/sources/ED-lws10-access-20261215.html (rendered with W3C's spec
+#                  generator from the editor's draft on 2026-12-15; its normative text is that of
+#                  w3c/lws-protocol c7e94f0, #324, 2026-12-15)
 # Extraction:     tools/extractor/extract_clauses.py (24 normative blocks; the BCP 14
 #                 boilerplate is skipped)
 # Hashes:         tools/extractor/clause_hash.py, rule per DECISIONS.md D-0008.
@@ -18,6 +18,12 @@
 # conformance classes. 23 requirements: 15 MUST, 5 SHOULD, 3 MAY. Every entry is
 # Draft: the document is an editor's draft, and the catalog follows it until W3C publishes a dated
 # version, which tools/extractor/check_published.py reports.
+#
+# Re-rendered 2026-12-15 (DECISIONS.md D-0130). One block changed (w3c/lws-protocol#324): the
+# @context need only include https://www.w3.org/ns/lws/v1 (it no longer has to be an ordered set),
+# and an access profile MAY define its own context, the ODRL profile's being
+# https://www.w3.org/ns/lws/odrl/v1. access-jsonld-context-lws-v1 keeps its slug. The examples now
+# express each item of the access collection as an ODRL Request or Agreement. 23 requirements.
 
 @prefix touchstone: <https://example.org/touchstone/vocab#> .
 @prefix req:     <https://example.org/touchstone/req/lws10-access/> .
@@ -190,9 +196,9 @@ req:access-jsonld-context-lws-v1
     touchstone:appliesTo touchstone:Server, touchstone:Client ;
     touchstone:section <https://w3c.github.io/lws-protocol/lws10-access/#json-ld-serialization> ;
     touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-access/#json-ld-serialization> ;
-    touchstone:summary "Access request/grant JSON-LD documents include an @context ordered set containing https://www.w3.org/ns/lws/v1; extension contexts are allowed." ;
-    touchstone:clauseText """This specification defines a JSON-LD serialization for access requests and access grants. Documents using this serialization MUST include an @context property whose value is an ordered set that includes https://www.w3.org/ns/lws/v1. Additional context entries MAY be included to define extension terms.""" ;
-    touchstone:clauseHash "sha256-94eef7911655698e423ff897b247016c37fd9ba121dd234cecd0330a44474362" ;
+    touchstone:summary "Access request/grant JSON-LD documents include an @context whose value includes https://www.w3.org/ns/lws/v1 (no longer necessarily an ordered set); extension contexts are allowed, and an access profile may define its own context (the ODRL profile's is https://www.w3.org/ns/lws/odrl/v1)." ;
+    touchstone:clauseText """This specification defines a JSON-LD serialization for access requests and access grants. Documents using this serialization MUST include an @context property whose value includes https://www.w3.org/ns/lws/v1. Additional context entries MAY be included to define extension terms. An access profile MAY define its own context; the context for the profile defined in [LWS10-ODRL-PROFILE] is https://www.w3.org/ns/lws/odrl/v1.""" ;
+    touchstone:clauseHash "sha256-1a8de7873360dfed885fecd9e626d2eabad26be8d335e9d67f2e43c6597a9640" ;
     touchstone:status touchstone:Draft ;
     dcterms:created "2026-12-07"^^xsd:date .
 

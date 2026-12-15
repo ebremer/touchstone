@@ -210,7 +210,7 @@
    "MAY",
    "MUST"
   ],
-  "text": "This specification defines a JSON-LD serialization for access requests and access grants. Documents using this serialization MUST include an @context property whose value is an ordered set that includes https://www.w3.org/ns/lws/v1. Additional context entries MAY be included to define extension terms."
+  "text": "This specification defines a JSON-LD serialization for access requests and access grants. Documents using this serialization MUST include an @context property whose value includes https://www.w3.org/ns/lws/v1. Additional context entries MAY be included to define extension terms. An access profile MAY define its own context; the context for the profile defined in [LWS10-ODRL-PROFILE] is https://www.w3.org/ns/lws/odrl/v1."
  },
  {
   "i": 14,

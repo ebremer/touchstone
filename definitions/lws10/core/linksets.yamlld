@@ -11,7 +11,7 @@ comment: >-
   follows the relation the server advertises. Section 8.1 then fixes how the linkset
   is served, advertised, edited and retired.
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261203/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261215/
 entries:
 
   - id: "#getLinkset"
@@ -25,12 +25,10 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
     traits: [Get, Linkset, DataResource, Container]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/linkset-standalone-rfc9264
-      - https://example.org/touchstone/req/lws10-core/linkset-media-type-json
-      - https://example.org/touchstone/req/lws10-core/linkset-etag-get-head
+      - https://example.org/touchstone/req/lws10-core/linkset-resource-required
     mirrors: lws10/manifest.jsonld#getLinkset
     supersedes: [core/linkset-discovery-and-patch-advertisement]
     prereqs:
@@ -94,7 +92,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
     traits: [Get, Linkset]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-allow-get-patch
@@ -139,7 +137,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#update-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#update-resource
     traits: [Patch, Linkset, Conditional]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-precondition-failed-412
@@ -186,7 +184,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#content-negotiation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#content-negotiation
       - https://www.rfc-editor.org/rfc/rfc9264#section-4.1
     traits: [Get, Linkset, Conneg]
     requirements:
@@ -261,7 +259,7 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
       - https://www.rfc-editor.org/rfc/rfc6585#section-3
     traits: [Patch, Linkset, Conditional]
     requirements:
@@ -305,7 +303,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
     traits: [Put, Linkset]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-put-405-if-unsupported
@@ -363,12 +361,11 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#delete-resource
     traits: [Delete, Linkset, DataResource]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/linkset-lifecycle-tied-to-resource
-      - https://example.org/touchstone/req/lws10-core/linkset-server-managed-atomic
+      - https://example.org/touchstone/req/lws10-core/linkset-resource-required
     prereqs:
       hierarchy:
         - dataResource: created
@@ -420,11 +417,11 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#create-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#create-resource
     traits: [Post, Get, Linkset, DataResource]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/linkset-server-managed-atomic
+      - https://example.org/touchstone/req/lws10-core/linkset-resource-required
       - https://example.org/touchstone/req/lws10-core/create-post-201-location-links
     steps:
       - label: create a data resource and note the linkset the 201 names
@@ -468,9 +465,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#containment-integrity
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#containment-integrity
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-server-support
@@ -528,11 +525,11 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
       - https://www.rfc-editor.org/rfc/rfc9264#section-4.2
     traits: [Patch, Get, Linkset]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/linkset-standalone-rfc9264
+      - https://example.org/touchstone/req/lws10-core/linkset-resource-required
     prereqs:
       hierarchy:
         - dataResource: created
@@ -585,10 +582,11 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
     traits: [Patch, Linkset]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/linkset-patch-json-patch
+      - https://example.org/touchstone/req/lws10-core/patch-json-patch-baseline
+      - https://example.org/touchstone/req/lws10-core/linkset-user-defined-links
     prereqs:
       hierarchy:
         - dataResource: created
@@ -645,10 +643,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/linkset-restricted-links-preserved
+      - https://example.org/touchstone/req/lws10-core/linkset-read-only-links-rejected
+      - https://example.org/touchstone/req/lws10-core/linkset-read-only-links-exactly-one
+      - https://example.org/touchstone/req/lws10-core/linkset-up-link
+      - https://example.org/touchstone/req/lws10-core/linkset-type-link
     prereqs:
       hierarchy:
         - dataResource: created
@@ -712,14 +713,14 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-resource
       - https://www.rfc-editor.org/rfc/rfc7240#section-2
     traits: [Get, Head, DataResource, Linkset]
     requirements:
-      - https://example.org/touchstone/req/lws10-core/prefer-link-relations-filtering
+      - https://example.org/touchstone/req/lws10-core/read-type-distinction-metadata-links
       - https://example.org/touchstone/req/lws10-core/get-data-resource-content-range-etag
-      - https://example.org/touchstone/req/lws10-core/link-storage-on-responses
+      - https://example.org/touchstone/req/lws10-core/linkset-storage-link
     prereqs:
       hierarchy:
         - dataResource: created

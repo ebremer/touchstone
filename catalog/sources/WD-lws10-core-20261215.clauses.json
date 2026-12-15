@@ -35,7 +35,7 @@
   "keywords": [
    "MUST"
   ],
-  "text": "An LWS Server is an HTTP server [rfc9112] that complies with all of the relevant \"MUST\" statements in this specification. Specifically, the relevant normative \"MUST\" statements in 8. Operations and 4. Authentication and Authorization of this document MUST be respected."
+  "text": "An LWS Server is an HTTP server [rfc9112] that complies with all of the relevant \"MUST\" statements in this specification. Specifically, the relevant normative \"MUST\" statements in 9. Operations and 4. Authentication and Authorization of this document MUST be respected."
  },
  {
   "i": 3,
@@ -51,7 +51,7 @@
   "keywords": [
    "MUST"
   ],
-  "text": "An LWS Client is an HTTP client [rfc9112] that complies with all of the relevant \"MUST\" statements in this specification. Specifically, the relevant normative \"MUST\" statements in 8. Operations and 4. Authentication and Authorization of this document MUST be respected."
+  "text": "An LWS Client is an HTTP client [rfc9112] that complies with all of the relevant \"MUST\" statements in this specification. Specifically, the relevant normative \"MUST\" statements in 9. Operations and 4. Authentication and Authorization of this document MUST be respected."
  },
  {
   "i": 4,
@@ -66,7 +66,7 @@
   "keywords": [
    "MUST"
   ],
-  "text": "An LWS Server MUST conform to the requirements for a storage server in [LWS10-OAUTH]. An LWS Client MUST conform to the requirements for a client in [LWS10-OAUTH]."
+  "text": "An LWS Server MUST conform to the requirements for a resource server in [LWS10-OAUTH]. An LWS Client MUST conform to the requirements for a client in [LWS10-OAUTH]."
  },
  {
   "i": 5,
@@ -283,12 +283,13 @@
  },
  {
   "i": 17,
-  "section": "storage-description-capabilities",
-  "heading": "5.1.3 Storage Capabilities",
+  "section": "capability-moveresource",
+  "heading": "5.1.3.1 Capability MoveResource",
   "path": [
    "discovery",
    "storage-description",
-   "storage-description-capabilities"
+   "storage-description-capabilities",
+   "capability-moveresource"
   ],
   "tag": "p",
   "rfc2119_markup": true,
@@ -297,16 +298,17 @@
    "MUST",
    "MUST NOT"
   ],
-  "text": "A storage that allows clients to change the up link of a Storage Resource, and thereby to move resources between containers as described in 8.6 Moving resources between containers, MUST describe a capability whose type equals MoveResource. Clients MUST NOT assume that the up link is modifiable in the absence of this capability. The following properties are defined for a MoveResource capability:"
+  "text": "A storage that allows clients to change the up link of a Storage Resource, and thereby to move resources between containers as described in 9.5 Moving resources between containers, MUST describe a capability whose type equals MoveResource. Clients MUST NOT assume that the up link is modifiable in the absence of this capability. The following properties are defined for a MoveResource capability:"
  },
  {
   "i": 18,
-  "section": "storage-description-capabilities",
-  "heading": "5.1.3 Storage Capabilities",
+  "section": "capability-moveresource",
+  "heading": "5.1.3.1 Capability MoveResource",
   "path": [
    "discovery",
    "storage-description",
-   "storage-description-capabilities"
+   "storage-description-capabilities",
+   "capability-moveresource"
   ],
   "tag": "li",
   "rfc2119_markup": true,
@@ -319,12 +321,13 @@
  },
  {
   "i": 19,
-  "section": "storage-description-capabilities",
-  "heading": "5.1.3 Storage Capabilities",
+  "section": "capability-moveresource",
+  "heading": "5.1.3.1 Capability MoveResource",
   "path": [
    "discovery",
    "storage-description",
-   "storage-description-capabilities"
+   "storage-description-capabilities",
+   "capability-moveresource"
   ],
   "tag": "li",
   "rfc2119_markup": true,
@@ -338,6 +341,43 @@
  },
  {
   "i": 20,
+  "section": "capability-exposedmetadata",
+  "heading": "5.1.3.2 Capability ExposedMetadata",
+  "path": [
+   "discovery",
+   "storage-description",
+   "storage-description-capabilities",
+   "capability-exposedmetadata"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "A storage that exposes some properties from the auxiliary description resource in container representations MUST describe a capability whose type equals ExposedMetadata. The following properties are defined for an ExposedMetadata capability:"
+ },
+ {
+  "i": 21,
+  "section": "capability-exposedmetadata",
+  "heading": "5.1.3.2 Capability ExposedMetadata",
+  "path": [
+   "discovery",
+   "storage-description",
+   "storage-description-capabilities",
+   "capability-exposedmetadata"
+  ],
+  "tag": "li",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "REQUIRED"
+  ],
+  "text": "properties - the properties property is REQUIRED. Its value MUST be a set of IRIs."
+ },
+ {
+  "i": 22,
   "section": "storage-description-services",
   "heading": "5.1.4 Storage Services",
   "path": [
@@ -355,7 +395,7 @@
   "text": "A storage description resource MUST contain a StorageRoot service whose serviceEndpoint is the URI of the storage root container. Additional services connected to a storage MAY also be present. The API definition of these additional services are outside the scope of this specification."
  },
  {
-  "i": 21,
+  "i": 23,
   "section": "storage-description-representation",
   "heading": "5.1.5 Storage Description Representation",
   "path": [
@@ -373,7 +413,7 @@
   "text": "A storage description MUST be serializable with the media type application/cid [CID-1.0]. The @context property MUST be an array starting with the URIs https://www.w3.org/ns/cid/v1 and https://www.w3.org/ns/lws/v1. Other representations MAY be available via content negotiation."
  },
  {
-  "i": 22,
+  "i": 24,
   "section": "container-model",
   "heading": "6.1 Container Model",
   "path": [
@@ -386,10 +426,10 @@
   "keywords": [
    "MAY"
   ],
-  "text": "Linked Web Storage organizes resources into containers. A container is a specialized resource that holds references to other resources, called its members. Containers serve as organizational units, analogous to directories or collections, enabling clients to group, discover, and navigate resources. A container maintains references to its member resources, which may comprise both non-container resources and additional container resources, thereby enabling hierarchical formations. Typically, a container holds minimal intrinsic content beyond metadata or enumerations of its members; its principal role is to aggregate and structure subordinate resources. The storage system's root is designated as a container, serving as the apex organizational unit devoid of a superior parent. The structure of container representations is defined in 7.1 Container Representation; their media type and pagination requirements are defined in 10. LWS Media Type. Storage MAY function as a root container, enabling direct writes."
+  "text": "Linked Web Storage organizes resources into containers. A container is a specialized resource that holds references to other resources, called its members. Containers serve as organizational units, analogous to directories or collections, enabling clients to group, discover, and navigate resources. A container maintains references to its member resources, which may comprise both non-container resources and additional container resources, thereby enabling hierarchical formations. Typically, a container holds minimal intrinsic content beyond metadata or enumerations of its members; its principal role is to aggregate and structure subordinate resources. The storage system's root is designated as a container, serving as the apex organizational unit devoid of a superior parent. The structure of container representations is defined in 7.1 Container Representation; their media type and pagination requirements are defined in 11. LWS Media Type. Storage MAY function as a root container, enabling direct writes."
  },
  {
-  "i": 23,
+  "i": 25,
   "section": "containment",
   "heading": "6.2 Containment",
   "path": [
@@ -405,7 +445,7 @@
   "text": "The containment relationship between a resource and its parent container is expressed via the rel=\"up\" link relation. Servers MUST include a Link header with rel=\"up\" pointing to the parent container in responses to GET and HEAD requests on any non-root resource."
  },
  {
-  "i": 24,
+  "i": 26,
   "section": "containment-integrity",
   "heading": "6.3 Containment Integrity",
   "path": [
@@ -421,7 +461,7 @@
   "text": "The server MUST maintain containment integrity at all times:"
  },
  {
-  "i": 25,
+  "i": 27,
   "section": "containment-integrity",
   "heading": "6.3 Containment Integrity",
   "path": [
@@ -437,7 +477,7 @@
   "text": "Creation: When a new resource is created in a container, the server MUST atomically add the resource to the container's items list."
  },
  {
-  "i": 26,
+  "i": 28,
   "section": "containment-integrity",
   "heading": "6.3 Containment Integrity",
   "path": [
@@ -453,7 +493,7 @@
   "text": "Deletion: When a resource is deleted, the server MUST atomically remove it from its parent container's items list. Deleting a container requires the container to be empty, unless recursive deletion is explicitly requested."
  },
  {
-  "i": 27,
+  "i": 29,
   "section": "containment-integrity",
   "heading": "6.3 Containment Integrity",
   "path": [
@@ -467,10 +507,10 @@
    "MUST",
    "OPTIONAL"
   ],
-  "text": "Move: When the up link of a resource is changed, the server MUST atomically remove the resource from the items list of its former parent container and add it to the items list of the destination container. Support for changing the up link is OPTIONAL, and the resulting requirements are defined in 8.6 Moving resources between containers."
+  "text": "Move: When the up link of a resource is changed, the server MUST atomically remove the resource from the items list of its former parent container and add it to the items list of the destination container. Support for changing the up link is OPTIONAL, and the resulting requirements are defined in 9.5 Moving resources between containers."
  },
  {
-  "i": 28,
+  "i": 30,
   "section": "containment-integrity",
   "heading": "6.3 Containment Integrity",
   "path": [
@@ -483,10 +523,10 @@
   "keywords": [
    "MUST"
   ],
-  "text": "No orphans: Every non-root resource MUST be reachable from the storage root through the containment hierarchy."
+  "text": "No orphans: Every non-root container and data resource MUST be reachable from the storage root through the containment hierarchy."
  },
  {
-  "i": 29,
+  "i": 31,
   "section": "containment-integrity",
   "heading": "6.3 Containment Integrity",
   "path": [
@@ -502,7 +542,7 @@
   "text": "No cycles: A container MUST NOT directly or indirectly contain itself."
  },
  {
-  "i": 30,
+  "i": 32,
   "section": "resource-identification-0",
   "heading": "6.4 Resource Identification",
   "path": [
@@ -519,7 +559,7 @@
   "text": "Resources are identified by URIs. The URI of a resource is independent of its position in the containment hierarchy. Servers assign URIs during resource creation and MAY incorporate client hints, but clients SHOULD NOT assume that URI structure reflects containment."
  },
  {
-  "i": 31,
+  "i": 33,
   "section": "container-membership-and-authorization",
   "heading": "6.5 Container Membership and Authorization",
   "path": [
@@ -536,7 +576,7 @@
   "text": "If a client has read access to a container, the container representation MUST include the identifiers for all resources contained in that container to which the client has access. It MAY also contain the identifiers for resources contained in that container to which the client does not have access."
  },
  {
-  "i": 32,
+  "i": 34,
   "section": "container-properties",
   "heading": "7.1.1 Container Properties",
   "path": [
@@ -553,7 +593,7 @@
   "text": "A container representation MUST include the following properties:"
  },
  {
-  "i": 33,
+  "i": 35,
   "section": "container-properties",
   "heading": "7.1.1 Container Properties",
   "path": [
@@ -571,7 +611,7 @@
   "text": "totalItems: An integer indicating the total number of resources contained in the container which can be disclosed to the client. This count SHOULD be accurate but MAY be approximate."
  },
  {
-  "i": 34,
+  "i": 36,
   "section": "container-properties",
   "heading": "7.1.1 Container Properties",
   "path": [
@@ -588,7 +628,7 @@
   "text": "items: An array of contained resource descriptions (see below). If the container is empty, this MUST be an empty array. When the container listing is paginated, items contains only the current page of resources; see Pagination for details."
  },
  {
-  "i": 35,
+  "i": 37,
   "section": "contained-resource-description",
   "heading": "7.1.2 Contained Resource Description",
   "path": [
@@ -605,7 +645,7 @@
   "text": "Each entry in the items array describes a resource contained in the container. A contained resource description MUST include:"
  },
  {
-  "i": 36,
+  "i": 38,
   "section": "contained-resource-description",
   "heading": "7.1.2 Contained Resource Description",
   "path": [
@@ -623,7 +663,7 @@
   "text": "type: The type of the resource. MUST be \"DataResource\" or \"Container\", or an array containing at least one of these two strings. Servers MAY include additional user-defined types as URIs (e.g., [\"DataResource\", \"http://example.org/customType\"])."
  },
  {
-  "i": 37,
+  "i": 39,
   "section": "contained-resource-description",
   "heading": "7.1.2 Contained Resource Description",
   "path": [
@@ -640,7 +680,7 @@
   "text": "The description of a data resource MUST also include:"
  },
  {
-  "i": 38,
+  "i": 40,
   "section": "contained-resource-description",
   "heading": "7.1.2 Contained Resource Description",
   "path": [
@@ -657,7 +697,24 @@
   "text": "A contained resource description SHOULD include:"
  },
  {
-  "i": 39,
+  "i": 41,
+  "section": "contained-resource-description",
+  "heading": "7.1.2 Contained Resource Description",
+  "path": [
+   "containers",
+   "container-representation",
+   "contained-resource-description"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY"
+  ],
+  "text": "A contained resource description MAY include additional properties extracted from the contained resource's auxiliary description resource, such as a human-friendly label, a list of keywords... See Section 8.2.1 Enriching contained resource descriptions."
+ },
+ {
+  "i": 42,
   "section": "representation-description",
   "heading": "7.1.3 Representation Description",
   "path": [
@@ -675,7 +732,7 @@
   "text": "A media type and a size belong to a representation of a resource rather than to the resource itself: a server can make a data resource available in more than one media type through content negotiation, and each such representation has its own size. Each entry in the representations array describes one representation of the contained resource. The array MUST describe the representation in the media type with which a client most recently created or replaced the resource, and MAY describe other representations that the server can produce through content negotiation."
  },
  {
-  "i": 40,
+  "i": 43,
   "section": "representation-description",
   "heading": "7.1.3 Representation Description",
   "path": [
@@ -692,7 +749,7 @@
   "text": "A representation description MUST include:"
  },
  {
-  "i": 41,
+  "i": 44,
   "section": "representation-description",
   "heading": "7.1.3 Representation Description",
   "path": [
@@ -709,9 +766,264 @@
   "text": "A representation description SHOULD include:"
  },
  {
-  "i": 42,
+  "i": 45,
+  "section": "linkset-resource",
+  "heading": "8.1 Linkset resource",
+  "path": [
+   "metadata",
+   "linkset-resource"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY",
+   "MUST"
+  ],
+  "text": "Every container or data resource MUST have an associated linkset resource, which is created at the same time as the primary resource itself, and is only deleted when the primary resource is deleted. The linkset resource MUST be available as application/linkset+json [RFC9264], and MAY be available in other media types via content-negotiation."
+ },
+ {
+  "i": 46,
+  "section": "linkset-resource",
+  "heading": "8.1 Linkset resource",
+  "path": [
+   "metadata",
+   "linkset-resource"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "The content of the linkset resource is a set of web links [RFC8288], with a relation type, a target, a context (or anchor), and optional target attributes. In the application/linkset+json representation of the linkset resource, all \"link context objects\" (Section 4.2.2 of [RFC9264]) MUST have an explicit anchor member."
+ },
+ {
+  "i": 47,
+  "section": "linkset-resource",
+  "heading": "8.1 Linkset resource",
+  "path": [
+   "metadata",
+   "linkset-resource"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY"
+  ],
+  "text": "This specification distinguishes two kinds of links, determined by their relation type: server-managed links, and user-defined links. Server implementations MAY consider as server-managed more relation types than the one listed in this specification."
+ },
+ {
+  "i": 48,
+  "section": "read-only-server-managed-links",
+  "heading": "8.1.1 Read-only server-managed links",
+  "path": [
+   "metadata",
+   "linkset-resource",
+   "read-only-server-managed-links"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "Links described in this section can not be modified by clients. Any attempt by a client to modify them is an error and MUST be rejected as such by the server."
+ },
+ {
+  "i": 49,
+  "section": "read-only-server-managed-links",
+  "heading": "8.1.1 Read-only server-managed links",
+  "path": [
+   "metadata",
+   "linkset-resource",
+   "read-only-server-managed-links"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "The following restricted links relation types MUST have exactly one link in every linkset resource, with the primary resource as their anchor."
+ },
+ {
+  "i": 50,
+  "section": "read-only-server-managed-links",
+  "heading": "8.1.1 Read-only server-managed links",
+  "path": [
+   "metadata",
+   "linkset-resource",
+   "read-only-server-managed-links"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "linkset: the target MUST be the linkset resource itself."
+ },
+ {
+  "i": 51,
+  "section": "read-only-server-managed-links",
+  "heading": "8.1.1 Read-only server-managed links",
+  "path": [
+   "metadata",
+   "linkset-resource",
+   "read-only-server-managed-links"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "decribedBy: the target MUST be the auxiliary description resource of the linkset's primary resource."
+ },
+ {
+  "i": 52,
+  "section": "read-only-server-managed-links",
+  "heading": "8.1.1 Read-only server-managed links",
+  "path": [
+   "metadata",
+   "linkset-resource",
+   "read-only-server-managed-links"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "https://www.w3.org/ns/lws#storage: the target MUST be the storage description resource."
+ },
+ {
+  "i": 53,
+  "section": "modifiable-server-managed-links",
+  "heading": "8.1.2 Modifiable server-managed links",
+  "path": [
+   "metadata",
+   "linkset-resource",
+   "modifiable-server-managed-links"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY",
+   "MUST"
+  ],
+  "text": "type: This relation type MUST have one target which is https://www.w3.org/ns/lws#Container if the primary resource is a container, or https://www.w3.org/ns/lws#DataResource if the primary resource is a data resources. It MAY have additional targets, managed by clients, but server implementations MAY restrict the use of other target URIs."
+ },
+ {
+  "i": 54,
+  "section": "modifiable-server-managed-links",
+  "heading": "8.1.2 Modifiable server-managed links",
+  "path": [
+   "metadata",
+   "linkset-resource",
+   "modifiable-server-managed-links"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST",
+   "MUST NOT"
+  ],
+  "text": "up: there MUST be exactly one link with this relation type in every linkset resource (with one exception, see below). The anchor MUST be the primary resource, and the target MUST be its parent container. Section 9.5 Moving resources between containers describes when and how this link can be modified by a client. As an exception, the storage root's linkset resource MUST NOT contain that link."
+ },
+ {
+  "i": 55,
+  "section": "user-defined-links",
+  "heading": "8.1.3 User-defined links",
+  "path": [
+   "metadata",
+   "linkset-resource",
+   "user-defined-links"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY"
+  ],
+  "text": "Links with any relation type that is not server-managed MAY be freely added or removed by clients in the linkset resource, including links with anchors different from the primary resource."
+ },
+ {
+  "i": 56,
+  "section": "auxiliary-description-resource",
+  "heading": "8.2 Auxiliary description resource",
+  "path": [
+   "metadata",
+   "auxiliary-description-resource"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY",
+   "MUST"
+  ],
+  "text": "Every container or data resource MUST have an associated description resource, which is created at the same time as the primary resource itself, and is only deleted when the primary resource is deleted. The descripton resource MUST be available as text/turtle [RDF12-TURTLE], and MAY be available in other media types via content-negotiation."
+ },
+ {
+  "i": 57,
+  "section": "auxiliary-description-resource",
+  "heading": "8.2 Auxiliary description resource",
+  "path": [
+   "metadata",
+   "auxiliary-description-resource"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY"
+  ],
+  "text": "Implementations MAY conflate a data resource and its description resource if the data resource is guaranteed to always have a representation with the text/turtle media type."
+ },
+ {
+  "i": 58,
+  "section": "enriching-contained-resource-descriptions",
+  "heading": "8.2.1 Enriching contained resource descriptions",
+  "path": [
+   "metadata",
+   "auxiliary-description-resource",
+   "enriching-contained-resource-descriptions"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MUST"
+  ],
+  "text": "Implementations supporting this feature MUST declare a list of exposed properties (a list of IRIs) in its storage description with an ExposedMetadata capability ."
+ },
+ {
+  "i": 59,
+  "section": "enriching-contained-resource-descriptions",
+  "heading": "8.2.1 Enriching contained resource descriptions",
+  "path": [
+   "metadata",
+   "auxiliary-description-resource",
+   "enriching-contained-resource-descriptions"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "MAY",
+   "MUST"
+  ],
+  "text": "The text/turtle representation of the description resource conveys an RDF graph [RDF-CONCEPTS], which is a set of triples of the form subject predicate object. The subset of those triples that have the primary resource IRI as subject, and one of the exposed properties as predicate, MAY be included in the the container's representation, under the contained resource description for the primary resource. The predicates MUST be serialized as full IRIs. The objects MUST be serialized in a way that, in JSON-LD processing, results in the same RDF object (See Section § 8.2 Object to RDF Conversion of [JSON-LD11-API])."
+ },
+ {
+  "i": 60,
   "section": "operations",
-  "heading": "8. Operations",
+  "heading": "9. Operations",
   "path": [
    "operations"
   ],
@@ -725,286 +1037,9 @@
   "text": "This section defines the four core operations that a Linked Web Storage (LWS) server MUST support. These operations manipulate resources and containers in a transport-independent manner, focusing on semantics rather than implementation details. Each operation specifies inputs, expected behaviors, and possible responses. Responses include success indicators, resource representations (where applicable), and error conditions. Implementations MUST handle these operations atomically and consistently, meaning each operation either succeeds completely or fails without partial side effects. In case of errors, responses SHOULD provide enough detail for agents to understand the issue without leaking sensitive information."
  },
  {
-  "i": 43,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "The Linkset Resource For each resource in storage, a server MUST make metadata links available as a standalone resource according to [RFC9264]."
- },
- {
-  "i": 44,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "li",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "Media Type: A linkset resource MUST be available as application/linkset+json."
- },
- {
-  "i": 45,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "li",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "Integrity: The 'linkset' link MUST point to a server-managed resource. Updates to the linkset MUST be atomic with associated resource operations to maintain consistency."
- },
- {
-  "i": 46,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "li",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "Storage: Servers MUST include a Link header with rel=\"https://www.w3.org/ns/lws#storage\" on relevant responses."
- },
- {
-  "i": 47,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "li",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "Containment: Servers MUST include a Link header with rel=\"up\" pointing to the parent container for any non-root resource."
- },
- {
-  "i": 48,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "li",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY"
-  ],
-  "text": "Preferences: Clients MAY use the Prefer header [RFC7240] with the URI https://www.w3.org/ns/lws#PreferLinkRelations to include or omit specific relations."
- },
- {
-  "i": 49,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "MUST"
-  ],
-  "text": "Modifiability Considerations Core metadata MAY be modified by clients. To ensure interoperability, servers MUST use standard HTTP headers to advertise their capabilities:"
- },
- {
-  "i": 50,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "Method Discovery: Servers MUST advertise support for GET and PATCH operations on the linkset resource via the Allow header."
- },
- {
-  "i": 51,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "Patch Format Discovery: Servers MUST advertise support for JSON Patch [RFC6902] via the Accept-Patch header: Accept-Patch: application/json-patch+json."
- },
- {
-  "i": 52,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "MUST"
-  ],
-  "text": "Optional Methods: Servers MAY support PUT or alternative patch formats; if supported, these MUST be included in the Allow and Accept-Patch headers respectively."
- },
- {
-  "i": 53,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST",
-   "SHOULD NOT"
-  ],
-  "text": "[!IMPORTANT] Clients SHOULD NOT assume support for PUT or specific patch formats unless they are advertised in the resource headers and MUST handle 405 Method Not Allowed or 415 Unsupported Media Type responses gracefully."
- },
- {
-  "i": 54,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "Managing Metadata Metadata is managed by interacting with the resource's associated linkset resource URI. Servers MUST include an ETag header as defined in [RFC9110] in responses to GET and HEAD requests."
- },
- {
-  "i": 55,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "Partial Updates (PATCH): This is the primary mechanism for metadata management. Servers MUST support PATCH using application/json-patch+json."
- },
- {
-  "i": 56,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "MUST"
-  ],
-  "text": "Replacement (PUT): If advertised in the Allow header, a client MAY replace the entire linkset. If the server does not support PUT, it MUST reject the request with 405 Method Not Allowed."
- },
- {
-  "i": 57,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MAY",
-   "MUST"
-  ],
-  "text": "Restrictions: Servers MAY restrict modifications to specific links (like up or items) to maintain system integrity. Servers MUST preserve the links a client is not permitted to modify when applying a patch. A server that allows clients to modify the up link thereby allows resources to be moved between containers; such a server MUST describe a MoveResource capability in its storage description, as described in 5.1.3 Storage Capabilities, and the resulting requirements are defined in 8.6 Moving resources between containers."
- },
- {
-  "i": 58,
-  "section": "metadata-0",
-  "heading": "8.1.1 Metadata",
-  "path": [
-   "operations",
-   "metadata",
-   "metadata-0"
-  ],
-  "tag": "p",
-  "rfc2119_markup": true,
-  "in_note": false,
-  "keywords": [
-   "MUST"
-  ],
-  "text": "Lifecycle: Metadata lifecycles are tied to the described resource; deleting a resource MUST result in the automatic removal of its associated linkset resource metadata."
- },
- {
-  "i": 59,
+  "i": 61,
   "section": "create-resource",
-  "heading": "8.2 Create resource",
+  "heading": "9.1 Create resource",
   "path": [
    "operations",
    "create-resource"
@@ -1020,9 +1055,9 @@
   "text": "New resources are created using POST to a target container URI, with the server assigning the final identifier. Clients MAY provide initial user-managed metadata for the new resource by including one or more Link headers in the POST request, following the syntax of Web Linking in [RFC8288]. Server-managed metadata MUST be generated automatically by the server upon creation and MUST NOT be overridden by client-provided links."
  },
  {
-  "i": 60,
+  "i": 62,
   "section": "create-resource",
-  "heading": "8.2 Create resource",
+  "heading": "9.1 Create resource",
   "path": [
    "operations",
    "create-resource"
@@ -1038,9 +1073,9 @@
   "text": "On success, the server MUST return the 201 status code with the new URI in the Location header. The server MUST include Link headers for key server-managed metadata, including a link to the parent container (rel=\"up\"), and a link to the created resource's dedicated linkset resource (rel=\"linkset\"; type=\"application/linkset+json\"). Additional links SHOULD include rel=\"type\" (indicating https://www.w3.org/ns/lws#Container or https://www.w3.org/ns/lws#DataResource). The body MAY be empty or include a minimal representation of the resource. All metadata creation and linking MUST be atomic with the resource creation to maintain consistency."
  },
  {
-  "i": 61,
+  "i": 63,
   "section": "create-resource",
-  "heading": "8.2 Create resource",
+  "heading": "9.1 Create resource",
   "path": [
    "operations",
    "create-resource"
@@ -1054,9 +1089,9 @@
   "text": "To create a Container, the client MUST include a Link header with rel=\"type\" pointing to the Container type: Link: <https://www.w3.org/ns/lws#Container>; rel=\"type\"."
  },
  {
-  "i": 62,
+  "i": 64,
   "section": "create-resource",
-  "heading": "8.2 Create resource",
+  "heading": "9.1 Create resource",
   "path": [
    "operations",
    "create-resource"
@@ -1070,9 +1105,9 @@
   "text": "POST is not idempotent. Repeating it may create duplicates; clients SHOULD avoid unintentional retries or use unique identifiers/checks to prevent this."
  },
  {
-  "i": 63,
+  "i": 65,
   "section": "create-resource",
-  "heading": "8.2 Create resource",
+  "heading": "9.1 Create resource",
   "path": [
    "operations",
    "create-resource"
@@ -1086,9 +1121,9 @@
   "text": "Metadata updates are atomic; servers MUST ensure the linkset resource is created and populated with mandatory server-managed fields before returning success."
  },
  {
-  "i": 64,
+  "i": 66,
   "section": "read-resource",
-  "heading": "8.3 Read resource",
+  "heading": "9.2 Read resource",
   "path": [
    "operations",
    "read-resource"
@@ -1102,9 +1137,9 @@
   "text": "For containers, the server returns a listing of member resources which MAY be filtered based on authorization. Listings must include core metadata for each member."
  },
  {
-  "i": 65,
+  "i": 67,
   "section": "read-resource",
-  "heading": "8.3 Read resource",
+  "heading": "9.2 Read resource",
   "path": [
    "operations",
    "read-resource"
@@ -1113,14 +1148,15 @@
   "rfc2119_markup": true,
   "in_note": false,
   "keywords": [
+   "MAY",
    "MUST"
   ],
-  "text": "The read resource operation requests a resource representation with HTTP GET requests (and HEAD for header-only requests). The behavior differs depending on whether the target URL is a container or a non-container resource (data resource). Servers MUST distinguish resource types via metadata. All responses MUST integrate with metadata as defined in Section 8.1 Resource metadata, including Link headers for key relations such as rel=\"linkset\", rel=\"up\", and rel=\"type\". Servers MUST ensure atomicity between the resource state and its metadata during reads."
+  "text": "The read resource operation requests a resource representation with HTTP GET requests (and HEAD for header-only requests). The behavior differs depending on whether the target URL is a container or a non-container resource (data resource). Servers MUST distinguish resource types via metadata. All responses MUST include all the links described in the associated linkset resource, as HTTP Link headers. This includes in particular links with rel=\"linkset\", rel=\"up\", and rel=\"type\". Link headers whose anchor is the resource itself MAY omit the anchor attribute (as per Section 3.2 of [RFC8288]). Clients MAY use the Prefer header [RFC7240] with the URI https://www.w3.org/ns/lws#PreferLinkRelations to include or omit specific relations. Servers MUST ensure atomicity between the resource state and its metadata during reads."
  },
  {
-  "i": 66,
+  "i": 68,
   "section": "read-resource",
-  "heading": "8.3 Read resource",
+  "heading": "9.2 Read resource",
   "path": [
    "operations",
    "read-resource"
@@ -1134,9 +1170,9 @@
   "text": "GET (non-container resource) – Retrieve a resource's content: Send GET to the resource URI for full content (if authorized). Respond with 200 OK, body containing the data, and Content-Type matching the stored media type. Servers MUST support range requests per [RFC7233] for partial retrieval. Responses MUST include an ETag header as defined in [RFC9110]."
  },
  {
-  "i": 67,
+  "i": 69,
   "section": "read-resource",
-  "heading": "8.3 Read resource",
+  "heading": "9.2 Read resource",
   "path": [
    "operations",
    "read-resource"
@@ -1151,9 +1187,9 @@
   "text": "GET (container resource) – List a container's contents: When the target URI corresponds to a container (determined via metadata type), a GET request returns a listing of the container's members. A response with Content-Type: application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\" is a container representation as defined in the Container Representation section; for this representation, the listing includes metadata for each member: resource identifiers (MUST), types (MUST), representations (MUST for DataResources), each with a media type (MUST) and a size (SHOULD), and modification timestamps (SHOULD)."
  },
  {
-  "i": 68,
+  "i": 70,
   "section": "read-resource",
-  "heading": "8.3 Read resource",
+  "heading": "9.2 Read resource",
   "path": [
    "operations",
    "read-resource"
@@ -1167,9 +1203,9 @@
   "text": "In all cases, the server MUST include the following metadata in the response headers: an ETag header as defined in [RFC9110], and Link headers with rel=\"linkset\", rel=\"up\", and rel=\"type\" indicating it is a container."
  },
  {
-  "i": 69,
+  "i": 71,
   "section": "read-resource",
-  "heading": "8.3 Read resource",
+  "heading": "9.2 Read resource",
   "path": [
    "operations",
    "read-resource"
@@ -1183,9 +1219,9 @@
   "text": "HEAD (any resource or container) – Headers/metadata only: The LWS server MUST support HEAD [RFC9110] for both containers and non-containers, returning the same headers as GET (including Content-Type, Link for metadata) but without a body. This enables metadata retrieval without transferring content."
  },
  {
-  "i": 70,
+  "i": 72,
   "section": "read-resource",
-  "heading": "8.3 Read resource",
+  "heading": "9.2 Read resource",
   "path": [
    "operations",
    "read-resource"
@@ -1199,9 +1235,9 @@
   "text": "Caching and Conditional Requests: LWS leverages HTTP caching semantics. Servers SHOULD support conditional requests as defined in [RFC9110], including mechanisms such as entity tags (ETags) and date-based validators (like If-Modified-Since headers). If the resource or container listing has not changed, respond with 304 Not Modified to avoid redundant transfers."
  },
  {
-  "i": 71,
+  "i": 73,
   "section": "update-resource",
-  "heading": "8.4 Update resource",
+  "heading": "9.3 Update resource",
   "path": [
    "operations",
    "update-resource"
@@ -1214,12 +1250,12 @@
    "MUST",
    "OPTIONAL"
   ],
-  "text": "The update resource modifies the contents of an existing served resource by a PUT request (to replace the entire resource) or a PATCH request (to apply a partial modification). The client must have write access to the resource's URL to perform these operations. Note: This section describes updating a resource's primary content. To update its metadata, see Section 8.1 Resource metadata. LWS servers MUST handle PUT and PATCH requests on resource URIs as modifications to the resource content only, with no default impact on the associated linkset resource. To optionally update both content and metadata in a single atomic operation, clients MAY include Link headers in the PUT/PATCH request to the resource URI and specify the preference 'Prefer: set-linkset' (as defined in [RFC7240]). In this case, the server MUST interpret the provided Link headers as a replacement (for PUT) or partial update (for PATCH) to the linkset, in addition to applying the content changes. This behavior is OPTIONAL for servers but, if supported, MUST be invoked explicitly via the Prefer header to prevent unintentional metadata overwrites. Servers that do not support combined updates MUST ignore the preference or respond with 501 Not Implemented."
+  "text": "The update resource modifies the contents of an existing served resource by a PUT request (to replace the entire resource) or a PATCH request (to apply a partial modification). The client must have write access to the resource's URL to perform these operations. Note: This section describes updating a resource's primary content. To update its metadata, see Section 8. Metadata. LWS servers MUST handle PUT and PATCH requests on resource URIs as modifications to the resource content only, with no default impact on the associated linkset resource. To optionally update both content and metadata in a single atomic operation, clients MAY include Link headers in the PUT/PATCH request to the resource URI and specify the preference 'Prefer: set-linkset' (as defined in [RFC7240]). In this case, the server MUST interpret the provided Link headers as a replacement (for PUT) or partial update (for PATCH) to the linkset, in addition to applying the content changes. This behavior is OPTIONAL for servers but, if supported, MUST be invoked explicitly via the Prefer header to prevent unintentional metadata overwrites. Servers that do not support combined updates MUST ignore the preference or respond with 501 Not Implemented."
  },
  {
-  "i": 72,
+  "i": 74,
   "section": "update-resource",
-  "heading": "8.4 Update resource",
+  "heading": "9.3 Update resource",
   "path": [
    "operations",
    "update-resource"
@@ -1233,9 +1269,9 @@
   "text": "PUT (replace full resource) – Send PUT to the resource URI with new full content in the body and matching Content-Type (generally consistent with existing type). PUT is idempotent for existing resources. Clients SHOULD use conditional requests as defined in [RFC9110] to avoid overwriting concurrent changes."
  },
  {
-  "i": 73,
+  "i": 75,
   "section": "update-resource",
-  "heading": "8.4 Update resource",
+  "heading": "9.3 Update resource",
   "path": [
    "operations",
    "update-resource"
@@ -1249,9 +1285,9 @@
   "text": "PATCH (partial update) – The HTTP PATCH method [RFC5789] allows a client to specify partial modifications to a resource, rather than sending the whole new content. This is useful for large resources where sending the entire content would be inefficient if only a small part changed, or for concurrent editing where you want to apply specific changes. LWS server MUST minimally support JSON Patch (application/json-patch+json) as defined in [RFC6902]."
  },
  {
-  "i": 74,
+  "i": 76,
   "section": "update-resource",
-  "heading": "8.4 Update resource",
+  "heading": "9.3 Update resource",
   "path": [
    "operations",
    "update-resource"
@@ -1266,9 +1302,9 @@
   "text": "Conditional Requests for Metadata Because a resource's metadata can be modified by multiple actors, preventing concurrent overwrites is important. Servers and clients SHOULD use conditional requests as defined in [RFC9110] for PUT and PATCH operations on a linkset resource. When a server receives a conditional request for which the precondition fails, it MUST reject the request with a 412 Precondition Failed status code. Example (PUT to replace a linkset): A client first fetches the linkset."
  },
  {
-  "i": 75,
+  "i": 77,
   "section": "delete-resource",
-  "heading": "8.5 Delete resource",
+  "heading": "9.4 Delete resource",
   "path": [
    "operations",
    "delete-resource"
@@ -1282,9 +1318,9 @@
   "text": "The DELETE request targets the URI of the resource or container to remove. Clients MAY include an If-Match header with an ETag for concurrency checks."
  },
  {
-  "i": 76,
+  "i": 78,
   "section": "delete-resource",
-  "heading": "8.5 Delete resource",
+  "heading": "9.4 Delete resource",
   "path": [
    "operations",
    "delete-resource"
@@ -1299,9 +1335,9 @@
   "text": "Deletion and Containment: When a resource is deleted, the server MUST atomically remove it from its parent container's items list. The parent container's totalItems count SHOULD be updated accordingly."
  },
  {
-  "i": 77,
+  "i": 79,
   "section": "delete-resource",
-  "heading": "8.5 Delete resource",
+  "heading": "9.4 Delete resource",
   "path": [
    "operations",
    "delete-resource"
@@ -1316,9 +1352,9 @@
   "text": "For container resources, the server defaults to non-recursive deletion. If the container is not empty and recursion is not requested, the server MUST reject the request with 409 Conflict. Servers MAY support recursive deletion of all contained resources within the container that is being deleted. Clients MUST use the Depth: infinity header to request for a recursive delete, as defined in [RFC4918]."
  },
  {
-  "i": 78,
+  "i": 80,
   "section": "delete-resource",
-  "heading": "8.5 Delete resource",
+  "heading": "9.4 Delete resource",
   "path": [
    "operations",
    "delete-resource"
@@ -1333,9 +1369,9 @@
   "text": "On success, the server MUST respond with 204 No Content. Servers SHOULD support conditional requests, as defined in [RFC9110]."
  },
  {
-  "i": 79,
+  "i": 81,
   "section": "delete-resource",
-  "heading": "8.5 Delete resource",
+  "heading": "9.4 Delete resource",
   "path": [
    "operations",
    "delete-resource"
@@ -1350,9 +1386,9 @@
   "text": "If the client lacks authorization, the server MUST return 403 Forbidden (if the client's identity is known but permissions are insufficient) or 401 Unauthorized (if no valid authentication is provided). In cases where revealing resource existence poses a security risk, the server MAY return 404 Not Found instead."
  },
  {
-  "i": 80,
+  "i": 82,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1364,12 +1400,12 @@
    "MUST",
    "MUST NOT"
   ],
-  "text": "Server support: The up link is managed by the server, and servers are not required to allow clients to modify it, as described in 8.1 Resource metadata. A server that allows clients to modify the up link of a resource, and thereby to move resources between containers, MUST describe a MoveResource capability in its storage description, as described in 5.1.3 Storage Capabilities, and MUST implement the requirements in this section. A server that does not allow it MUST reject the request with an appropriate 4xx status code, such as 409 Conflict, and MUST NOT describe a MoveResource capability."
+  "text": "Server support: The up link is managed by the server, and servers are not required to allow clients to modify it, as described in 8. Metadata. A server that allows clients to modify the up link of a resource, and thereby to move resources between containers, MUST describe a MoveResource capability in its storage description, as described in 5.1.3 Storage Capabilities, and MUST implement the requirements in this section. A server that does not allow it MUST reject the request with an appropriate 4xx status code, such as 409 Conflict, and MUST NOT describe a MoveResource capability."
  },
  {
-  "i": 81,
+  "i": 83,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1382,12 +1418,12 @@
    "MUST",
    "SHOULD"
   ],
-  "text": "Requesting a move: A client moves a resource by applying a partial update to the resource's linkset resource, replacing the target of the up link with the identifier of the destination container. As required by 8.1 Resource metadata, servers MUST support application/json-patch+json [RFC6902] for this update. As for any modification of a linkset resource, clients SHOULD make the request conditional by including an If-Match header field carrying the current ETag of the linkset resource, as described in 8.4 Update resource; servers MAY require a conditional request and reject an unconditional one with 428 Precondition Required."
+  "text": "Requesting a move: A client moves a resource by applying a partial update to the resource's linkset resource, replacing the target of the up link with the identifier of the destination container. As required by 8. Metadata, servers MUST support application/json-patch+json [RFC6902] for this update. As for any modification of a linkset resource, clients SHOULD make the request conditional by including an If-Match header field carrying the current ETag of the linkset resource, as described in 9.3 Update resource; servers MAY require a conditional request and reject an unconditional one with 428 Precondition Required."
  },
  {
-  "i": 82,
+  "i": 84,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1401,9 +1437,9 @@
   "text": "The destination MUST be an existing container. Servers MUST reject a patch that would set the target of the up link to anything other than an existing container with an appropriate 4xx status code, such as 409 Conflict. Servers MUST likewise reject a patch that would leave the resource without an up link, as every non-root resource is reachable from the storage root."
  },
  {
-  "i": 83,
+  "i": 85,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1417,9 +1453,9 @@
   "text": "This specification does not restrict the destination to the storage that holds the resource being moved. However, servers are not required to support moving a resource to a container in a different storage, and MAY reject such a patch with an appropriate 4xx status code, such as 409 Conflict. A server that accepts such a patch remains subject to the other requirements in this section, including the requirement to apply the change atomically."
  },
  {
-  "i": 84,
+  "i": 86,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1434,9 +1470,9 @@
   "text": "Effect on containment: On a successful update, the server MUST atomically remove the resource from the items list of its former parent container and add it to the items list of the destination container. The totalItems count of both containers SHOULD be updated accordingly, and the ETag of both containers MUST be updated to reflect the change."
  },
  {
-  "i": 85,
+  "i": 87,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1450,9 +1486,9 @@
   "text": "The content of the moved resource and its user-defined metadata are unaffected by the move. Servers MUST preserve the links in the linkset resource that the client is not permitted to modify, including server-managed links such as linkset and type. Auxiliary resources whose lifetime is bound to the moved resource remain bound to it after the move."
  },
  {
-  "i": 86,
+  "i": 88,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1467,9 +1503,9 @@
   "text": "Servers MUST reject an update that would violate the containment integrity requirements in 6. Logical Resource Organization with an appropriate 4xx status code, such as 409 Conflict. In particular, a container MUST NOT be moved into itself or into one of its own descendants, as this would introduce a cycle in the containment hierarchy."
  },
  {
-  "i": 87,
+  "i": 89,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1484,9 +1520,9 @@
   "text": "Identity of the moved resource: The URI of a resource is independent of its position in the containment hierarchy, as described in 6. Logical Resource Organization. Servers SHOULD therefore preserve the identifier of a moved resource, so that existing links to it remain valid, and SHOULD declare whether they do so with the preservesIdentifier property of the MoveResource capability. In the absence of that property, clients MUST NOT assume that identifiers are preserved."
  },
  {
-  "i": 88,
+  "i": 90,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1501,9 +1537,9 @@
   "text": "A server that does not preserve the identifier of a moved resource MUST respond with 200 OK and a representation of the updated linkset resource whose anchor is the new identifier of the resource, and MUST include a Content-Location header field carrying the new identifier of the linkset resource itself. Such a server SHOULD respond to subsequent requests on the previous identifiers of the resource and of its auxiliary resources with 301 Moved Permanently, including a Location header field pointing at the new identifier."
  },
  {
-  "i": 89,
+  "i": 91,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1519,9 +1555,9 @@
   "text": "Moving containers: Servers MAY support changing the up link of a container, and MUST indicate that they do so by including Container in the appliesTo property of the MoveResource capability. When a container is moved, its descendants move with it, and their identifiers are subject to the same requirements as the identifier of the moved container. A server that supports moving data resources but not containers MUST reject such a request with an appropriate 4xx status code, such as 409 Conflict, and MUST NOT include Container in the appliesTo property."
  },
  {
-  "i": 90,
+  "i": 92,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1535,9 +1571,9 @@
   "text": "Authorization: A server MUST NOT apply a change to an up link unless the requesting agent is authorized both to perform the delete resource operation on the resource being moved and to perform the create resource operation in the destination container."
  },
  {
-  "i": 91,
+  "i": 93,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1549,12 +1585,12 @@
    "MUST",
    "MUST NOT"
   ],
-  "text": "When a container is moved, the container is the only resource whose parent changes: its descendants keep their position relative to one another, and, where the server preserves identifiers, keep their identifiers as well. The agent is therefore not required to be authorized to recreate each descendant in the destination. The policies that apply to those descendants may nevertheless change, because access is frequently governed in terms of position in the containment hierarchy. For this reason, the authorization required to move a container is the authorization required to delete it recursively, as described in 8.5 Delete resource, together with the authorization to create in the destination container. A server MUST evaluate that authorization for the whole subtree before applying the change, and MUST NOT apply the change partially."
+  "text": "When a container is moved, the container is the only resource whose parent changes: its descendants keep their position relative to one another, and, where the server preserves identifiers, keep their identifiers as well. The agent is therefore not required to be authorized to recreate each descendant in the destination. The policies that apply to those descendants may nevertheless change, because access is frequently governed in terms of position in the containment hierarchy. For this reason, the authorization required to move a container is the authorization required to delete it recursively, as described in 9.4 Delete resource, together with the authorization to create in the destination container. A server MUST evaluate that authorization for the whole subtree before applying the change, and MUST NOT apply the change partially."
  },
  {
-  "i": 92,
+  "i": 94,
   "section": "moving-resources",
-  "heading": "8.6 Moving resources between containers",
+  "heading": "9.5 Moving resources between containers",
   "path": [
    "operations",
    "moving-resources"
@@ -1565,12 +1601,12 @@
   "keywords": [
    "SHOULD"
   ],
-  "text": "Notifications: A server that advertises support for moving resources and emits notifications SHOULD describe a successful move with a single Move activity, as described in 9.2.3 Activity Types, rather than with a separate Delete and Create activity."
+  "text": "Notifications: A server that advertises support for moving resources and emits notifications SHOULD describe a successful move with a single Move activity, as described in 10.2.3 Activity Types, rather than with a separate Delete and Create activity."
  },
  {
-  "i": 93,
+  "i": 95,
   "section": "summary-of-http-status-mappings",
-  "heading": "8.7 Summary of HTTP Status Mappings",
+  "heading": "9.6 Summary of HTTP Status Mappings",
   "path": [
    "operations",
    "summary-of-http-status-mappings"
@@ -1584,9 +1620,9 @@
   "text": "No response body. Indicates the resource was deleted or the request succeeded and there's nothing else to say. Servers MAY use 410 Gone for permanent deletions."
  },
  {
-  "i": 94,
+  "i": 96,
   "section": "summary-of-http-status-mappings",
-  "heading": "8.7 Summary of HTTP Status Mappings",
+  "heading": "9.6 Summary of HTTP Status Mappings",
   "path": [
    "operations",
    "summary-of-http-status-mappings"
@@ -1600,9 +1636,9 @@
   "text": "Error details explaining what was wrong. Servers SHOULD use the standard format defined in [RFC9457] for structured error responses, such as a JSON object with fields like \"type\", \"title\", \"status\", \"detail\", and \"instance\"."
  },
  {
-  "i": 95,
+  "i": 97,
   "section": "summary-of-http-status-mappings",
-  "heading": "8.7 Summary of HTTP Status Mappings",
+  "heading": "9.6 Summary of HTTP Status Mappings",
   "path": [
    "operations",
    "summary-of-http-status-mappings"
@@ -1616,9 +1652,9 @@
   "text": "A server that does not want to reveal whether a resource exists to a client that is not permitted to access it MAY respond with 404 Not Found instead of 403 Forbidden, as described in [RFC9110]."
  },
  {
-  "i": 96,
+  "i": 98,
   "section": "notification-discovery",
-  "heading": "9.1 Notification Discovery",
+  "heading": "10.1 Notification Discovery",
   "path": [
    "notifications",
    "notification-discovery"
@@ -1633,9 +1669,9 @@
   "text": "A storage MAY support notifications. A storage that supports notifications MUST advertise a service object in the service array of its storage description resource with type equal to NotificationService."
  },
  {
-  "i": 97,
+  "i": 99,
   "section": "notification-discovery",
-  "heading": "9.1 Notification Discovery",
+  "heading": "10.1 Notification Discovery",
   "path": [
    "notifications",
    "notification-discovery"
@@ -1649,9 +1685,9 @@
   "text": "The service object MUST include a serviceEndpoint property whose value is the URI of the subscription endpoint. The service object MUST include a subscriptionType property whose value is an array of strings, each identifying a supported subscription type."
  },
  {
-  "i": 98,
+  "i": 100,
   "section": "notification-discovery",
-  "heading": "9.1 Notification Discovery",
+  "heading": "10.1 Notification Discovery",
   "path": [
    "notifications",
    "notification-discovery"
@@ -1665,9 +1701,9 @@
   "text": "Additional properties MAY be present on the service object."
  },
  {
-  "i": 99,
+  "i": 101,
   "section": "envelope-properties",
-  "heading": "9.2.1 Envelope Properties",
+  "heading": "10.2.1 Envelope Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1683,9 +1719,9 @@
   "text": "type — REQUIRED. The value MUST be the string Notification."
  },
  {
-  "i": 100,
+  "i": 102,
   "section": "envelope-properties",
-  "heading": "9.2.1 Envelope Properties",
+  "heading": "10.2.1 Envelope Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1700,9 +1736,9 @@
   "text": "storage — REQUIRED. A URI identifying the LWS storage with which the notification is associated."
  },
  {
-  "i": 101,
+  "i": 103,
   "section": "envelope-properties",
-  "heading": "9.2.1 Envelope Properties",
+  "heading": "10.2.1 Envelope Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1714,12 +1750,12 @@
   "keywords": [
    "REQUIRED"
   ],
-  "text": "activity — REQUIRED. A JSON object or an array of JSON objects, each conforming to the Activity Streams 2.0 data model, describing the event or events that occurred. See 9.2.2 Activity Properties."
+  "text": "activity — REQUIRED. A JSON object or an array of JSON objects, each conforming to the Activity Streams 2.0 data model, describing the event or events that occurred. See 10.2.2 Activity Properties."
  },
  {
-  "i": 102,
+  "i": 104,
   "section": "activity-properties",
-  "heading": "9.2.2 Activity Properties",
+  "heading": "10.2.2 Activity Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1734,9 +1770,9 @@
   "text": "Each activity object within the activity property MUST conform to the Activity Streams 2.0 data model and MUST include the following properties:"
  },
  {
-  "i": 103,
+  "i": 105,
   "section": "activity-properties",
-  "heading": "9.2.2 Activity Properties",
+  "heading": "10.2.2 Activity Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1751,9 +1787,9 @@
   "text": "id — REQUIRED. A string uniquely identifying the activity."
  },
  {
-  "i": 104,
+  "i": 106,
   "section": "activity-properties",
-  "heading": "9.2.2 Activity Properties",
+  "heading": "10.2.2 Activity Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1768,9 +1804,9 @@
   "text": "type — REQUIRED. An array of strings containing at least one Activity Streams 2.0 activity type."
  },
  {
-  "i": 105,
+  "i": 107,
   "section": "activity-properties",
-  "heading": "9.2.2 Activity Properties",
+  "heading": "10.2.2 Activity Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1785,9 +1821,9 @@
   "text": "id — REQUIRED. The URI of the resource."
  },
  {
-  "i": 106,
+  "i": 108,
   "section": "activity-properties",
-  "heading": "9.2.2 Activity Properties",
+  "heading": "10.2.2 Activity Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1803,9 +1839,9 @@
   "text": "type — REQUIRED. An array of strings containing at least one resource type. Values defined by this specification include Container and DataResource. Additional type values MAY be included."
  },
  {
-  "i": 107,
+  "i": 109,
   "section": "activity-properties",
-  "heading": "9.2.2 Activity Properties",
+  "heading": "10.2.2 Activity Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1821,9 +1857,9 @@
   "text": "object — REQUIRED. A JSON object identifying the resource that the notification is about. The object MUST include the following properties:"
  },
  {
-  "i": 108,
+  "i": 110,
   "section": "activity-properties",
-  "heading": "9.2.2 Activity Properties",
+  "heading": "10.2.2 Activity Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1838,9 +1874,9 @@
   "text": "published — REQUIRED. A datetime value conforming to [RFC3339] indicating when the activity occurred."
  },
  {
-  "i": 109,
+  "i": 111,
   "section": "activity-properties",
-  "heading": "9.2.2 Activity Properties",
+  "heading": "10.2.2 Activity Properties",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1855,9 +1891,9 @@
   "text": "The following properties are OPTIONAL:"
  },
  {
-  "i": 110,
+  "i": 112,
   "section": "activity-types",
-  "heading": "9.2.3 Activity Types",
+  "heading": "10.2.3 Activity Types",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1872,9 +1908,9 @@
   "text": "A server MUST support the following Activity Streams 2.0 activity types to indicate Storage Resource changes:"
  },
  {
-  "i": 111,
+  "i": 113,
   "section": "activity-types",
-  "heading": "9.2.3 Activity Types",
+  "heading": "10.2.3 Activity Types",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1886,12 +1922,12 @@
   "keywords": [
    "MUST"
   ],
-  "text": "A server that allows clients to move resources between containers, as described in 8.6 Moving resources between containers, MUST support the following activity type:"
+  "text": "A server that allows clients to move resources between containers, as described in 9.5 Moving resources between containers, MUST support the following activity type:"
  },
  {
-  "i": 112,
+  "i": 114,
   "section": "activity-types",
-  "heading": "9.2.3 Activity Types",
+  "heading": "10.2.3 Activity Types",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1906,9 +1942,9 @@
   "text": "Other activity types MAY also be supported."
  },
  {
-  "i": 113,
+  "i": 115,
   "section": "batching",
-  "heading": "9.2.4 Batching Notifications",
+  "heading": "10.2.4 Batching Notifications",
   "path": [
    "notifications",
    "notification-data-model",
@@ -1923,9 +1959,9 @@
   "text": "A server MAY combine multiple activities into a single notification envelope by providing an array of activity objects as the value of the activity property."
  },
  {
-  "i": 114,
+  "i": 116,
   "section": "subscriptions",
-  "heading": "9.3 Subscriptions",
+  "heading": "10.3 Subscriptions",
   "path": [
    "notifications",
    "subscriptions"
@@ -1939,9 +1975,9 @@
   "text": "To receive notifications, a subscriber creates a subscription by sending an authenticated POST request to the serviceEndpoint of the NotificationService. The request body MUST use the application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\" media type [JSON-LD11] and conform to the LWS profile."
  },
  {
-  "i": 115,
+  "i": 117,
   "section": "subscription-request",
-  "heading": "9.3.1 Subscription Request",
+  "heading": "10.3.1 Subscription Request",
   "path": [
    "notifications",
    "subscriptions",
@@ -1956,9 +1992,9 @@
   "text": "A subscription request MUST contain the following fields:"
  },
  {
-  "i": 116,
+  "i": 118,
   "section": "subscription-request",
-  "heading": "9.3.1 Subscription Request",
+  "heading": "10.3.1 Subscription Request",
   "path": [
    "notifications",
    "subscriptions",
@@ -1974,9 +2010,9 @@
   "text": "type — REQUIRED. A string identifying the subscription type. The value MUST be one of the types listed in the subscriptionType array of the NotificationService."
  },
  {
-  "i": 117,
+  "i": 119,
   "section": "subscription-request",
-  "heading": "9.3.1 Subscription Request",
+  "heading": "10.3.1 Subscription Request",
   "path": [
    "notifications",
    "subscriptions",
@@ -1991,9 +2027,9 @@
   "text": "topic — REQUIRED. An array of URIs identifying the resources included in the subscription."
  },
  {
-  "i": 118,
+  "i": 120,
   "section": "subscription-request",
-  "heading": "9.3.1 Subscription Request",
+  "heading": "10.3.1 Subscription Request",
   "path": [
    "notifications",
    "subscriptions",
@@ -2008,9 +2044,9 @@
   "text": "A subscription request MAY contain additional fields as required by the specific subscription type."
  },
  {
-  "i": 119,
+  "i": 121,
   "section": "subscription-authorization",
-  "heading": "9.3.3 Subscription Authorization",
+  "heading": "10.3.3 Subscription Authorization",
   "path": [
    "notifications",
    "subscriptions",
@@ -2025,9 +2061,9 @@
   "text": "A server MUST enforce resource authorization when creating a subscription. If a subscriber does not have the equivalent of read access to all resources listed in the topic array, the server MUST reject the subscription request."
  },
  {
-  "i": 120,
+  "i": 122,
   "section": "subscription-authorization",
-  "heading": "9.3.3 Subscription Authorization",
+  "heading": "10.3.3 Subscription Authorization",
   "path": [
    "notifications",
    "subscriptions",
@@ -2043,9 +2079,9 @@
   "text": "Authorization MUST also be enforced at notification delivery time. A server MUST NOT deliver a notification about a resource that the subscriber is not authorized to read at the time the event occurs. This applies to all resources within the scope of a subscription, including resources in subcontainers."
  },
  {
-  "i": 121,
+  "i": 123,
   "section": "subscription-authorization",
-  "heading": "9.3.3 Subscription Authorization",
+  "heading": "10.3.3 Subscription Authorization",
   "path": [
    "notifications",
    "subscriptions",
@@ -2061,9 +2097,9 @@
   "text": "If the subscriber's access to a resource or container within the scope of a subscription is revoked after the subscription is created, the server MUST stop delivering notifications for the affected resources. The server SHOULD NOT terminate the entire subscription unless the subscriber has lost access to all resources in the topic array."
  },
  {
-  "i": 122,
+  "i": 124,
   "section": "subscription-response",
-  "heading": "9.3.4 Subscription Response",
+  "heading": "10.3.4 Subscription Response",
   "path": [
    "notifications",
    "subscriptions",
@@ -2078,9 +2114,9 @@
   "text": "The response to a successful subscription creation request MUST use the application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\" media type, conform to the LWS profile, and MUST contain the following fields:"
  },
  {
-  "i": 123,
+  "i": 125,
   "section": "subscription-response",
-  "heading": "9.3.4 Subscription Response",
+  "heading": "10.3.4 Subscription Response",
   "path": [
    "notifications",
    "subscriptions",
@@ -2095,9 +2131,9 @@
   "text": "type — REQUIRED. A string equal to the subscription type from the request."
  },
  {
-  "i": 124,
+  "i": 126,
   "section": "subscription-response",
-  "heading": "9.3.4 Subscription Response",
+  "heading": "10.3.4 Subscription Response",
   "path": [
    "notifications",
    "subscriptions",
@@ -2112,9 +2148,9 @@
   "text": "subscription — REQUIRED. A URL representing the subscription."
  },
  {
-  "i": 125,
+  "i": 127,
   "section": "notification-subscription-type-identifier",
-  "heading": "9.3.5 Subscription Type Identifiers",
+  "heading": "10.3.5 Subscription Type Identifiers",
   "path": [
    "notifications",
    "subscriptions",
@@ -2129,9 +2165,9 @@
   "text": "Each notification suite MUST be associated with a subscription type string. The subscription type string is used in the subscriptionType array of a NotificationService and in the type field of a subscription request."
  },
  {
-  "i": 126,
+  "i": 128,
   "section": "lws-media-type-0",
-  "heading": "10.1 LWS Media Type",
+  "heading": "11.1 LWS Media Type",
   "path": [
    "lws-media-type",
    "lws-media-type-0"
@@ -2145,9 +2181,9 @@
   "text": "An LWS storage description MUST be serializable with the media type application/cid [CID-1.0]. A storage description is a W3C Controlled Identifier document that describes an LWS storage with terms from the LWS vocabulary as defined in the LWS context."
  },
  {
-  "i": 127,
+  "i": 129,
   "section": "lws-media-type-0",
-  "heading": "10.1 LWS Media Type",
+  "heading": "11.1 LWS Media Type",
   "path": [
    "lws-media-type",
    "lws-media-type-0"
@@ -2161,9 +2197,9 @@
   "text": "An LWS container representation MUST support the media type application/ld+json [JSON-LD11] with the LWS profile, that is, application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"."
  },
  {
-  "i": 128,
+  "i": 130,
   "section": "content-negotiation",
-  "heading": "10.1.2 Content Negotiation",
+  "heading": "11.1.2 Content Negotiation",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2178,9 +2214,9 @@
   "text": "Servers MUST honor requests for application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\" on containers, and MUST set the Content-Type response header to the media type of the selected representation, including any profile parameter."
  },
  {
-  "i": 129,
+  "i": 131,
   "section": "content-negotiation",
-  "heading": "10.1.2 Content Negotiation",
+  "heading": "11.1.2 Content Negotiation",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2196,9 +2232,9 @@
   "text": "A client requests a representation in the LWS profile by including the LWS profile URI in the profile parameter of an RDF media type. RDF media types that define this parameter include application/ld+json [JSON-LD11], text/turtle [RDF12-TURTLE], application/trig [RDF12-TRIG], application/n-triples [RDF12-N-TRIPLES], and application/n-quads [RDF12-N-QUADS]. If the server selects such a media type, the response MUST conform to the LWS profile, and its Content-Type MUST include the same profile parameter. A server MUST NOT select such a media type if it cannot produce a representation in the LWS profile in it."
  },
  {
-  "i": 130,
+  "i": 132,
   "section": "content-negotiation",
-  "heading": "10.1.2 Content Negotiation",
+  "heading": "11.1.2 Content Negotiation",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2213,9 +2249,9 @@
   "text": "When the selected representation depends on the request's Accept header, responses SHOULD include a Vary: Accept header [RFC9110]."
  },
  {
-  "i": 131,
+  "i": 133,
   "section": "pagination",
-  "heading": "10.1.3 Pagination",
+  "heading": "11.1.3 Pagination",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2230,9 +2266,9 @@
   "text": "Certain composite resources, like containers, may hold a large number of resources. To allow clients to retrieve listings incrementally, servers SHOULD support pagination for containers whose membership exceeds a server-determined threshold."
  },
  {
-  "i": 132,
+  "i": 134,
   "section": "pagination-link-relations",
-  "heading": "10.1.3.2 Pagination Link Relations",
+  "heading": "11.1.3.2 Pagination Link Relations",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2248,9 +2284,9 @@
   "text": "rel=\"first\": The URI of the first page of results. MUST be present on paginated responses."
  },
  {
-  "i": 133,
+  "i": 135,
   "section": "pagination-link-relations",
-  "heading": "10.1.3.2 Pagination Link Relations",
+  "heading": "11.1.3.2 Pagination Link Relations",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2266,9 +2302,9 @@
   "text": "rel=\"last\": The URI of the last page of results. MAY be present on paginated responses."
  },
  {
-  "i": 134,
+  "i": 136,
   "section": "pagination-link-relations",
-  "heading": "10.1.3.2 Pagination Link Relations",
+  "heading": "11.1.3.2 Pagination Link Relations",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2284,9 +2320,9 @@
   "text": "rel=\"next\": The URI of the next page of results. MUST be present when there are subsequent pages. MUST be omitted on the last page."
  },
  {
-  "i": 135,
+  "i": 137,
   "section": "pagination-link-relations",
-  "heading": "10.1.3.2 Pagination Link Relations",
+  "heading": "11.1.3.2 Pagination Link Relations",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2303,9 +2339,9 @@
   "text": "rel=\"prev\": The URI of the previous page of results. MAY be present when there are preceding pages. MUST be omitted on the first page."
  },
  {
-  "i": 136,
+  "i": 138,
   "section": "pagination-link-relations",
-  "heading": "10.1.3.2 Pagination Link Relations",
+  "heading": "11.1.3.2 Pagination Link Relations",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2322,9 +2358,9 @@
   "text": "All pagination URIs are opaque to the client. Clients SHOULD NOT construct or modify pagination URIs; they SHOULD use the URIs provided by the server."
  },
  {
-  "i": 137,
+  "i": 139,
   "section": "requesting-pages",
-  "heading": "10.1.3.3 Requesting Pages",
+  "heading": "11.1.3.3 Requesting Pages",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2340,9 +2376,9 @@
   "text": "A client requests the composite resource's URI to obtain the first page. The response includes pagination Link headers that the client follows to retrieve subsequent pages. Servers MAY also support direct access to specific pages via the pagination URIs obtained during a previous scan."
  },
  {
-  "i": 138,
+  "i": 140,
   "section": "requesting-pages",
-  "heading": "10.1.3.3 Requesting Pages",
+  "heading": "11.1.3.3 Requesting Pages",
   "path": [
    "lws-media-type",
    "lws-media-type-0",
@@ -2359,9 +2395,9 @@
   "text": "When a paginated response is returned, the server MUST respond with 200 OK. The totalItems property in the response body SHOULD reflect the total number of items across all pages, not just the current page."
  },
  {
-  "i": 139,
+  "i": 141,
   "section": "security-notifications",
-  "heading": "14.2 Notifications",
+  "heading": "15.2 Notifications",
   "path": [
    "security-considerations",
    "security-notifications"
@@ -2375,9 +2411,9 @@
   "text": "Information Disclosure: Notifications may reveal the existence or modification patterns of resources. Access control on subscriptions and on individual notification delivery MUST be consistent with access control on the underlying resources."
  },
  {
-  "i": 140,
+  "i": 142,
   "section": "security-moving-resources",
-  "heading": "14.3 Moving Resources Between Containers",
+  "heading": "15.3 Moving Resources Between Containers",
   "path": [
    "security-considerations",
    "security-moving-resources"
@@ -2388,12 +2424,12 @@
   "keywords": [
    "MUST"
   ],
-  "text": "Privilege Combination: Moving a resource combines the effects of a delete in the source container and a create in the destination container. Servers MUST evaluate both authorizations, as required by 8.6 Moving resources between containers; evaluating only the authorization to update the metadata of the resource would allow an agent to place resources in containers they cannot write to, or to remove resources from containers they cannot delete from."
+  "text": "Privilege Combination: Moving a resource combines the effects of a delete in the source container and a create in the destination container. Servers MUST evaluate both authorizations, as required by 9.5 Moving resources between containers; evaluating only the authorization to update the metadata of the resource would allow an agent to place resources in containers they cannot write to, or to remove resources from containers they cannot delete from."
  },
  {
-  "i": 141,
+  "i": 143,
   "section": "security-moving-resources",
-  "heading": "14.3 Moving Resources Between Containers",
+  "heading": "15.3 Moving Resources Between Containers",
   "path": [
    "security-considerations",
    "security-moving-resources"
@@ -2405,12 +2441,12 @@
    "MUST",
    "MUST NOT"
   ],
-  "text": "Moving Containers: Moving a container moves its descendants, which may include resources the requesting agent is not aware of. Although the parent of those descendants does not change, the policies that apply to them may, so servers that support moving containers MUST evaluate the authorization required for a recursive delete of the moved subtree, as required by 8.6 Moving resources between containers, and MUST NOT partially apply a move whose authorization fails for part of the subtree."
+  "text": "Moving Containers: Moving a container moves its descendants, which may include resources the requesting agent is not aware of. Although the parent of those descendants does not change, the policies that apply to them may, so servers that support moving containers MUST evaluate the authorization required for a recursive delete of the moved subtree, as required by 9.5 Moving resources between containers, and MUST NOT partially apply a move whose authorization fails for part of the subtree."
  },
  {
-  "i": 142,
+  "i": 144,
   "section": "security-moving-resources",
-  "heading": "14.3 Moving Resources Between Containers",
+  "heading": "15.3 Moving Resources Between Containers",
   "path": [
    "security-considerations",
    "security-moving-resources"
@@ -2425,9 +2461,9 @@
   "text": "Relaxing Server-Managed Metadata: Describing a MoveResource capability makes the up link, which servers otherwise maintain themselves, writable by clients. Servers SHOULD describe the capability only where their deployment requires it, SHOULD restrict its appliesTo property to the resource types they need to support, and MUST continue to preserve the links a client is not permitted to modify."
  },
  {
-  "i": 143,
+  "i": 145,
   "section": "privacy-notifications",
-  "heading": "15.1 Notifications",
+  "heading": "16.1 Notifications",
   "path": [
    "privacy-considerations",
    "privacy-notifications"
@@ -2441,9 +2477,9 @@
   "text": "Activity Tracking: Notifications inherently reveal when resources change. Subscribers SHOULD only receive notifications for resources they are authorized to access."
  },
  {
-  "i": 144,
+  "i": 146,
   "section": "privacy-notifications",
-  "heading": "15.1 Notifications",
+  "heading": "16.1 Notifications",
   "path": [
    "privacy-considerations",
    "privacy-notifications"
@@ -2458,9 +2494,9 @@
   "text": "Actor Disclosure: Including the actor property in notifications reveals who made changes. This may be inappropriate in some contexts. The actor property SHOULD be omitted by default. Servers MAY make its inclusion configurable."
  },
  {
-  "i": 145,
+  "i": 147,
   "section": "privacy-moving-resources",
-  "heading": "15.2 Moving Resources Between Containers",
+  "heading": "16.2 Moving Resources Between Containers",
   "path": [
    "privacy-considerations",
    "privacy-moving-resources"

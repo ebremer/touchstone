@@ -1,0 +1,1206 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="generator" content="ReSpec 37.8.3">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<style>
+span.example-title{text-transform:none}:is(aside,div).example,div.illegal-example{clear:both;margin:1em 0;padding:.5em;position:relative}div.illegal-example{color:red}div.illegal-example p{color:#000}aside.example div.example{background:#fff;border-color:#999;border-left-width:.1em}
+</style>
+<style>
+.issue-label{text-transform:initial}.warning>p:first-child{margin-top:0}.warning{border-left-style:solid;border-left-width:.5em;padding:.5em}span.warning{padding:.1em .5em .15em}.issue.closed span.issue-number{text-decoration:line-through}.issue.closed span.issue-number:after{content:" (Closed)";font-size:smaller}#issue-summary li.closed{text-decoration:line-through}#issue-summary li.closed .closed-status{font-size:smaller}.warning{border-color:#f11;border-color:var(--warning-border,#f11);background:#fbe9e9;background:var(--warning-bg,#fbe9e9);color:var(--text,black);border-style:solid;border-width:.2em}.warning-title:before{content:"⚠";float:left;margin-top:-.3em;padding-right:.3em;font-size:1.3em}li.task-list-item{list-style:none}input.task-list-item-checkbox{vertical-align:middle;margin:0 .35em .25em -1.6em}.issue a.respec-gh-label{text-transform:none;border:none;border-radius:4px;margin:0 2px;padding:5px;font-size:10px;font-weight:700;text-decoration:none;display:inline-block;position:relative;bottom:2px}
+</style>
+<style>
+dfn{cursor:pointer}.dfn-panel{z-index:35;background:#fff;background:var(--indextable-hover-bg,#fff);color:var(--text,black);min-width:300px;max-width:500px;box-shadow:0 1em 3em -.4em #0000004d,0 0 1px 1px #0000000d;box-shadow:0 1em 3em -.4em var(--tocsidebar-shadow,#0000004d), 0 0 1px 1px var(--tocsidebar-shadow,#0000000d);border-radius:2px;margin-top:.6em;padding:.5em .75em;font-family:Helvetica Neue,sans-serif;font-size:small;position:absolute}.dfn-panel:not(.docked)>.caret{position:absolute;top:-9px}.dfn-panel:not(.docked)>.caret:before,.dfn-panel:not(.docked)>.caret:after{content:"";border:10px solid #0000;border-top:0;border-bottom-color:#fff;border-bottom-color:var(--indextable-hover-bg,#fff);position:absolute;top:0}.dfn-panel:not(.docked)>.caret:before{border-bottom:9px solid #a2a9b1;border-bottom-color:var(--indextable-hover-bg,#a2a9b1)}.dfn-panel *{margin:0}.dfn-panel b{color:var(--text,#000);margin-top:.25em;display:block}.dfn-panel ul a[href]{color:var(--text,#333)}.dfn-panel>div{display:flex}.dfn-panel a.self-link{margin-right:auto;font-weight:700}.dfn-panel .marker{text-align:center;white-space:nowrap;color:#040b1c;border-radius:.2em;margin-left:.5em;padding:.1em;font-size:90%}.dfn-panel .marker.dfn-exported{background:#d1edfd;box-shadow:0 0 0 .125em #1ca5f940}.dfn-panel .marker.idl-block,.dfn-panel .marker.cddl-block{background:#8ccbf2;box-shadow:0 0 0 .125em #0670b161}.dfn-panel a:not(:hover){border-bottom:none!important;text-decoration:none!important}.dfn-panel a[href]:hover{border-bottom-width:1px}.dfn-panel ul{padding:0}.dfn-panel li{margin-left:1em}.dfn-panel.docked{left:.5em;top:unset;max-width:calc(100vw - 2.4em);max-height:30vh;margin:0 auto;position:fixed;bottom:2em;overflow:auto}.dfn-panel .dfn-panel-lt{padding:0;list-style:none}.dfn-panel .dfn-panel-lt code{-webkit-user-select:all;user-select:all}.dfn-panel .dfn-panel-copy-btn{font:inherit;color:inherit;cursor:pointer;text-align:start;background:0 0;border:0;align-items:center;gap:.25em;padding:0;display:inline-flex}.dfn-panel .dfn-panel-copy-btn svg{box-sizing:content-box;border:1px solid color-mix(in srgb, currentColor 30%, transparent);fill:currentColor;opacity:0;border-radius:.2em;width:auto;height:.85em;padding:0 .2em;display:block}.dfn-panel .dfn-panel-lt li:hover .dfn-panel-copy-btn svg,.dfn-panel .dfn-panel-copy-btn:focus svg{opacity:1}.dfn-panel .dfn-panel-copy-btn:hover svg{background:color-mix(in srgb, currentColor 15%, transparent)}.dfn-panel .dfn-panel-copy-btn:active svg{background:color-mix(in srgb, currentColor 30%, transparent);box-shadow:inset 0 1px 2px color-mix(in srgb, currentColor 50%, transparent)}.respec-visually-hidden{clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}
+</style>
+    
+    
+<title>Linked Web Storage ODRL Access Profile 1.0</title>
+    
+<style id="respec-mainstyle">
+@keyframes pop{0%{transform:scale(1)}25%{opacity:.75;transform:scale(1.25)}to{transform:scale(1)}}a.internalDFN{color:inherit;border-bottom:1px solid #99c;text-decoration:none}a.externalDFN{color:inherit;border-bottom:1px dotted #ccc;text-decoration:none}a.bibref{text-decoration:none}.respec-offending-element:target{animation:.25s ease-in-out pop}.respec-offending-element,a[href].respec-offending-element{-webkit-text-decoration:underline wavy red;text-decoration:underline wavy red}@supports not ((-webkit-text-decoration:red wavy underline) or (text-decoration:red wavy underline)){.respec-offending-element:not(pre){display:inline-block}.respec-offending-element{background:url(data:image/gif;base64,R0lGODdhBAADAPEAANv///8AAP///wAAACwAAAAABAADAEACBZQjmIAFADs=) bottom repeat-x}}#references :target{background:#eaf3ff;animation:.4s ease-in-out pop}@media (prefers-color-scheme:dark){#references :target{background:#eaf3ff26}}body:has(input[name=color-scheme][value=dark]:checked) #references :target{background:#eaf3ff26}cite .bibref{font-style:italic}a[href].orcid{padding-left:4px;padding-right:4px}a[href].orcid>svg{margin-bottom:-2px}ul.tof,ol.tof{list-style:none}.caption{margin-top:.5em;font-style:italic}#issue-summary>ul{column-count:2}#issue-summary li{list-style:none}details.respec-tests-details{vertical-align:top;margin-left:1em;display:inline-block}details.respec-tests-details>*{padding-right:2em}details.respec-tests-details[open]{z-index:999999;background-color:#fff;border:thin solid #cad3e2;border-radius:.3em;padding-bottom:.5em;position:absolute}details.respec-tests-details[open]>summary{border-bottom:thin solid #cad3e2;margin-bottom:1em;padding-left:1em;line-height:2em}details.respec-tests-details>ul{width:100%;margin-top:-.3em}details.respec-tests-details>li{padding-left:1em}.self-link:hover{opacity:1;background-color:#0000;text-decoration:none}aside.example .marker>a.self-link{color:inherit}.header-wrapper{align-items:baseline;display:flex}:is(h2,h3,h4,h5,h6):not(:where(#toc>h2,#abstract>h2,#sotd>h2,.head>h2)):has(+a.self-link){position:relative;left:-.5em}:is(h2,h3,h4,h5,h6):not(:where(#toc h2))+a.self-link{color:inherit;opacity:.8;order:-1;font-size:1rem;text-decoration:none;position:relative;left:-1.1em}:is(h2,h3,h4,h5,h6)+a.self-link:before{content:"§"}:is(h2,h3)+a.self-link{top:-.2em}:is(h2,h3)+a.self-link:before{color:var(--heading-text)}@media (max-width:767px){dd{margin-left:0}}#back-to-top{text-align:end}#back-to-top a{box-sizing:border-box;text-align:center;padding-block:.5em;padding-inline:1em;min-width:44px;min-height:44px;padding-block:max(.5em,22px - .5lh);text-decoration:none;display:inline-block}@media print{.removeOnSave,#back-to-top{display:none}}head:not(:has(meta[name=color-scheme][content~=dark]))+body{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light}body:has(input[name=color-scheme][value=light]:checked){--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light}body:has(input[name=color-scheme][value=dark]:checked){--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark}
+</style>
+    
+<link rel="stylesheet" href="local.css">
+    
+  
+<meta name="color-scheme" content="light">
+<meta name="description" content="This document defines an access profile for Linked Web Storage (LWS) access requests
+        and access grants, based on the ODRL Information Model and ODRL Vocabulary.">
+<style>
+.hljs{--base:#fafafa;--mono-1:#383a42;--mono-2:#686b77;--mono-3:#717277;--hue-1:#0b76c5;--hue-2:#336ae3;--hue-3:#a626a4;--hue-4:#42803c;--hue-5:#ca4706;--hue-5-2:#c91243;--hue-6:#986801;--hue-6-2:#9a6a01}head:not(:has(meta[name=color-scheme][content~=dark]))+body .hljs{--base:#fafafa;--mono-1:#383a42;--mono-2:#686b77;--mono-3:#717277;--hue-1:#0b76c5;--hue-2:#336ae3;--hue-3:#a626a4;--hue-4:#42803c;--hue-5:#ca4706;--hue-5-2:#c91243;--hue-6:#986801;--hue-6-2:#9a6a01}body:has(input[name=color-scheme][value=light]:checked) .hljs{--base:#fafafa;--mono-1:#383a42;--mono-2:#686b77;--mono-3:#717277;--hue-1:#0b76c5;--hue-2:#336ae3;--hue-3:#a626a4;--hue-4:#42803c;--hue-5:#ca4706;--hue-5-2:#c91243;--hue-6:#986801;--hue-6-2:#9a6a01}@media (prefers-color-scheme:dark){.hljs{--base:#282c34;--mono-1:#abb2bf;--mono-2:#818896;--mono-3:#5c6370;--hue-1:#56b6c2;--hue-2:#61aeee;--hue-3:#c678dd;--hue-4:#98c379;--hue-5:#e06c75;--hue-5-2:#be5046;--hue-6:#d19a66;--hue-6-2:#e6c07b}}body:has(input[name=color-scheme][value=dark]:checked) .hljs{--base:#282c34;--mono-1:#abb2bf;--mono-2:#818896;--mono-3:#5c6370;--hue-1:#56b6c2;--hue-2:#61aeee;--hue-3:#c678dd;--hue-4:#98c379;--hue-5:#e06c75;--hue-5-2:#be5046;--hue-6:#d19a66;--hue-6-2:#e6c07b}.hljs{color:var(--mono-1,#383a42);background:#fafafa;background:var(--base,#fafafa);padding:.5em;display:block;overflow-x:auto}.hljs-comment,.hljs-quote{color:var(--mono-3,#717277);font-style:italic}.hljs-doctag,.hljs-keyword,.hljs-formula{color:var(--hue-3,#a626a4)}.hljs-section,.hljs-name,.hljs-selector-tag,.hljs-deletion,.hljs-subst{color:var(--hue-5,#ca4706);font-weight:700}.hljs-literal{color:var(--hue-1,#0b76c5)}.hljs-string,.hljs-regexp,.hljs-addition,.hljs-attribute,.hljs-meta-string{color:var(--hue-4,#42803c)}.hljs-built_in,.hljs-class .hljs-title{color:var(--hue-6-2,#9a6a01)}.hljs-attr,.hljs-variable,.hljs-template-variable,.hljs-type,.hljs-selector-class,.hljs-selector-attr,.hljs-selector-pseudo,.hljs-number{color:var(--hue-6,#986801)}.hljs-symbol,.hljs-bullet,.hljs-link,.hljs-meta,.hljs-selector-id,.hljs-title{color:var(--hue-2,#336ae3)}.hljs-emphasis{font-style:italic}.hljs-strong{font-weight:700}.hljs-link{text-decoration:underline}
+</style>
+<style>
+var:hover{cursor:pointer;text-decoration:underline}var.respec-hl{color:var(--color,#000);background-color:var(--bg-color);box-shadow:0 0 0px 2px var(--bg-color)}@media (prefers-color-scheme:dark){var.respec-hl{filter:saturate(.9)brightness(.9)}}var.respec-hl-c1{--bg-color:#f4d200}var.respec-hl-c2{--bg-color:#ff87a2}var.respec-hl-c3{--bg-color:#96e885}var.respec-hl-c4{--bg-color:#3eeed2}var.respec-hl-c5{--bg-color:#eacfb6}var.respec-hl-c6{--bg-color:#82ddff}var.respec-hl-c7{--bg-color:#ffbcf2}@media print{var.respec-hl{color:#000;box-shadow:unset;background:0 0}}
+</style>
+<style>
+var[data-type]{position:relative}var[data-type]:before,var[data-type]:after{opacity:0;pointer-events:none;transition:opacity .4s;position:absolute;top:-6px;left:50%}var[data-type]:before{content:"";border:6px solid #0000;border-top:4px solid #222;border-bottom-width:0;transform:translate(-50%)}var[data-type]:after{content:attr(data-type);text-align:center;color:#daca88;text-indent:0;background:#222;border-radius:3px;padding:6px;font-family:Dank Mono,Fira Code,monospace;font-style:normal;font-weight:400;transform:translate(-50%)translateY(-100%)}var[data-type]:hover:after,var[data-type]:hover:before{opacity:1}
+</style>
+<script id="initialUserConfig" type="application/json">{
+  "specStatus": "ED",
+  "shortName": "lws10-odrl-profile",
+  "edDraftURI": "https://w3c.github.io/lws-protocol/lws10-odrl-profile/",
+  "editors": [
+    {
+      "name": "Jesse Wright",
+      "w3cid": "132252",
+      "company": "University of Oxford",
+      "companyURL": "https://www.ox.ac.uk/"
+    },
+    {
+      "name": "Erich Bremer",
+      "w3cid": "45759",
+      "company": "Stony Brook University",
+      "companyURL": "https://www.stonybrook.edu/"
+    }
+  ],
+  "github": "w3c/lws-protocol",
+  "xref": [
+    "web-platform"
+  ],
+  "group": "lws",
+  "localBiblio": {
+    "LWS10-CORE": {
+      "title": "Linked Web Storage Protocol 1.0",
+      "href": "https://www.w3.org/TR/lws10-core/",
+      "publisher": "W3C",
+      "status": "WD",
+      "id": "lws10-core"
+    },
+    "LWS10-ACCESS": {
+      "title": "Linked Web Storage Access Requests and Grants 1.0",
+      "href": "https://w3c.github.io/lws-protocol/lws10-access/",
+      "publisher": "W3C",
+      "status": "ED",
+      "id": "lws10-access"
+    }
+  },
+  "publishDate": "2026-12-15",
+  "publishISODate": "2026-12-15T00:00:00.000Z",
+  "generatedSubtitle": "W3C Editor's Draft 15 December 2026"
+}</script>
+<link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/W3C-ED">
+<link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/dark.css" disabled=""></head>
+  <body class="h-entry" data-cite="web-platform"><div class="head">
+    <p class="logos"><a class="logo" href="https://www.w3.org/"><img crossorigin="" alt="W3C" height="48" src="https://www.w3.org/StyleSheets/TR/2021/logos/W3C" width="72">
+  </a></p>
+    <h1 id="title" class="title">Linked Web Storage ODRL Access Profile 1.0</h1> 
+    <p id="w3c-state"><a href="https://www.w3.org/standards/types#ED">W3C Editor's Draft</a> <time class="dt-published" datetime="2026-12-15">15 December 2026</time></p>
+    <details open="">
+      <summary>More details about this document</summary>
+      <dl>
+        <dt>This version:</dt><dd>
+                  <a class="u-url" href="https://w3c.github.io/lws-protocol/lws10-odrl-profile/">https://w3c.github.io/lws-protocol/lws10-odrl-profile/</a>
+                </dd>
+        <dt>Latest published version:</dt><dd>
+                  <a href="https://www.w3.org/TR/lws10-odrl-profile/">https://www.w3.org/TR/lws10-odrl-profile/</a>
+                </dd>
+        <dt>Latest editor's draft:</dt><dd><a href="https://w3c.github.io/lws-protocol/lws10-odrl-profile/">https://w3c.github.io/lws-protocol/lws10-odrl-profile/</a></dd>
+        <dt>History:</dt><dd>
+                        <a href="https://www.w3.org/standards/history/lws10-odrl-profile/">https://www.w3.org/standards/history/lws10-odrl-profile/</a>
+                      </dd><dd>
+                        <a href="https://github.com/w3c/lws-protocol/commits/">Commit history</a>
+                      </dd>
+        
+        
+        
+        
+        
+        <dt>
+                  Editors:
+                </dt><dd class="editor p-author h-card vcard" data-editor-id="132252">
+    <span class="p-name fn">Jesse Wright</span> (<a class="p-org org h-org" href="https://www.ox.ac.uk/">University of Oxford</a>)
+  </dd><dd class="editor p-author h-card vcard" data-editor-id="45759">
+    <span class="p-name fn">Erich Bremer</span> (<a class="p-org org h-org" href="https://www.stonybrook.edu/">Stony Brook University</a>)
+  </dd>
+        
+        
+        <dt>Feedback:</dt><dd>
+        <a href="https://github.com/w3c/lws-protocol/">GitHub w3c/lws-protocol</a>
+        (<a href="https://github.com/w3c/lws-protocol/pulls/">pull requests</a>,
+        <a href="https://github.com/w3c/lws-protocol/issues/new/choose">new issue</a>,
+        <a href="https://github.com/w3c/lws-protocol/issues/">open issues</a>)
+      </dd>
+        
+        
+      </dl>
+    </details>
+    
+    
+    <p class="copyright">
+    <a href="https://www.w3.org/policies/#copyright">Copyright</a>
+    ©
+    2026
+    
+    <a href="https://www.w3.org/">World Wide Web Consortium</a>.
+    <abbr title="World Wide Web Consortium">W3C</abbr><sup>®</sup>
+    <a href="https://www.w3.org/policies/#Legal_Disclaimer">liability</a>,
+    <a href="https://www.w3.org/policies/#W3C_Trademarks">trademark</a> and
+    <a rel="license" href="https://www.w3.org/copyright/software-license-2023/" title="W3C Software and Document Notice and License">permissive document license</a> rules apply.
+  </p>
+    <hr title="Separator for header">
+  </div>
+    <section id="abstract" class="introductory"><h2>Abstract</h2>
+      <p>
+        This document defines an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-profiles">access profile</a> for Linked Web Storage (LWS) <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-request">access requests</a>
+        and <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-grant">access grants</a>, based on the ODRL Information Model and ODRL Vocabulary.
+      </p>
+    </section>
+    <section id="sotd" class="introductory"><h2>Status of This Document</h2><p><em>This section describes the status of this
+      document at the time of its publication. A list of current <abbr title="World Wide Web Consortium">W3C</abbr>
+      publications and the latest revision of this technical report can be found
+      in the
+      <a href="https://www.w3.org/TR/"><abbr title="World Wide Web Consortium">W3C</abbr> standards and drafts index</a>.</em></p>
+      <p>
+        This is an unofficial proposal.
+      </p>
+    <p>
+    This document was published by the <a href="https://www.w3.org/groups/wg/lws">Linked Web Storage Working Group</a> as
+    an Editor's Draft. 
+  </p><p>Publication as
+  an Editor's Draft does not imply endorsement
+  by <abbr title="World Wide Web Consortium">W3C</abbr> and its Members. </p><p>
+    This is a draft document and may be updated, replaced, or obsoleted by other
+    documents at any time. It is inappropriate to cite this document as other
+    than a work in progress.
+    
+  </p><p>
+    
+        This document was produced by a group
+        operating under the
+        <a href="https://www.w3.org/policies/patent-policy/"><abbr title="World Wide Web Consortium">W3C</abbr> Patent
+          Policy</a>.
+      
+    
+                    <abbr title="World Wide Web Consortium">W3C</abbr> maintains a
+                    <a rel="disclosure" href="https://www.w3.org/groups/wg/lws/ipr">public list of any patent disclosures</a>
+            made in connection with the deliverables of
+            the group; that page also includes
+            instructions for disclosing a patent. An individual who has actual
+            knowledge of a patent that the individual believes contains
+            <a href="https://www.w3.org/policies/patent-policy/#def-essential">Essential Claim(s)</a>
+            must disclose the information in accordance with
+            <a href="https://www.w3.org/policies/patent-policy/#sec-Disclosure">section 6 of the <abbr title="World Wide Web Consortium">W3C</abbr> Patent Policy</a>.
+          
+  </p><p>
+                          This document is governed by the
+                          <a id="w3c_process_revision" href="https://www.w3.org/policies/process/20250818/">18 August 2025 <abbr title="World Wide Web Consortium">W3C</abbr> Process Document</a>.
+                        </p></section><nav id="toc"><h2 class="introductory" id="table-of-contents">Table of Contents</h2><ol class="toc"><li class="tocline"><a class="tocxref" href="#abstract">Abstract</a></li><li class="tocline"><a class="tocxref" href="#sotd">Status of This Document</a></li><li class="tocline"><a class="tocxref" href="#introduction"><bdi class="secno">1. </bdi>Introduction</a></li><li class="tocline"><a class="tocxref" href="#conformance"><bdi class="secno">2. </bdi>Conformance</a></li><li class="tocline"><a class="tocxref" href="#terminology"><bdi class="secno">3. </bdi>Terminology</a></li><li class="tocline"><a class="tocxref" href="#odrl-policy"><bdi class="secno">4. </bdi>Policies</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#odrl-type"><bdi class="secno">4.1 </bdi>Type</a></li><li class="tocline"><a class="tocxref" href="#odrl-id"><bdi class="secno">4.2 </bdi>Identifier</a></li><li class="tocline"><a class="tocxref" href="#odrl-profile"><bdi class="secno">4.3 </bdi>Profile</a></li><li class="tocline"><a class="tocxref" href="#odrl-permission"><bdi class="secno">4.4 </bdi>Permissions</a></li></ol></li><li class="tocline"><a class="tocxref" href="#odrl-action"><bdi class="secno">5. </bdi>Actions</a></li><li class="tocline"><a class="tocxref" href="#odrl-assignee"><bdi class="secno">6. </bdi>Assignee</a></li><li class="tocline"><a class="tocxref" href="#odrl-assigner"><bdi class="secno">7. </bdi>Assigner</a></li><li class="tocline"><a class="tocxref" href="#odrl-target"><bdi class="secno">8. </bdi>Targets</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#target-resource"><bdi class="secno">8.1 </bdi>Single Resources</a></li><li class="tocline"><a class="tocxref" href="#target-collection"><bdi class="secno">8.2 </bdi>Asset Collections</a></li></ol></li><li class="tocline"><a class="tocxref" href="#odrl-constraint"><bdi class="secno">9. </bdi>Constraints</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#constraint-purpose"><bdi class="secno">9.1 </bdi>Purpose Constraints</a></li><li class="tocline"><a class="tocxref" href="#constraint-client"><bdi class="secno">9.2 </bdi>Client Constraints</a></li><li class="tocline"><a class="tocxref" href="#constraint-temporal"><bdi class="secno">9.3 </bdi>Temporal Constraints</a></li><li class="tocline"><a class="tocxref" href="#constraint-combining"><bdi class="secno">9.4 </bdi>Combining Constraints</a></li></ol></li><li class="tocline"><a class="tocxref" href="#odrl-refinement"><bdi class="secno">10. </bdi>Refinements</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#refinement-format"><bdi class="secno">10.1 </bdi>Format Refinements</a></li><li class="tocline"><a class="tocxref" href="#refinement-type"><bdi class="secno">10.2 </bdi>Resource Type Refinements</a></li></ol></li><li class="tocline"><a class="tocxref" href="#jsonld-context"><bdi class="secno">11. </bdi>JSON-LD Context</a></li><li class="tocline"><a class="tocxref" href="#profile-terms"><bdi class="secno">12. </bdi>Profile Terms</a></li><li class="tocline"><a class="tocxref" href="#security-considerations"><bdi class="secno">13. </bdi>Security Considerations</a></li><li class="tocline"><a class="tocxref" href="#privacy-considerations"><bdi class="secno">14. </bdi>Privacy Considerations</a></li><li class="tocline"><a class="tocxref" href="#references"><bdi class="secno">A. </bdi>References</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#normative-references"><bdi class="secno">A.1 </bdi>Normative references</a></li></ol></li></ol></nav>
+
+    <section id="introduction"><div class="header-wrapper"><h2 id="x1-introduction"><bdi class="secno">1. </bdi>Introduction</h2><a class="self-link" href="#introduction" aria-label="Permalink for Section 1."></a></div>
+      
+      <p>
+        This specification defines an Access Profile based on the
+        <cite><a class="bibref" data-link-type="biblio" href="#bib-odrl-model" title="ODRL Information Model 2.2">ODRL Information Model</a></cite> and <cite><a class="bibref" data-link-type="biblio" href="#bib-odrl-vocab" title="ODRL Vocabulary &amp; Expression 2.2">ODRL Vocabulary</a></cite>. This
+        specification is also an ODRL
+        <a href="https://www.w3.org/TR/odrl-model/#profile">profile</a>, identified with the URL:
+        <code>https://www.w3.org/TR/lws10-odrl-profile/</code>.
+      </p>
+      <p>
+        This profile describes the value of the <code>access</code> property of an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-request">access request</a>
+        or <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-grant">access grant</a>, as defined in [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-access" title="Linked Web Storage Access Requests and Grants 1.0">LWS10-ACCESS</a></cite>]. Each item in the <code>access</code>
+        collection is an ODRL <a href="https://www.w3.org/TR/odrl-model/#policy">Policy</a>.
+      </p>
+
+      <div class="example" id="example-access-request-using-this-profile">
+        <div class="marker">
+    <a class="self-link" href="#example-access-request-using-this-profile">Example<bdi> 1</bdi></a><span class="example-title">: Access request using this profile</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"@context"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-string">"https://www.w3.org/ns/lws/v1"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-string">"https://www.w3.org/ns/lws/odrl/v1"</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://access.example/request/1"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"AccessRequest"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"inbox"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent/inbox"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"storage"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"Request"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"uid"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://access.example/request/1#policy"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"profile"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://www.w3.org/TR/lws10-odrl-profile/"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"action"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"read"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"create"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"assignee"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"target"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"AssetCollection"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"source"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/root/projects/"</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"constraint"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"purpose"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"eq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://purpose.example/collaboration"</span> <span class="hljs-punctuation">}</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"dateTime"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"lteq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+          <span class="hljs-attr">"@value"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"2027-06-01T00:00:00Z"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"xsd:dateTime"</span>
+        <span class="hljs-punctuation">}</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+    </section>
+
+    <section id="conformance"><div class="header-wrapper"><h2 id="x2-conformance"><bdi class="secno">2. </bdi>Conformance</h2><a class="self-link" href="#conformance" aria-label="Permalink for Section 2."></a></div><p>As well as sections marked as non-normative, all authoring guidelines, diagrams, examples, and notes in this specification are non-normative. Everything else in this specification is normative.</p><p>
+        The key words <em class="rfc2119">MAY</em>, <em class="rfc2119">MUST</em>, <em class="rfc2119">OPTIONAL</em>, <em class="rfc2119">REQUIRED</em>, and <em class="rfc2119">SHOULD</em> in this document
+        are to be interpreted as described in
+        <a href="https://www.rfc-editor.org/info/bcp14">BCP 14</a>
+        [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc2119" title="Key words for use in RFCs to Indicate Requirement Levels">RFC2119</a></cite>] [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8174" title="Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words">RFC8174</a></cite>]
+        when, and only when, they appear in all
+        capitals, as shown here.
+      </p>
+      <p>
+        A server advertising support for this profile and a client using this profile conform to this
+        specification if they comply with all of the "<em class="rfc2119">MUST</em>" statements that apply to them.
+      </p>
+    </section>
+
+    <section id="terminology"><div class="header-wrapper"><h2 id="x3-terminology"><bdi class="secno">3. </bdi>Terminology</h2><a class="self-link" href="#terminology" aria-label="Permalink for Section 3."></a></div>
+      
+
+      <p>
+        The terms "<dfn data-lt="agents" id="dfn-agents" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a></dfn>",
+        "<dfn data-lt="operations" id="dfn-operations" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-operation">operation</a></dfn>", and
+        "<dfn data-lt="Storage Resources" data-plurals="storage resources" id="dfn-storage-resources" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resource</a></dfn>"
+        are defined by the Linked Web Storage Protocol [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-core" title="Linked Web Storage Protocol 1.0">LWS10-CORE</a></cite>].
+      </p>
+
+      <p>
+        The terms "<dfn data-lt="access grants" id="dfn-access-grants" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-grant">access grant</a></dfn>",
+        "<dfn data-lt="access profiles" id="dfn-access-profiles" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-profiles">access profile</a></dfn>", and
+        "<dfn data-lt="access requests" id="dfn-access-requests" class="externalDFN" data-no-export="" data-dfn-type="dfn"><a href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-request">access request</a></dfn>"
+        are defined by Linked Web Storage Access Requests and Grants [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-access" title="Linked Web Storage Access Requests and Grants 1.0">LWS10-ACCESS</a></cite>].
+      </p>
+    </section>
+
+    <section id="odrl-policy"><div class="header-wrapper"><h2 id="x4-policies"><bdi class="secno">4. </bdi>Policies</h2><a class="self-link" href="#odrl-policy" aria-label="Permalink for Section 4."></a></div>
+      
+
+      <p>
+        Each item in the <code>access</code> collection of an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-request">access request</a> or
+        <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-grant">access grant</a> is an ODRL Policy, expressed as an object with the properties
+        described in this section.
+      </p>
+
+      <section id="odrl-type"><div class="header-wrapper"><h3 id="x4-1-type"><bdi class="secno">4.1 </bdi>Type</h3><a class="self-link" href="#odrl-type" aria-label="Permalink for Section 4.1"></a></div>
+        
+
+        <p>
+          The <code>type</code> property expresses the ODRL Policy subclass.
+        </p>
+
+        <p>
+          The value of the <code>type</code> property <em class="rfc2119">MUST</em> be one or more
+          <a href="https://www.w3.org/TR/json-ld11/#dfn-term">terms</a> and
+          <a href="https://url.spec.whatwg.org/#absolute-url-string">absolute URL strings</a>. In an
+          <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-request">access request</a>, the value <em class="rfc2119">MUST</em> include the term <code>Request</code>, identifying
+          the ODRL <a href="https://www.w3.org/TR/odrl-vocab/#term-Request">Request</a> class.
+          In an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-grant">access grant</a>, the value <em class="rfc2119">MUST</em> include the term <code>Agreement</code>,
+          identifying the ODRL <a href="https://www.w3.org/TR/odrl-vocab/#term-Agreement">Agreement</a>
+          class. Additional type values <em class="rfc2119">MAY</em> be included.
+        </p>
+
+        <p>
+          This property is <em class="rfc2119">REQUIRED</em>.
+        </p>
+
+        <div class="example" id="example-policy-type-in-an-access-request">
+        <div class="marker">
+    <a class="self-link" href="#example-policy-type-in-an-access-request">Example<bdi> 2</bdi></a><span class="example-title">: Policy type in an access request</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"Request"</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="odrl-id"><div class="header-wrapper"><h3 id="x4-2-identifier"><bdi class="secno">4.2 </bdi>Identifier</h3><a class="self-link" href="#odrl-id" aria-label="Permalink for Section 4.2"></a></div>
+        
+
+        <p>
+          The <code>uid</code> property identifies the policy. Its value is subject to the
+          requirements of the <a href="https://www.w3.org/TR/odrl-model/#policy">Policy</a> class in [<cite><a class="bibref" data-link-type="biblio" href="#bib-odrl-model" title="ODRL Information Model 2.2">ODRL-MODEL</a></cite>].
+        </p>
+
+        <div class="example" id="example-uid-property">
+        <div class="marker">
+    <a class="self-link" href="#example-uid-property">Example<bdi> 3</bdi></a><span class="example-title">: uid property</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"uid"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://access.example/request/1#policy"</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="odrl-profile"><div class="header-wrapper"><h3 id="x4-3-profile"><bdi class="secno">4.3 </bdi>Profile</h3><a class="self-link" href="#odrl-profile" aria-label="Permalink for Section 4.3"></a></div>
+        
+
+        <p>
+          The <code>profile</code> property identifies the ODRL profile that the policy conforms to.
+        </p>
+
+        <p>
+          An ODRL policy that conforms to the profile defined in this document <em class="rfc2119">MUST</em> use
+          <code>https://www.w3.org/TR/lws10-odrl-profile/</code> as the value of the
+          <code>profile</code> property. A server that supports this profile <em class="rfc2119">SHOULD</em> include
+          the same URI in the <code>conformsTo</code> property of its access request and access
+          grant service descriptions, as described in [<cite><a class="bibref" data-link-type="biblio" href="#bib-lws10-access" title="Linked Web Storage Access Requests and Grants 1.0">LWS10-ACCESS</a></cite>].
+        </p>
+
+        <p>
+          This property is <em class="rfc2119">REQUIRED</em>.
+        </p>
+
+        <div class="example" id="example-profile-property">
+        <div class="marker">
+    <a class="self-link" href="#example-profile-property">Example<bdi> 4</bdi></a><span class="example-title">: profile property</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"profile"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://www.w3.org/TR/lws10-odrl-profile/"</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="odrl-permission"><div class="header-wrapper"><h3 id="x4-4-permissions"><bdi class="secno">4.4 </bdi>Permissions</h3><a class="self-link" href="#odrl-permission" aria-label="Permalink for Section 4.4"></a></div>
+        
+
+        <p>
+          The <code>permission</code> property describes the access being requested (in the case of a
+          request) or granted (in the case of a grant). This property uses the ODRL
+          <a href="https://www.w3.org/TR/odrl-model/#permission">Permission</a> model.
+        </p>
+
+        <p>
+          The value of the <code>permission</code> property <em class="rfc2119">MUST</em> be a collection of one or more
+          permission objects. Each permission object contains the <code>action</code>,
+          <code>assignee</code>, <code>assigner</code>, <code>target</code>, and
+          <code>constraint</code> properties
+          described in the following sections. An asset collection <code>target</code> can also
+          include a <code>refinement</code> property, as described in <a href="#odrl-refinement" class="sec-ref"><bdi class="secno">10. </bdi>Refinements</a>.
+        </p>
+
+        <p>
+          This property is <em class="rfc2119">REQUIRED</em>.
+        </p>
+      </section>
+    </section>
+
+    <section id="odrl-action"><div class="header-wrapper"><h2 id="x5-actions"><bdi class="secno">5. </bdi>Actions</h2><a class="self-link" href="#odrl-action" aria-label="Permalink for Section 5."></a></div>
+      
+
+      <p>
+        The <code>action</code> property of a permission describes the <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-operation">operations</a> that the
+        <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-agents">agent</a> wishes to perform (in the case of a request) or is authorized to perform (in the
+        case of a grant).
+      </p>
+
+      <p>
+        The value of the <code>action</code> property <em class="rfc2119">MUST</em> be a collection of one or more
+        strings. Each value <em class="rfc2119">MUST</em> correspond to an operation recognized by the server. The
+        following values <em class="rfc2119">MUST</em> be supported: <code>read</code>, <code>modify</code>,
+        <code>create</code>, and <code>delete</code>. The <code>read</code>,
+        <code>modify</code>, and <code>delete</code> values are defined by the
+        <cite><a class="bibref" data-link-type="biblio" href="#bib-odrl-vocab" title="ODRL Vocabulary &amp; Expression 2.2">ODRL Vocabulary</a></cite>. The <code>create</code> value is defined by the
+        <a href="https://www.w3.org/ns/lws">LWS Vocabulary</a> (see <a href="#profile-terms" class="sec-ref"><bdi class="secno">12. </bdi>Profile Terms</a>).
+      </p>
+
+      <p>
+        For the <code>create</code> action, the <a href="#odrl-target">target</a> identifies where
+        a resource may be created. When the target is a single <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resource</a>, it <em class="rfc2119">MUST</em>
+        identify a container, and a resource may be created directly within that container. When
+        the target is an <a href="#target-collection">asset collection</a>, a resource may be
+        created within any container that is a member of the collection, provided that the
+        created resource would itself be a member of the collection, including satisfying all of
+        the collection's <a href="#odrl-refinement">refinements</a>.
+      </p>
+
+      <p>
+        These action values correspond to LWS operations as follows:
+      </p>
+
+      <ul>
+        <li><code>read</code> — retrieve a resource or its metadata (HTTP GET, HEAD)</li>
+        <li><code>modify</code> — modify an existing resource (HTTP PUT, PATCH)</li>
+        <li>
+          <code>create</code> — create a new resource within a container (HTTP POST)
+        </li>
+        <li><code>delete</code> — remove an existing resource (HTTP DELETE)</li>
+      </ul>
+
+      <p>
+        This property is <em class="rfc2119">REQUIRED</em>.
+      </p>
+
+      <div class="example" id="example-action-property">
+        <div class="marker">
+    <a class="self-link" href="#example-action-property">Example<bdi> 5</bdi></a><span class="example-title">: action property</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"action"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"read"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"create"</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+    </section>
+
+    <section id="odrl-assignee"><div class="header-wrapper"><h2 id="x6-assignee"><bdi class="secno">6. </bdi>Assignee</h2><a class="self-link" href="#odrl-assignee" aria-label="Permalink for Section 6."></a></div>
+      
+
+      <p>
+        The <code>assignee</code> property of a permission identifies the party that is requesting
+        access (in the case of a request) or that is being granted access (in the case of a grant).
+      </p>
+
+      <p>
+        The value of the <code>assignee</code> property <em class="rfc2119">MUST</em> be a URI. Public access <em class="rfc2119">MAY</em> be
+        assigned using the <code>Agent</code> class from the <cite><a class="bibref" data-link-type="biblio" href="#bib-foaf" title="FOAF Vocabulary Specification 0.99 (Paddington Edition)">FOAF vocabulary</a></cite>, identified by the URI
+        <code>http://xmlns.com/foaf/0.1/Agent</code>. When used as the value of <code>assignee</code>,
+        this URI denotes the ODRL
+        <a href="https://www.w3.org/TR/odrl-vocab/#term-PartyCollection">PartyCollection</a> of all
+        agents, including agents that are not authenticated.
+      </p>
+
+      <p>
+        This property is <em class="rfc2119">REQUIRED</em>.
+      </p>
+
+      <div class="example" id="example-assignee-property">
+        <div class="marker">
+    <a class="self-link" href="#example-assignee-property">Example<bdi> 6</bdi></a><span class="example-title">: assignee property</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"assignee"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent"</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+    </section>
+
+    <section id="odrl-assigner"><div class="header-wrapper"><h2 id="x7-assigner"><bdi class="secno">7. </bdi>Assigner</h2><a class="self-link" href="#odrl-assigner" aria-label="Permalink for Section 7."></a></div>
+      
+
+      <p>
+        The <code>assigner</code> property of a permission identifies the party that is granting
+        access (in the case of a grant) or from whom access is being requested (in the case of a
+        request).
+      </p>
+
+      <p>
+        The value of the <code>assigner</code> property <em class="rfc2119">MUST</em> be a URI.
+      </p>
+
+      <p>
+        In an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-grant">access grant</a>, this property is <em class="rfc2119">REQUIRED</em> on every permission, as required for
+        the ODRL <a href="https://www.w3.org/TR/odrl-model/#policy-agreement">Agreement</a> class. In an
+        <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-request">access request</a>, this property is <em class="rfc2119">OPTIONAL</em>.
+      </p>
+
+      <div class="example" id="example-assigner-property">
+        <div class="marker">
+    <a class="self-link" href="#example-assigner-property">Example<bdi> 7</bdi></a><span class="example-title">: assigner property</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"Agreement"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"assigner"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/owner"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"assignee"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent"</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+    </section>
+
+    <section id="odrl-target"><div class="header-wrapper"><h2 id="x8-targets"><bdi class="secno">8. </bdi>Targets</h2><a class="self-link" href="#odrl-target" aria-label="Permalink for Section 8."></a></div>
+      
+
+      <p>
+        The <code>target</code> property of a permission identifies the resources to which the
+        <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-request">access request</a> or <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-grant">access grant</a> applies. This property uses the ODRL
+        <a href="https://www.w3.org/TR/odrl-model/#asset">Asset</a> model.
+      </p>
+
+      <p>
+        The value of the <code>target</code> property <em class="rfc2119">MUST</em> be one or more values, each of which is
+        either a URI identifying a single <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resource</a>, as described in
+        <a href="#target-resource" class="sec-ref"><bdi class="secno">8.1 </bdi>Single Resources</a>, or an object describing an asset collection, as described
+        in <a href="#target-collection" class="sec-ref"><bdi class="secno">8.2 </bdi>Asset Collections</a>.
+      </p>
+
+      <p>
+        When more than one target is present, the permission applies to each target, as described
+        by ODRL <a href="https://www.w3.org/TR/odrl-model/#composition">policy rule composition</a>.
+      </p>
+
+      <p>
+        This property is <em class="rfc2119">REQUIRED</em>.
+      </p>
+
+      <div class="example" id="example-target-property-with-multiple-values">
+        <div class="marker">
+    <a class="self-link" href="#example-target-property-with-multiple-values">Example<bdi> 8</bdi></a><span class="example-title">: target property with multiple values</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"target"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+        <span class="hljs-string">"https://storage.example/root/notes/note1"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-punctuation">{</span>
+          <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"AssetCollection"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"source"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/root/2026/"</span>
+        <span class="hljs-punctuation">}</span>
+      <span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+
+      <section id="target-resource"><div class="header-wrapper"><h3 id="x8-1-single-resources"><bdi class="secno">8.1 </bdi>Single Resources</h3><a class="self-link" href="#target-resource" aria-label="Permalink for Section 8.1"></a></div>
+        
+
+        <p>
+          A target value that is a URI identifies a single <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resource</a>, which is an ODRL
+          <a href="https://www.w3.org/TR/odrl-model/#asset">Asset</a>. The permission applies only to
+          that resource. When the resource is a container, the permission does not apply to the
+          resources contained within it.
+        </p>
+
+        <div class="example" id="example-target-property-with-a-single-resource">
+        <div class="marker">
+    <a class="self-link" href="#example-target-property-with-a-single-resource">Example<bdi> 9</bdi></a><span class="example-title">: target property with a single resource</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"target"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/root/notes/note1"</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="target-collection"><div class="header-wrapper"><h3 id="x8-2-asset-collections"><bdi class="secno">8.2 </bdi>Asset Collections</h3><a class="self-link" href="#target-collection" aria-label="Permalink for Section 8.2"></a></div>
+        
+
+        <p>
+          A target value that is an object describes an ODRL
+          <a href="https://www.w3.org/TR/odrl-model/#asset-collection">AssetCollection</a> based on a
+          container. The object <em class="rfc2119">MUST</em> include a <code>type</code> property whose value includes the
+          term <code>AssetCollection</code>, and a <code>source</code> property whose value is the
+          URI of the container. The object <em class="rfc2119">MAY</em> include a <code>refinement</code> property, as
+          described in <a href="#odrl-refinement" class="sec-ref"><bdi class="secno">10. </bdi>Refinements</a>.
+        </p>
+
+        <p>
+          The asset collection of a container consists of the container itself and all
+          <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resources</a> contained, directly or indirectly, within that container. Each of
+          these resources is a member of the collection, in the sense of the ODRL
+          <a href="https://www.w3.org/TR/odrl-vocab/#term-partOf">partOf</a> property. The
+          permission applies to every member of the collection that satisfies all of the
+          collection's refinements, if any. Refinements are evaluated against each member,
+          including the container itself.
+        </p>
+
+        <div class="example" id="example-target-property-with-an-asset-collection">
+        <div class="marker">
+    <a class="self-link" href="#example-target-property-with-an-asset-collection">Example<bdi> 10</bdi></a><span class="example-title">: target property with an asset collection</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"target"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"AssetCollection"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"source"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/root/projects/"</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+
+        <div class="example" id="example-target-property-with-a-refined-asset-collection">
+        <div class="marker">
+    <a class="self-link" href="#example-target-property-with-a-refined-asset-collection">Example<bdi> 11</bdi></a><span class="example-title">: target property with a refined asset collection</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"target"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"AssetCollection"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"source"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/root/music/"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"refinement"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+          <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"type"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"eq"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://type.example/Playlist"</span> <span class="hljs-punctuation">}</span>
+        <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+    </section>
+
+    <section id="odrl-constraint"><div class="header-wrapper"><h2 id="x9-constraints"><bdi class="secno">9. </bdi>Constraints</h2><a class="self-link" href="#odrl-constraint" aria-label="Permalink for Section 9."></a></div>
+      
+
+      <p>
+        The <code>constraint</code> property of a permission defines conditions that limit or qualify
+        the access being requested or granted. This property uses the ODRL
+        <a href="https://www.w3.org/TR/odrl-model/#constraint-class">Constraint</a> model.
+      </p>
+
+      <p>
+        The value of the <code>constraint</code> property, if present, <em class="rfc2119">MUST</em> be a collection
+        of constraint objects. Each constraint object <em class="rfc2119">MUST</em> include the following properties:
+      </p>
+
+      <ul>
+        <li>
+          <code>leftOperand</code> — a string identifying the operand being constrained.
+        </li>
+        <li>
+          <code>operator</code> — a string identifying the comparison operator.
+        </li>
+        <li>
+          <code>rightOperand</code> — the value to compare against. The type depends on
+          the <code>leftOperand</code>.
+        </li>
+      </ul>
+
+      <p>
+        A <code>rightOperand</code> value that is expressed as a JSON string is interpreted as an
+        <code>xsd:string</code> literal. A <code>rightOperand</code> value that is a URI <em class="rfc2119">MUST</em> be expressed
+        as a <a href="https://www.w3.org/TR/json-ld11/#dfn-node-object">node object</a> containing an <code>id</code>
+        property whose value is the URI. Any other <code>rightOperand</code> value <em class="rfc2119">MUST</em> be
+        expressed as a <a href="https://www.w3.org/TR/json-ld11/#dfn-value-object">value object</a> containing an
+        <code>@value</code> property with the lexical value and a <code>type</code> property
+        identifying its datatype.
+      </p>
+
+      <p>
+        When multiple constraint objects are present, all of them <em class="rfc2119">MUST</em> be satisfied.
+      </p>
+
+      <p>
+        A server advertising support for this profile <em class="rfc2119">MUST</em> support the following
+        <code>leftOperand</code> values in constraints:
+      </p>
+
+      <ul>
+        <li>
+          <code>client</code> — representing the client application used for exercising the
+          action, identified by the client identifier carried in the agent's authentication
+          credential, as defined by the LWS authentication suite in use
+        </li>
+        <li>
+          <code>purpose</code> — representing the intended use of the access being
+          requested or granted
+        </li>
+        <li>
+          <code>dateTime</code> — representing the current date time
+        </li>
+      </ul>
+
+      <p>
+        The <code>constraint</code> property is <em class="rfc2119">OPTIONAL</em>.
+      </p>
+
+      <p>
+        The following examples illustrate the use of these constraints:
+      </p>
+
+      <section id="constraint-purpose"><div class="header-wrapper"><h3 id="x9-1-purpose-constraints"><bdi class="secno">9.1 </bdi>Purpose Constraints</h3><a class="self-link" href="#constraint-purpose" aria-label="Permalink for Section 9.1"></a></div>
+        
+
+        <p>
+          The following example uses a <code>leftOperand</code> value of
+          <code>purpose</code> to describe the intended
+          use of the access being requested or granted. When the <code>eq</code> operator
+          is used, the <code>rightOperand</code> value is a node object whose <code>id</code>
+          is a URI identifying a purpose. When the <code>isAnyOf</code> operator is used, the
+          <code>rightOperand</code> value is an array of such node objects, and the constraint is
+          satisfied if the stated purpose matches any of the listed values:
+        </p>
+
+        <div class="example" id="example-purpose-constraint">
+        <div class="marker">
+    <a class="self-link" href="#example-purpose-constraint">Example<bdi> 12</bdi></a><span class="example-title">: Purpose constraint</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"constraint"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"purpose"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"isAnyOf"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+          <span class="hljs-punctuation">{</span> <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://purpose.example/collaboration"</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-punctuation">{</span> <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://purpose.example/research"</span> <span class="hljs-punctuation">}</span>
+        <span class="hljs-punctuation">]</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="constraint-client"><div class="header-wrapper"><h3 id="x9-2-client-constraints"><bdi class="secno">9.2 </bdi>Client Constraints</h3><a class="self-link" href="#constraint-client" aria-label="Permalink for Section 9.2"></a></div>
+        
+
+        <p>
+          The following example uses a <code>leftOperand</code> value of
+          <code>client</code> to restrict access
+          to a specific client application. When the <code>eq</code> operator is used, the
+          <code>rightOperand</code> value is a client identifier string:
+        </p>
+
+        <div class="example" id="example-client-constraint">
+        <div class="marker">
+    <a class="self-link" href="#example-client-constraint">Example<bdi> 13</bdi></a><span class="example-title">: Client constraint</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"constraint"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"client"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"eq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://app.example/client-id"</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="constraint-temporal"><div class="header-wrapper"><h3 id="x9-3-temporal-constraints"><bdi class="secno">9.3 </bdi>Temporal Constraints</h3><a class="self-link" href="#constraint-temporal" aria-label="Permalink for Section 9.3"></a></div>
+        
+
+        <p>
+          The following example uses a <code>leftOperand</code> value of
+          <code>dateTime</code> to limit access
+          to a specific time window. The <code>gteq</code> operator defines the start of the
+          window and the <code>lteq</code> operator defines the end. The
+          <code>rightOperand</code> value for temporal constraints is a value object whose
+          <code>@value</code> is an <cite><a class="bibref" data-link-type="biblio" href="#bib-xmlschema11-2" title="W3C XML Schema Definition Language (XSD) 1.1 Part 2: Datatypes">XML Schema</a></cite> <code>dateTime</code> string and
+          whose <code>type</code> is <code>xsd:dateTime</code>:
+        </p>
+
+        <div class="example" id="example-temporal-constraint">
+        <div class="marker">
+    <a class="self-link" href="#example-temporal-constraint">Example<bdi> 14</bdi></a><span class="example-title">: Temporal constraint</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"constraint"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"dateTime"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"gteq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+          <span class="hljs-attr">"@value"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"2027-03-09T12:00:00Z"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"xsd:dateTime"</span>
+        <span class="hljs-punctuation">}</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"dateTime"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"lteq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+          <span class="hljs-attr">"@value"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"2027-06-09T10:00:00Z"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"xsd:dateTime"</span>
+        <span class="hljs-punctuation">}</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="constraint-combining"><div class="header-wrapper"><h3 id="x9-4-combining-constraints"><bdi class="secno">9.4 </bdi>Combining Constraints</h3><a class="self-link" href="#constraint-combining" aria-label="Permalink for Section 9.4"></a></div>
+        
+
+        <p>
+          When multiple constraint objects are present, all of them <em class="rfc2119">MUST</em> be satisfied for
+          access to be permitted. The following example restricts access to a specific client
+          application before a specific date:
+        </p>
+
+        <div class="example" id="example-combined-constraints">
+        <div class="marker">
+    <a class="self-link" href="#example-combined-constraints">Example<bdi> 15</bdi></a><span class="example-title">: Combined constraints</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"Agreement"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"uid"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://access.example/grant/1#policy"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"profile"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://www.w3.org/TR/lws10-odrl-profile/"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"action"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"read"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"assigner"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/owner"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"assignee"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://id.example/agent"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"target"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"AssetCollection"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"source"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/root/projects/"</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"constraint"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"dateTime"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"lteq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+          <span class="hljs-attr">"@value"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"2027-06-09T10:00:00Z"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"xsd:dateTime"</span>
+        <span class="hljs-punctuation">}</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"client"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"eq"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://app.example/client-id"</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+    </section>
+
+    <section id="odrl-refinement"><div class="header-wrapper"><h2 id="x10-refinements"><bdi class="secno">10. </bdi>Refinements</h2><a class="self-link" href="#odrl-refinement" aria-label="Permalink for Section 10."></a></div>
+      
+
+      <p>
+        The <code>refinement</code> property of an <a href="#target-collection">asset collection</a>
+        narrows the members of the collection to which a permission applies. This property uses
+        the ODRL
+        <a href="https://www.w3.org/TR/odrl-model/#constraint-asset">Asset Collection refinement</a>
+        model.
+      </p>
+
+      <p>
+        The value of the <code>refinement</code> property, if present, <em class="rfc2119">MUST</em> be a collection of
+        one or more refinement objects. Each refinement object has the same structure as a
+        <a href="#odrl-constraint">constraint</a> object, with <code>leftOperand</code>,
+        <code>operator</code>, and <code>rightOperand</code> properties, and its
+        <code>rightOperand</code> value is expressed in the same way.
+      </p>
+
+      <p>
+        Each refinement is evaluated against each member of the asset collection, including the
+        container itself. A member is subject to the permission only if it satisfies all of the
+        refinements. For the <code>create</code> action, refinements are evaluated against the
+        resource being created, using the content and metadata supplied in the request that
+        creates it.
+      </p>
+
+      <p>
+        A server advertising support for this profile <em class="rfc2119">MUST</em> support the following
+        <code>leftOperand</code> values in refinements:
+      </p>
+
+      <ul>
+        <li>
+          <code>format</code> — representing the media type of a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resource</a>
+        </li>
+        <li>
+          <code>type</code> — representing the type URLs expressed in the HTTP
+          <code>Link</code> headers of a <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resource</a>
+        </li>
+      </ul>
+
+      <p>
+        The <code>refinement</code> property is <em class="rfc2119">OPTIONAL</em>.
+      </p>
+
+      <section id="refinement-format"><div class="header-wrapper"><h3 id="x10-1-format-refinements"><bdi class="secno">10.1 </bdi>Format Refinements</h3><a class="self-link" href="#refinement-format" aria-label="Permalink for Section 10.1"></a></div>
+        
+
+        <p>
+          The following example uses a <code>leftOperand</code> value of <code>format</code> to
+          limit access to resources with specific media types. When the <code>eq</code> operator
+          is used, the <code>rightOperand</code> value is a string identifying an
+          <a href="https://www.iana.org/assignments/media-types/">IANA media type</a>. When
+          the <code>isAnyOf</code> operator is used, the <code>rightOperand</code> value
+          is an array of such strings, and the refinement is satisfied if the resource's
+          media type matches any of the listed values:
+        </p>
+
+        <div class="example" id="example-format-refinement">
+        <div class="marker">
+    <a class="self-link" href="#example-format-refinement">Example<bdi> 16</bdi></a><span class="example-title">: Format refinement</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"target"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"AssetCollection"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"source"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/root/photos/"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"refinement"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+          <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"format"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"isAnyOf"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+            <span class="hljs-string">"image/jpeg"</span><span class="hljs-punctuation">,</span>
+            <span class="hljs-string">"image/png"</span>
+          <span class="hljs-punctuation">]</span>
+        <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+
+      <section id="refinement-type"><div class="header-wrapper"><h3 id="x10-2-resource-type-refinements"><bdi class="secno">10.2 </bdi>Resource Type Refinements</h3><a class="self-link" href="#refinement-type" aria-label="Permalink for Section 10.2"></a></div>
+        
+
+        <p>
+          All <a data-link-type="dfn" href="https://www.w3.org/TR/lws10-core/#dfn-storage-resources">Storage Resources</a> will include link headers indicating type values:
+        </p>
+
+        <div class="example" id="example-link-headers-with-type-values">
+        <div class="marker">
+    <a class="self-link" href="#example-link-headers-with-type-values">Example<bdi> 17</bdi></a><span class="example-title">: Link headers with type values</span>
+  </div> <pre aria-busy="false"><code class="hljs http"><span class="hljs-attribute">Link</span><span class="hljs-punctuation">: </span>&lt;https://www.w3.org/ns/lws#DataResource&gt;; rel="type"
+<span class="hljs-attribute">Link</span><span class="hljs-punctuation">: </span>&lt;https://type.example/Playlist&gt;; rel="type"</code></pre>
+      </div>
+
+        <p>
+          The following example uses a <code>leftOperand</code> value of <code>type</code> to
+          limit access based on the resource types advertised in HTTP <code>Link</code> headers.
+          When the <code>eq</code> operator is used, the <code>rightOperand</code> value
+          is a node object whose <code>id</code> is a URI identifying a resource type. When the
+          <code>isAnyOf</code> operator is used, the <code>rightOperand</code> value is an array
+          of such node objects, and the refinement is satisfied if any of the resource's types
+          matches any of the listed values:
+        </p>
+
+        <div class="example" id="example-resource-type-refinement">
+        <div class="marker">
+    <a class="self-link" href="#example-resource-type-refinement">Example<bdi> 18</bdi></a><span class="example-title">: Resource type refinement</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"access"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"permission"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"target"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"AssetCollection"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"source"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://storage.example/root/music/"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"refinement"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+          <span class="hljs-attr">"leftOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"type"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"operator"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"isAnyOf"</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">"rightOperand"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+            <span class="hljs-punctuation">{</span> <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://type.example/Playlist"</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+            <span class="hljs-punctuation">{</span> <span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://type.example/Song"</span> <span class="hljs-punctuation">}</span>
+          <span class="hljs-punctuation">]</span>
+        <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+      </section>
+    </section>
+
+    <section id="jsonld-context"><div class="header-wrapper"><h2 id="x11-json-ld-context"><bdi class="secno">11. </bdi>JSON-LD Context</h2><a class="self-link" href="#jsonld-context" aria-label="Permalink for Section 11."></a></div>
+      
+
+      <p>
+        This profile defines a JSON-LD context, identified by the URL
+        <code>https://www.w3.org/ns/lws/odrl/v1</code>, which maps the terms used in policies to
+        their ODRL and LWS IRIs.
+      </p>
+
+      <p>
+        An <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-request">access request</a> or <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-grant">access grant</a> whose <code>access</code> policies use this
+        profile <em class="rfc2119">MUST</em> include an <code>@context</code> property whose value includes both
+        <code>https://www.w3.org/ns/lws/v1</code> and
+        <code>https://www.w3.org/ns/lws/odrl/v1</code>.
+      </p>
+
+      <div class="example" id="example-json-ld-context-for-documents-using-this-profile">
+        <div class="marker">
+    <a class="self-link" href="#example-json-ld-context-for-documents-using-this-profile">Example<bdi> 19</bdi></a><span class="example-title">: JSON-LD @context for documents using this profile</span>
+  </div> <pre aria-busy="false"><code class="hljs json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"@context"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-string">"https://www.w3.org/ns/lws/v1"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-string">"https://www.w3.org/ns/lws/odrl/v1"</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre>
+      </div>
+
+      <p>
+        The SHA2-256 digest of the document resolved from that URL is included in the table below:
+      </p>
+
+      <table class="simple">
+        <thead>
+          <tr>
+            <th>Context URL and Hash</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>URL:</strong> <code>https://www.w3.org/ns/lws/odrl/v1</code></td>
+          </tr>
+          <tr>
+            <td>
+              <strong>SHA2-256 Digest:</strong>
+              <span class="TODO">include the JSON-LD context digest once the context document is
+              finalized</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        The digest can be verified with a command such as:
+        <code>curl -sL -H "Accept: application/ld+json" https://www.w3.org/ns/lws/odrl/v1 | openssl dgst -sha256</code>
+      </p>
+
+      <div class="note" role="note" id="issue-container-generatedID"><div class="note-title marker" id="h-note"><span>Note</span></div><div class="">
+        Production systems are advised not to fetch remote JSON-LD context documents at runtime.
+        Bundling or caching contexts locally eliminates a runtime dependency on external
+        infrastructure, reduces latency, and prevents context manipulation attacks.
+      </div></div>
+    </section>
+
+    <section id="profile-terms"><div class="header-wrapper"><h2 id="x12-profile-terms"><bdi class="secno">12. </bdi>Profile Terms</h2><a class="self-link" href="#profile-terms" aria-label="Permalink for Section 12."></a></div>
+      
+
+      <p>
+        In accordance with the ODRL
+        <a href="https://www.w3.org/TR/odrl-model/#profile-mechanism">profile mechanism</a>, this
+        profile declares the following terms, which are not defined by the
+        <cite><a class="bibref" data-link-type="biblio" href="#bib-odrl-vocab" title="ODRL Vocabulary &amp; Expression 2.2">ODRL Vocabulary</a></cite>, along with their ODRL types. The <code>create</code>
+        and <code>client</code> terms are defined in the
+        <a href="https://www.w3.org/ns/lws">LWS Vocabulary</a>.
+      </p>
+
+      <table class="simple">
+        <thead>
+          <tr>
+            <th>Term</th>
+            <th>IRI</th>
+            <th>ODRL Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>create</code></td>
+            <td><code>https://www.w3.org/ns/lws#create</code></td>
+            <td><code>odrl:Action</code>, <code>skos:Concept</code>, <code>odrl:includedIn odrl:use</code></td>
+          </tr>
+          <tr>
+            <td><code>client</code></td>
+            <td><code>https://www.w3.org/ns/lws#client</code></td>
+            <td><code>odrl:LeftOperand</code>, <code>skos:Concept</code></td>
+          </tr>
+          <tr>
+            <td><code>type</code></td>
+            <td><code>http://purl.org/dc/terms/type</code></td>
+            <td><code>odrl:LeftOperand</code>, <code>skos:Concept</code></td>
+          </tr>
+          <tr>
+            <td><code>format</code></td>
+            <td><code>http://purl.org/dc/terms/format</code></td>
+            <td><code>odrl:LeftOperand</code>, <code>skos:Concept</code></td>
+          </tr>
+          <tr>
+            <td>—</td>
+            <td><code>http://xmlns.com/foaf/0.1/Agent</code></td>
+            <td><code>odrl:PartyCollection</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        This profile also uses the following terms defined by the <cite><a class="bibref" data-link-type="biblio" href="#bib-odrl-vocab" title="ODRL Vocabulary &amp; Expression 2.2">ODRL Vocabulary</a></cite>:
+      </p>
+
+      <table class="simple">
+        <thead>
+          <tr>
+            <th>Term</th>
+            <th>ODRL Type</th>
+            <th>ODRL Vocabulary Section</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Agreement</code></td>
+            <td>Policy subclass</td>
+            <td>Core Vocabulary</td>
+          </tr>
+          <tr>
+            <td><code>Request</code></td>
+            <td>Policy subclass</td>
+            <td>Common Vocabulary</td>
+          </tr>
+          <tr>
+            <td><code>AssetCollection</code></td>
+            <td>Asset subclass</td>
+            <td>Core Vocabulary</td>
+          </tr>
+          <tr>
+            <td><code>source</code>, <code>refinement</code></td>
+            <td>Property</td>
+            <td>Core Vocabulary</td>
+          </tr>
+          <tr>
+            <td><code>read</code>, <code>modify</code>, <code>delete</code></td>
+            <td><code>odrl:Action</code></td>
+            <td>Common Vocabulary</td>
+          </tr>
+          <tr>
+            <td><code>purpose</code>, <code>dateTime</code></td>
+            <td><code>odrl:LeftOperand</code></td>
+            <td>Common Vocabulary</td>
+          </tr>
+          <tr>
+            <td>
+              <code>eq</code>, <code>neq</code>, <code>lt</code>, <code>gt</code>, <code>lteq</code>,
+              <code>gteq</code>, <code>isAnyOf</code>, <code>isAllOf</code>, <code>isNoneOf</code>
+            </td>
+            <td><code>odrl:Operator</code></td>
+            <td>Core Vocabulary</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="security-considerations" class="informative"><div class="header-wrapper"><h2 id="x13-security-considerations"><bdi class="secno">13. </bdi>Security Considerations</h2><a class="self-link" href="#security-considerations" aria-label="Permalink for Section 13."></a></div><p><em>This section is non-normative.</em></p>
+      
+
+      <ul>
+        <li>
+          When an agent creates an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-request">access request</a>, the server is encouraged to verify
+          that the <code>assignee</code> value in the request is associated with the
+          authenticated identity of the requesting agent.
+        </li>
+      </ul>
+    </section>
+
+    <section id="privacy-considerations" class="informative"><div class="header-wrapper"><h2 id="x14-privacy-considerations"><bdi class="secno">14. </bdi>Privacy Considerations</h2><a class="self-link" href="#privacy-considerations" aria-label="Permalink for Section 14."></a></div><p><em>This section is non-normative.</em></p>
+      
+
+      <ul>
+        <li>
+          When an <a data-link-type="dfn" href="https://w3c.github.io/lws-protocol/lws10-access/#dfn-access-grant">access grant</a> includes a client constraint, it is advisable for a
+          server to filter that grant from responses to requests made by other clients. For
+          example, if an agent is granted access to a resource only when using a specific
+          client, that grant would not be visible when the agent uses a different client.
+        </li>
+      </ul>
+    </section>
+  
+
+<section id="references" class="appendix"><div class="header-wrapper"><h2 id="a-references"><bdi class="secno">A. </bdi>References</h2><a class="self-link" href="#references" aria-label="Permalink for Appendix A."></a></div><section id="normative-references"><div class="header-wrapper"><h3 id="a-1-normative-references"><bdi class="secno">A.1 </bdi>Normative references</h3><a class="self-link" href="#normative-references" aria-label="Permalink for Appendix A.1"></a></div>
+    
+    <dl class="bibliography"><dt id="bib-foaf">[FOAF]</dt><dd>
+      <a href="http://xmlns.com/foaf/spec/"><cite>FOAF Vocabulary Specification 0.99 (Paddington Edition)</cite></a>. Dan Brickley; Libby Miller.  FOAF project. 14 January 2014. URL: <a href="http://xmlns.com/foaf/spec/">http://xmlns.com/foaf/spec/</a>
+    </dd><dt id="bib-json-ld11">[JSON-LD11]</dt><dd>
+      <a href="https://www.w3.org/TR/json-ld11/"><cite>JSON-LD 1.1</cite></a>. Gregg Kellogg; Pierre-Antoine Champin; Dave Longley.  W3C. 16 July 2020. W3C Recommendation. URL: <a href="https://www.w3.org/TR/json-ld11/">https://www.w3.org/TR/json-ld11/</a>
+    </dd><dt id="bib-lws10-access">[LWS10-ACCESS]</dt><dd>
+      <a href="https://w3c.github.io/lws-protocol/lws10-access/"><cite>Linked Web Storage Access Requests and Grants 1.0</cite></a>.  W3C. W3C Editor's Draft. URL: <a href="https://w3c.github.io/lws-protocol/lws10-access/">https://w3c.github.io/lws-protocol/lws10-access/</a>
+    </dd><dt id="bib-lws10-core">[LWS10-CORE]</dt><dd>
+      <a href="https://www.w3.org/TR/lws10-core/"><cite>Linked Web Storage Protocol 1.0</cite></a>.  W3C. W3C Working Draft. URL: <a href="https://www.w3.org/TR/lws10-core/">https://www.w3.org/TR/lws10-core/</a>
+    </dd><dt id="bib-odrl-model">[ODRL-MODEL]</dt><dd>
+      <a href="https://www.w3.org/TR/odrl-model/"><cite>ODRL Information Model 2.2</cite></a>. Renato Iannella; Serena Villata.  W3C. 15 February 2018. W3C Recommendation. URL: <a href="https://www.w3.org/TR/odrl-model/">https://www.w3.org/TR/odrl-model/</a>
+    </dd><dt id="bib-odrl-vocab">[ODRL-VOCAB]</dt><dd>
+      <a href="https://www.w3.org/TR/odrl-vocab/"><cite>ODRL Vocabulary &amp; Expression 2.2</cite></a>. Renato Iannella; Michael Steidl; Stuart Myles; Víctor Rodríguez-Doncel.  W3C. 15 February 2018. W3C Recommendation. URL: <a href="https://www.w3.org/TR/odrl-vocab/">https://www.w3.org/TR/odrl-vocab/</a>
+    </dd><dt id="bib-rfc2119">[RFC2119]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc2119/"><cite>Key words for use in RFCs to Indicate Requirement Levels</cite></a>. S. Bradner.  IETF. March 1997. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc2119/">https://www.rfc-editor.org/info/rfc2119/</a>
+    </dd><dt id="bib-rfc8174">[RFC8174]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc8174/"><cite>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</cite></a>. B. Leiba.  IETF. May 2017. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc8174/">https://www.rfc-editor.org/info/rfc8174/</a>
+    </dd><dt id="bib-url">[URL]</dt><dd>
+      <a href="https://url.spec.whatwg.org/"><cite>URL Standard</cite></a>. Anne van Kesteren.  WHATWG. Living Standard. URL: <a href="https://url.spec.whatwg.org/">https://url.spec.whatwg.org/</a>
+    </dd><dt id="bib-xmlschema11-2">[XMLSCHEMA11-2]</dt><dd>
+      <a href="https://www.w3.org/TR/xmlschema11-2/"><cite>W3C XML Schema Definition Language (XSD) 1.1 Part 2: Datatypes</cite></a>. David Peterson; Sandy Gao; Ashok Malhotra; Michael Sperberg-McQueen; Henry Thompson; Paul V. Biron et al.  W3C. 5 April 2012. W3C Recommendation. URL: <a href="https://www.w3.org/TR/xmlschema11-2/">https://www.w3.org/TR/xmlschema11-2/</a>
+    </dd></dl>
+  </section></section><p id="back-to-top">
+    <a href="#title"><span aria-hidden="true">↑</span> Back to Top</a>
+  </p><script id="respec-highlight-vars">(()=>{document.respec?document.respec.ready.then(e):e();function e(){document.querySelectorAll(`var`).forEach(e=>e.addEventListener(`click`,t))}function t(e){e.stopPropagation();let t=e.target,o=i(t);o.length&&document.body.addEventListener(`click`,()=>{let e=r(t);o.forEach(t=>a(t,e)),[...n.keys()].forEach(e=>n.set(e,!0))},{once:!0})}let n=new Map([[`respec-hl-c1`,!0],[`respec-hl-c2`,!0],[`respec-hl-c3`,!0],[`respec-hl-c4`,!0],[`respec-hl-c5`,!0],[`respec-hl-c6`,!0],[`respec-hl-c7`,!0]]);function r(e){let{value:t}=e.classList,r=/respec-hl-\w+/,i=r.test(t)&&t.match(r);return i?i[0]:n.get(`respec-hl-c1`)===!0?`respec-hl-c1`:[...n.keys()].find(e=>n.get(e))||`respec-hl-c1`}function i(e){let t=s(e.textContent),i=e.closest(`.algorithm, section`);if(!i)return[];let c=r(e),l=[...i.querySelectorAll(`var`)].filter(e=>s(e.textContent)===t&&e.closest(`.algorithm, section`)===i),u=l[0].classList.contains(`respec-hl`);return n.set(c,u),u?(l.forEach(e=>a(e,c)),[]):(l.forEach(e=>o(e,c)),l)}function a(e,t){e.classList.remove(`respec-hl`,t),e.classList.length||e.removeAttribute(`class`)}function o(e,t){e.classList.add(`respec-hl`,t)}function s(e){return e.trim().replace(/\s+/g,` `)}})();</script><script id="respec-dfn-panel">(()=>{document.respec?document.respec.ready.then(e):e();function e(){let e=t();document.body.addEventListener(`keydown`,e),document.body.addEventListener(`click`,e),c()}function t(){let e=null;return t=>{let{target:a,type:o}=t;if(!(!(a instanceof HTMLElement)||o===`keydown`&&t.key!==`Enter`))switch(r(t)){case`show`:{s(e);let r=a.closest(`dfn, .index-term`);if(!r?.id||(e=document.getElementById(`dfn-panel-for-${r.id}`),!e))break;let o=n(t);i(r,e,o);break}case`dock`:e&&(e.style.left=``,e.style.top=``,e.classList.add(`docked`));break;case`hide`:s(e),e=null}}}function n(e){let t=e.target.getBoundingClientRect();return e instanceof MouseEvent&&e.clientX>=t.left&&e.clientY>=t.top?{x:e.clientX,y:e.clientY}:{x:t.x+t.width/2,y:t.y+t.height}}function r(e){let t=e.target,n=!!t.closest(`a`);return t.closest(`dfn:not([data-cite]), .index-term`)?n?`none`:`show`:t.closest(`.dfn-panel`)?t.closest(`.dfn-panel-copy-btn`)?`none`:n?t.classList.contains(`self-link`)?`hide`:`dock`:t.closest(`.dfn-panel`).classList.contains(`docked`)?`hide`:`none`:document.querySelector(`.dfn-panel:not([hidden])`)?`hide`:`none`}function i(e,t,{x:n,y:r}){t.hidden=!1;let i=e.getClientRects(),o=0,s=1/0;for(let e of i){let{top:t,bottom:n}=e,i=Math.abs((t+n)/2-r);i<s&&(s=i,o=t)}let c=window.scrollY+o+i[0].height,l=n-20;t.style.left=`${l}px`,t.style.top=`${c}px`;let u=t.getBoundingClientRect(),d=Math.min(window.innerWidth,window.screen.width);if(u.right>d){let e=Math.max(20,n+20-u.width),r=l-e;t.style.left=`${e}px`;let i=t.querySelector(`.caret`);i&&(i.style.left=`${r}px`)}a(t,e)}function a(e,t){let n=e.querySelectorAll(`a[href], button:not([disabled])`);if(!n.length)return;n.item(0).focus();let r=o(n,e,t);e.addEventListener(`keydown`,r);let i=new MutationObserver(t=>{let[n]=t;n.target.hidden&&(e.removeEventListener(`keydown`,r),i.disconnect())});i.observe(e,{attributes:!0,attributeFilter:[`hidden`]})}function o(e,t,n){let r=e.length-1;return i=>{switch(i.key){case`Tab`:{i.preventDefault();let t=[...e].indexOf(document.activeElement);t+=i.shiftKey?-1:1,t<0?t=r:t>r&&(t=0),e.item(t).focus();break}case`Enter`:i.target instanceof HTMLElement&&i.target.closest(`a[href]`)&&s(t);break;case`Escape`:s(t),n.focus();return}}}function s(e){e&&(e.hidden=!0,e.classList.remove(`docked`))}function c(){document.body.addEventListener(`click`,e=>{let t=e.target,n=t instanceof Element&&t.closest(`.dfn-panel-copy-btn`);if(!n)return;let r=n.querySelector(`code`)?.textContent;r&&navigator.clipboard?.writeText(r).then(()=>n.ariaNotify?.(`Copied`),()=>{})})}})();</script><script src="https://www.w3.org/scripts/TR/2021/fixup.js"></script></body></html>

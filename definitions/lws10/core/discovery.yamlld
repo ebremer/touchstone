@@ -12,7 +12,7 @@ comment: >-
   the canonical storage URI, which itself serves the description, as application/cid since the
   23 November 2026 draft (application/lws+cid before it, w3c/lws-protocol#306).
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261203/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261215/
   - https://w3c.github.io/lws-protocol/lws10-oauth/
 entries:
 
@@ -28,12 +28,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-binding
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
     traits: [Get, Head, Discovery, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/storage-description-link-header
-      - https://example.org/touchstone/req/lws10-core/link-storage-on-responses
+      - https://example.org/touchstone/req/lws10-core/read-type-distinction-metadata-links
+      - https://example.org/touchstone/req/lws10-core/linkset-storage-link
     mirrors: lws10/manifest.jsonld#discovery-get-links-storageDescription
     supersedes: [core/storage-description-discovery]
     steps:
@@ -67,12 +68,13 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-binding
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
     traits: [Get, Head, Discovery, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/storage-description-link-header
-      - https://example.org/touchstone/req/lws10-core/link-storage-on-responses
+      - https://example.org/touchstone/req/lws10-core/read-type-distinction-metadata-links
+      - https://example.org/touchstone/req/lws10-core/linkset-storage-link
     prereqs:
       hierarchy:
         - dataResource: created
@@ -110,10 +112,10 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-binding
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-representation
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-services
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-representation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-services
     traits: [Get, Discovery, StorageDescription]
     requirements:
       - https://example.org/touchstone/req/lws10-core/storage-uri-returns-cid-document
@@ -176,8 +178,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-binding
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#lws-media-type-0
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#lws-media-type-0
     traits: [Get, Discovery, StorageDescription]
     requirements:
       - https://example.org/touchstone/req/lws10-core/storage-uri-returns-cid-document
@@ -207,8 +209,8 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-binding
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#content-negotiation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#content-negotiation
     traits: [Get, Discovery, StorageDescription, Conneg]
     requirements:
       - https://example.org/touchstone/req/lws10-core/conneg-vary-accept
@@ -272,12 +274,12 @@ entries:
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-binding
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-binding
     traits: [Get, Discovery, Private, Authn]
     requires: [Authentication]
     as: anonymous
     requirements:
-      - https://example.org/touchstone/req/lws10-oauth/authz-401-storage-link
+      - https://example.org/touchstone/req/lws10-oauth/authz-challenge-realm-uri
     mirrors: lws10/manifest.jsonld#discovery-unauthorized-response-headers
     note: >-
       lws-test-suite's version also asserted the challenge (a MUST) and used
@@ -306,7 +308,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-services
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-services
     traits: [Get, Discovery, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/storage-description-storageroot-service
@@ -349,7 +351,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#storage-description-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#storage-description-data-model
     traits: [Get, Discovery, StorageDescription]
     requirements:
       - https://example.org/touchstone/req/lws10-core/storage-service-id-optional

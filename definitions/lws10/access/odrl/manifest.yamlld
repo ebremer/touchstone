@@ -16,7 +16,7 @@ comment: >-
   marked precondition covers servers that advertise the service but refuse the grant shape
   (public access via foaf:Agent is a MAY).
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261203/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261215/
   - https://w3c.github.io/lws-protocol/lws10-access/
   - https://w3c.github.io/lws-protocol/lws10-odrl-profile/
   - https://w3c.github.io/lws-protocol/lws10-oauth/
@@ -36,7 +36,7 @@ entries:
     source:
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee
       - https://w3c.github.io/lws-protocol/lws10-access/#introduction
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-resource
     traits: [Get, Container, Public, AccessGrants]
     requires: [Authentication]
     requirements:
@@ -72,7 +72,7 @@ entries:
     source:
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261203/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-resource
     traits: [Get, DataResource, Public, AccessGrants]
     requires: [Authentication]
     requirements:

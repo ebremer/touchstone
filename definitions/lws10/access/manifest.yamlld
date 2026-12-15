@@ -250,7 +250,7 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-access/access-jsonld-context-lws-v1
       - https://example.org/touchstone/req/lws10-access/access-type-values
-      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-access-policy
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-request-agreement
     prereqs:
       hierarchy:
         - dataResource: created
@@ -564,10 +564,10 @@ entries:
       - https://example.org/touchstone/req/lws10-access/access-access-required
       - https://example.org/touchstone/req/lws10-access/access-access-collection
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-required
-      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-access-policy
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-request-agreement
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-action-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-required
-      - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-object
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-values
     prereqs:
       hierarchy:
         - dataResource: created
@@ -664,10 +664,10 @@ entries:
       - https://example.org/touchstone/req/lws10-access/access-access-collection
       - https://example.org/touchstone/req/lws10-access/access-inbox-uri
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-required
-      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-access-policy
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-request-agreement
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-action-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-required
-      - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-object
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-values
     prereqs:
       hierarchy:
         - dataResource: created
