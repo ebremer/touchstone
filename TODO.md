@@ -35,6 +35,8 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
   pushed. → **Done** 2026-12-15, after the push.
 - [x] **Publish** the three pages. → **Done** 2026-12-15: /lws/conformance revision 770, /lws/conformance/clients 771,
   /lws/interop 772.
+- [x] **SAI-JS's client** in the harness, the clients page and interop. → **Done (D-0132)**: `driver/adapters/sai`,
+  1/0/58 (sign-in needs an ID-JAG), interop 34 of 104, pages 773/774/775.
 - [ ] **SAI-JS:** an authenticated target and a client would need ID-JAG (its authorization agent's token chain), which
   no LWS suite has; ask the WG and the SAI authors.
 - [x] **Deploy** the harness (D-0130) and these targets to vulcan and ebremer.com. → **Done** 2026-12-15: master

@@ -1,0 +1,14 @@
+{
+  "name": "touchstone-sai-adapter",
+  "private": true,
+  "description": "The touchstone-driver/1 adapter for SAI-JS's LWS client libraries (README.md)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@hackers4peace/sai-auth": "1.0.0",
+    "@hackers4peace/sai-utils": "1.0.0"
+  }
+}

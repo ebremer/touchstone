@@ -6747,3 +6747,42 @@ ebremer.com's ssh, which timed out all evening.
 
 Drafted by an agent on branch `pins/2026-12-15` (on `catalog/drafts-2026-12-15`), at Erich's request, and merged into
 master at his request (2026-12-15); nothing deployed.
+
+### D-0132 — SAI-JS's client libraries, through an adapter Touchstone keeps for them
+2026-12-15. Erich asked for SAI-JS's client to be added to the test harness, the conformance pages and the interop
+run, as its data server was (D-0131). SAI-JS's LWS client side is two npm libraries, `@hackers4peace/sai-utils` and
+`@hackers4peace/sai-auth`, 1.0.0 (30 November):
+- `sai-utils` finds a storage (`discoverLwsStorage`: the `lws#storage` link), its description (asked for as
+  `application/lws+cid`, the media type before 23 November 2026) and its root, parses a 401's challenge
+  (`resource_metadata`, `as_uri`, `realm`), and `createLwsFetch` answers a 401 with a token for the storage the
+  challenge's realm names. It sends its subject token typed as an ID-JAG, and makes none of the profile's discovery
+  checks;
+- `sai-auth`'s `createLwsAuthFetch` gets that token the SAI way: an ID-JAG from the user's own authorization server
+  (the credential's issuer), exchanged at the storage's authorization server. Since 1.0 an ID-JAG is always asked for.
+
+Neither has LWS operations of its own: SAI applications send requests through that fetch. **`driver/adapters/sai`**
+(on the JavaScript kit, language `sai`, `driver check` 34 of 34) therefore writes each operation's request itself,
+plainly, as the drafts describe it (a container create with `sai-utils`' `LWS_CONTAINER_LINK`), and the part a session
+judges as SAI's is how it signs in, finds a storage and talks to an authorization server; its README says so.
+Operations SAI has no LWS form for are `unsupported`: access requests and grants as LWS documents (SAI's go to its
+authorization agent), webhook subscriptions and their verification (SAI subscribes to Solid notification channels),
+the type index and search, moves, an update with links. `cid` builds SAI's self-issued credential (an `at+jwt` with
+`cnf.jkt`, signed as the agent) and `createLwsAuthFetch` with it; its issuer, which in SAI is the user's
+authorization server, is the agent, since LWS has no such server.
+
+**Results.** A client session (`touchstone drive`, local service, 59 rules, run `20261215T214054Z-sai`): 1 passed, 0
+failed, 58 untested. Every drive stops at its first request to the session's storage: the 401 sends `sai-auth` to the
+agent's `/.well-known/lws-configuration` for a token endpoint, which is not there (`authentication: cannot discover
+the token endpoint of <agent>`). Interop (`interop-all.sh --factoidal-client --sai-client`, run
+`20261215T214157Z-interop`, 34 of 104): SAI's client works with SAI's own anonymous data server, 8 of 9 steps (the
+subscription is unsupported), and stops at sign-in with every other server. `interop-all.sh`'s `--factoidal-client`
+becomes one mechanism for both (`--sai-client`): Touchstone's `driver/` mounted into the clients' driver, each
+adapter a language of its own. Pages: /lws/conformance/clients revision 773 (a SAI-JS project), /lws/interop 774,
+/lws/conformance 775 (its note points to both).
+
+**For Erich to review.** The column says what SAI does against LWS without its authorization agent, which is
+nothing past the first 401; a fuller test would need the client sessions to play a SAI authorization agent and
+issue ID-JAGs, which no LWS specification defines. The adapter's own requests are not SAI's code, and are judged only
+where SAI's fetch lets them through.
+
+Drafted by an agent on master at Erich's request (2026-12-15); nothing deployed but the pages.

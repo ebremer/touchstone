@@ -17,6 +17,7 @@
 #   --factoidal-client  drive Factoidal's client too: Touchstone's driver/ (adapters/factoidal, with its node_modules
 #                    installed by npm ci there first, and the kits it imports) mounted into the clients' driver as the
 #                    language "factoidal"
+#   --sai-client     drive SAI-JS's client libraries too, the same way: driver/adapters/sai as the language "sai"
 #
 # DOCKER overrides the docker command (for example DOCKER="sudo docker").
 #
@@ -45,6 +46,7 @@ LANGS=()
 TARGETS=()
 CLIENT_SOURCE=
 FACTOIDAL_CLIENT=0
+SAI_CLIENT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --languages) LANGS=(--languages "$2"); shift 2 ;;
@@ -54,6 +56,7 @@ while [ $# -gt 0 ]; do
     --project) PROJECT=$2; shift 2 ;;
     --client-source) CLIENT_SOURCE=$(cd "$2" && pwd $PWD_FORM); shift 2 ;;
     --factoidal-client) FACTOIDAL_CLIENT=1; shift ;;
+    --sai-client) SAI_CLIENT=1; shift ;;
     -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
     -*) echo "unknown option $1" >&2; exit 2 ;;
     *) TARGETS+=("$1"); shift ;;
@@ -80,16 +83,23 @@ if [ -n "$CLIENT_SOURCE" ]; then
     > "$STATE/compose.client-source.yaml"
   EXTRA=(-f "$STATE/compose.client-source.yaml")
 fi
-# With --factoidal-client, one more gives the driver Factoidal's adapter as the language "factoidal".
-if [ "$FACTOIDAL_CLIENT" = 1 ]; then
-  [ -d "$REPO/driver/adapters/factoidal/node_modules/@factoidal/core" ] \
-    || { echo "--factoidal-client: run npm ci in driver/adapters/factoidal first" >&2; exit 2; }
+# With --factoidal-client and --sai-client, one more gives the driver Touchstone's adapters for those clients, each a
+# language of its own ("factoidal", "sai"), from Touchstone's driver/ mounted as it is (the adapters import its kits).
+LANGUAGES_JSON=
+add_language() {   # <language> <package that npm ci installs>
+  [ -d "$REPO/driver/adapters/$1/node_modules/$2" ] \
+    || { echo "--$1-client: run npm ci in driver/adapters/$1 first" >&2; exit 2; }
+  LANGUAGES_JSON="${LANGUAGES_JSON:+$LANGUAGES_JSON,}\"$1\":{\"command\":[\"node\",\"/opt/touchstone-driver/adapters/$1/adapter.mjs\"]}"
+}
+[ "$FACTOIDAL_CLIENT" = 1 ] && add_language factoidal @factoidal/core
+[ "$SAI_CLIENT" = 1 ] && add_language sai @hackers4peace/sai-auth
+if [ -n "$LANGUAGES_JSON" ]; then
   printf '%s\n' 'services:' '  clients:' '    volumes:' \
     "      - \"$(cd "$REPO/driver" && pwd $PWD_FORM):/opt/touchstone-driver:ro\"" \
     '    environment:' \
-    "      SPRING_APPLICATION_JSON: '{\"lws\":{\"driver\":{\"languages\":{\"factoidal\":{\"command\":[\"node\",\"/opt/touchstone-driver/adapters/factoidal/adapter.mjs\"]}}}}}'" \
-    > "$STATE/compose.factoidal-client.yaml"
-  EXTRA+=(-f "$STATE/compose.factoidal-client.yaml")
+    "      SPRING_APPLICATION_JSON: '{\"lws\":{\"driver\":{\"languages\":{$LANGUAGES_JSON}}}}'" \
+    > "$STATE/compose.extra-clients.yaml"
+  EXTRA+=(-f "$STATE/compose.extra-clients.yaml")
 fi
 compose() {
   $DOCKER compose -p "$PROJECT" -f "$HERE/compose.yaml" -f "$HERE/compose.local.yaml" -f "$HERE/compose.interop.yaml" \

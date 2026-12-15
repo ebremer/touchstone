@@ -261,6 +261,11 @@ For an example of a whole adapter, see the one Touchstone keeps for
 It's built on the JavaScript kit and registered as `factoidal`: after `npm ci` there,
 `touchstone drive --client factoidal` drives it.
 
+Touchstone keeps a second one, for [SAI-JS](https://github.com/hackers4peace/sai-js)'s client libraries,
+[`driver/adapters/sai`](https://github.com/ebremer/touchstone/tree/master/driver/adapters/sai). SAI's libraries
+sign in and find storages but have no LWS operations of their own, so that adapter writes each operation's
+request itself; its README says which part of a result is SAI's.
+
 ## Read the results from a coding agent
 
 Touchstone's [MCP server](mcp.md) has three read-only tools over a client session, so the
