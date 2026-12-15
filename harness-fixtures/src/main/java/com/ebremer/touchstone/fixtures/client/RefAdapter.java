@@ -490,19 +490,15 @@ public final class RefAdapter {
     private JsonNode updateLinkset(JsonNode args) throws Failure, IOException, InterruptedException {
         URI url = url(args, "linksetUrl");
         Reply known = linksets.containsKey(url.toString()) ? linksets.get(url.toString()) : linkset(url);
-        if (!known.allows("PUT") && flaw != Flaw.LINKSET_PUT_UNADVERTISED) {
-            // A careful client does not assume PUT: the whole linkset, replaced with JSON Patch.
-            if (!known.listed("Accept-Patch", JSON_PATCH)) {
-                throw new Failure("protocol", null, url + " allows neither PUT nor JSON Patch");
-            }
+        if (!known.allows("PUT")) {
+            // PUT is the server's to offer: without it, the whole linkset is replaced with JSON
+            // Patch, which every LWS server takes (lws10-core section 9.3).
             ArrayNode replace = json.createArrayNode();
             replace.addObject().put("op", "replace").put("path", "/linkset").set("value", args.path("linkset").path("linkset"));
             return update(linksetWrite("PATCH", url, JSON_PATCH, replace.toString(), args, known));
         }
         Reply r = linksetWrite("PUT", url, LINKSET_JSON, args.path("linkset").toString(), args, known);
-        if (r.status() == 405 && flaw == Flaw.REPEATS_REFUSED_PUT) {
-            linksetWrite("PUT", url, LINKSET_JSON, args.path("linkset").toString(), args, known);
-        } else if (r.status() == 405) {
+        if (r.status() == 405) {
             // Refused after all: read what the linkset supports now, and go by that next time.
             linkset(url);
         }
@@ -512,16 +508,6 @@ public final class RefAdapter {
     private JsonNode patchLinkset(JsonNode args) throws Failure, IOException, InterruptedException {
         URI url = url(args, "linksetUrl");
         Reply known = linksets.containsKey(url.toString()) ? linksets.get(url.toString()) : linkset(url);
-        if (flaw == Flaw.LINKSET_PUT_UNADVERTISED) {
-            // The twin updates every linkset with PUT, whatever the linkset advertises.
-            return update(linksetWrite("PUT", url, LINKSET_JSON, known.body(), args, known));
-        }
-        if (flaw == Flaw.LINKSET_PATCH_FORMAT_UNADVERTISED) {
-            return update(linksetWrite("PATCH", url, "application/merge-patch+json", "{}", args, known));
-        }
-        if (!known.listed("Accept-Patch", JSON_PATCH)) {
-            throw new Failure("protocol", null, url + " does not take JSON Patch");
-        }
         return update(linksetWrite("PATCH", url, JSON_PATCH, args.path("patch").toString(), args, known));
     }
 

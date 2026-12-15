@@ -18,8 +18,6 @@ public final class Twins {
     /** The rules each twin exists to break. */
     public static final Map<Flaw, Set<String>> AIMED = Map.ofEntries(
             entry(Flaw.TOKEN_ALSO_IN_OWN_HEADER, Set.of("client-token-in-authorization-header")),
-            entry(Flaw.LINKSET_PUT_UNADVERTISED, Set.of("client-linkset-put-only-when-advertised")),
-            entry(Flaw.LINKSET_PATCH_FORMAT_UNADVERTISED, Set.of("client-linkset-patch-format-advertised")),
             entry(Flaw.PUT_UNCONDITIONAL, Set.of("client-put-conditional")),
             entry(Flaw.LINKSET_WRITE_UNCONDITIONAL, Set.of("client-linkset-write-conditional")),
             entry(Flaw.BUILDS_PAGE_URL, Set.of("client-page-urls-issued")),
@@ -44,9 +42,6 @@ public final class Twins {
             entry(Flaw.QUERY_KEEPS_REFUSED_FORMAT, Set.of("client-query-baseline-after-415")),
             entry(Flaw.CREATES_CONTAINER_WITHOUT_TYPE_LINK, Set.of("client-create-container-type-link")),
             entry(Flaw.DELETES_CONTAINER_WITHOUT_DEPTH, Set.of("client-delete-container-depth")),
-            // Resending a PUT the 405 told it is not supported also assumes PUT is supported.
-            entry(Flaw.REPEATS_REFUSED_PUT, Set.of("client-no-repeat-after-405-415",
-                    "client-linkset-put-only-when-advertised")),
             entry(Flaw.RETRIES_LOST_CREATE_BLINDLY, Set.of("client-no-blind-retry-of-create")),
             entry(Flaw.DOES_NOT_RESTART_SEARCH, Set.of("client-restart-after-refused-page")),
             entry(Flaw.CID_UNSIGNED, Set.of("client-cid-credential-signed")),
@@ -63,9 +58,10 @@ public final class Twins {
             entry(Flaw.ID_TOKEN_TYPED_AS_JWT, Set.of("client-oidc-token-type-id-token")),
             entry(Flaw.TOKEN_REQUEST_WITHOUT_RESOURCE, Set.of("client-token-exchange-resource")),
             entry(Flaw.TOKEN_REQUEST_WITHOUT_SUBJECT_TOKEN, Set.of("client-token-exchange-subject-token")),
-            entry(Flaw.SKIPS_DISCOVERY_CHECKS, Set.of("client-token-after-discovery-checks")),
+            entry(Flaw.TOKEN_FOR_STORAGE, Set.of("client-token-after-discovery-checks")),
             entry(Flaw.SKIPS_METADATA_RESOURCE_CHECK, Set.of("client-token-after-metadata-check")),
             entry(Flaw.SKIPS_METADATA_ORIGIN_CHECK, Set.of("client-token-after-metadata-origin-check")),
+            entry(Flaw.SKIPS_REALM_CHECK, Set.of("client-token-aud-includes-realm")),
             entry(Flaw.INBOX_SKIPS_SIGNATURE_CHECK, Set.of("client-inbox-refuses-unpublished-key")),
             entry(Flaw.INBOX_SKIPS_DIGEST_CHECK, Set.of("client-inbox-refuses-altered-body")),
             entry(Flaw.INBOX_ACCEPTS_KEYID_WITHOUT_FRAGMENT, Set.of("client-inbox-refuses-keyid-without-fragment")),
@@ -81,7 +77,6 @@ public final class Twins {
             entry(Flaw.UPDATES_LINKS_WITHOUT_PREFER, Set.of("client-combined-update-prefer-set-linkset")),
             entry(Flaw.SAML_TYPED_AS_JWT, Set.of("client-saml-token-type-saml2")),
             entry(Flaw.SENDS_AGAIN_AFTER_EXTENDED_CHALLENGE, Set.of("client-challenge-extra-params-tolerated")),
-            entry(Flaw.TAKES_FIRST_SERVICE, Set.of("client-services-found-by-type")),
             entry(Flaw.INBOX_REFUSES_UNLISTED_ACTIVITY, Set.of("client-inbox-acknowledges-unlisted-activity")));
 
     private Twins() {

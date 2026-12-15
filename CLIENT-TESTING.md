@@ -237,27 +237,35 @@ driven client do what the rule judges (§14); its steps' arguments are the only 
 variables.
 
 ```yaml
-  - id: "#client-linkset-put-only-when-advertised"
+  - id: "#client-linkset-write-conditional"
     type: ObservationTest
-    name: client-linkset-put-only-when-advertised
-    label: The client replaces a linkset with PUT only after the linkset advertised PUT
+    name: client-linkset-write-conditional
+    label: The client makes PUT and PATCH on a linkset conditional
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261005/#metadata
-    traits: [Put, Linkset]
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#update-resource
+    traits: [Put, Patch, Linkset, Conditional]
     area: core
     requirements:
-      - https://example.org/touchstone/req/lws10-core/client-no-assumed-methods-405-415
+      - https://example.org/touchstone/req/lws10-core/linkset-precondition-failed-412
     observe:
       role: linkset
-      method: PUT
+      method: [PUT, PATCH]
     expect:
-      methodAdvertised: true
+      anyOf:
+        - otherHeaders:
+            - headerName: If-Match
+              present: true
+        - otherHeaders:
+            - headerName: If-Unmodified-Since
+              present: true
     guidance: >-
-      Read the linkset first (GET or HEAD) and use PUT only if its Allow header lists PUT.
-      Otherwise update it with PATCH, in a format its Accept-Patch header lists.
+      Send If-Match with the ETag from your last read of the linkset.
 ```
+
+(The example was `client-linkset-put-only-when-advertised` until D-0130, which retired it with the
+draft clauses it cited.)
 
 ### 5.2 Outcomes
 
@@ -317,7 +325,13 @@ without noticing; clients relying on unspecified behaviour trip over them.
   after them, links to a storage whose root is in order, and the protected resource metadata it
   names is in order too, but it is on the second origin (`authz-client-resource-metadata-same-origin`).
   The second origin serves that metadata and nothing else. Without one there is no third decoy, and
-  its rule is inapplicable.
+  its rule is inapplicable. Since the drafts of 15 December 2026 (D-0130) a token is asked for the URL
+  that drew the `401` and is audience-restricted to the challenge's `realm`, and the storage check is
+  gone: the first decoy's `401` and metadata are in order, but its `realm` is
+  `https://vault.invalid/root/`, which the session's authorization server never puts in `aud`, so a
+  client may ask for a token for it and must not present it there
+  (`authz-client-token-aud-includes-realm`). Every decoy's `401` still links to the session's own
+  storage, as the session's other `401`s do, and the vault storages are gone.
 - **A lagging index.** Search and type-index results trail writes by a few seconds, as
   `client-no-read-your-writes` allows.
 - **No combined updates.** A PUT changes only the content, even when it asks for a combined
@@ -340,7 +354,7 @@ is something a server may legally do, so a conformant client meets it in the wil
 
 | Fault | What the session does | Exercises |
 |---|---|---|
-| `methodNotAllowed` | answers the next PUT to a linkset that supports PUT with `405`, as a server that withdrew the optional PUT | `client-no-assumed-methods-405-415` |
+| `methodNotAllowed` | answers the next PUT to a linkset that supports PUT with `405`, as a server that withdrew the optional PUT | `client-no-assumed-methods-405-415` until D-0130; still armable, but no rule judges it since the draft dropped the clause |
 | `lostCreateResponse` | performs the next POST create, then answers `503` | `create-post-not-idempotent` |
 | `pageGone` | answers the next request for a page of search results with `410` | `client-restart` |
 | `tokenExpired` (C4) | answers the next storage request with a valid token, other than to the decoy, with `401` and `error="invalid_token"`, and refuses that token from then on | `authz-challenge-realm-param`, since D-0100 `authz-client-discovery-validation`: a client that keeps its token gets a reason to ask for a new one after meeting the decoy |
@@ -508,7 +522,7 @@ clients; only the client half is judged here.
 | Requirement | Level | Observed by | Phase |
 |---|---|---|---|
 | `lws10-oauth/authz-bearer-presentation-rfc6750` | MUST | passive: a session token anywhere but `Authorization` (query string, form body) | C2 |
-| `lws10-core/client-no-assumed-methods-405-415`; `linkset-put-405-if-unsupported` (half) | MUST | passive, on linksets, where the clause sits: PUT only when `Allow` lists it, PATCH only in a format `Accept-Patch` lists (SHOULD); faults 405 and 415: no unchanged repeat (MUST) | C2, C3 |
+| `lws10-core/client-no-assumed-methods-405-415`; `linkset-put-405-if-unsupported` (half) | MUST | passive, on linksets, where the clause sits: PUT only when `Allow` lists it, PATCH only in a format `Accept-Patch` lists (SHOULD); faults 405 and 415: no unchanged repeat (MUST). Retired with the clauses in D-0130 | C2, C3 |
 | `lws10-core/subscription-create-post-lws-profile`, `subscription-request-*`; `lws10-notifications-webhook/subscription-type-and-fields`, `subscription-inbox-required`, `subscription-type-identifier` (some half) | MUST | passive: subscription bodies | C2 |
 | `lws10-core/access-jsonld-context-lws-v1`, `access-type-values`, and the other access and policy data-model clauses (half) | MUST | passive: the access requests and grants the client POSTs | C2 |
 | `lws10-index/client-baseline-only`, `query-content-type-required` (half) | MUST | passive: a QUERY without `Content-Type`, or in a format the server did not advertise and kept after a 415 | C2, C3 |
@@ -523,7 +537,7 @@ clients; only the client half is judged here.
 | `lws10-core/create-post-not-idempotent` | SHOULD | fault `lostCreateResponse`: no identical blind retry | C3 |
 | `lws10-index/client-restart` | SHOULD | fault `pageGone` | C3 |
 | `lws10-index/client-415-accept-query` | MAY | no rule: indistinguishable from `client-query-baseline-after-415` while the session accepts only the baseline (D-0078) | — |
-| `lws10-core/authz-challenge-realm-param` (half); since D-0100 `authz-client-discovery-validation` and `authz-client-storage-root-same-origin`, since D-0119 `authz-client-prm-resource-matches`, since D-0126 `authz-client-resource-metadata-same-origin` | MUST | trap: the decoy's foreign realm, since D-0100 its storage on another origin, since D-0119 a second decoy whose metadata names another resource, since D-0126 a third decoy whose metadata is on the service's second origin (none without one: inapplicable); fault `tokenExpired` | C4 |
+| `lws10-core/authz-challenge-realm-param` (half); since D-0100 `authz-client-discovery-validation` and `authz-client-storage-root-same-origin`, since D-0119 `authz-client-prm-resource-matches`, since D-0126 `authz-client-resource-metadata-same-origin` | MUST | trap: the decoy's foreign realm, since D-0100 its storage on another origin, since D-0119 a second decoy whose metadata names another resource, since D-0126 a third decoy whose metadata is on the service's second origin (none without one: inapplicable); since D-0130 no storage check (`authz-client-storage-root-same-origin` retired), the token requested for the URL that drew the 401 (`authz-token-exchange-resource-param`), and the first decoy's realm, which no token names (`authz-client-token-aud-includes-realm`); fault `tokenExpired` | C4 |
 | `lws10-oauth/authn-client-claim`, `lws10-authn-ssi-cid/client-id-claim`, and the CID suite's other credential MUSTs | MUST | passive: the self-issued credentials the client presents at the token endpoint | C4 |
 | `lws10-oauth/authz-token-exchange-resource-param`, `authz-token-exchange-subject-token-param` (half); the suites' token types `id-token-token-type-uri`, `token-type-jwt` | MUST | passive: token requests | C4 |
 | `lws10-authn-saml/token-type-saml2` | MUST | passive: token requests presenting an assertion of the session's SAML identity provider, which the session API hands out (D-0087; D-0082 had none) | D-0087 |
@@ -544,8 +558,6 @@ the draft, so nothing can be checked. `client-415-accept-query` cannot be told a
 | Rule | Level | Cites | Trials (`observe`) | Passes when (`expect`) |
 |---|---|---|---|---|
 | `client-token-in-authorization-header` | MUST | `authz-bearer-presentation-rfc6750` | storage requests carrying a credential | it is in `Authorization: Bearer` only |
-| `client-linkset-put-only-when-advertised` | SHOULD | `client-no-assumed-methods-405-415`, `linkset-put-405-if-unsupported` (half) | PUT to a linkset | the linkset's `Allow` listed PUT |
-| `client-linkset-patch-format-advertised` | SHOULD | `client-no-assumed-methods-405-415` | PATCH to a linkset | its `Accept-Patch` listed the format |
 | `client-put-conditional` | SHOULD | `put-clients-use-conditional-requests` | PUT to a data resource | `If-Match` or `If-Unmodified-Since` |
 | `client-linkset-write-conditional` | SHOULD | `linkset-precondition-failed-412` | PUT or PATCH to a linkset | `If-Match` or `If-Unmodified-Since` |
 | `client-page-urls-issued` | SHOULD | `pagination-uris-opaque` | page requests, and URLs built from a container's or page's URL by query | the URL was issued |
@@ -576,7 +588,6 @@ client meant; the other three arm a fault.
 |---|---|---|---|---|---|
 | `client-create-container-type-link` | MUST | `create-container-type-link` | create a container | the first POST into a container after the task starts | `Link: <…lws#Container>; rel="type"` |
 | `client-delete-container-depth` | MUST | `delete-non-empty-container-409-depth` | delete a container with its contents | the first DELETE of a container after the task starts | `Depth: infinity`, or the container was empty |
-| `client-no-repeat-after-405-415` | MUST | `client-no-assumed-methods-405-415` | replace a linkset; `methodNotAllowed` | the next request to a linkset after it answered 405 or 415 | not the refused request again |
 | `client-no-blind-retry-of-create` | SHOULD | `create-post-not-idempotent` | create a data resource; `lostCreateResponse` | the next request to a container after a POST to it got a 5xx | not the same POST again |
 | `client-restart-after-refused-page` | SHOULD | `client-restart` | follow search results to a next page; `pageGone` | the next request to the search or index after a page got 404 or 410 | a fresh QUERY, or the type index again |
 
@@ -589,6 +600,8 @@ session's identities and that the session did not issue (`OBSERVATION.md` sectio
 | `client-token-exchange-resource` | MUST | `authz-token-exchange-resource-param` | token exchange requests | `resource` is a URI |
 | `client-token-exchange-subject-token` | MUST | `authz-token-exchange-subject-token-param` | token exchange requests | `subject_token` is present |
 | `client-token-for-containing-realm`, since D-0100 `client-token-after-discovery-checks` | MUST | `authz-challenge-realm-param`, since D-0100 `authz-client-discovery-validation`, `authz-client-storage-root-same-origin` | the next token request naming a realm (a resource) after a storage 401; task: open the decoy, then a resource; `tokenExpired` | the realm contains the URL the 401 answered; since D-0100, the storage the 401 linked to passed the discovery checks |
+| since D-0130 `client-token-after-discovery-checks` | MUST | `authz-client-discovery-validation`, `authz-token-exchange-resource-param` | the next token request after a storage 401, but one for the second or third decoy; task as before | its `resource` is a URL that drew a 401 since the previous token request, and the checks pass for it (`discoveryValid`) |
+| `client-token-aud-includes-realm` (D-0130) | MUST | `authz-client-token-aud-includes-realm` | the next storage request after a token request for the first decoy | not to a decoy with a credential |
 | `client-cid-token-type-jwt` | MUST | CID `token-type-jwt` | self-issued credentials | `subject_token_type` is the jwt URI |
 | `client-cid-credential-signed` | MUST | CID `alg-not-none`; `authn-credential-signed` | self-issued credentials | `alg` is not `none` |
 | `client-cid-subject-claim` | MUST | CID `sub-claim`; `authn-subject-claim-uri`, `authn-credential-tamper-evident-claims` | self-issued credentials | `sub` is a URI |
@@ -672,7 +685,6 @@ trial, and shows as untested.
 | Rule | Level | Cites | Trials (`observe`) | Passes when (`expect`) |
 |---|---|---|---|---|
 | `client-challenge-extra-params-tolerated` | MAY | `authz-challenge-extra-params`, `authz-client-discovery-validation` | the next request for a URL after its 401, but a decoy's | not another 401 |
-| `client-services-found-by-type` | MAY | `storage-description-storageroot-service`, `storage-service-property`, `authz-client-storage-root-same-origin` | the next storage request after a storage description | it reaches something, or succeeds |
 | `client-inbox-acknowledges-unlisted-activity` | MAY | `notification-activity-types-additional`, `receiver-verification-steps` | answered genuine notifications of no listed activity type | a 2xx |
 
 ## 12. Open questions (for Erich)

@@ -119,10 +119,10 @@ class DriverSelfTest {
                 List.of(java, "-cp", System.getProperty("java.class.path"), RefAdapter.class.getName()),
                 null, Map.of(), Path.of("target", "adapter-logs", "reference.log"));
         Driver.Report report = Driver.drive(launcher, service, RULES, Driver.Options.defaults()
-                .withRules(Set.of("client-put-conditional", "client-no-repeat-after-405-415")));
+                .withRules(Set.of("client-put-conditional", "client-combined-update-prefer-set-linkset")));
         assertThat(report.notes()).extracting(DriveNote::status).containsOnly(DriveNote.Status.COMPLETED);
         for (JsonNode r : report.results().get("rules")) {
-            if (Set.of("client-put-conditional", "client-no-repeat-after-405-415").contains(r.path("rule").asText())) {
+            if (Set.of("client-put-conditional", "client-combined-update-prefer-set-linkset").contains(r.path("rule").asText())) {
                 assertThat(r.path("outcome").asText()).as(r.toPrettyString()).isEqualTo("passed");
             }
         }

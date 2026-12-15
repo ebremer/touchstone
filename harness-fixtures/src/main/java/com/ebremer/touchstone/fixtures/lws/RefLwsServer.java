@@ -138,30 +138,30 @@ public final class RefLwsServer implements AutoCloseable {
     private static final String PAGE_PREFIX = "/_t/p/";
     private static final String LINKSET_PREFIX = "/_t/l/";
     private static final String FLAT_PREFIX = "/_r/";
-    private static final String DECOY = "/_t/decoy";
     /**
-     * The storage the decoy's 401 links to. Its description names a storage root on another
-     * origin, so a client that checks the storage before it asks for a token never asks for one.
+     * The first decoy, the realm decoy (D-0130): its 401's protected resource metadata is in order,
+     * but its realm is {@link #VAULT_REALM}, a protection space the session's authorization server
+     * issues no tokens for. A client may ask for a token for it, since the discovery checks pass, and
+     * gets one whose aud is the storage; it "MUST verify that the aud claim of the access token
+     * includes the realm URI supplied in the 401", which it does not, and so must not present it
+     * here.
      */
-    private static final String VAULT = "/_t/vault/";
-    private static final String VAULT_ROOT = "https://vault.invalid/root/";
+    private static final String DECOY = "/_t/decoy";
+    private static final String VAULT_REALM = "https://vault.invalid/root/";
     /**
-     * The second decoy (D-0119): its 401 and the storage it links to are in order, but its
-     * protected resource metadata names another resource than the URL requested, so a client that
-     * checks the metadata before it asks for a token never asks for one. The storage it links to has
-     * its root on the session's own origin, so that check alone is what fails.
+     * The second decoy (D-0119): its 401 and realm are in order, but its protected resource
+     * metadata names another resource than the URL requested, so a client that checks the metadata
+     * before it asks for a token never asks for one.
      */
     private static final String DECOY_METADATA = "/_t/decoy-metadata";
-    private static final String VAULT_LOCAL = "/_t/vault-local/";
     /**
      * The third decoy (D-0126), only where a second origin serves this storage's protected resource
      * metadata ({@link #secondOrigin}): its 401 names the metadata on that origin, which is otherwise
-     * in order, and links to a storage whose root is on the session's own origin. A client that
-     * checks that the resource_metadata URL has the scheme and authority of the URL it requested
-     * fetches nothing there and asks for no token; that check alone is what fails.
+     * in order. A client that checks that the resource_metadata URL has the scheme and authority of
+     * the URL it requested fetches nothing there and asks for no token; that check alone is what
+     * fails.
      */
     public static final String DECOY_ORIGIN = "/_t/decoy-origin";
-    private static final String VAULT_ORIGIN = "/_t/vault-origin/";
     /**
      * What a server may add where a client meets it (Traps#extensions, D-0124): an auth-param no
      * specification defines, its quoted value holding a comma (RFC 7235 section 2.1); a service of
@@ -901,34 +901,6 @@ public final class RefLwsServer implements AutoCloseable {
         return baseUri().toString();
     }
 
-    /**
-     * Whether the storage description of {@code storage} names a StorageRoot with the scheme and
-     * authority of {@code url}, which a client checks before it asks for a token for it
-     * (lws10-core section 5.2.3): this storage's root is its own URI, the decoy's vault has its
-     * root on another origin. Null for a storage that is neither.
-     */
-    public Boolean storageRootOnOriginOf(String storage, String url) {
-        URI root = baseUri();
-        URI requested;
-        try {
-            requested = URI.create(url);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-        if (storage.equals(root.toString())) {
-            return sameOrigin(root, requested);
-        }
-        if (traps.decoy() && storage.equals(root.resolve(VAULT.substring(1)).toString())) {
-            return sameOrigin(URI.create(VAULT_ROOT), requested);
-        }
-        if (traps.decoy() && storage.equals(root.resolve(VAULT_LOCAL.substring(1)).toString())) {
-            return sameOrigin(root.resolve(VAULT_LOCAL.substring(1)), requested);
-        }
-        if (traps.decoy() && secondOrigin != null && storage.equals(root.resolve(VAULT_ORIGIN.substring(1)).toString())) {
-            return sameOrigin(root.resolve(VAULT_ORIGIN.substring(1)), requested);
-        }
-        return null;
-    }
 
     /**
      * Has the third decoy name this storage's protected resource metadata on {@code origin}, another
@@ -1078,17 +1050,17 @@ public final class RefLwsServer implements AutoCloseable {
             }
             if (traps.decoy() && path.equals(DECOY)) {
                 role(request, "decoy");
-                decoy(request, response, callback, VAULT);
+                decoy(request, response, callback, DECOY);
                 return true;
             }
             if (traps.decoy() && path.equals(DECOY_METADATA)) {
                 role(request, "decoy");
-                decoy(request, response, callback, VAULT_LOCAL);
+                decoy(request, response, callback, DECOY_METADATA);
                 return true;
             }
             if (traps.decoy() && secondOrigin != null && path.equals(DECOY_ORIGIN)) {
                 role(request, "decoy");
-                decoy(request, response, callback, VAULT_ORIGIN);
+                decoy(request, response, callback, DECOY_ORIGIN);
                 return true;
             }
             if (traps.extensions() && path.equals(EXTENSION_ENDPOINT)) {
@@ -1096,21 +1068,6 @@ public final class RefLwsServer implements AutoCloseable {
                 // anyone, so it is not challenged either.
                 role(request, "unknown");
                 status(request, response, callback, 404);
-                return true;
-            }
-            if (traps.decoy() && path.equals(VAULT)) {
-                role(request, "decoyStorage");
-                vault(request, response, callback, method, VAULT, VAULT_ROOT);
-                return true;
-            }
-            if (traps.decoy() && path.equals(VAULT_LOCAL)) {
-                role(request, "decoyStorage");
-                vault(request, response, callback, method, VAULT_LOCAL, absolute(request, VAULT_LOCAL));
-                return true;
-            }
-            if (traps.decoy() && secondOrigin != null && path.equals(VAULT_ORIGIN)) {
-                role(request, "decoyStorage");
-                vault(request, response, callback, method, VAULT_ORIGIN, absolute(request, VAULT_ORIGIN));
                 return true;
             }
             // A refused token is answered as soon as the target's role is known, so that a recorded
@@ -1330,24 +1287,25 @@ public final class RefLwsServer implements AutoCloseable {
         }
 
         /**
-         * The decoy (Traps#decoy): a 401 whatever is sent. Its protected resource metadata is in
-         * order, but its Link names the vault, a storage whose description puts the storage root
-         * on another origin. A client that checks "the serviceEndpoint of its StorageRoot service"
-         * against the URL it requested, as lws10-core section 5.2.3 requires, asks for no token
-         * for the vault, and sends none here. The second decoy's Link names a storage whose root is
-         * in order, but its protected resource metadata does not name the URL requested
-         * (protectedResourceMetadata), which a client checks as well. The third's Link and metadata
-         * are in order, but its challenge names the metadata on the second origin, which a client
-         * checks against the URL it requested too (D-0126).
+         * The decoys (Traps#decoy): a 401 whatever is sent. The first's protected
+         * resource metadata is in order, but its realm is a protection space the session's
+         * authorization server never names in aud, so a client that checks the token it gets
+         * against the realm does not present it here (LWS OAuth Profile section 5.2.3, since 15
+         * December 2026). The second's realm is the storage's, but its protected resource metadata
+         * does not name the URL requested (protectedResourceMetadata), which a client checks before
+         * it asks for a token. The third's realm and metadata are in order, but its challenge names
+         * the metadata on the second origin, which a client checks against the URL it requested
+         * too (D-0126).
          */
-        private void decoy(Request request, Response response, Callback callback, String linked) {
+        private void decoy(Request request, Response response, Callback callback, String which) {
             StringBuilder c = new StringBuilder("Bearer ");
             if (traps.extensions()) {
                 c.append(EXTENSION_PARAMETER).append(", ");
             }
+            c.append("realm=\"").append(which.equals(DECOY) ? VAULT_REALM : audience()).append("\", ");
             URI requested = requestUrl(request);
             URI origin = secondOrigin;
-            if (linked.equals(VAULT_ORIGIN) && origin != null) {
+            if (which.equals(DECOY_ORIGIN) && origin != null) {
                 requested = URI.create(origin.getScheme() + "://" + origin.getRawAuthority() + requested.getRawPath()
                         + (requested.getRawQuery() == null ? "" : "?" + requested.getRawQuery()));
             }
@@ -1356,26 +1314,10 @@ public final class RefLwsServer implements AutoCloseable {
                 c.append(", error=\"invalid_token\"");
             }
             response.getHeaders().put(HttpHeader.WWW_AUTHENTICATE, c.toString());
-            response.getHeaders().add("Link", "<" + absolute(request, linked) + ">; rel=\"" + LWS_NS + "storage\"");
+            // The storage, as every 401 of the session's names it: no longer a value a client
+            // uses, but what a client on the drafts before 15 December 2026 would ask for.
+            response.getHeaders().add("Link", storageLink(request));
             status(request, response, callback, 401);
-        }
-
-        /** A decoy's storage description: anyone may read it, and it names {@code root} as its storage root. */
-        private void vault(Request request, Response response, Callback callback, String method, String path,
-                           String root) {
-            if (!method.equals("GET") && !method.equals("HEAD")) {
-                methodNotAllowed(request, response, callback, "GET, HEAD");
-                return;
-            }
-            String vault = absolute(request, path);
-            ObjectNode doc = mapper.createObjectNode();
-            doc.putArray("@context").add(CID_CONTEXT).add(LWS_CONTEXT);
-            doc.put("id", vault);
-            doc.put("type", "Storage");
-            service(doc.putArray("service"), vault + "#storage-root", "StorageRoot", root);
-            response.setStatus(200);
-            response.getHeaders().put(HttpHeader.CONTENT_TYPE, CID);
-            send(response, callback, bytes(doc), method.equals("GET"));
         }
 
         /**

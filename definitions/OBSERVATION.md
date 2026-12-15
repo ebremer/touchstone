@@ -123,8 +123,8 @@ What the request addressed, as the session's server found it:
 | `subscription` | storage | a subscription it created |
 | `typeIndex`, `typeSearch` | storage | the Type Index Service, the Type Search Service |
 | `searchPage` | storage | a page of index or search results |
-| `decoy` | storage | either decoy (CLIENT-TESTING.md section 6.1) |
-| `decoyStorage` | storage | the description of the storage a decoy's 401 links to: the first decoy's, whose storage root is on another origin (since 0.14.0), or the second's, whose root is on the session's origin |
+| `decoy` | storage | any decoy (CLIENT-TESTING.md section 6.1) |
+| `decoyStorage` | storage | the description of the storage a decoy's 401 links to: the first decoy's, whose storage root is on another origin (since 0.14.0), or the second's, whose root is on the session's origin. None since D-0130: the decoys' 401s link to the session's own storage, and the vault storages are gone |
 | `protectedResourceMetadata` | storage | a resource's protected resource metadata, at the RFC 9728 well-known URL (since 0.14.0) |
 | `asMetadata`, `asJwks`, `asToken` | authorizationServer | its metadata, JWKS and token endpoint |
 | `opDiscovery`, `opJwks`, `opAuthorize`, `opToken` | openidProvider | its OpenID Connect Discovery document, JWKS, authorization endpoint (with its sign-in form) and token endpoint |
@@ -253,22 +253,29 @@ such body or no `subject_token`:
 ### 4.10 `discoveryValid` (since 0.14.0)
 
 For a token request whose form body has a `resource` parameter. Before it asks for a token, a
-client must check what a 401 told it against the URL that drew the 401 (lws10-core section 5.2.3):
-the `resource_metadata` URL has that URL's scheme and authority, the protected resource metadata
-names that URL as its `resource`, and the storage description of the storage the 401's `Link`
-names (rel `https://www.w3.org/ns/lws#storage`) has a `StorageRoot` whose `serviceEndpoint` has
-that URL's scheme and authority. If a check fails, it must not ask for a token with what it was
-told.
+client must check what a 401 told it against the URL that drew the 401 (LWS OAuth Profile section
+5.2.3): the `resource_metadata` URL has that URL's scheme and authority, and the protected resource
+metadata names that URL as its `resource`. If a check fails, it must not ask for a token with what
+it was told. And the token's `resource` is that URL (section 5.2.5.1), which the authorization
+server maps to its realm.
 
-The recorder keeps, for each storage a 401 from the session's storage linked to, whether the
-checks passed for the latest request it was linked for. It knows the session's own storages: the
-storage itself, whose root is on the session's origin; the storage the first decoy's 401 links to,
-whose root is not; the storage the second decoy's 401 links to, whose root is; and, on a service
-with a second origin, the storage the third decoy's 401 links to, whose root is too. It also knows
-the protected resource metadata the session serves, which names the URL requested for every URL
-but the second decoy's, whose names the storage root (D-0119). The third decoy's 401 names its
-metadata on the second origin, so for it the first check alone fails (D-0126). `discoveryValid` is
-true when the checks passed, false when they did not, and absent when no 401 linked to the storage.
+The recorder keeps, for each URL of the session that drew a 401 with a Bearer challenge naming
+protected resource metadata, whether the checks pass for it; and the URLs that drew one since the
+previous token request. It knows the protected resource metadata the session serves, which names
+the URL requested for every URL but the second decoy's, whose names the storage root (D-0119). The
+third decoy's 401 names its metadata on the second origin, so for it the first check alone fails
+(D-0126). `discoveryValid` is true when the request's `resource` drew a 401 since the previous token
+request and the checks pass for it; false when they fail, or when it drew none since then, as a
+storage a client still asks a token for, as the drafts before 15 December 2026 had it, has not; and
+absent when no URL drew a 401 since the previous token request.
+
+From the drafts of 19 October to 14 December 2026 (D-0100 to D-0129) the `resource` was the storage
+the 401's `Link` named (rel `https://www.w3.org/ns/lws#storage`), and a third check asked that the
+storage description of that storage have a `StorageRoot` on the URL's origin; the recorder then
+kept, for each storage a 401 linked to, whether the checks passed for the latest request it was
+linked for. The draft of 15 December 2026 dropped the storage, and added a check after the token:
+its `aud` includes the challenge's `realm`, which `client-token-aud-includes-realm` judges where the
+token would be presented (D-0130).
 
 `realmContainsRequest` (0.10.0 to 0.13.0) judged the check the drafts before 19 October 2026
 asked for instead: that the URL was logically contained within the challenge's realm.
@@ -674,17 +681,12 @@ client driver through the client's adapter (CLIENT-TESTING.md section 14). A dri
 nothing. The rule is judged on the session's traffic exactly as when a person drives, and a session
 a person drives ignores `drive` altogether.
 
-`drive` sits beside `task`, not inside it: 46 of the 59 rules have no task, and the passive ones
+`drive` sits beside `task`, not inside it: 44 of the 56 rules have no task, and the passive ones
 need driving too. A rule with a task starts it from its drive (below).
 
 ```yaml
-  - id: "#client-no-repeat-after-405-415"
+  - id: "#client-combined-update-prefer-set-linkset"
     # ... the rest of the rule, as in lws10/clients/core.yamlld ...
-    task:
-      prompt: >-
-        Replace a data resource's linkset with PUT. The session will refuse the PUT once with
-        405, as a server that stopped supporting it would.
-      arm: methodNotAllowed
     drive:
       - op: create
         args: {container: "${drive.container}", body: {text: "a note"}, contentType: text/plain, slug: note.txt}
@@ -692,16 +694,17 @@ need driving too. A rule with a task starts it from its drive (below).
       - op: read
         args: {url: "${note}"}
         capture: {etag: /metadata/etag}
-      - op: read_linkset
-        args: {url: "${note}"}
-        capture: {linksetUrl: /url, linkset: /linkset, linksetEtag: /etag}
       - startTask: true
-      - op: update_linkset
-        args: {linksetUrl: "${linksetUrl}", linkset: "${linkset}", ifMatch: "${linksetEtag}"}
-        allowStatus: [405]
-      - op: read_linkset
-        args: {url: "${note}"}
+      - op: update
+        args:
+          url: "${note}"
+          body: {text: "a note, edited with its type"}
+          contentType: text/plain
+          ifMatch: "${etag}"
+          links: [{href: "https://schema.org/NoteDigitalDocument", rel: type}]
 ```
+
+(The example was `client-no-repeat-after-405-415`'s drive until D-0130 retired that rule.)
 
 **A careful application** (D-0108, a clarification). A thin adapter does exactly what it is told,
 so a drive decides what the drafts leave to an application, as a careful one would: every write

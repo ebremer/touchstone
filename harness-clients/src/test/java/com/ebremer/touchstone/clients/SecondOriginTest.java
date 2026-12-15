@@ -80,17 +80,11 @@ class SecondOriginTest {
         assertThat(items.get(1).get("id").asText()).isEqualTo(storage + "_t/decoy-metadata");
         assertThat(items.get(2).get("id").asText()).isEqualTo(decoy);
 
-        // Its 401 names the metadata on the second origin and links to a storage whose root is in order.
+        // Its 401 names the metadata on the second origin, and the storage's own realm (D-0130).
         HttpResponse<String> refused = send("GET", decoy, alice, null);
         assertThat(refused.statusCode()).isEqualTo(401);
         assertThat(refused.headers().firstValue("WWW-Authenticate").orElseThrow())
-                .contains("resource_metadata=\"" + metadata + "\"");
-        assertThat(refused.headers().allValues("Link"))
-                .contains("<" + storage + "_t/vault-origin/>; rel=\"https://www.w3.org/ns/lws#storage\"");
-        HttpResponse<String> vault = send("GET", storage + "_t/vault-origin/", null, "application/cid");
-        assertThat(vault.statusCode()).isEqualTo(200);
-        assertThat(JSON.readTree(vault.body()).at("/service/0/serviceEndpoint").asText())
-                .isEqualTo(storage + "_t/vault-origin/");
+                .contains("resource_metadata=\"" + metadata + "\"").contains("realm=\"" + storage + "\"");
 
         // The metadata there is in order: the decoy's URL and the session's authorization server.
         HttpResponse<String> prm = send("GET", metadata, null, "application/json");

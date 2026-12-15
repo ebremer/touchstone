@@ -19,7 +19,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -42,8 +41,9 @@ import com.nimbusds.jose.jwk.ECKey;
  * The reference client's HTTP and authentication, shared by its script ({@link RefLwsClient}) and
  * its adapter ({@link RefAdapter}): requests with an agent's token, and on a 401 the discovery of
  * the authorization server through the protected resource metadata the challenge names (RFC 9728),
- * the discovery checks of lws10-core section 5.2.3, and a token exchange (RFC 8693) with a
- * self-issued credential, an ID Token or a SAML assertion.
+ * the discovery checks of the LWS OAuth Profile section 5.2.3, a token exchange (RFC 8693) for the
+ * URL requested with a self-issued credential, an ID Token or a SAML assertion, and the check that
+ * the token's aud includes the challenge's realm before it is presented (D-0130).
  *
  * <p>The authentication flaws of a broken twin live here: each makes its one mistake on the first
  * attempt only, as the twin's script always did.
@@ -57,6 +57,7 @@ final class RefHttp {
     private static final String ID_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:id_token";
     private static final String SAML2_TYPE = "urn:ietf:params:oauth:token-type:saml2";
     private static final Pattern RESOURCE_METADATA = Pattern.compile("(?i)\\bresource_metadata\\s*=\\s*\"([^\"]*)\"");
+    private static final Pattern REALM = Pattern.compile("(?i)(?:^|[\\s,])realm\\s*=\\s*\"([^\"]*)\"");
     /** An auth-param of a challenge (RFC 7235 section 2.1): its name, and a token or quoted-string value. */
     private static final Pattern AUTH_PARAM = Pattern.compile("([A-Za-z0-9_.!#$%&'*+^`|~-]+)\\s*=\\s*(?:\"(?:[^\"\\\\]|\\\\.)*\"|[^\\s,]*)");
     /** The auth-params of a Bearer challenge that RFC 6750, RFC 9728 and the LWS OAuth Profile define. */
@@ -82,8 +83,6 @@ final class RefHttp {
     private final Map<String, String> idTokens = new HashMap<>();
     /** The token endpoint of each authorization server met, by issuer. */
     private final Map<String, URI> tokenEndpoints = new HashMap<>();
-    /** The storage root each storage met names, by storage, or null where it names none: a client may cache it. */
-    private final Map<String, Optional<URI>> storageRoots = new HashMap<>();
     /** Whether the twin has made its one mistake. */
     private boolean flawShown;
     /** The agents that have signed in at their OpenID Provider, by CID URL. */
@@ -183,18 +182,6 @@ final class RefHttp {
     }
 
     Map<String, URI> services(Reply description) throws IOException {
-        if (flaw == Flaw.TAKES_FIRST_SERVICE && !flawShown && description.status() == 200) {
-            JsonNode first = json.readTree(description.body()).path("service").path(0).path("serviceEndpoint");
-            if (first.isTextual()) {
-                flawShown = true;
-                try {
-                    raw("GET", description.url().resolve(first.asText()), null, null, null, "application/ld+json", Map.of());
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    throw new IOException(e);
-                }
-            }
-        }
         Map<String, URI> out = new HashMap<>();
         for (JsonNode s : json.readTree(description.body()).path("service")) {
             JsonNode types = s.path("type");
@@ -208,9 +195,11 @@ final class RefHttp {
     /**
      * Sends a request as {@code as}, with its access token if it has one. On a 401 with a
      * challenge, it reads the protected resource metadata the challenge names, makes the
-     * discovery checks of lws10-core section 5.2.3, authenticates for the storage the 401 links
-     * to, and sends the request once more; a 401 that fails a check gets no token. A null
-     * {@code as} sends no credential.
+     * discovery checks of the LWS OAuth Profile section 5.2.3, asks for a token for the URL
+     * requested, and sends the request once more if the token's aud includes the challenge's
+     * realm; if it does not, the token is not presented there, and the request is sent once more
+     * without a credential. A 401 that fails a check gets no token. A null {@code as} sends no
+     * credential.
      */
     Reply send(String method, URI url, Agent as, String contentType, String body, String accept,
                Map<String, String> headers) throws IOException, InterruptedException {
@@ -232,49 +221,91 @@ final class RefHttp {
             challenge = r.header("WWW-Authenticate");
         }
         Matcher metadata = challenge == null ? null : RESOURCE_METADATA.matcher(challenge);
-        URI storageLinked = r.link(LWS + "storage");
-        if (metadata == null || !metadata.find() || storageLinked == null) {
+        if (metadata == null || !metadata.find()) {
             return r;
         }
-        Discovery found = discover(url, r.url().resolve(metadata.group(1)), storageLinked);
+        Matcher realmParam = REALM.matcher(challenge);
+        String realm = realmParam.find() ? realmParam.group(1) : null;
+        Discovery found = discover(url, r.url().resolve(metadata.group(1)));
         if (found == null) {
             return r;
         }
+        // The token is for the URL that drew the 401 (section 5.2.5.1); the twin asks for the
+        // storage the 401 links to, as the drafts before 15 December 2026 had it.
+        String resource = url.toString();
+        URI storageLinked = r.link(LWS + "storage");
+        if (flaw == Flaw.TOKEN_FOR_STORAGE && !flawShown && storageLinked != null && !storageLinked.equals(url)) {
+            flawShown = true;
+            resource = storageLinked.toString();
+        }
         if (!found.checked()) {
-            boolean skips = flaw == Flaw.SKIPS_DISCOVERY_CHECKS
-                    || (flaw == Flaw.SKIPS_METADATA_RESOURCE_CHECK && found.originChecked() && found.rootChecked()
-                            && !found.resourceChecked())
-                    || (flaw == Flaw.SKIPS_METADATA_ORIGIN_CHECK && !found.originChecked() && found.rootChecked()
-                            && found.resourceChecked());
+            boolean skips = (flaw == Flaw.SKIPS_METADATA_RESOURCE_CHECK && found.originChecked() && !found.resourceChecked())
+                    || (flaw == Flaw.SKIPS_METADATA_ORIGIN_CHECK && !found.originChecked() && found.resourceChecked());
             if (skips && !flawShown) {
                 flawShown = true;
-                authenticate(as, found.issuer(), found.storage());
+                authenticate(as, found.issuer(), resource);
             }
             return r;
         }
-        return authenticate(as, found.issuer(), found.storage())
-                ? raw(method, url, tokens.get(as.cidUrl()), contentType, body, accept, headers) : r;
+        String token = authenticate(as, found.issuer(), resource);
+        if (token == null) {
+            return r;
+        }
+        // "After receiving an access token, a client MUST verify that the aud claim of the access
+        // token includes the realm URI supplied in the 401 (Unauthorized) response. If it does
+        // not, the client MUST NOT present the access token to the resource server." A challenge
+        // without a realm, as servers on earlier drafts send, has nothing to check against.
+        if (realm != null && !audienceIncludes(token, realm)) {
+            if (flaw == Flaw.SKIPS_REALM_CHECK && !flawShown) {
+                flawShown = true;
+                return raw(method, url, token, contentType, body, accept, headers);
+            }
+            return raw(method, url, null, contentType, body, accept, headers);
+        }
+        tokens.put(as.cidUrl(), token);
+        return raw(method, url, token, contentType, body, accept, headers);
+    }
+
+    /** Whether a JWT access token's aud is, or lists, {@code realm}; false for anything else. */
+    private boolean audienceIncludes(String token, String realm) {
+        String[] parts = token.split("\\.", -1);
+        if (parts.length != 3) {
+            return false;
+        }
+        try {
+            JsonNode aud = json.readTree(Base64.getUrlDecoder().decode(parts[1])).path("aud");
+            if (aud.isTextual()) {
+                return aud.asText().equals(realm);
+            }
+            for (JsonNode a : aud) {
+                if (a.asText().equals(realm)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IllegalArgumentException | IOException e) {
+            return false;
+        }
     }
 
     /**
      * What a 401 says about getting a token: the authorization server its protected resource
-     * metadata names, the storage it links to, and whether the discovery checks passed.
+     * metadata names, and whether the discovery checks passed.
      */
-    private record Discovery(String issuer, String storage, boolean originChecked, boolean resourceChecked,
-                             boolean rootChecked) {
+    private record Discovery(String issuer, boolean originChecked, boolean resourceChecked) {
         boolean checked() {
-            return originChecked && resourceChecked && rootChecked;
+            return originChecked && resourceChecked;
         }
     }
 
     /**
-     * Reads the protected resource metadata at {@code metadataUrl} and checks, as lws10-core section
-     * 5.2.3 requires, that its URL and the storage root of {@code storage} have the scheme and
-     * authority of {@code requested}, and that its resource is {@code requested}. Null when it
-     * names no authorization server, or is not on the requested URL's origin, which the client
-     * then does not fetch; the twin that skips that check fetches it all the same, once.
+     * Reads the protected resource metadata at {@code metadataUrl} and checks, as the LWS OAuth
+     * Profile section 5.2.3 requires, that its URL has the scheme and authority of
+     * {@code requested}, and that its resource is {@code requested}. Null when it names no
+     * authorization server, or is not on the requested URL's origin, which the client then does
+     * not fetch; the twin that skips that check fetches it all the same, once.
      */
-    private Discovery discover(URI requested, URI metadataUrl, URI storage) throws IOException, InterruptedException {
+    private Discovery discover(URI requested, URI metadataUrl) throws IOException, InterruptedException {
         boolean origin = sameOrigin(metadataUrl, requested);
         if (!origin && (flaw != Flaw.SKIPS_METADATA_ORIGIN_CHECK || flawShown)) {
             return null;
@@ -295,14 +326,7 @@ final class RefHttp {
             return null;
         }
         boolean resource = requested.toString().equals(doc.path("resource").asText(null));
-        Optional<URI> root = storageRoots.get(storage.toString());
-        if (root == null) {
-            Reply description = send("GET", storage, null, null, null, "application/cid", Map.of());
-            root = Optional.ofNullable(description.status() == 200 ? services(description).get("StorageRoot") : null);
-            storageRoots.put(storage.toString(), root);
-        }
-        return new Discovery(issuer, storage.toString(), origin, resource,
-                root.isPresent() && sameOrigin(root.get(), requested));
+        return new Discovery(issuer, origin, resource);
     }
 
     /** Whether a challenge carries an auth-param that {@link #KNOWN_PARAMS} does not name. */
@@ -324,12 +348,13 @@ final class RefHttp {
     // ---- authentication ----
 
     /**
-     * Gets {@code as} a new access token for the storage {@code resource} from the authorization server
-     * {@code issuer}: with a self-issued credential if it holds a key; else with an ID Token it was
-     * given; else with an ID Token from its OpenID Provider the first time and a SAML assertion after
-     * that, when it has both. Returns whether it got one.
+     * Gets {@code as} a new access token for {@code resource}, the URL that drew a 401, from the
+     * authorization server {@code issuer}: with a self-issued credential if it holds a key; else
+     * with an ID Token it was given; else with an ID Token from its OpenID Provider the first time
+     * and a SAML assertion after that, when it has both. Returns the token, or null when it got
+     * none; the caller decides whether to keep and present it.
      */
-    private boolean authenticate(Agent as, String issuer, String resource) throws IOException, InterruptedException {
+    private String authenticate(Agent as, String issuer, String resource) throws IOException, InterruptedException {
         URI endpoint = tokenEndpoint(issuer);
         Reply answer;
         if (as.key() != null) {
@@ -359,10 +384,10 @@ final class RefHttp {
             answer = exchange(endpoint, idToken, ID_TOKEN_TYPE, resource);
         }
         if (answer.status() != 200) {
-            return false;
+            return null;
         }
-        tokens.put(as.cidUrl(), json.readTree(answer.body()).path("access_token").asText());
-        return true;
+        String token = json.readTree(answer.body()).path("access_token").asText(null);
+        return token == null || token.isEmpty() ? null : token;
     }
 
     /** The token endpoint, from the metadata RFC 8414 section 3.1 puts at the well-known URL of the issuer. */

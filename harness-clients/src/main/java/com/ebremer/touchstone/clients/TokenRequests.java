@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /**
  * What the recorder knows about a request to the session's token endpoint (OBSERVATION.md
  * sections 4.9 and 4.10): the subject token it presents, decoded and classified, and whether the
- * storage it asks a token for was named by a 401 whose discovery checks pass. It reads
+ * URL it asks a token for drew a 401 whose discovery checks pass. It reads
  * the raw form body, before redaction, and keeps no credential: a JWT's header and claims are not
  * secret, and its signature is dropped.
  */
@@ -31,8 +31,8 @@ final class TokenRequests {
      *     null when there is no JWT
      * @param identifiersAgree whether the JWT's sub, iss and client_id are the same string; null
      *     when there is no JWT
-     * @param discoveryValid whether the request's resource is a storage a 401 named for a URL
-     *     whose discovery checks pass; null when it names no resource, or a storage no 401 named
+     * @param discoveryValid whether the request's resource is a URL that drew a 401 whose discovery
+     *     checks pass; null when it names no resource, or no URL has drawn a 401 yet
      */
     record Facts(String credentialSource, JsonNode credential, Boolean audienceIncludesAs, Boolean identifiersAgree,
                  Boolean discoveryValid) {

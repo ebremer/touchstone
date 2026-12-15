@@ -15,7 +15,7 @@
     opaqueLinksetUrls: 'A linkset is found only through its rel="linkset" link.',
     putOnlyForText: 'Binary resources do not support PUT: check Allow before replacing one.',
     linksetPutOnlyForDataResources: 'Linksets of data resources accept PUT, linksets of containers do not: check Allow first.',
-    decoy: 'The root container lists a decoy whose 401 links to a storage whose root is on another origin: ask for no token for it.',
+    decoy: 'The root container lists decoys first. The first one\'s 401 names a realm that the session\'s tokens never name in aud: check a token\'s aud against the realm, and present none there.',
     noCombinedUpdates: 'A PUT changes only the content, even with Prefer: set-linkset: update metadata through the linkset.',
     dataMovesOnly: 'Only data resources move, and the storage does not say whether a moved resource keeps its URL: take it from the response.',
   };
