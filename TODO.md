@@ -26,6 +26,18 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-19 — the specifications of 18 December 2026 (D-0133)
+
+- [x] Re-baseline on the core WD of 18 December 2026 and the webhook editor's draft at w3c/lws-protocol `e72696c`
+  (#317, `conformsTo`): 349 requirements, 273 server tests, 60 client rules, format 0.22.0. → **Done (D-0133)** on
+  branch `catalog/drafts-2026-12-18`, not merged.
+- [ ] **Erich: review** D-0133's four points.
+- [ ] **Merge** `catalog/drafts-2026-12-18` into master.
+- [ ] **Deploy** to vulcan and ebremer.com, and re-run the target servers and the clients: every target should now fail
+  `discovery-storage-root-conforms-to` until its StorageRoot service names the core specification.
+- [ ] **WG issue:** `conformsTo` without `@set` in the context, no identifier for the index services, access profiles
+  where the core asks for specifications (deploy repo `LWSWG.md`, 7).
+
 ## 2026-12-15 — the servers and clients at their latest versions, and SAI-JS (D-0131)
 
 - [x] Every pin at its upstream's latest (Halcyon 95c28c1, lws-server 87aca07, lws-drupal 85b1695, lws-client e95b8da,

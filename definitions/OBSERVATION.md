@@ -1,6 +1,6 @@
 # Judging the LWS client rules
 
-**Status: format 0.19.0 (2026-12-01, DECISIONS.md D-0122, proposed, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05,
+**Status: format 0.22.0 (2026-12-19, DECISIONS.md D-0133, proposed, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05,
 D-0083; 0.10.0 the same day, D-0082;
 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079, after Gate C).** 0.9.0 adds tasks and
 faults (section 6) and two annotations, `repeat` and `containerEmpty` (sections 4.6 and 4.7).
@@ -14,7 +14,9 @@ follows the LWS drafts of 19 October 2026, in which a 401 names protected resour
 (RFC 9728) and links to a storage instead of naming a realm: `discoveryValid` replaces
 `realmContainsRequest` (section 4.10), the decoy's 401 links to a storage of its own, and the
 roles `protectedResourceMetadata` and `decoyStorage` are new (section 4.2). Section 12,
-format 0.16.0's `drive`, was frozen at Gate D on 2026-10-29 (D-0104); phase C8.1 implements it. This
+format 0.16.0's `drive`, was frozen at Gate D on 2026-10-29 (D-0104); phase C8.1 implements it.
+0.22.0 adds the role `unknownService` (section 4.2), which was `unknown` before, and lets a condition
+name the role `protectedResourceMetadata`, which the schema had left out (D-0133). This
 is the contract the client service (`harness-clients`) must implement to judge a client's
 traffic against the client rules, the `ObservationTest` entries under `lws10/clients/`.
 `EXECUTION.md` is the contract for server tests, where Touchstone plays the client. Here the
@@ -131,6 +133,7 @@ What the request addressed, as the session's server found it:
 | `identityDocument` | identityHost | an identity's controlled identifier document |
 | `keyDocument` | storage | a document under the storage that claims to be its description, which the forgery `forgedForeignKeyDocument` names (since 0.11.0) |
 | `delivery` | none | a notification the session sent an inbox (section 3; since 0.11.0) |
+| `unknownService` | storage | the endpoint of the service of a type no specification defines that the storage description lists first (the extensions trap, CLIENT-TESTING.md section 6.1), which answers 404 to anyone (since 0.22.0; `unknown` before) |
 | `unknown` | any, or none | nothing: no resource and no endpoint |
 
 A role is the server's view, not the client's intent. A URL the client built that names

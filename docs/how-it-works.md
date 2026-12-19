@@ -24,7 +24,7 @@ Touchstone is a Java 21 Maven project with six modules, plus the data they opera
 | `harness-mcp` | A Model Context Protocol server over the same engine, for AI agents; started on stdio, it also drives registered clients. |
 | `catalog/` | The requirements catalog: one Turtle file per specification document. |
 | `driver/` | The driver protocol and its schema, starter kits for adapters in ten languages, and the adapters Touchstone keeps for clients (Factoidal's). |
-| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.21.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
+| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.22.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
 | `tools/` | Python and Node scripts that check the definitions, extract clauses from a draft, and detect drift. |
 | `targets.yaml` | The registry of servers Touchstone is allowed to test. |
 
@@ -225,11 +225,12 @@ provides both.
 
 `./mvnw verify` runs the loop in `DefinitionsSelfTest`:
 
-- against the secured deployment, all 262 definitions run, and every one passes except nine
+- against the secured deployment, all 273 definitions run, and every one passes except ten
   that are inapplicable: the single-page pagination test, because the reference splits that
   container into pages; the two move tests for a storage that moves less than the reference,
   which moves data resources and containers and keeps their URIs; the five for a storage
-  that gives moved resources new URIs; and the one for a storage that batches notifications;
+  that gives moved resources new URIs; the one for a storage that batches notifications; and the one for a storage that
+  exposes metadata in its listings;
 - against the same deployment with every trap set, the same holds, except that the test that
   needs a combined update, which one trap takes away, and the move tests that need containers
   to move or URIs to be kept are inapplicable: a MUST definition that failed there would assume
@@ -248,7 +249,7 @@ provides both.
 - against a storage that leaks notifications, the two delivery-authorization tests and the
   signature test fail.
 
-`BrokenTwinsSelfTest` covers the rest. Each of its 166 twins is the reference with one defect, or
+`BrokenTwinsSelfTest` covers the rest. Each of its 184 twins is the reference with one defect, or
 a legal variant of it that does not do what a SHOULD asks, and the definitions aimed at that defect must fail against it. They run 24 twins at a time, in
 about 70 seconds. The test also checks that every server definition is aimed at by some twin, here
 or above, so a new definition needs a twin that fails it. Why each twin failed each definition is
@@ -256,7 +257,7 @@ written to `harness-fixtures/target/broken-twins.txt`.
 
 `ClientRulesSelfTest` does the same for the client rules. In client sessions of their own,
 `RefLwsClient`, a scripted client that does what the rules ask and starts every task, passes all
-58. Each of its 59 broken twins gets one thing wrong and fails exactly the rules aimed at it.
+60. Each of its 61 broken twins gets one thing wrong and fails exactly the rules aimed at it.
 `DriverSelfTest` drives the same client and twins through the reference adapter, with the same
 result.
 

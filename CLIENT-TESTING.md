@@ -244,7 +244,7 @@ variables.
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#update-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#update-resource
     traits: [Put, Patch, Linkset, Conditional]
     area: core
     requirements:
@@ -341,7 +341,10 @@ without noticing; clients relying on unspecified behaviour trip over them.
   Bearer challenge carries first a parameter no specification defines, `touchstone`, whose quoted
   value holds a comma (`authz-challenge-extra-params`). The storage description lists first a
   service of a type no specification defines, whose endpoint answers 404 to anyone, and carries a
-  property of its own (`storage-description-storageroot-service`, `storage-service-property`). A
+  property of its own (`storage-description-storageroot-service`, `storage-service-property`). Since
+  the draft of 18 December 2026, which has clients ignore what they do not recognize
+  (`client-unrecognized-conforms-to-ignored`, D-0133), it also lists first a capability of such a
+  type, and the StorageRoot's `conformsTo` names first a URI that identifies no specification. A
   resource created in a container is announced to the container's subscribers with an Activity
   Streams `Add` as well as the `Create` (`notification-activity-types-additional`).
 
@@ -499,7 +502,7 @@ With the proxy:
 - traps do not, since they need the server's cooperation. A rule that needs what only the
   session's own servers know is inapplicable: the details of a credential, a notification's
   signature, a container's members, the decoys, and the extensions of the storage description and
-  the notifications. That makes 25 of the 59 rules.
+  the notifications. That makes 26 of the 60 rules.
 
 A real server delivers its notifications itself, not through the proxy, and the session's own
 storage and authorization server are not served, and its SAML identity provider hands out no
@@ -689,6 +692,11 @@ trial, and shows as untested.
 |---|---|---|---|---|
 | `client-challenge-extra-params-tolerated` | MAY | `authz-challenge-extra-params`, `authz-client-discovery-validation` | the next request for a URL after its 401, but a decoy's | not another 401 |
 | `client-inbox-acknowledges-unlisted-activity` | MAY | `notification-activity-types-additional`, `receiver-verification-steps` | answered genuine notifications of no listed activity type | a 2xx |
+| `client-unknown-services-ignored` (D-0133) | MUST | `client-unrecognized-conforms-to-ignored` | the next storage request after a storage description | not to the service of a type no specification defines |
+
+The last of these was a MAY, `client-services-found-by-type`, until D-0130 retired it, when no clause
+bound a client to it. The draft of 18 December 2026 makes it a MUST: "Clients MUST ignore URIs they do
+not recognize, as well as services and capabilities whose types they do not recognize."
 
 ## 12. Open questions (for Erich)
 

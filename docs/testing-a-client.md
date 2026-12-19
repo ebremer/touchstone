@@ -299,7 +299,7 @@ of authenticating works. The proxy injects four faults itself: a refused linkset
 create, a refused page of search results, and an expired token. The rules that need what only
 the session's own servers know are inapplicable: credential details, notification signatures,
 a container's members, the decoys, and the storage description's and notifications' extensions.
-That leaves 34 of the 58. The public service has no proxy
+That leaves 34 of the 60. The public service has no proxy
 targets.
 
 ## Limits and privacy

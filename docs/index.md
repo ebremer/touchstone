@@ -69,30 +69,31 @@ As of October 2026:
 - **Implemented:** the engine, the reporting, the reference servers, the CLI, the MCP server,
   the Docker image and the GitHub Action.
 - **Client testing:** a service that tests LWS clients against sessions of their own, judged by
-  59 client rules, with EARL, JUnit XML and JSON reports, a proxy mode in front of a real server,
+  60 client rules, with EARL, JUnit XML and JSON reports, a proxy mode in front of a real server,
   and MCP tools for a coding agent. A client's developers can also write a small
   adapter, from a starter kit in their language, and let Touchstone drive the client through a
   session unattended (`touchstone drive`), or let an agent drive it through the MCP server run
   locally. See [Testing a client](testing-a-client.md) and
   [Developing a client with an agent](mcp-client-development.md).
-- **Requirements catalog:** 327 requirements (260 MUST, 28 SHOULD, 39 MAY) from the four
+- **Requirements catalog:** 349 requirements (277 MUST, 31 SHOULD, 41 MAY) from the four
   current LWS 1.0 documents (the core protocol and the OpenID Connect, SAML 2.0 and
   Controlled Identifier authentication suites) and the editor's drafts of the LWS OAuth
   Profile, the LWS Access Requests and Grants, the LWS ODRL Access Profile, the webhook
   notification suite and the search and type index services.
-- **Tests:** 269 [YAML-LD definitions](definitions.md) (196 MUST, 55 SHOULD, 18 MAY),
-  format 0.21.0. They follow the specifications as of 15 December 2026, the 15 December core
+- **Tests:** 273 [YAML-LD definitions](definitions.md) (198 MUST, 57 SHOULD, 18 MAY),
+  format 0.22.0. They follow the specifications as of 18 December 2026, the 18 December core
   Working Draft and the editor's drafts of the LWS OAuth Profile, the access requests and
   grants, the ODRL access profile, the webhook notification suite and the search and type index services, cover all 27 tests
-  of the LWS test group's `lws-test-suite`, and cover 266 of the 292 catalogued requirements
+  of the LWS test group's `lws-test-suite`, and cover 271 of the 298 catalogued requirements
   that bind a server or an authorization server. Every one is shown to fail against a broken
   twin of the reference that gets wrong what it tests. Run `touchstone coverage` for the current figures.
 - **Authentication:** the access-token negative matrix, RFC 8693 token exchange, access
   grants, and the OpenID Connect, CID (HTTPS and did:key subjects) and SAML suites all
-  run end to end. Against the reference deployment, 253 of the 262 definitions pass; the other
-  nine are inapplicable to it: the single-page pagination test, since the reference splits that
+  run end to end. Against the reference deployment, 263 of the 273 definitions pass; the other
+  ten are inapplicable to it: the single-page pagination test, since the reference splits that
   container into pages, two move tests for a storage that moves less than it does, five for a
-  storage that gives moved resources new URIs, and one for a storage that batches notifications.
+  storage that gives moved resources new URIs, one for a storage that batches notifications, and one
+  for a storage that exposes metadata in its listings.
 - **Target servers:** the seven LWS server implementations Touchstone is run against (Halcyon,
   lws-server, sparq-lws-core, the Community Solid Server, lws-drupal, lwsd and Factoidal), each built from
   source into a container. One script builds and tests them all on one machine with nothing but

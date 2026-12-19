@@ -1,7 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.21.0 (2026-12-15, DECISIONS.md D-0130), proposed, awaiting review;
-0.20.0 (D-0128) awaits review too;
+**Status: format version 0.22.0 (2026-12-19, DECISIONS.md D-0133), proposed, awaiting review;
+0.21.0 (D-0130) and 0.20.0 (D-0128) await review too;
 0.19.0 (D-0122), 0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
 (D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
 was frozen on 2026-10-05 (D-0083).** The
@@ -49,7 +49,7 @@ exist for three reasons:
    contributed yet; that is a later, deliberate step.
 
 `touchstone run` executes them. Its engine (`harness-core`, D-0054) implements
-`EXECUTION.md`, and every build runs all 220 against the reference deployment in
+`EXECUTION.md`, and every build runs all 273 against the reference deployment in
 `harness-fixtures` and against its broken twins.
 
 ## Layout
@@ -378,6 +378,12 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.22.0 (2026-12-19, D-0133, proposed, awaiting review) adds two roles to those a
+client rule's conditions may name: `unknownService`, the endpoint of the service of a type no
+specification defines that a session's storage description lists, and `protectedResourceMetadata`,
+which `OBSERVATION.md` has had since 0.14.0 and the schema left out. It changes nothing for a
+server test, and no older definition changes meaning.
 
 Format version 0.21.0 (2026-12-15, D-0130, proposed, awaiting review) adds the variable
 `${as.realm}`, the realm of the 401's challenge, which an access token's `aud` must include, and

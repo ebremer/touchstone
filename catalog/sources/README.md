@@ -20,13 +20,14 @@ index editor's drafts, and added the LWS OAuth Profile's; the 2026-12-07 one (D-
 23 November core WD, the 16 November OpenID Connect WD and the 1 December render of the LWS OAuth
 Profile, and added the LWS Access Requests and Grants' and the LWS ODRL Access Profile's; the
 2026-12-15 one (D-0130) retired the 3 December core WD and the 7 December renders of the LWS OAuth
-Profile, the LWS Access Requests and Grants and the LWS ODRL Access Profile.
+Profile, the LWS Access Requests and Grants and the LWS ODRL Access Profile; the 2026-12-19 one
+(D-0133) retired the 15 December core WD and the 1 December render of the webhook suite.
 
 | File | Source | Fetched |
 |---|---|---|
-| `WD-lws10-core-20261215.html` | https://www.w3.org/TR/2026/WD-lws10-core-20261215/ | 2026-12-15 |
-| `WD-lws10-core-20261215.clauses.json` | `tools/extractor/extract_clauses.py` over the above | 2026-12-15 |
-| `WD-lws10-core-20261215.curation.json` | human review record: slug + summary per extracted block | 2026-12-15 |
+| `WD-lws10-core-20261218.html` | https://www.w3.org/TR/2026/WD-lws10-core-20261218/ | 2026-12-19 |
+| `WD-lws10-core-20261218.clauses.json` | `tools/extractor/extract_clauses.py` over the above | 2026-12-19 |
+| `WD-lws10-core-20261218.curation.json` | human review record: slug + summary per extracted block | 2026-12-19 |
 | `WD-lws10-authn-openid-20261203.html` | https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/ | 2026-12-07 |
 | `WD-lws10-authn-openid-20261203.clauses.json` | `tools/extractor/extract_clauses.py` over the above | 2026-12-07 |
 | `WD-lws10-authn-saml-20261116.html` | https://www.w3.org/TR/2026/WD-lws10-authn-saml-20261116/ | 2026-12-01 |
@@ -38,8 +39,8 @@ Profile, the LWS Access Requests and Grants and the LWS ODRL Access Profile.
 | `ED-lws10-access-20261215.clauses.json` | `tools/extractor/extract_clauses.py` over the above | 2026-12-15 |
 | `ED-lws10-odrl-profile-20261215.html` | https://w3c.github.io/lws-protocol/lws10-odrl-profile/, rendered by https://www.w3.org/publications/spec-generator/ (not published on /TR; normative text = w3c/lws-protocol `c7e94f0` (#324), 2026-12-15) | 2026-12-15 |
 | `ED-lws10-odrl-profile-20261215.clauses.json` | `tools/extractor/extract_clauses.py` over the above | 2026-12-15 |
-| `ED-lws10-notifications-webhook-20261201.html` | https://w3c.github.io/lws-protocol/lws10-notifications-webhook/, rendered by https://www.w3.org/publications/spec-generator/ (not published on /TR; normative text = w3c/lws-protocol `81768d3`, 2026-11-30) | 2026-12-01 |
-| `ED-lws10-notifications-webhook-20261201.clauses.json` | `tools/extractor/extract_clauses.py` over the above | 2026-12-01 |
+| `ED-lws10-notifications-webhook-20261219.html` | https://w3c.github.io/lws-protocol/lws10-notifications-webhook/, rendered by https://www.w3.org/publications/spec-generator/ (not published on /TR; normative text = w3c/lws-protocol `e72696c` (#317), 2026-12-18) | 2026-12-19 |
+| `ED-lws10-notifications-webhook-20261219.clauses.json` | `tools/extractor/extract_clauses.py` over the above | 2026-12-19 |
 | `ED-lws10-index-20261201.html` | https://w3c.github.io/lws-protocol/lws10-index/, rendered by https://www.w3.org/publications/spec-generator/ (not published on /TR; normative text = w3c/lws-protocol `81768d3`, 2026-11-30) | 2026-12-01 |
 | `ED-lws10-index-20261201.clauses.json` | `tools/extractor/extract_clauses.py` over the above | 2026-12-01 |
 

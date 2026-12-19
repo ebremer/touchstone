@@ -10,20 +10,20 @@ coverage = requirements × tests, counted over the requirements a server run ans
 | File | Content |
 |---|---|
 | `vocab/touchstone-vocab.ttl` | the catalog vocabulary (subclass of EARL's TestRequirement) |
-| `lws10-core.ttl` | requirements for LWS Protocol 1.0 core (WD 2026-12-15) — 146 |
+| `lws10-core.ttl` | requirements for LWS Protocol 1.0 core (WD 2026-12-18) — 153 |
 | `lws10-oauth.ttl` | LWS OAuth Profile 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-15) — 39 |
 | `lws10-access.ttl` | LWS Access Requests and Grants 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-15) — 23 |
 | `lws10-odrl-profile.ttl` | LWS ODRL Access Profile 1.0 (editor's draft, not on /TR; snapshot rendered 2026-12-15) — 27 |
 | `lws10-authn-openid.ttl` | OpenID Connect authentication suite (WD 2026-12-03) — 8 |
 | `lws10-authn-ssi-cid.ttl` | Self-signed Identity using Controlled Identifiers (WD 2026-11-16) — 14 |
 | `lws10-authn-saml.ttl` | SAML 2.0 authentication suite (WD 2026-11-16) — 7 |
-| `lws10-notifications-webhook.ttl` | Webhook notification suite (editor's draft, not on /TR; snapshot rendered 2026-12-01) — 20 |
+| `lws10-notifications-webhook.ttl` | Webhook notification suite (editor's draft, not on /TR; snapshot rendered 2026-12-19) — 21 |
 | `lws10-index.ttl` | Search and Type Index Services (editor's draft, not on /TR; snapshot rendered 2026-12-01) — 57 |
 | `sources/` | archived spec snapshots + raw extraction output (provenance) |
 
-341 requirements across nine spec modules: 272 MUST, 28 SHOULD, 41 MAY. By the roles they
-bind: Server 267, Client 95, AuthorizationServer 27, IdentityProvider 16, Receiver 4,
-Specification 2 (a clause binding several roles counts in each); 292 bind a server or an
+349 requirements across nine spec modules: 277 MUST, 31 SHOULD, 41 MAY. By the roles they
+bind: Server 273, Client 96, AuthorizationServer 27, IdentityProvider 16, Receiver 4,
+Specification 3 (a clause binding several roles counts in each); 298 bind a server or an
 authorization server. The LWS OAuth Profile (D-0115), the LWS Access Requests and Grants and the
 LWS ODRL Access Profile (D-0127), the webhook
 notification suite (D-0066) and the search and type index services (D-0067) are baselined on
@@ -125,3 +125,14 @@ Profile is itself an ODRL profile (#324): access policies are ODRL Requests and 
 permissions, assigners, single-resource or AssetCollection targets and refinements; four entries
 are retired and sixteen new. The core module went from 144 requirements to 146, the ODRL profile
 from 15 to 27, and the whole catalog from 327 to 341.
+
+**Re-baselined 2026-12-19** onto the specifications of 18 December 2026 (DECISIONS.md D-0133):
+the 18 December 2026 core WD and the webhook suite's editor's draft as of w3c/lws-protocol
+`e72696c` (#317). The services and capabilities of a storage description name the specifications
+they implement, by the URI of each one's latest version, in a `conformsTo` property: required of
+the StorageRoot service, whose `conformsTo` MUST contain `https://www.w3.org/TR/lws10-core/`, and
+recommended for the others. Clients ignore the URIs, services and capabilities they do not
+recognize, and each notification suite defines the URI that identifies it. Seven core entries and
+one webhook entry are new, and `storage-description-storageroot-service` takes new words. The core
+module went from 146 requirements to 153, the webhook suite from 20 to 21, and the whole catalog
+from 341 to 349. No clause of the other seven documents changed.

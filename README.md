@@ -8,16 +8,16 @@ hosted agent identity documents) so credential failure paths can be tested
 deterministically.
 
 **Status: Phases 0–6 complete, running the YAML-LD definitions; for clients, phases C0–C8 of
-[CLIENT-TESTING.md](CLIENT-TESTING.md) are built, all but C6's pilot.** The tests are 269
-YAML-LD definitions (`definitions/`, format 0.21.0, proposed; 0.16.0 was frozen at Gate D, DECISIONS.md D-0104) that mirror
-and extend the LWS test group's JSON-LD suite, follow the specifications as of **15 December
-2026** (the 15 December core Working Draft, the LWS OAuth Profile, and the access requests
+[CLIENT-TESTING.md](CLIENT-TESTING.md) are built, all but C6's pilot.** The tests are 273
+YAML-LD definitions (`definitions/`, format 0.22.0, proposed; 0.16.0 was frozen at Gate D, DECISIONS.md D-0104) that mirror
+and extend the LWS test group's JSON-LD suite, follow the specifications as of **18 December
+2026** (the 18 December core Working Draft, the LWS OAuth Profile, and the access requests
 and grants and their ODRL profile), and cover
 the core protocol, the OAuth profile, access requests and grants, all three current authentication suites (OpenID
 Connect, CID with HTTPS and did:key subjects, SAML), the webhook notification suite and the
 search and type index services end to end. The engine that runs them implements
 `definitions/EXECUTION.md` (D-0054); the YAML manifests it replaced are retired (D-0055).
-Every build runs all 269 against a reference deployment, a storage server and an
+Every build runs all 273 against a reference deployment, a storage server and an
 authorization server, and against broken twins of both: every definition fails against
 at least one twin that gets wrong what it tests (D-0117). Touchstone ships as a **Docker
 image + GitHub Action**, so a third-party LWS server gets a conformance report by adding
@@ -26,12 +26,12 @@ against are in **`targetservers/`**, each built from source into a container, an
 script tests them all on one machine with nothing but Docker (D-0094 to D-0096). The
 **requirements catalog** spans all four current spec modules, the LWS OAuth Profile, the
 webhook notification suite, the search and type index services and the access requests and grants
-(341 requirements, drift-hashed), baselined on the 15 December 2026 core Working Draft, the 3
+(349 requirements, drift-hashed), baselined on the 18 December 2026 core Working Draft, the 3
 December 2026 OpenID Connect Working Draft, the 16 November 2026 CID and SAML suites, and the
-editor's drafts as of 15 December 2026 (D-0057, D-0086, D-0100, D-0111, D-0115, D-0127, D-0130).
+editor's drafts as of 18 December 2026 (D-0057, D-0086, D-0100, D-0111, D-0115, D-0127, D-0130, D-0133).
 
 Touchstone tests **LWS clients** too. A client session plays every server a client talks to,
-and judges each request the client sends against 59 client rules. A person or the client's own
+and judges each request the client sends against 60 client rules. A person or the client's own
 tests drive the client, or `touchstone drive` does, through an adapter that speaks
 `touchstone-driver/1` (D-0103 to D-0108).
 
@@ -58,7 +58,7 @@ and `CLAUDE.md` (session ground rules) before working on this repo.
 | `catalog/` | requirements catalog (Turtle), 6 spec modules, versioned per spec draft |
 | `driver/` | the driver protocol `touchstone-driver/1` and its schema, starter kits for adapters in ten languages (`kits/`), and the adapters Touchstone keeps for clients (`adapters/`: Factoidal's) |
 | `adapters.yaml` | the registered client adapters and client-session services that `touchstone drive` and the MCP driving tools may use |
-| `definitions/` | the tests: YAML-LD definitions (format 0.21.0), their execution contract and schema, and the client rules (`lws10/clients/`, `OBSERVATION.md`); mirror and extend lws-test-suite, and export to its JSON-LD (D-0047, D-0051, D-0053) |
+| `definitions/` | the tests: YAML-LD definitions (format 0.22.0), their execution contract and schema, and the client rules (`lws10/clients/`, `OBSERVATION.md`); mirror and extend lws-test-suite, and export to its JSON-LD (D-0047, D-0051, D-0053) |
 | `tools/` | catalog extraction and spec-drift tooling (`extractor/`); checks and generators for `definitions/` (`definitions/`); the driver protocol's schema generator and checks (`driver/`) |
 | `targetservers/` | the LWS server implementations Touchstone is run against, each built from source into a container behind one router; `run-all.sh`, which tests them all, and `interop-all.sh`, which tests every lws-client against every one ([targetservers/README.md](targetservers/README.md)) |
 | `docs/` | documentation site, published with GitHub Pages (Jekyll, just-the-docs): usage, architecture, CLI, reports, MCP, test authoring and distribution |

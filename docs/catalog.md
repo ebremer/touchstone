@@ -19,19 +19,19 @@ links are all computed from those citations.
 
 | File | Source document | Requirements |
 |---|---|---:|
-| `catalog/lws10-core.ttl` | LWS Protocol 1.0, Working Draft of 15 December 2026 | 146 |
+| `catalog/lws10-core.ttl` | LWS Protocol 1.0, Working Draft of 18 December 2026 | 153 |
 | `catalog/lws10-oauth.ttl` | LWS OAuth Profile 1.0, editor's draft as of 15 December 2026 | 39 |
 | `catalog/lws10-access.ttl` | LWS Access Requests and Grants 1.0, editor's draft as of 15 December 2026 | 23 |
 | `catalog/lws10-odrl-profile.ttl` | LWS ODRL Access Profile 1.0, editor's draft as of 15 December 2026 | 27 |
 | `catalog/lws10-authn-openid.ttl` | OpenID Connect authentication suite, WD 3 December 2026 | 8 |
 | `catalog/lws10-authn-ssi-cid.ttl` | Self-signed identity using Controlled Identifiers, WD 16 November 2026 | 14 |
 | `catalog/lws10-authn-saml.ttl` | SAML 2.0 authentication suite, WD 16 November 2026 | 7 |
-| `catalog/lws10-notifications-webhook.ttl` | Webhook notification suite, editor's draft as of 30 November 2026 | 20 |
+| `catalog/lws10-notifications-webhook.ttl` | Webhook notification suite, editor's draft as of 18 December 2026 | 21 |
 | `catalog/lws10-index.ttl` | Search and type index services, editor's draft as of 30 November 2026 | 57 |
 | `catalog/vocab/touchstone-vocab.ttl` | The catalog vocabulary | |
 | `catalog/sources/` | The archived draft snapshots and raw extraction output | |
 
-The catalog holds 341 requirements in total: 272 MUST, 28 SHOULD and 41 MAY. Thirty-nine of them are from the LWS OAuth Profile (D-0115), 23 from the LWS Access Requests and Grants and 27 from the LWS ODRL Access Profile (D-0127, D-0130), twenty from the webhook notification suite (D-0066) and 57 from the search and type index services (D-0067), all five editor's drafts.
+The catalog holds 349 requirements in total: 277 MUST, 31 SHOULD and 41 MAY. Thirty-nine of them are from the LWS OAuth Profile (D-0115), 23 from the LWS Access Requests and Grants and 27 from the LWS ODRL Access Profile (D-0127, D-0130), 21 from the webhook notification suite (D-0066) and 57 from the search and type index services (D-0067), all five editor's drafts.
 
 ## A requirement
 
@@ -42,7 +42,7 @@ req:create-post-201-location-links
     touchstone:specModule "lws10-core" ;
     touchstone:appliesTo touchstone:Server ;
     touchstone:section <https://www.w3.org/TR/lws10-core/#create-resource> ;
-    touchstone:sourceDraft <https://www.w3.org/TR/2026/WD-lws10-core-20261203/#create-resource> ;
+    touchstone:sourceDraft <https://www.w3.org/TR/2026/WD-lws10-core-20261218/#create-resource> ;
     touchstone:summary "POST create returns 201 with Location and atomic server-managed Link metadata (rel=up, rel=linkset)." ;
     touchstone:clauseText """On success, the server MUST return the 201 status code with the new URI in the Location header. ...""" ;
     touchstone:clauseHash "sha256-6808523b25cc42196caf104571dd803d918e6237c1778147d809e65ace11dd87" ;
@@ -136,9 +136,9 @@ or any section anchor no longer resolves. It also lists new normative blocks the
 does not hold. Run against the snapshot the catalog is based on, it passes:
 
 ```text
-catalog entries checked: 144; spec normative blocks: 145; section anchors checked: 144
+catalog entries checked: 153; spec normative blocks: 154; section anchors checked: 153
 info: 1 uncatalogued normative block(s):
-  [conformance] The key words MAY, MUST, MUST NOT, OPTIONAL, REQUIRED, SHOULD, and SHOULD NOT in this docu...
+  [conformance] The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, SHOULD, and SHOULD NOT...
 no drift: every catalog clause still appears in the spec, and every section anchor resolves
 ```
 
@@ -157,11 +157,18 @@ ones are removed or deprecated. Definitions that cite affected requirements are 
 Because re-baselining rewrites Approved entries, it is a reviewed change.
 
 {: .note }
-The catalog is based on the **3 December 2026** core and OpenID Connect drafts, the **16 November
-2026** CID and SAML drafts, the editor's drafts of the **LWS OAuth Profile**, the **LWS Access
-Requests and Grants** and the **LWS ODRL Access Profile** as of **3 December 2026**, and those of
-the webhook suite and the index services as of 30 November 2026 (D-0057, D-0086, D-0100, D-0111,
-D-0115, D-0127). The 3 December core draft moved its Access Requests and Grants section into the
+The catalog is based on the **18 December 2026** core draft, the **3 December 2026** OpenID Connect
+draft, the **16 November 2026** CID and SAML drafts, the editor's drafts of the **LWS OAuth
+Profile**, the **LWS Access Requests and Grants** and the **LWS ODRL Access Profile** as of **15
+December 2026**, that of the webhook suite as of **18 December 2026**, and that of the index services
+as of 30 November 2026 (D-0057, D-0086, D-0100, D-0111, D-0115, D-0127, D-0130, D-0133). The 18
+December core draft has a storage description's services and capabilities name the specifications
+they implement, by URI, in **`conformsTo`**: the StorageRoot service's must contain
+`https://www.w3.org/TR/lws10-core/`, other services should have one, and clients ignore what they do
+not recognize. The 15 December core draft gave metadata a section of its own, with read-only
+`linkset`, `describedby` and storage links and an auxiliary description resource; the OAuth Profile
+of that day names a **realm** in the challenge, which is the access token's audience; and access
+policies became ODRL Requests and Agreements. The 3 December core draft moved its Access Requests and Grants section into the
 two new editor's drafts, the access documents and endpoints into the first and the ODRL policies
 they carry into the second; the OpenID Connect draft requires an ID Token's `aud` to include the
 client identifier; and the OAuth Profile requires an authorization server to support the `https`

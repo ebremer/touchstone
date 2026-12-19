@@ -6786,3 +6786,97 @@ issue ID-JAGs, which no LWS specification defines. The adapter's own requests ar
 where SAI's fetch lets them through.
 
 Drafted by an agent on master at Erich's request (2026-12-15); nothing deployed but the pages.
+
+### D-0133 — the specifications of 18 December 2026: conformsTo in the storage description (proposed)
+2026-12-19. Erich asked to update Touchstone to the W3C LWS specifications of 18 December 2026. One w3c/lws-protocol
+commit follows D-0130's baseline (`c7e94f0`): **#317** (`e72696c`, 18 Dec), "Advertise supported specification versions
+with conformsTo", and W3C published a new core Working Draft with it the same day.
+
+| Document | Change |
+|---|---|
+| core WD 18 December 2026 | A service or capability of the storage description names the specifications it implements, by URI, in **`conformsTo`**, "a set of URIs". It is REQUIRED for the StorageRoot service, whose `conformsTo` "MUST contain the URI `https://www.w3.org/TR/lws10-core/`", RECOMMENDED for other services and OPTIONAL for a capability. New section 5.1.5, Specification Versions: a specification is identified by the URI of its latest version, a later version by another URI, listed beside the earlier one; "Clients MUST ignore URIs they do not recognize, as well as services and capabilities whose types they do not recognize". A NotificationService SHOULD list its notification suites, each of which MUST define the URI that identifies it. |
+| webhook suite (editor's draft) | New section 9: the suite is identified by `https://www.w3.org/TR/lws10-notifications-webhook/`, which a NotificationService supporting WebhookSubscription SHOULD include. |
+| vocabulary | `dcterms:conformsTo` has an IRI range, so the context maps its values to IRIs where it had them as strings. |
+| access requests and grants (editor's draft) | An example only. |
+
+The clauses of the other seven documents, extracted again from today's renders and `/TR/`, are byte for byte those of the
+archived snapshots, which stay.
+
+**The catalog: 349 requirements in nine modules** (277 MUST, 31 SHOULD, 41 MAY; was 341), 298 binding a server or an
+authorization server (was 292).
+- **`lws10-core.ttl` moves to WD-lws10-core-20261218: 153 requirements** (was 146). New: `storage-capability-conforms-to`,
+  `storage-service-conforms-to`, `storage-additional-services-conform-to` (SHOULD), `conforms-to-lists-every-version`,
+  `client-unrecognized-conforms-to-ignored` (Client), `notificationservice-conforms-to` (SHOULD),
+  `notification-suite-identifier-uri` (Specification). `storage-description-storageroot-service` keeps its slug with new
+  words: it gains the MUST on the core's URI and loses its MAY on additional services to the new SHOULD's entry. No seed
+  changed.
+- **`lws10-notifications-webhook.ttl`** re-rendered (`e72696c`): 21 requirements (was 20), the new one
+  `service-conforms-to-suite-uri` (SHOULD).
+- `lws-v1.jsonld` is the WG's build of 18 December (`vocabulary.context.jsonld`, Last-Modified 18 December 2026 09:19 GMT,
+  sha256 `03eb827b…`). W3C still does not serve `https://www.w3.org/ns/lws/v1`.
+
+**The server definitions: 273 tests** (198 MUST, 57 SHOULD, 18 MAY; was 269), covering **271 of the 298** requirements
+that bind a server or an authorization server. Four are new:
+- `core/discovery#discovery-storage-root-conforms-to` (MUST): the StorageRoot's `conformsTo` has
+  `https://www.w3.org/TR/lws10-core/`. The dated URI of a Working Draft does not do.
+- `core/discovery#discovery-conforms-to-uris` (MUST): every `conformsTo` of a service or capability is an array of
+  absolute URIs. Inapplicable where no service has one.
+- `core/discovery#discovery-additional-services-conform-to` (SHOULD): no service beside the StorageRoot is without one.
+- `notifications/webhook/manifest#webhook-service-conforms-to` (SHOULD): a NotificationService offering
+  WebhookSubscription lists the suite's URI.
+
+`conforms-to-lists-every-version` has no test: there is one version of each specification, and nothing a storage answers
+shows that it implements another.
+
+**The reference storage** has `conformsTo` on every service: the core's URI on the StorageRoot, the webhook suite's on the
+NotificationService, the ODRL profile's on the access services as before, and `https://www.w3.org/TR/lws10-index/` on the
+index services. Its MoveResource capability has none, which the draft reads as the core version the StorageRoot lists. New
+defects, each with a twin: STORAGE_ROOT_WITHOUT_CONFORMS_TO, STORAGE_ROOT_NAMES_DATED_DRAFT, SERVICE_CONFORMS_TO_NOT_A_SET,
+CAPABILITY_CONFORMS_TO_NOT_URIS, INDEX_SERVICES_WITHOUT_CONFORMS_TO, NOTIFICATION_SERVICE_OMITS_SUITE.
+
+**The client rules: 60** (47 MUST, 9 SHOULD, 4 MAY; was 59), citing 77 of the 100 requirements that bind a client or a
+receiver. New: **`client-unknown-services-ignored`** (MUST). The extensions trap (D-0124) already listed first a service of a
+type no specification defines; D-0130 retired the MAY that judged what a client did with it, because no clause bound the
+client. One does now. After each read of the storage description, the client's next request to the storage must not be to
+that service (twin TAKES_FIRST_SERVICE, back from D-0124). The trap also lists first a capability of such a type, and puts
+before the core's URI, in the StorageRoot's `conformsTo`, one that identifies no specification. In a proxy session the rule
+is inapplicable: a real server's own services may be known to its clients.
+
+**Format 0.22.0** (awaiting review): conditions may name two more roles, `unknownService` (that service's endpoint, `unknown`
+before, so that a MUST does not fail a client for some other URL with nothing behind it) and `protectedResourceMetadata`,
+which OBSERVATION.md has had since 0.14.0 and the schema left out. Nothing changes for a server test.
+
+**Effect on servers.** Every target server is on the drafts of 15 December at best, so each should now fail
+`discovery-storage-root-conforms-to`, a MUST, and the two SHOULDs where it has the services they are about, until it adds
+`conformsTo`. Not run (TODO).
+
+Verified: `clause_hash.py --check` on all nine catalogs and `check_drift.py` on the two re-baselined ones (no drift, no dead
+anchor); `check_published.py` reports each current; `tools/definitions/check.py` 10 of 10; `./mvnw -B -o clean verify` green
+(core 135, fixtures 32, client sessions 124, driver 83, CLI 18, MCP 10), including `DefinitionsSelfTest` (all 273 against
+every reference deployment, 263 passing and ten inapplicable in the secured one) and `BrokenTwinsSelfTest` (184 twins, each
+new one failing for the reason it was made).
+
+**Clients.** Four real clients driven on this PC (local client-session service with a second origin, 60 rules) all pass the new
+rule, in 8 to 21 trials each: lws-client's JavaScript and Python 59/0/1, untested only in `client-query-baseline-after-415`;
+its Go adapter, a build of 7 December, and Factoidal 0.42.0 fail only rules of D-0130 and earlier, Factoidal the two of
+D-0131. The other lws-client languages were not driven.
+
+**For Erich to review.**
+1. *A set is an array.* The draft writes "a string or a set of strings" for `type` and "a set of URIs" for `conformsTo`, so a
+   lone string fails `discovery-conforms-to-uris`, as it does for ExposedMetadata's `properties` (D-0130). But the WG's
+   context gives the term no `@container: @set`, so a server that compacts its description with it writes a set of one as a
+   string. The alternative is to accept a lone URI; `access-service-conforms-to` still does, since its own draft says "a
+   collection of one or more URIs".
+2. *Every additional service.* The SHOULD is judged for services of any type, though the core's own example leaves the
+   TypeIndexService without `conformsTo` and the index draft defines no URI for one. Only presence is judged, not which
+   URI; the reference's index URI is ours, by the core's rule that W3C's documents go by their latest version's URI.
+3. *The client rule judges one request,* the next after each description read, as the MAY did. A client that stops at
+   something it does not recognize gives no trial and shows as untested, not failed; and "process valid conformsTo values as
+   URIs" does not show in what a client sends.
+4. *One failure per fault.* `discovery-storage-root-conforms-to` accepts the URI as a lone string, whose form is
+   `discovery-conforms-to-uris`'s to fail.
+
+WG issue (deploy repo `LWSWG.md`, 7): the context's missing `@set`, the index draft's missing identifier, and the access
+draft's `conformsTo`, which names access profiles where the core asks for the specifications that define the service.
+
+Drafted by an agent on branch `catalog/drafts-2026-12-18`, at Erich's request; nothing merged into master, nothing deployed.
