@@ -44,7 +44,8 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 - [x] **Deploy** to vulcan and ebremer.com. → **Done** 2026-12-19: master `71b6432` on both.
 - [x] **Re-run** the target servers and the clients. → **Done (D-0137)** 2026-12-19: Halcyon, lws-server and lws-drupal
   conformant on the new drafts; the other five fail `discovery-storage-root-conforms-to`; pages 776, 777 and 778.
-- [ ] **Deploy** D-0137's pins to vulcan's target servers, still at those of D-0131.
+- [x] **Deploy** D-0137's pins to vulcan's target servers. → **Done** 2026-12-19: halcyon, lws-server, lws-drupal and
+  sparq-lws, in both sets; the SBU hellion's lws-client driver is at `c84506d` too.
 - [ ] **WG issue:** `conformsTo` without `@set` in the context, no identifier for the index services, access profiles
   where the core asks for specifications (deploy repo `LWSWG.md`, 7).
 
