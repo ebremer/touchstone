@@ -6971,3 +6971,46 @@ and said so. **Not tried against a Tempo:** the spans were read by an OTLP recei
 **Not done:** client sessions, `touchstone drive` and the MCP server send no traces (TODO).
 
 Drafted by an agent on branch `feat/otlp-traces`, at Erich's request.
+
+### D-0137 — the servers and clients Touchstone tests, at their latest versions (19 December)
+2026-12-19. Erich asked to re-run the target servers and update the pages. Halcyon, lws-server, lws-drupal and lws-client
+had moved to the specifications of 18 December 2026 (D-0133) that day, so the pins moved first.
+
+| | Pinned before | Now |
+|---|---|---|
+| Halcyon | `95c28c1` | `master` `12fa214`; its repository is now `halcyon-project/Halcyon-java` |
+| lws-server | `87aca07` | `master` `b7ae53a` |
+| lws-drupal | `85b1695` | `main` `8590416` |
+| lws-client (clients image, lws-drupal) | `2d477e9` | `main` `c84506d` |
+| sparq | `9e28048` | `main` `63b8861` (its LWS crate changed only a dependency) |
+
+Unchanged, being the latest that differ in what is tested: the Community Solid Server (PR #126 `ed404e9`), lwsd (`v0.0.7`), Factoidal (0.42.0)
+and SAI-JS (`e99a2e2`; its `main` has two newer commits, of documentation and journeys).
+
+**Servers** (local, `run-all.sh` in two batches on Erich's PC, 273 tests):
+
+| Target | Run | Passed | Failed | cantTell | Inapplicable | Verdict |
+|---|---|---:|---:|---:|---:|---|
+| lws-drupal | `5784c274` | 252 | 1 | 0 | 20 | conformant |
+| lws-server | `5eeb9cf4` | 248 | 1 | 0 | 24 | conformant |
+| halcyon | `4521a802` | 246 | 1 | 0 | 26 | conformant |
+| factoidal | `ba81b95b` | 181 | 51 | 0 | 41 | not conformant (39 MUST) |
+| sparq-lws | `28e3d115` | 130 | 23 | 0 | 120 | not conformant (19 MUST) |
+| lwsd | `00599f4b` | 91 | 56 | 0 | 126 | not conformant (50 MUST) |
+| css | `8f7496ee` | 90 | 45 | 19 | 119 | not conformant (55 MUST) |
+| sai | `ebdd2a7e` | 63 | 13 | 3 | 194 | not conformant (15 MUST) |
+
+The three on the new drafts pass all four tests of D-0133; what each still fails is the SHOULD `move-preserves-identifier`. The
+other five fail `discovery-storage-root-conforms-to`, as D-0133 expected. Test for test against the runs of D-0131, nothing
+else changed but Halcyon's `post-to-non-container-405`, which now passes, and with it `error-problem-details-405`, which
+now applies.
+
+**Clients** (`touchstone drive`, with a second origin, 60 rules, run `20261219T172600Z`): all eleven lws-client languages 59/0/1,
+untested only in `client-query-baseline-after-415`; Factoidal 0.42.0 40/2/18 and SAI-JS 1/0/59, as before with the new rule, which
+Factoidal passes and SAI-JS does not reach.
+
+**Interop** (`interop-all.sh --factoidal-client --sai-client`, run `20261219T172828Z-interop`): 34 of 104, every cell as in D-0132.
+
+Pages: /lws/conformance revision 776, /lws/conformance/clients 777, /lws/interop 778.
+
+Drafted by an agent on branch `pins/2026-12-19`, at Erich's request. vulcan's own target servers are still at the pins of D-0131.

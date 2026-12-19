@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
-# Halcyon (github.com/halcyon-project/Halcyon) as a target server: its LWS storage (module HalcyonLWS) at /lws,
+# Halcyon (github.com/halcyon-project/Halcyon-java) as a target server: its LWS storage (module HalcyonLWS) at /lws,
 # with its embedded authorization server. See ../README.md for the contract and entrypoint.sh for the settings.
 #
 # The source is the repository at HALCYON_REF. To build a local checkout instead:
 #   docker build --build-context source=/path/to/Halcyon targetservers/halcyon
 
-ARG HALCYON_REPO=https://github.com/halcyon-project/Halcyon.git
-ARG HALCYON_REF=95c28c14df3fc96a4d906817d2476ce4ec770037
+ARG HALCYON_REPO=https://github.com/halcyon-project/Halcyon-java.git
+ARG HALCYON_REF=12fa2149029cd7a50a90254b2058f3939024b145
 
 # ---- source ----
 FROM alpine/git:2.52.0 AS clone
@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/root/.m2 \
 FROM eclipse-temurin:25-jre
 ARG HALCYON_REF
 LABEL org.opencontainers.image.title="Halcyon (LWS target server)" \
-      org.opencontainers.image.source="https://github.com/halcyon-project/Halcyon" \
+      org.opencontainers.image.source="https://github.com/halcyon-project/Halcyon-java" \
       org.opencontainers.image.revision="${HALCYON_REF}"
 RUN groupadd --system --gid 10001 halcyon \
  && useradd --system --uid 10001 --gid halcyon --home-dir /data --no-create-home halcyon \
