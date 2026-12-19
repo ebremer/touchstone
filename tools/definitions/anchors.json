@@ -104,6 +104,7 @@
   "signature-requirements",
   "signature-verification",
   "sotd",
+  "specification-identifier",
   "subscription-type",
   "table-of-contents",
   "terminology",
@@ -113,7 +114,8 @@
   "webhook-subscription",
   "webhook-subscription-management",
   "x1-introduction",
-  "x10-privacy-considerations",
+  "x10-security-considerations",
+  "x11-privacy-considerations",
   "x2-conformance",
   "x3-terminology",
   "x4-creating-a-webhook-subscription",
@@ -123,7 +125,7 @@
   "x6-subscription-management",
   "x7-notification-delivery",
   "x8-subscription-type-identifier",
-  "x9-security-considerations"
+  "x9-specification-identifier"
  ],
  "https://w3c.github.io/lws-protocol/lws10-oauth/": [
   "a-1-normative-references",
@@ -339,7 +341,7 @@
   "x7-security-considerations",
   "x8-privacy-considerations"
  ],
- "https://www.w3.org/TR/2026/WD-lws10-core-20261215/": [
+ "https://www.w3.org/TR/2026/WD-lws10-core-20261218/": [
   "a-acknowledgements",
   "abstract",
   "acknowledgements",
@@ -418,6 +420,7 @@
   "storage-description-data-model",
   "storage-description-representation",
   "storage-description-services",
+  "storage-description-versioning",
   "subscription-authorization",
   "subscription-request",
   "subscription-response",
@@ -475,7 +478,8 @@
   "x5-1-3-2-capability-exposedmetadata",
   "x5-1-3-storage-capabilities",
   "x5-1-4-storage-services",
-  "x5-1-5-storage-description-representation",
+  "x5-1-5-specification-versions",
+  "x5-1-6-storage-description-representation",
   "x5-1-storage-description-resource",
   "x5-discovery",
   "x6-1-container-model",

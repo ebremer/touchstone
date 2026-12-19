@@ -297,8 +297,23 @@
  },
  {
   "i": 20,
+  "section": "specification-identifier",
+  "heading": "9. Specification Identifier",
+  "path": [
+   "specification-identifier"
+  ],
+  "tag": "p",
+  "rfc2119_markup": true,
+  "in_note": false,
+  "keywords": [
+   "SHOULD"
+  ],
+  "text": "This specification is identified by the URI https://www.w3.org/TR/lws10-notifications-webhook/. A NotificationService that supports WebhookSubscription SHOULD include this URI in its conformsTo property, as described in Specification Versions [LWS10-CORE]."
+ },
+ {
+  "i": 21,
   "section": "privacy-considerations",
-  "heading": "10. Privacy Considerations",
+  "heading": "11. Privacy Considerations",
   "path": [
    "privacy-considerations"
   ],

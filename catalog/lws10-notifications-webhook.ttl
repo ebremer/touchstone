@@ -1,14 +1,13 @@
 # Requirements catalog - LWS 1.0 Notification Suite: Webhooks.
 #
 # Source: "LWS 1.0 Notification Suite: Webhooks", W3C Editor's Draft (an unofficial proposal;
-#   not published on /TR as of 2026-12-01).
+#   not published on /TR as of 2026-12-19).
 #   editors-draft: https://w3c.github.io/lws-protocol/lws10-notifications-webhook/
 #   shortname:     lws10-notifications-webhook
-#   snapshot:      catalog/sources/ED-lws10-notifications-webhook-20261201.html (rendered with
-#                  W3C's spec generator from the editor's draft on 2026-12-01; its normative text
-#                  is that of w3c/lws-protocol 81768d3, 2026-11-30, last changed by fcea764, #307,
-#                  2026-11-23)
-# Extraction:     tools/extractor/extract_clauses.py (20 normative blocks; the BCP 14 boilerplate
+#   snapshot:      catalog/sources/ED-lws10-notifications-webhook-20261219.html (rendered with
+#                  W3C's spec generator from the editor's draft on 2026-12-19; its normative text
+#                  is that of w3c/lws-protocol e72696c, #317, 2026-12-18)
+# Extraction:     tools/extractor/extract_clauses.py (21 normative blocks; the BCP 14 boilerplate
 #                 is skipped, and the block mixing a server SHOULD with a receiver MUST is split)
 # Hashes:         tools/extractor/clause_hash.py, rule per DECISIONS.md D-0008.
 #
@@ -20,6 +19,11 @@
 # A delivery's body uses application/ld+json with the LWS profile where it conformed to
 # application/lws+json (w3c/lws-protocol#307), so req:delivery-lws-json is renamed
 # req:delivery-lws-profile for the media type it now requires.
+#
+# Re-baselined 2026-12-19 onto the editor's draft as of 18 December 2026 (DECISIONS.md D-0133). The
+# suite now defines the URI that identifies it, which a NotificationService supporting
+# WebhookSubscription SHOULD list in its conformsTo (w3c/lws-protocol#317): one new entry,
+# req:service-conforms-to-suite-uri. No other clause changed.
 
 @prefix touchstone: <https://example.org/touchstone/vocab#> .
 @prefix req:     <https://example.org/touchstone/req/lws10-notifications-webhook/> .
@@ -196,6 +200,15 @@ req:subscription-type-identifier
     touchstone:summary "A webhook subscription uses the string WebhookSubscription as its subscription type with the NotificationService." ;
     touchstone:clauseText """A Webhook subscription MUST use the WebhookSubscription string as its subscription type when interacting with the NotificationService.""" ;
     touchstone:clauseHash "sha256-2dcba5e0a10fd3dfe88564c575fea827c63c88404c1dc94ae96c8aa749974d9b" ; touchstone:status touchstone:Draft ; dcterms:created "2026-10-02"^^xsd:date .
+
+req:service-conforms-to-suite-uri
+    a touchstone:Requirement ; touchstone:level "SHOULD" ; touchstone:specModule "lws10-notifications-webhook" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://w3c.github.io/lws-protocol/lws10-notifications-webhook/#specification-identifier> ;
+    touchstone:sourceDraft <https://w3c.github.io/lws-protocol/lws10-notifications-webhook/#specification-identifier> ;
+    touchstone:summary "A NotificationService that supports WebhookSubscription lists https://www.w3.org/TR/lws10-notifications-webhook/, the URI of the webhook suite, in its conformsTo." ;
+    touchstone:clauseText """This specification is identified by the URI https://www.w3.org/TR/lws10-notifications-webhook/. A NotificationService that supports WebhookSubscription SHOULD include this URI in its conformsTo property, as described in Specification Versions [LWS10-CORE].""" ;
+    touchstone:clauseHash "sha256-ff1963c47f3e38f72b518193043a21f918bfa47a59bcd6291900eae0652c538e" ; touchstone:status touchstone:Draft ; dcterms:created "2026-12-19"^^xsd:date .
 
 req:per-subscription-inbox-urls
     a touchstone:Requirement ; touchstone:level "MAY" ; touchstone:specModule "lws10-notifications-webhook" ;

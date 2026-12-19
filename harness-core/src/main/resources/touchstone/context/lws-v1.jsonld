@@ -185,7 +185,10 @@
             "@type": "@id"
         },
         "Move": "https://www.w3.org/ns/activitystreams#Move",
-        "conformsTo": "http://purl.org/dc/terms/conformsTo",
+        "conformsTo": {
+            "@id": "http://purl.org/dc/terms/conformsTo",
+            "@type": "@id"
+        },
         "create": "https://www.w3.org/ns/lws#create",
         "client": "https://www.w3.org/ns/lws#client"
     }

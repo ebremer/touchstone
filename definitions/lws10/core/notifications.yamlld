@@ -13,7 +13,7 @@ comment: >-
   defined: it needs a sink the target can reach, and its authorization MUSTs deserve a
   negative matrix of their own. See README.md, "Not yet defined".
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261215/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261218/
   - https://w3c.github.io/lws-protocol/lws10-access/
 entries:
 
@@ -28,7 +28,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#notification-discovery
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#notification-discovery
     traits: [Get, Discovery, Notifications, StorageDescription]
     requirements:
       - https://example.org/touchstone/req/lws10-core/notifications-advertise-notificationservice
@@ -75,9 +75,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscriptions
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-request
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-response
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscriptions
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-request
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-response
     traits: [Post, Notifications]
     requirements:
       - https://example.org/touchstone/req/lws10-core/subscription-create-post-lws-profile
@@ -132,7 +132,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-request
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-request
     traits: [Post, Notifications]
     requirements:
       - https://example.org/touchstone/req/lws10-core/subscription-request-required-fields
@@ -164,7 +164,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-request
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-request
     traits: [Post, Notifications]
     requirements:
       - https://example.org/touchstone/req/lws10-core/subscription-request-type
@@ -195,7 +195,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-request
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-request
     traits: [Post, Notifications]
     requirements:
       - https://example.org/touchstone/req/lws10-core/subscription-request-required-fields
@@ -231,8 +231,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-authorization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#security-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-authorization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#security-notifications
     traits: [Post, Notifications, Authz, Private]
     requires: [Authentication]
     requirements:
@@ -313,7 +313,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-authorization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-authorization
       - https://w3c.github.io/lws-protocol/lws10-access/#introduction
     traits: [Post, Delete, Notifications, AccessGrants, Authz]
     requires: [Authentication]
@@ -418,9 +418,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#notification-data-model
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#activity-types
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscriptions
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#notification-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscriptions
     traits: [Post, Get, Notifications]
     requires: [ReachableFixtures]
     requirements:
@@ -534,8 +534,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#activity-types
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscriptions
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscriptions
     traits: [Put, Get, Notifications]
     requires: [ReachableFixtures]
     requirements:
@@ -610,8 +610,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#activity-types
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscriptions
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscriptions
     traits: [Delete, Get, Notifications]
     requires: [ReachableFixtures]
     requirements:
@@ -691,9 +691,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-authorization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#security-notifications
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#privacy-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-authorization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#security-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#privacy-notifications
     traits: [Post, Put, Get, Notifications, Authz, Private]
     requires: [Authentication, ReachableFixtures]
     requirements:
@@ -807,8 +807,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-authorization
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#security-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-authorization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#security-notifications
     traits: [Post, Put, Delete, Get, Notifications, AccessGrants, Authz]
     requires: [Authentication, ReachableFixtures]
     requirements:
@@ -984,7 +984,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-authorization
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-authorization
     traits: [Post, Put, Delete, Get, Notifications, AccessGrants, Authz]
     requires: [Authentication, ReachableFixtures]
     requirements:
@@ -1129,8 +1129,8 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#privacy-notifications
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#activity-properties
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#privacy-notifications
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-properties
     traits: [Post, Get, Notifications]
     requires: [ReachableFixtures]
     requirements:
@@ -1210,8 +1210,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-scope
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-scope
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-types
     traits: [Post, Get, Notifications, Container]
     requires: [ReachableFixtures]
     requirements:
@@ -1288,8 +1288,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#subscription-scope
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-scope
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-types
     traits: [Put, Get, Notifications, DataResource]
     requires: [ReachableFixtures]
     requirements:
@@ -1386,8 +1386,8 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#batching
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#notification-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#batching
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#notification-data-model
     traits: [Post, Get, Notifications]
     requires: [ReachableFixtures]
     requirements:

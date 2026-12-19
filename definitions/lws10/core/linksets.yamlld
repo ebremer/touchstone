@@ -14,7 +14,7 @@ comment: >-
   read-only; up and type are server-managed), how it is edited, and that each resource's
   linkset and description resource are created and deleted with it (D-0130).
 specification:
-  - https://www.w3.org/TR/2026/WD-lws10-core-20261215/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261218/
 entries:
 
   - id: "#getLinkset"
@@ -30,7 +30,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
     traits: [Get, Linkset, DataResource, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-resource-required
@@ -94,7 +94,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#update-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#update-resource
     traits: [Patch, Linkset, Conditional]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-precondition-failed-412
@@ -141,7 +141,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#content-negotiation
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#content-negotiation
       - https://www.rfc-editor.org/rfc/rfc9264#section-4.1
     traits: [Get, Linkset, Conneg]
     requirements:
@@ -216,7 +216,7 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#moving-resources
       - https://www.rfc-editor.org/rfc/rfc6585#section-3
     traits: [Patch, Linkset, Conditional]
     requirements:
@@ -259,8 +259,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#delete-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#delete-resource
     traits: [Delete, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-resource-required
@@ -315,8 +315,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#create-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#create-resource
     traits: [Post, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-resource-required
@@ -363,9 +363,9 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#moving-resources
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#containment-integrity
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#moving-resources
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#containment-integrity
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/move-server-support
@@ -423,7 +423,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
       - https://www.rfc-editor.org/rfc/rfc9264#section-4.2
     traits: [Patch, Get, Linkset]
     requirements:
@@ -480,7 +480,7 @@ entries:
     status: Proposed
     level: SHOULD
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
     traits: [Patch, Linkset]
     requirements:
       - https://example.org/touchstone/req/lws10-core/patch-json-patch-baseline
@@ -543,7 +543,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
     traits: [Patch, Get, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-read-only-links-rejected
@@ -614,8 +614,8 @@ entries:
     status: Proposed
     level: MAY
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#metadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#read-resource
       - https://www.rfc-editor.org/rfc/rfc7240#section-2
     traits: [Get, Head, DataResource, Linkset]
     requirements:
@@ -686,8 +686,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-only-server-managed-links
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#modifiable-server-managed-links
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#read-only-server-managed-links
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#modifiable-server-managed-links
     traits: [Get, Linkset, DataResource, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-read-only-links-exactly-one
@@ -794,7 +794,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#modifiable-server-managed-links
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#modifiable-server-managed-links
     traits: [Get, Linkset, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-up-link
@@ -840,7 +840,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#linkset-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#linkset-resource
       - https://www.rfc-editor.org/rfc/rfc9264#section-4.2.2
     traits: [Get, Linkset]
     requirements:
@@ -888,7 +888,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-only-server-managed-links
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#read-only-server-managed-links
     traits: [Patch, Get, Linkset]
     requirements:
       - https://example.org/touchstone/req/lws10-core/linkset-read-only-links-rejected
@@ -986,8 +986,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#linkset-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#read-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#linkset-resource
     traits: [Get, Patch, Linkset, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/read-type-distinction-metadata-links
@@ -1061,8 +1061,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#auxiliary-description-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#read-only-server-managed-links
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#auxiliary-description-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#read-only-server-managed-links
     traits: [Get, DataResource, Container]
     requirements:
       - https://example.org/touchstone/req/lws10-core/description-resource-required
@@ -1120,7 +1120,7 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#auxiliary-description-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#auxiliary-description-resource
     traits: [Delete, Get, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/description-resource-required
@@ -1174,8 +1174,8 @@ entries:
     status: Proposed
     level: MUST
     source:
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#capability-exposedmetadata
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261215/#enriching-contained-resource-descriptions
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#capability-exposedmetadata
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#enriching-contained-resource-descriptions
     traits: [Get, Discovery, StorageDescription]
     requirements:
       - https://example.org/touchstone/req/lws10-core/capability-exposed-metadata
