@@ -32,7 +32,7 @@
     <!-- YAML 1.2 Core Schema for the YAML-LD definitions (EXECUTION.md 2.1); checked 2026-09-23 (D-0054). -->
     <snakeyaml-engine.version>3.1.1</snakeyaml-engine.version>
     <jackson.version>2.22.2</jackson.version>
-    <jetty.version>12.1.12</jetty.version>
+    <jetty.version>12.1.16</jetty.version>
     <nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
     <oauth2-oidc-sdk.version>11.38.2</oauth2-oidc-sdk.version>
     <bouncycastle.version>1.85.2</bouncycastle.version>

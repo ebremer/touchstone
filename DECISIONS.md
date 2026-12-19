@@ -6909,3 +6909,21 @@ tests then passed three times running. The packaged server also answered a clien
 this PC when all is quiet, so it will trip again under load.
 
 Drafted by an agent at Erich's request; nothing deployed (the MCP server runs on no host).
+
+### D-0135 — Jetty 12.1.16, and 90 seconds for the stdio server's first reply
+2026-12-19. Erich approved both points D-0134 left open.
+
+**Jetty 12.1.12 → 12.1.16** (verified against Maven Central that day; published 4 December 2026), the version Spring Boot
+4.2.1 manages, so the MCP server runs on the Jetty its Boot was built for. The one pin (D-0044) moves every module: the
+reference servers, the client-session service, the driver's inbox and the MCP server.
+
+**`TouchstoneMcpStdioTest` waits 90 seconds for a reply, not 30.** On this PC the server takes about 15 seconds to start from
+the test's classpath, and under load it took more than 30 and failed a server that was only slow (D-0134). The longer wait hides nothing:
+a server that exits closes stdout, which fails the test at once, and only one that runs and never answers takes the 90.
+
+**Verified.** `./mvnw -B clean verify` green (core 135, fixtures 32, client sessions 124, driver 83, CLI 18, MCP 10), with D-0134's
+versions, whose own full run had failed at the 30 seconds. Every packaged jar holds one Jetty, 12.1.16, and the packaged MCP
+server and client-session service start and answer.
+
+Drafted by an agent at Erich's request; not deployed: vulcan's client-session service and ebremer.com run `71b6432`, on Jetty
+12.1.12.

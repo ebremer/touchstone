@@ -46,7 +46,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TouchstoneMcpStdioTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final long REPLY_TIMEOUT_SECONDS = 30;
+    /**
+     * Starting the server takes about 15 s from a classpath on a slow disk, and more on a busy
+     * machine, so 30 s failed servers that were merely slow (D-0135). A server that exits closes
+     * stdout and fails the test at once; only one that runs and never answers takes this long.
+     */
+    private static final long REPLY_TIMEOUT_SECONDS = 90;
 
     @TempDir
     Path work;
