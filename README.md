@@ -38,7 +38,8 @@ tests drive the client, or `touchstone drive` does, through an adapter that spea
 Three consumers, CLI, CI and MCP, over one engine: templates and derived variables,
 prerequisites and access grants, RFC 8288 links and RFC 9110 challenges, JSON pointer,
 JWT and content-negotiation expectations, per-test isolation, EARL + HTML + Markdown + PDF
-+ JSON + JUnit reports with run diff, and a Spring AI **MCP server** (streamable HTTP +
++ JSON + JUnit reports with run diff, OpenTelemetry traces of a run over OTLP
+([docs/traces.md](docs/traces.md)), and a Spring AI **MCP server** (streamable HTTP +
 stdio) exposing the harness as tools. On stdio it also drives a client, for a client developer
 working with an AI agent ([docs/mcp-client-development.md](docs/mcp-client-development.md)).
 

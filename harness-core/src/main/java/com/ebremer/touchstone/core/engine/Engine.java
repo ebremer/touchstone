@@ -47,8 +47,14 @@ public final class Engine {
 
     public static RunResult run(Target target, Definitions definitions, List<TestDefinition> tests,
                                 ProgressListener listener) {
+        return run(target, definitions, tests, listener, RunTracing.NONE);
+    }
+
+    /** The same run, described as a trace to {@code tracing} as it goes (D-0136). */
+    public static RunResult run(Target target, Definitions definitions, List<TestDefinition> tests,
+                                ProgressListener listener, RunTracing tracing) {
         return run(target, definitions, tests, UUID.randomUUID().toString().substring(0, 8),
-                Instant.now().toString(), listener);
+                Instant.now().toString(), listener, tracing);
     }
 
     /**
@@ -59,6 +65,26 @@ public final class Engine {
      */
     public static RunResult run(Target target, Definitions definitions, List<TestDefinition> tests, String runId,
                                 String startedAt, ProgressListener listener) {
+        return run(target, definitions, tests, runId, startedAt, listener, RunTracing.NONE);
+    }
+
+    /** As the run above, described as a trace to {@code tracing} as it goes (D-0136). */
+    public static RunResult run(Target target, Definitions definitions, List<TestDefinition> tests, String runId,
+                                String startedAt, ProgressListener listener, RunTracing tracing) {
+        try (RunTracing.Traced span = tracing.run(target, runId, tests.size())) {
+            try {
+                RunResult result = execute(target, definitions, tests, runId, startedAt, listener, tracing);
+                span.result(result);
+                return result;
+            } catch (RuntimeException e) {
+                span.failed(e);
+                throw e;
+            }
+        }
+    }
+
+    private static RunResult execute(Target target, Definitions definitions, List<TestDefinition> tests, String runId,
+                                     String startedAt, ProgressListener listener, RunTracing tracing) {
         ProgressListener progress = listener == null ? ProgressListener.NONE : listener;
         AtomicInteger completed = new AtomicInteger();
         int total = tests.size();
@@ -68,13 +94,13 @@ public final class Engine {
         // simultaneous connections is a load test, not a conformance run: a server's accept
         // queue overflows and the run reports refused connections as cantTell.
         Semaphore slots = new Semaphore(parallelism(target));
-        try (RunSession session = RunSession.open(target, definitions, runId);
+        try (RunSession session = RunSession.open(target, definitions, runId, tracing);
              ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
             // a target registered by its storage has a base URL only once the run is open
             baseUrl = session.target().baseUrl();
             List<Future<TestResult>> futures = new ArrayList<>();
             for (TestDefinition test : tests) {
-                futures.add(pool.submit(() -> {
+                futures.add(pool.submit(RunTracing.within(() -> {
                     slots.acquire();
                     TestResult result;
                     try {
@@ -84,7 +110,7 @@ public final class Engine {
                     }
                     progress.onTestComplete(test.id(), result.outcome(), completed.incrementAndGet(), total);
                     return result;
-                }));
+                })));
             }
             for (Future<TestResult> f : futures) {
                 results.add(f.get());

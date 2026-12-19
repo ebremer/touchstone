@@ -26,6 +26,14 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-19 — a run as an OpenTelemetry trace (D-0136)
+
+- [x] `touchstone run --otlp-endpoint`: a run as one trace over OTLP, for Grafana Tempo and the like
+  ([docs/traces.md](docs/traces.md)). → **Done (D-0136)**.
+- [ ] **Try it against a Tempo.** It has been tested against an OTLP receiver of the tests' own, not a Tempo.
+- [ ] **Erich: review** D-0136's two points.
+- [ ] **Traces of client sessions,** `touchstone drive` and the MCP server's runs.
+
 ## 2026-12-19 — the specifications of 18 December 2026 (D-0133)
 
 - [x] Re-baseline on the core WD of 18 December 2026 and the webhook editor's draft at w3c/lws-protocol `e72696c`

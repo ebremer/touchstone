@@ -84,6 +84,7 @@ final class RunSession implements AutoCloseable {
     private final Definitions definitions;
     private final String runId;
     private final Http http;
+    private final RunTracing tracing;
     private final RateLimits rateLimits;
     private final Credentials credentials;
     private final ProvisioningAdapter adapter;
@@ -93,7 +94,7 @@ final class RunSession implements AutoCloseable {
     private final Inboxes inboxes = new Inboxes();
     private volatile URI runRoot;
 
-    private RunSession(Target target, Definitions definitions, String runId) {
+    private RunSession(Target target, Definitions definitions, String runId, RunTracing tracing) {
         if (runId == null || !RUN_ID.matcher(runId).matches()) {
             throw new IllegalArgumentException("a run id is letters, digits, '.', '_', '~' or '-', not " + runId);
         }
@@ -101,7 +102,8 @@ final class RunSession implements AutoCloseable {
         this.definitions = definitions;
         this.runId = runId;
         long seconds = Long.parseLong(target.properties().getOrDefault("timeout", "30"));
-        this.http = new Http(Duration.ofSeconds(seconds));
+        this.tracing = tracing;
+        this.http = new Http(Duration.ofSeconds(seconds), tracing);
         this.rateLimits = RateLimits.forTarget(target);
         this.adapter = ProvisioningAdapters.forTarget(target);
         this.credentials = new Credentials(this);
@@ -115,7 +117,12 @@ final class RunSession implements AutoCloseable {
      * {@link ProvisioningException}.
      */
     static RunSession open(Target target, Definitions definitions, String runId) {
-        RunSession s = new RunSession(target, definitions, runId);
+        return open(target, definitions, runId, RunTracing.NONE);
+    }
+
+    /** The same, its requests described to {@code tracing} (D-0136). */
+    static RunSession open(Target target, Definitions definitions, String runId, RunTracing tracing) {
+        RunSession s = new RunSession(target, definitions, runId, tracing);
         try {
             s.fixtures = FixtureHost.startFor(s);
             if (target.baseUrl() == null) {
@@ -146,6 +153,10 @@ final class RunSession implements AutoCloseable {
 
     Credentials credentials() {
         return credentials;
+    }
+
+    RunTracing tracing() {
+        return tracing;
     }
 
     ProvisioningAdapter adapter() {

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 import com.ebremer.touchstone.core.definitions.StepDefinition;
 import com.ebremer.touchstone.core.definitions.TestDefinition;
@@ -56,34 +57,25 @@ final class TestExecution {
     }
 
     TestResult execute() {
+        try (RunTracing.Traced span = run.tracing().test(test)) {
+            TestResult result = runTest();
+            span.result(result);
+            return result;
+        }
+    }
+
+    private TestResult runTest() {
         long start = System.nanoTime();
         Set<String> missing = run.missingCapabilities(test);
         if (!missing.isEmpty()) {
             return result(Outcome.INAPPLICABLE, "the target does not declare " + String.join(", ", missing), start);
         }
         try {
-            RunSession.Created created = run.createContainer(run.runRoot(), test.name(), scope);
-            if (created.uri() == null) {
-                steps.add(new StepResult("create the test container", created.trace(), List.of(), created.failure()));
-                return result(Outcome.CANT_TELL, "cannot create the test container: " + created.failure(), start);
-            }
-            container = created.uri();
-            scope.bind("test.container", container.toString());
-            if (test.prereqs() != null && test.prereqs().has("advertises")) {
-                // 4.3: checked before anything is created for the test, so a test that does not
-                // apply leaves nothing behind but its container, and sends nothing a setup step
-                // would need the advertised service for.
-                String unadvertised = RunSession.unadvertised(test.prereqs().get("advertises"),
-                        run.advertisedDescription(scope));
-                if (unadvertised != null) {
-                    return result(Outcome.INAPPLICABLE, unadvertised, start);
-                }
-            }
-            if (test.prereqs() != null && !prerequisites()) {
+            if (!traced("set up", this::setUp)) {
                 return result(outcome, reason, start);
             }
             for (StepDefinition step : test.steps()) {
-                if (!step(step)) {
+                if (!traced(step.label(), () -> step(step))) {
                     break;
                 }
             }
@@ -98,6 +90,48 @@ final class TestExecution {
             cleanup();
         }
         return result(outcome, reason, start);
+    }
+
+    /** Runs part of the test in a span of its own, which says what came of it; false when the test ends with it. */
+    private boolean traced(String name, BooleanSupplier part) {
+        try (RunTracing.Traced span = run.tracing().step(name)) {
+            int before = steps.size();
+            try {
+                boolean goOn = part.getAsBoolean();
+                span.result(goOn ? null : outcome, reason, steps.subList(before, steps.size()));
+                return goOn;
+            } catch (Unresolvable e) {
+                span.result(e.outcome(), e.getMessage(), steps.subList(before, steps.size()));
+                throw e;
+            } catch (RuntimeException e) {
+                span.failed(e);
+                throw e;
+            }
+        }
+    }
+
+    /** The test's own container, what it needs advertised, and its prerequisites; false when the test ends here. */
+    private boolean setUp() {
+        RunSession.Created created = run.createContainer(run.runRoot(), test.name(), scope);
+        if (created.uri() == null) {
+            steps.add(new StepResult("create the test container", created.trace(), List.of(), created.failure()));
+            end(Outcome.CANT_TELL, "cannot create the test container: " + created.failure());
+            return false;
+        }
+        container = created.uri();
+        scope.bind("test.container", container.toString());
+        if (test.prereqs() != null && test.prereqs().has("advertises")) {
+            // 4.3: checked before anything is created for the test, so a test that does not
+            // apply leaves nothing behind but its container, and sends nothing a setup step
+            // would need the advertised service for.
+            String unadvertised = RunSession.unadvertised(test.prereqs().get("advertises"),
+                    run.advertisedDescription(scope));
+            if (unadvertised != null) {
+                end(Outcome.INAPPLICABLE, unadvertised);
+                return false;
+            }
+        }
+        return test.prereqs() == null || prerequisites();
     }
 
     private TestResult result(Outcome o, String why, long start) {
@@ -435,6 +469,12 @@ final class TestExecution {
     // ------------------------------------------------------------------ cleanup (section 10)
 
     private void cleanup() {
+        try (RunTracing.Traced span = run.tracing().step("clean up")) {
+            deleteLeftovers();
+        }
+    }
+
+    private void deleteLeftovers() {
         while (!cleanups.isEmpty()) {
             Cleanup c = cleanups.pop();
             try {

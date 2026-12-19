@@ -6927,3 +6927,47 @@ server and client-session service start and answer.
 
 Drafted by an agent at Erich's request; not deployed: vulcan's client-session service and ebremer.com run `71b6432`, on Jetty
 12.1.12.
+
+### D-0136 — a run as an OpenTelemetry trace, over OTLP (proposed)
+2026-12-19. Erich asked whether Touchstone can feed Grafana Tempo, and then for it to be built. `touchstone run` can now send a
+run as one trace to an OTLP endpoint ([docs/traces.md](docs/traces.md)): the run, its tests, each test's set-up, steps and
+clean-up, and every HTTP request under the step that sent it.
+
+- **Where it lives.** The engine describes its spans in `RunTracing`, through `opentelemetry-api` alone, which records nothing
+  by itself; `harness-core` gains that one small dependency and stays Spring-free. The SDK, the exporter and the decision to
+  send are the CLI's (`TraceExport`). The exporter uses the JDK's HTTP client, so OkHttp and Kotlin stay out of the jar, and
+  it speaks OTLP over HTTP, not gRPC. OpenTelemetry 1.69.1, verified against Maven Central that day. Considered and not
+  taken: the OpenTelemetry Java agent, which needs no code but knows no tests, adds a `traceparent` to every request by
+  default, and records URLs past our redaction.
+- **Off unless asked for,** by `--otlp-endpoint` or the standard `OTEL_EXPORTER_OTLP_ENDPOINT`; the other `OTEL_*` variables
+  mean what they always do. The endpoint comes from whoever starts the run, never from a target or a tool (DESIGN.md 7.1).
+- **Redaction (DESIGN.md 7.2).** No header and no body is put in a span. URLs go through `Redaction.redactUri`, and every text
+  from a result through `redactBody` again, which truncates it. `TracedRunTest` runs every definition against the
+  reference deployment and its broken authorization server and finds no token and no private key in any span.
+- **Nothing here can change a verdict.** Spans that cannot be sent are counted and reported in one line on standard error;
+  after two refused batches the rest are not tried, and the end of a run waits 30 seconds at most. An endpoint that is no
+  URL stops the run before it starts, with exit code 2.
+- **An error is what Touchstone found wrong:** a failed or undecided test, the step that decided it, a request with no answer.
+  OpenTelemetry's HTTP conventions make a 4xx a client's error and let an instrumentation that knows better say otherwise;
+  we do, since many tests ask for one.
+- **The fixture host sends requests of its own,** to read the storage's key when a delivery arrives, on a thread that is in no
+  test. They are the run's children. The first version left each in a trace of its own, which the test caught.
+
+**`--propagate-trace`** also sends the target a W3C `traceparent`, so that a server which traces itself continues the run's
+trace. It is one header more than EXECUTION.md section 6 has an engine send, so it is off by default, and a run that does not ask
+for it sends exactly what it did. EXECUTION.md is unchanged, and with it the format.
+
+**Verified.** `./mvnw -B -o clean verify`: core 141, fixtures 34, client sessions 124, driver 83 and CLI 25 green; it then stopped at
+`harness-mcp`, where Spring Boot's BOM asked for OpenTelemetry 1.68.0, older than the API the core is compiled against. That
+module now takes our pin first, as it does for Jetty (D-0044), and its 10 tests pass. A whole run against the secured reference is
+one trace of its 273 tests. The packaged jar, given an endpoint where nothing listens, ended with the same verdict and exit code
+and said so. **Not tried against a Tempo:** the spans were read by an OTLP receiver of the tests' own (TODO).
+
+**For Erich to review.**
+1. *Propagation and the contract:* whether EXECUTION.md should name `traceparent` as a header an engine may be asked to add
+   (a format change), or leave it to this entry.
+2. *A failed SHOULD is an error too,* like a failed MUST; `touchstone.test.level` tells them apart.
+
+**Not done:** client sessions, `touchstone drive` and the MCP server send no traces (TODO).
+
+Drafted by an agent on branch `feat/otlp-traces`, at Erich's request.

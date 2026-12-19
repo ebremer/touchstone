@@ -40,6 +40,10 @@ response can leak one.
   appear: as a JSON member, a form field or a query parameter.
 - Bodies are truncated after 2,048 characters.
 
+- [Traces](traces.md) sent over OTLP hold no headers and no bodies; their URLs and texts are redacted
+  and truncated in the same way. They go only where the person starting the run says, never where a
+  target or an MCP tool does.
+
 Name-based redaction cannot catch a secret under a non-standard name, which is one more
 reason bodies are truncated. [Reports and verdicts](reports.md#redaction) has the full
 list.

@@ -37,6 +37,8 @@
     <oauth2-oidc-sdk.version>11.38.2</oauth2-oidc-sdk.version>
     <bouncycastle.version>1.85.2</bouncycastle.version>
     <picocli.version>4.7.7</picocli.version>
+    <!-- Traces of a run over OTLP; verified 2026-12-19 (D-0136). -->
+    <opentelemetry.version>1.69.1</opentelemetry.version>
     <slf4j.version>2.0.18</slf4j.version>
     <logback.version>1.6.3</logback.version>
     <freemarker.version>2.3.35</freemarker.version>
@@ -93,6 +95,13 @@
         <groupId>org.junit</groupId>
         <artifactId>junit-bom</artifactId>
         <version>${junit.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-bom</artifactId>
+        <version>${opentelemetry.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>

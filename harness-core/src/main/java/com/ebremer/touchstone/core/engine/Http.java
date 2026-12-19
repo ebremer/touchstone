@@ -69,9 +69,11 @@ final class Http {
 
     private final HttpClient client;
     private final Duration timeout;
+    private final RunTracing tracing;
 
-    Http(Duration timeout) {
+    Http(Duration timeout, RunTracing tracing) {
         this.timeout = timeout;
+        this.tracing = tracing;
         this.client = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .followRedirects(HttpClient.Redirect.NEVER)
@@ -80,6 +82,19 @@ final class Http {
     }
 
     Resp send(Req req) throws IOException, InterruptedException {
+        try (RunTracing.Traced span = tracing.request(req)) {
+            try {
+                Resp resp = exchange(req);
+                span.result(resp);
+                return resp;
+            } catch (IOException | InterruptedException | RuntimeException e) {
+                span.failed(e);
+                throw e;
+            }
+        }
+    }
+
+    private Resp exchange(Req req) throws IOException, InterruptedException {
         HttpRequest.Builder b = HttpRequest.newBuilder(req.uri()).timeout(timeout);
         b.method(req.method(), req.body() == null
                 ? HttpRequest.BodyPublishers.noBody()
@@ -92,6 +107,7 @@ final class Http {
         if (!agent) {
             b.header("User-Agent", USER_AGENT);
         }
+        tracing.propagation().forEach(b::header);
         HttpResponse<byte[]> r = client.send(b.build(), HttpResponse.BodyHandlers.ofByteArray());
         return new Resp(r.statusCode(), r.headers(), r.body() == null ? new byte[0] : r.body());
     }

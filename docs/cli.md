@@ -37,6 +37,7 @@ Runs test definitions against a registered target and writes a report bundle.
 ```text
 touchstone run -t <targetId> [-m <selector>] [--targets <file>] [--definitions <dir>]
                [-c <catalogDir>] [--report-dir <dir>]
+               [--otlp-endpoint <url> [--propagate-trace]]
 ```
 
 | Option | Default | Meaning |
@@ -47,11 +48,13 @@ touchstone run -t <targetId> [-m <selector>] [--targets <file>] [--definitions <
 | `--definitions` | `definitions` | The definitions directory, holding `lws10/` and `schema/`. |
 | `-c`, `--catalog` | `catalog` | The requirements catalog directory. |
 | `--report-dir` | `runs` | Where the report bundle is written, as `<report-dir>/<stamp>-<runId>/`. |
+| `--otlp-endpoint` | `OTEL_EXPORTER_OTLP_ENDPOINT`, or none | Send the run as an OpenTelemetry trace to this OTLP/HTTP endpoint, such as Grafana Tempo's ([Traces](traces.md)). |
+| `--propagate-trace` | off | Also send the target a `traceparent` header with every request. Needs an endpoint. |
 
 Before sending any request, `run` checks that:
 
 - the registry file exists, parses, and holds the target id;
-- the definitions are in the format this engine implements (0.18.0);
+- the definitions are in the format this engine implements (0.22.0);
 - every definition parses as YAML 1.2, validates against the schema, expands as JSON-LD in
   safe mode, and passes the lint, including that every requirement IRI it cites is in the
   catalog;

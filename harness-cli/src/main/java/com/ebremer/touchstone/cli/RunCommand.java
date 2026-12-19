@@ -1,5 +1,6 @@
 package com.ebremer.touchstone.cli;
 
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +16,7 @@ import com.ebremer.touchstone.core.definitions.Definitions;
 import com.ebremer.touchstone.core.definitions.InvalidDefinitionsException;
 import com.ebremer.touchstone.core.definitions.TestDefinition;
 import com.ebremer.touchstone.core.engine.Engine;
+import com.ebremer.touchstone.core.engine.RunTracing;
 import com.ebremer.touchstone.core.exec.ProvisioningException;
 import com.ebremer.touchstone.core.exec.Target;
 import com.ebremer.touchstone.core.exec.TargetRegistry;
@@ -78,6 +80,18 @@ final class RunCommand implements Callable<Integer> {
             description = "Directory receiving runs/<stamp>-<runId>/{run.json, report.json, report.md, report.html, report.pdf, earl.ttl, junit.xml} (default: ${DEFAULT-VALUE}).")
     private Path reportDir;
 
+    @Option(
+            names = "--otlp-endpoint",
+            description = "Send the run as an OpenTelemetry trace to this OTLP/HTTP endpoint, such as Grafana Tempo's"
+                    + " http://localhost:4318 (default: OTEL_EXPORTER_OTLP_ENDPOINT; without either, nothing is sent).")
+    private String otlpEndpoint;
+
+    @Option(
+            names = "--propagate-trace",
+            description = "Also send the target a traceparent header with every request, so that a server which traces"
+                    + " itself continues the run's trace. Needs an OTLP endpoint.")
+    private boolean propagateTrace;
+
     @Spec
     private CommandSpec spec;
 
@@ -128,9 +142,37 @@ final class RunCommand implements Callable<Integer> {
             return TouchstoneCli.HARNESS_ERROR;
         }
 
+        TraceExport traces = null;
+        if (otlpEndpoint != null || TraceExport.inEnvironment(System.getenv())) {
+            try {
+                traces = TraceExport.to(otlpEndpoint, propagateTrace);
+            } catch (RuntimeException e) {
+                // Asked for and impossible: better said now than after a run nobody can look up.
+                err.println("cannot send traces: " + TouchstoneCli.describe(e));
+                return TouchstoneCli.HARNESS_ERROR;
+            }
+        } else if (propagateTrace) {
+            err.println("--propagate-trace needs an OTLP endpoint to send the run's own spans to:"
+                    + " give --otlp-endpoint or OTEL_EXPORTER_OTLP_ENDPOINT");
+            return TouchstoneCli.HARNESS_ERROR;
+        }
+        try (TraceExport export = traces) {
+            int exit = run(target, catalog, definitions, selected, export == null ? RunTracing.NONE : export.tracing());
+            if (export != null) {
+                TraceExport.Summary sent = export.finish();
+                (sent.complete() ? out : err).println(sent.text());
+            }
+            return exit;
+        }
+    }
+
+    private int run(Target target, List<Requirement> catalog, Definitions definitions, List<TestDefinition> selected,
+                    RunTracing tracing) throws IOException {
+        PrintWriter out = spec.commandLine().getOut();
+        PrintWriter err = spec.commandLine().getErr();
         RunResult run;
         try {
-            run = Engine.run(target, definitions, selected, Engine.ProgressListener.NONE);
+            run = Engine.run(target, definitions, selected, Engine.ProgressListener.NONE, tracing);
         } catch (ProvisioningException e) {
             // The run never started: the target is unreachable, or it refused to create the run
             // root, typically with 401 because no credential for alice is configured. No test

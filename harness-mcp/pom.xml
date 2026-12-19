@@ -39,6 +39,15 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
+      <!-- The same for OpenTelemetry, whose API harness-core is compiled against: Boot 4.2.1 manages
+           1.68.0, older than ours (DECISIONS.md D-0136). -->
+      <dependency>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-bom</artifactId>
+        <version>${opentelemetry.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-dependencies</artifactId>
