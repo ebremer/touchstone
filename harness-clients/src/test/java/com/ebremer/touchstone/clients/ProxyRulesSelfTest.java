@@ -112,7 +112,10 @@ class ProxyRulesSelfTest {
         // session's own storage (D-0100, D-0130).
         assertThat(UNAVAILABLE).contains("client-saml-token-type-saml2", "client-token-after-discovery-checks",
                 "client-token-aud-includes-realm");
-        assertThat(UNAVAILABLE).hasSize(25);
+        // The service no specification defines is the session storage's own trap: what a real server
+        // lists beside the LWS services, its clients may well know (D-0133).
+        assertThat(UNAVAILABLE).contains("client-unknown-services-ignored");
+        assertThat(UNAVAILABLE).hasSize(26);
     }
 
     @Test

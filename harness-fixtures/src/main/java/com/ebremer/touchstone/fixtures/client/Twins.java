@@ -80,6 +80,7 @@ public final class Twins {
             entry(Flaw.UPDATES_LINKS_WITHOUT_PREFER, Set.of("client-combined-update-prefer-set-linkset")),
             entry(Flaw.SAML_TYPED_AS_JWT, Set.of("client-saml-token-type-saml2")),
             entry(Flaw.SENDS_AGAIN_AFTER_EXTENDED_CHALLENGE, Set.of("client-challenge-extra-params-tolerated")),
+            entry(Flaw.TAKES_FIRST_SERVICE, Set.of("client-unknown-services-ignored")),
             entry(Flaw.INBOX_REFUSES_UNLISTED_ACTIVITY, Set.of("client-inbox-acknowledges-unlisted-activity")));
 
     private Twins() {

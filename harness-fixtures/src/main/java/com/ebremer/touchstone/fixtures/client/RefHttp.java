@@ -182,6 +182,18 @@ final class RefHttp {
     }
 
     Map<String, URI> services(Reply description) throws IOException {
+        if (flaw == Flaw.TAKES_FIRST_SERVICE && !flawShown && description.status() == 200) {
+            JsonNode first = json.readTree(description.body()).path("service").path(0).path("serviceEndpoint");
+            if (first.isTextual()) {
+                flawShown = true;
+                try {
+                    raw("GET", description.url().resolve(first.asText()), null, null, null, "application/ld+json", Map.of());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException(e);
+                }
+            }
+        }
         Map<String, URI> out = new HashMap<>();
         for (JsonNode s : json.readTree(description.body()).path("service")) {
             JsonNode types = s.path("type");

@@ -172,9 +172,10 @@ L = []
 L.append("# Coverage of the LWS 1.0 test definitions")
 L.append("")
 L.append("Generated from the definitions; do not edit by hand. Baseline: LWS Protocol 1.0 WD")
-L.append("2026-11-23, the OpenID Connect, CID and SAML suites of 2026-11-16, and the editor's drafts of the LWS")
-L.append("OAuth Profile, the webhook suite and the search and type index services as of 2026-11-30. The did:key")
-L.append("suite was discontinued on 2026-09-29; its tests run under the CID suite.")
+L.append("2026-12-18, the OpenID Connect suite of 2026-12-03, the CID and SAML suites of 2026-11-16, and the")
+L.append("editor's drafts of the LWS OAuth Profile, the access requests and grants and the ODRL access profile as of")
+L.append("2026-12-15, the webhook suite as of 2026-12-18 and the search and type index services as of 2026-11-30. The")
+L.append("did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.")
 L.append("")
 L.append("## Summary")
 L.append("")
@@ -210,7 +211,7 @@ L.append(f"- **{len(cited)} catalog requirements** cited, {len(cited & server_si
 covered = sum(1 for k, _ in lts_order if k in mirrors_of)
 L.append(f"- **lws-test-suite:** all {covered} of {len(lts_order)} tests are accounted for "
          "(table 1). The definitions change what those tests assert wherever it contradicts the "
-         "drafts of 30 November 2026.")
+         "drafts of 18 December 2026.")
 sup = sum(1 for m in ts_manifests if m in superseded_by)
 L.append(f"- **manifests/ (retired, D-0055):** {sup} of its {len(ts_manifests)} tests have a successor; the "
          f"other {len(ts_manifests) - sup} were dropped because the specification no longer says what "

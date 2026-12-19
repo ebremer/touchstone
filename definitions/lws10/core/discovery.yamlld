@@ -381,3 +381,160 @@ entries:
             - pointer: /id
               optional: true
               matches: '^[A-Za-z][A-Za-z0-9+.-]*:'
+
+  - id: "#discovery-storage-root-conforms-to"
+    type: ValidationTest
+    name: discovery-storage-root-conforms-to
+    label: The StorageRoot service names the core specification in its conformsTo
+    comment: >-
+      "The conformsTo property of the StorageRoot service MUST contain the URI
+      https://www.w3.org/TR/lws10-core/, identifying this version of this specification", since
+      the 18 December 2026 draft (w3c/lws-protocol#317). It is how a client learns which version
+      of the protocol the storage speaks. A specification is named by the URI of its latest
+      version, so the dated URI of a Working Draft does not do. Other URIs may stand beside it: a
+      later version's "is added alongside".
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#storage-description-services
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#storage-description-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#storage-description-versioning
+    traits: [Get, Discovery, StorageDescription]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/storage-description-storageroot-service
+      - https://example.org/touchstone/req/lws10-core/storage-service-conforms-to
+    request:
+      method: GET
+      url: "${storage}"
+      accept: "${media.storageDescription}"
+    response:
+      statusCode: 200
+      json:
+        - pointer: /service
+          some:
+            - pointer: /type
+              hasValue: StorageRoot
+            - pointer: /conformsTo
+              hasValue: https://www.w3.org/TR/lws10-core/
+
+  - id: "#discovery-conforms-to-uris"
+    type: ValidationTest
+    name: discovery-conforms-to-uris
+    label: Every conformsTo in the storage description is a set of URIs
+    comment: >-
+      On a service and on a capability alike, conformsTo's "value MUST be a set of URIs, each
+      identifying a specification" it implements. The draft writes "a string or a set of strings"
+      where one value may stand alone, as for type, and does not here, so a lone string is not a
+      set; and a URI has a scheme, so a bare name or a relative reference is not one. Applies to a
+      storage whose services have a conformsTo; that the StorageRoot must have one is
+      discovery-storage-root-conforms-to's.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#storage-description-data-model
+    traits: [Get, Discovery, StorageDescription]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/storage-service-conforms-to
+      - https://example.org/touchstone/req/lws10-core/storage-capability-conforms-to
+    steps:
+      - label: a service has a conformsTo (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              some:
+                - pointer: /conformsTo
+                  exists: true
+      - label: each conformsTo, of a service or a capability, is an array of URIs
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              every:
+                - pointer: /conformsTo
+                  optional: true
+                  jsonType: array
+            - pointer: /service
+              none:
+                - pointer: /conformsTo
+                  some:
+                    - pointer: ""
+                      matches: '^(?![A-Za-z][A-Za-z0-9+.-]*:\S+$)'
+            - pointer: /capability
+              optional: true
+              every:
+                - pointer: /conformsTo
+                  optional: true
+                  jsonType: array
+            - pointer: /capability
+              optional: true
+              none:
+                - pointer: /conformsTo
+                  some:
+                    - pointer: ""
+                      matches: '^(?![A-Za-z][A-Za-z0-9+.-]*:\S+$)'
+
+  - id: "#discovery-additional-services-conform-to"
+    type: ValidationTest
+    name: discovery-additional-services-conform-to
+    label: Each service beside the StorageRoot names the specifications that define it
+    comment: >-
+      "Each additional service SHOULD include a conformsTo property identifying the
+      specifications that define it." Every service of another type than StorageRoot must have a
+      conformsTo that names something; which URIs a service should name is for the specification
+      that defines it, so it is not judged here (access-service-conforms-to and
+      webhook-service-conforms-to judge two). Applies to a storage with such a service.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#storage-description-services
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#storage-description-data-model
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#notification-discovery
+    traits: [Get, Discovery, StorageDescription]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/storage-additional-services-conform-to
+      - https://example.org/touchstone/req/lws10-core/storage-service-conforms-to
+      - https://example.org/touchstone/req/lws10-core/notificationservice-conforms-to
+    steps:
+      - label: the storage has a service beside its StorageRoot (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              some:
+                - pointer: /type
+                  matches: '^(?!.*\bStorageRoot\b)'
+      - label: none of those services is without a conformsTo, or has an empty one
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /service
+              none:
+                - pointer: /type
+                  matches: '^(?!.*\bStorageRoot\b)'
+                - pointer: /conformsTo
+                  exists: false
+            - pointer: /service
+              none:
+                - pointer: /type
+                  matches: '^(?!.*\bStorageRoot\b)'
+                - pointer: /conformsTo
+                  count: 0

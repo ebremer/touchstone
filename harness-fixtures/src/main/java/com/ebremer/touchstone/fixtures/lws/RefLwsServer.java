@@ -166,11 +166,13 @@ public final class RefLwsServer implements AutoCloseable {
      * What a server may add where a client meets it (Traps#extensions, D-0124): an auth-param no
      * specification defines, its quoted value holding a comma (RFC 7235 section 2.1); a service of
      * a type and a property in a namespace no specification defines, the service's endpoint serving
-     * nothing.
+     * nothing; and, since the 18 December 2026 draft has clients ignore them (D-0133), a capability
+     * of such a type and a conformsTo URI that names no specification.
      */
     private static final String EXTENSION_PARAMETER = "touchstone=\"unknown,ignored\"";
     private static final String EXTENSION_NS = "https://touchstone.invalid/vocab#";
     private static final String EXTENSION_ENDPOINT = "/_t/extension/";
+    private static final String EXTENSION_SPEC = "https://touchstone.invalid/spec/";
     /**
      * RFC 9728 section 3: a resource's protected resource metadata is at this path followed by
      * the resource's own path, a lone "/" left out.
@@ -534,6 +536,15 @@ public final class RefLwsServer implements AutoCloseable {
     private record AssetCollection(String sourcePath, String sourceUri, List<Constraint> refinements) {
     }
 
+    /**
+     * The URIs identifying the specifications the storage's services implement, in their conformsTo:
+     * "A specification published by the W3C is identified by the URI of its latest version"
+     * (lws10-core section 5.1.5). The index draft defines none, so its services name it by the URI
+     * its latest version would have.
+     */
+    static final String CORE_SPEC = "https://www.w3.org/TR/lws10-core/";
+    static final String WEBHOOK_SPEC = "https://www.w3.org/TR/lws10-notifications-webhook/";
+    static final String INDEX_SPEC = "https://www.w3.org/TR/lws10-index/";
     /** The URI identifying the LWS ODRL Access Profile, a policy's profile and a service's conformsTo. */
     static final String ODRL_PROFILE = "https://www.w3.org/TR/lws10-odrl-profile/";
     private static final String ODRL_CONTEXT = "https://www.w3.org/ns/lws/odrl/v1";
@@ -1098,8 +1109,9 @@ public final class RefLwsServer implements AutoCloseable {
             }
             if (traps.extensions() && path.equals(EXTENSION_ENDPOINT)) {
                 // The endpoint of the service no specification defines: nothing is there, for
-                // anyone, so it is not challenged either.
-                role(request, "unknown");
+                // anyone, so it is not challenged either. Its role is its own, so that a client
+                // rule can tell a client that did not ignore the service (D-0133).
+                role(request, "unknownService");
                 status(request, response, callback, 404);
                 return true;
             }
@@ -3143,11 +3155,22 @@ public final class RefLwsServer implements AutoCloseable {
             context.add(LWS_CONTEXT);
             root.put("id", storage);
             root.put("type", "Storage");
+            ArrayNode capabilities = mapper.createArrayNode();
+            if (traps.extensions()) {
+                // "Clients MUST ignore URIs they do not recognize, as well as services and
+                // capabilities whose types they do not recognize" (section 5.1.5).
+                capabilities.addObject().put("type", EXTENSION_NS + "ExtensionCapability")
+                        .putArray("conformsTo").add(EXTENSION_SPEC);
+            }
             if (moves) {
                 // A storage that lets clients change an up link "MUST describe a capability whose
-                // type equals MoveResource" (section 6.1.3).
-                ObjectNode move = root.putArray("capability").addObject();
+                // type equals MoveResource" (section 6.1.3). It has no conformsTo, which is OPTIONAL:
+                // it is then read by the version of the core the StorageRoot lists (section 5.1.5).
+                ObjectNode move = capabilities.addObject();
                 move.put("type", "MoveResource");
+                if (broken(Defect.CAPABILITY_CONFORMS_TO_NOT_URIS)) {
+                    move.putArray("conformsTo").add("lws10-core");
+                }
                 if (broken(Defect.MOVE_CAPABILITY_MALFORMED)) {
                     move.put("appliesTo", containerMoves ? "DataResource Container" : "DataResource");
                     move.put("preservesIdentifier", String.valueOf(preservesIdentifier));
@@ -3166,11 +3189,12 @@ public final class RefLwsServer implements AutoCloseable {
                 // A storage that exposes description properties in listings "MUST describe a
                 // capability whose type equals ExposedMetadata", whose properties "MUST be a set
                 // of IRIs" (section 5.1.3.2); the fixture exposes none, so only its twin has one.
-                ArrayNode capabilities = root.has("capability") ? (ArrayNode) root.get("capability")
-                        : root.putArray("capability");
                 ObjectNode exposed = capabilities.addObject();
                 exposed.put("type", "ExposedMetadata");
                 exposed.put("properties", "http://purl.org/dc/terms/title");
+            }
+            if (!capabilities.isEmpty()) {
+                root.set("capability", capabilities);
             }
             String prefix = broken(Defect.DESCRIPTION_IDS_NOT_URIS) ? "" : storage + "#";
             ArrayNode services = root.putArray("service");
@@ -3178,11 +3202,24 @@ public final class RefLwsServer implements AutoCloseable {
                 // "Additional services connected to a storage MAY also be present", and
                 // "Additional properties MAY be present" (section 5.1.1): listed first, so that a
                 // client which takes a service by its place instead of its type meets this one.
-                service(services, prefix + "extension", EXTENSION_NS + "ExtensionService",
-                        absolute(request, EXTENSION_ENDPOINT)).put(EXTENSION_NS + "note", "a service no client knows");
+                ObjectNode extension = service(services, prefix + "extension", EXTENSION_NS + "ExtensionService",
+                        absolute(request, EXTENSION_ENDPOINT));
+                extension.put(EXTENSION_NS + "note", "a service no client knows");
+                extension.putArray("conformsTo").add(EXTENSION_SPEC);
                 root.put(EXTENSION_NS + "note", "a property no client knows");
             }
-            service(services, prefix + "storage-root", "StorageRoot", storage);
+            // "The conformsTo property of the StorageRoot service MUST contain the URI
+            // https://www.w3.org/TR/lws10-core/" (section 5.1.4); the trap puts one no client knows before it.
+            ObjectNode storageRoot = service(services, prefix + "storage-root", "StorageRoot", storage);
+            if (broken(Defect.STORAGE_ROOT_NAMES_DATED_DRAFT)) {
+                storageRoot.putArray("conformsTo").add("https://www.w3.org/TR/2026/WD-lws10-core-20261218/");
+            } else if (!broken(Defect.STORAGE_ROOT_WITHOUT_CONFORMS_TO)) {
+                ArrayNode conformsTo = storageRoot.putArray("conformsTo");
+                if (traps.extensions()) {
+                    conformsTo.add(EXTENSION_SPEC);
+                }
+                conformsTo.add(CORE_SPEC);
+            }
             service(services, prefix + "access-grants", "AccessGrantService", absolute(request, GRANTS))
                     .putArray("conformsTo").add(ODRL_PROFILE);
             ObjectNode requestService = service(services, prefix + "access-requests", "AccessRequestService",
@@ -3195,8 +3232,20 @@ public final class RefLwsServer implements AutoCloseable {
             if (!broken(Defect.NOTIFICATION_SERVICE_WITHOUT_TYPES)) {
                 notifications.putArray("subscriptionType").add(WEBHOOK);
             }
-            service(services, prefix + "type-index", "TypeIndexService", absolute(request, TYPE_INDEX));
+            // The webhook suite's URI, which a NotificationService supporting WebhookSubscription
+            // SHOULD include (lws10-notifications-webhook section 9).
+            if (broken(Defect.SERVICE_CONFORMS_TO_NOT_A_SET)) {
+                notifications.put("conformsTo", WEBHOOK_SPEC);
+            } else {
+                notifications.putArray("conformsTo")
+                        .add(broken(Defect.NOTIFICATION_SERVICE_OMITS_SUITE) ? CORE_SPEC : WEBHOOK_SPEC);
+            }
+            ObjectNode index = service(services, prefix + "type-index", "TypeIndexService", absolute(request, TYPE_INDEX));
             ObjectNode search = service(services, prefix + "type-search", "TypeSearchService", absolute(request, TYPE_SEARCH));
+            if (!broken(Defect.INDEX_SERVICES_WITHOUT_CONFORMS_TO)) {
+                index.putArray("conformsTo").add(INDEX_SPEC);
+                search.putArray("conformsTo").add(INDEX_SPEC);
+            }
             if (broken(Defect.DESCRIPTION_ENUMERATES_RELATIONS)) {
                 search.putArray("indexedRelations").add("describedby");
             }

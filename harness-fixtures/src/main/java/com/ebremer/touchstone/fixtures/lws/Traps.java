@@ -36,7 +36,9 @@ import java.time.Duration;
  *     OAuth Profile: "Other headers and parameters MAY be included"); the storage description lists
  *     first a service of a type no specification defines, whose endpoint serves nothing, and carries
  *     a property of its own (lws10-core: "Additional services connected to a storage MAY also be
- *     present"); and a resource created in a container is announced to the container's subscribers
+ *     present"), lists first a capability of such a type, and names in the StorageRoot's conformsTo,
+ *     before the core specification, a URI that identifies none ("Clients MUST ignore URIs they do
+ *     not recognize, as well as services and capabilities whose types they do not recognize", D-0133); and a resource created in a container is announced to the container's subscribers
  *     with an Activity Streams Add as well as the Create (lws10-core: "Other activity types MAY also
  *     be supported")
  */

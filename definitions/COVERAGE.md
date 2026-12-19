@@ -1,16 +1,17 @@
 # Coverage of the LWS 1.0 test definitions
 
 Generated from the definitions; do not edit by hand. Baseline: LWS Protocol 1.0 WD
-2026-11-23, the OpenID Connect, CID and SAML suites of 2026-11-16, and the editor's drafts of the LWS
-OAuth Profile, the webhook suite and the search and type index services as of 2026-11-30. The did:key
-suite was discontinued on 2026-09-29; its tests run under the CID suite.
+2026-12-18, the OpenID Connect suite of 2026-12-03, the CID and SAML suites of 2026-11-16, and the
+editor's drafts of the LWS OAuth Profile, the access requests and grants and the ODRL access profile as of
+2026-12-15, the webhook suite as of 2026-12-18 and the search and type index services as of 2026-11-30. The
+did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **269 tests**: 196 MUST, 55 SHOULD, 18 MAY; 181 validation tests, 88 negative tests.
-- **59 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 46 MUST, 9 SHOULD, 4 MAY. They cite 76 of the 99 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
-- **306 catalog requirements** cited, 266 of the 292 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
-- **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 30 November 2026.
+- **273 tests**: 198 MUST, 57 SHOULD, 18 MAY; 185 validation tests, 88 negative tests.
+- **60 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 47 MUST, 9 SHOULD, 4 MAY. They cite 77 of the 100 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
+- **311 catalog requirements** cited, 271 of the 298 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
+- **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 18 December 2026.
 - **manifests/ (retired, D-0055):** 30 of its 33 tests have a successor; the other 3 were dropped because the specification no longer says what they tested (table 2).
 
 | Module | Tests | MUST | SHOULD | MAY |
@@ -24,14 +25,14 @@ suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `core/conditional_requests` | 13 | 4 | 9 | 0 |
 | `core/containers` | 25 | 15 | 5 | 5 |
 | `core/data_resources` | 24 | 9 | 14 | 1 |
-| `core/discovery` | 8 | 7 | 1 | 0 |
+| `core/discovery` | 11 | 9 | 2 | 0 |
 | `core/linksets` | 19 | 15 | 2 | 2 |
 | `core/moving` | 22 | 15 | 7 | 0 |
 | `core/notifications` | 17 | 14 | 2 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
 | `core/storage_authorization` | 19 | 19 | 0 | 0 |
 | `index/manifest` | 43 | 32 | 6 | 5 |
-| `notifications/webhook/manifest` | 11 | 8 | 1 | 2 |
+| `notifications/webhook/manifest` | 12 | 8 | 2 | 2 |
 
 ## 1. lws-test-suite → definitions
 
@@ -291,6 +292,9 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `discovery-unauthorized-response-headers` | Negative | MUST | Authentication | discovery-unauthorized-response-headers |
 | `discovery-storage-root-is-container` | Validation | MUST |  |  |
 | `discovery-storage-description-ids-are-uris` | Validation | MUST |  |  |
+| `discovery-storage-root-conforms-to` | Validation | MUST |  |  |
+| `discovery-conforms-to-uris` | Validation | MUST |  |  |
+| `discovery-additional-services-conform-to` | Validation | SHOULD |  |  |
 
 ### `core/linksets`
 
@@ -451,6 +455,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 
 | Test | Type | Level | Requires | Mirrors |
 |---|---|---|---|---|
+| `webhook-service-conforms-to` | Validation | SHOULD |  |  |
 | `webhook-subscription-response` | Validation | MUST | ReachableFixtures |  |
 | `webhook-subscription-expires-supported` | Validation | MUST | ReachableFixtures |  |
 | `webhook-subscription-listed` | Validation | MUST | Authentication, ReachableFixtures |  |
@@ -471,12 +476,12 @@ client sessions ([CLIENT-TESTING.md](../CLIENT-TESTING.md)) answer for the Clien
 
 | Role | Requirements | MUST | SHOULD | MAY | Cited by a test | Cited by a client rule |
 |---|---:|---:|---:|---:|---:|---:|
-| Server | 267 | 209 | 23 | 35 | 242 | 44 |
+| Server | 273 | 212 | 26 | 35 | 247 | 44 |
 | AuthorizationServer | 27 | 24 | 1 | 2 | 24 | 2 |
-| Client | 95 | 76 | 6 | 13 | 79 | 72 |
+| Client | 96 | 77 | 6 | 13 | 79 | 73 |
 | IdentityProvider | 16 | 15 | 1 | 0 | 16 | 6 |
 | Receiver | 4 | 4 | 0 | 0 | 4 | 4 |
-| Specification | 2 | 2 | 0 | 0 | 2 | 0 |
+| Specification | 3 | 3 | 0 | 0 | 2 | 0 |
 
 ### Client and receiver requirements
 
@@ -488,7 +493,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 
 | Level | Requirements | Judged by a client rule | Not judged: a permission | Not judged: unobservable | Not judged: the conformance class |
 |---|---:|---:|---:|---:|---:|
-| MUST | 80 | 68 | 0 | 6 | 5 |
+| MUST | 81 | 69 | 0 | 6 | 5 |
 | SHOULD | 6 | 6 | 0 | 0 | 0 |
 | MAY | 13 | 2 | 11 | 0 | 0 |
 
@@ -519,6 +524,7 @@ client sends (unobservable), or the conformance class itself (D-0087).
 | `lws10-core/capability-move-applies-to` | MUST | Server | The MoveResource appliesTo property is optional and, if present, a set of Storage Resource type names; absent, the capability covers data resources only. | `discovery-move-capability`, `move-container`, `move-container-refused-without-container-support` | *Not judged: unobservable.* As `capability-move-resource`: moving a container where only data resources move shows only as a refused patch of its linkset. |
 | `lws10-core/capability-move-preserves-identifier` | MUST | Server | The MoveResource preservesIdentifier property is optional and, if present, a boolean; absent, clients do not assume identifiers are preserved and rely on the update's response. | `discovery-move-capability`, `move-keeps-identifier-content-and-links` | *Not judged: unobservable.* Whether a client takes a moved resource's URI from the response shows only in what it requests next. The session's storage keeps identifiers, without saying so, so a client that assumes it is never caught out. |
 | `lws10-core/capability-move-resource` | MUST | Server | A storage that lets clients change the up link of a Storage Resource describes a MoveResource capability; clients do not assume the up link is modifiable without it. | `move-data-resource`, `move-refused-without-capability` | *Not judged: unobservable.* A client's assumption shows only as a patch of an up link the capability does not cover, a container's in a session, which the storage refuses; no rule yet tells such a patch from an edit of a container's other links. |
+| `lws10-core/client-unrecognized-conforms-to-ignored` | MUST |  | Clients process conformsTo values as URIs, and ignore URIs, services and capabilities they do not recognize. |  | `client-unknown-services-ignored` |
 | `lws10-core/conformance-client-class` | MUST |  | An LWS Client is an HTTP client that complies with all relevant MUST statements, specifically those in the Operations and the Authentication and Authorization sections. |  | *Not judged: the conformance class.* The client conformance class itself: the session's verdict, which only MUST rules decide, answers for it. |
 | `lws10-core/create-container-type-link` | MUST | Server | Creating a container is signalled by a request Link header rel=type pointing at lws#Container; the server materializes a container accordingly. | `createContainer` | `client-create-container-type-link` |
 | `lws10-core/create-post-not-idempotent` | SHOULD |  | POST is not idempotent; clients should avoid unintentional retries or use unique identifiers. | `create-post-twice-distinct` | `client-no-blind-retry-of-create` |
@@ -653,6 +659,7 @@ Each rule judges the exchanges an LWS client sends to a client session (definiti
 | `client-delete-container-depth` | MUST | core | `delete-non-empty-container-409-depth` |
 | `client-combined-update-prefer-set-linkset` | MUST | core | `update-content-vs-metadata-prefer-set-linkset` |
 | `client-no-blind-retry-of-create` | SHOULD | core | `create-post-not-idempotent` |
+| `client-unknown-services-ignored` | MUST | core | `client-unrecognized-conforms-to-ignored` |
 
 ### `clients/index`
 

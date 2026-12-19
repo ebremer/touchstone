@@ -973,3 +973,43 @@ entries:
     guidance: >-
       When a create fails without an answer you can trust, look at the container's listing before
       you POST again: the first POST may have worked.
+
+  - id: "#client-unknown-services-ignored"
+    type: ObservationTest
+    name: client-unknown-services-ignored
+    label: After reading the storage description, the client's next request to the storage is not to a service of a type it cannot know
+    comment: >-
+      "Clients MUST ignore URIs they do not recognize, as well as services and capabilities whose
+      types they do not recognize", since the 18 December 2026 draft (w3c/lws-protocol#317). The
+      session's storage description lists first a service of a type no specification defines, whose
+      endpoint serves nothing; beside it, a capability of such a type, and in the StorageRoot's
+      conformsTo a URI that identifies no specification, before the core's own. A client finds the
+      services it uses by their type; one that takes the first service listed, or tries every
+      one, requests that endpoint. Each storage description the client reads opens a trigger, and
+      its next request to the storage is the trial: wherever it goes but to that service, it is in
+      order. A client that stops at a URI, service or capability it does not know gives no trial,
+      and shows as untested. client-services-found-by-type, a MAY on the same extension, was
+      retired while no clause bound the client to it (D-0130, D-0133).
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#storage-description-versioning
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#storage-description-services
+    traits: [Get, StorageDescription, Discovery]
+    area: core
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/client-unrecognized-conforms-to-ignored
+    observe:
+      server: storage
+      after:
+        role: storageDescription
+        statusCode: 200
+    expect:
+      role: [storageDescription, container, page, dataResource, linkset, accessGrants, accessRequests, accessGrant,
+             accessRequest, subscriptions, subscription, typeIndex, typeSearch, searchPage, decoy, keyDocument,
+             protectedResourceMetadata, unknown]
+    guidance: >-
+      Find each service and capability in the storage description by its type, never by its place,
+      and skip those whose type you do not know. Compare conformsTo values as whole URIs, look for
+      the ones you support, and skip the rest: a storage may list a later version of a
+      specification beside the one you use.

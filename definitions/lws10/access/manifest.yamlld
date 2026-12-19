@@ -486,8 +486,9 @@ entries:
       "A service object SHOULD include a conformsTo property whose value is a collection of
       one or more URIs identifying the access profiles supported at that endpoint." Every
       AccessRequestService and AccessGrantService in the storage description must have one,
-      as a URI or a non-empty array of URIs. Other tests read conformsTo only to decide
-      whether they apply.
+      as a URI or a non-empty array of URIs. That a conformsTo is a set, so an array, is the core's
+      to say since 18 December 2026, and core/discovery#discovery-conforms-to-uris judges it
+      (D-0133).
     status: Proposed
     level: SHOULD
     source:

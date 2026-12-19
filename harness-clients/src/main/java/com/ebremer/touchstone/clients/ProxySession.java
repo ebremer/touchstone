@@ -57,7 +57,7 @@ final class ProxySession {
             "identifiersAgree", "deliverySignature", "inboxShared", "containerEmpty", "discoveryValid");
     /** Roles only the session's own servers have. */
     private static final Set<String> UNKNOWN_ROLES = Set.of("delivery", "keyDocument", "decoy", "decoyStorage",
-            "identityDocument",
+            "unknownService", "identityDocument",
             "opDiscovery", "opJwks", "opAuthorize", "opToken");
     private static final Set<String> HOP_BY_HOP = Set.of("connection", "keep-alive", "proxy-connection",
             "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade", "host",

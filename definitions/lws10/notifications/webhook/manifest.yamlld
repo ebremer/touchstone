@@ -7,7 +7,7 @@ type: Manifest
 label: "LWS 1.0 Notification Suite: Webhooks"
 comment: >-
   The webhook suite is an editor's draft that W3C has not published; its requirements are
-  catalogued as Draft from a snapshot rendered on 2026-10-02 (D-0066). It fixes how a
+  catalogued as Draft from a snapshot rendered on 2026-12-19 (D-0066, D-0133). It fixes how a
   WebhookSubscription is made and managed, and how a delivery is sent and signed. The
   delivery tests read what reached the per-test inbox, including what the fixture host
   found in the delivery's HTTP Message Signature and Content-Digest (EXECUTION.md section
@@ -15,7 +15,47 @@ comment: >-
   signature tests apply only to a delivery that is signed.
 specification:
   - https://w3c.github.io/lws-protocol/lws10-notifications-webhook/
+  - https://www.w3.org/TR/2026/WD-lws10-core-20261218/
 entries:
+
+  - id: "#webhook-service-conforms-to"
+    type: ValidationTest
+    name: webhook-service-conforms-to
+    label: A NotificationService that offers WebhookSubscription names the webhook suite in its conformsTo
+    comment: >-
+      "This specification is identified by the URI
+      https://www.w3.org/TR/lws10-notifications-webhook/. A NotificationService that supports
+      WebhookSubscription SHOULD include this URI in its conformsTo property", the core's "SHOULD
+      include a conformsTo property ... whose value lists the URI of each notification suite
+      specification the service implements" for the one suite there is. Reads only the storage
+      description, so it needs no inbox the target can reach.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-notifications-webhook/#specification-identifier
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#notification-discovery
+    traits: [Get, Discovery, Notifications, StorageDescription]
+    requirements:
+      - https://example.org/touchstone/req/lws10-notifications-webhook/service-conforms-to-suite-uri
+      - https://example.org/touchstone/req/lws10-core/notificationservice-conforms-to
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
+    request:
+      method: GET
+      url: "${storage}"
+      accept: "${media.storageDescription}"
+    response:
+      statusCode: 200
+      json:
+        - pointer: /service
+          some:
+            - pointer: /type
+              hasValue: NotificationService
+            - pointer: /subscriptionType
+              hasValue: WebhookSubscription
+            - pointer: /conformsTo
+              hasValue: https://www.w3.org/TR/lws10-notifications-webhook/
 
   - id: "#webhook-subscription-response"
     type: ValidationTest

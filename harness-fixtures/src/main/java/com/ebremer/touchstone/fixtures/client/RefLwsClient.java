@@ -175,6 +175,11 @@ public final class RefLwsClient {
          * sends the same request again, and only then reads the challenge.
          */
         SENDS_AGAIN_AFTER_EXTENDED_CHALLENGE,
+        /**
+         * Takes the first service the first storage description it reads lists for the storage root,
+         * whatever its type, and reads it once.
+         */
+        TAKES_FIRST_SERVICE,
         /** Its inbox refuses a genuine notification whose activity has none of the types the draft lists. */
         INBOX_REFUSES_UNLISTED_ACTIVITY
     }

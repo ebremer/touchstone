@@ -130,6 +130,16 @@ public enum Defect {
     STORAGE_ROOT_NOT_A_CONTAINER,
     /** The storage description's service ids are bare fragments, not URIs. */
     DESCRIPTION_IDS_NOT_URIS,
+    /** The StorageRoot service has no {@code conformsTo}, as before the 18 December 2026 draft. */
+    STORAGE_ROOT_WITHOUT_CONFORMS_TO,
+    /** The StorageRoot service's {@code conformsTo} names the core by the dated URI of a Working Draft, not its latest version's. */
+    STORAGE_ROOT_NAMES_DATED_DRAFT,
+    /** The NotificationService's {@code conformsTo} is the suite's URI as a string, not a set. */
+    SERVICE_CONFORMS_TO_NOT_A_SET,
+    /** The MoveResource capability's {@code conformsTo} holds a bare name, not a URI. */
+    CAPABILITY_CONFORMS_TO_NOT_URIS,
+    /** The type index and type search services have no {@code conformsTo}; the others keep theirs. */
+    INDEX_SERVICES_WITHOUT_CONFORMS_TO,
 
     // ---- linksets ----
 
@@ -227,6 +237,8 @@ public enum Defect {
 
     /** The NotificationService names no subscription types. */
     NOTIFICATION_SERVICE_WITHOUT_TYPES,
+    /** The NotificationService's {@code conformsTo} names the core specification, not the webhook suite it offers. */
+    NOTIFICATION_SERVICE_OMITS_SUITE,
     /** A subscription is answered as {@code application/json}. */
     SUBSCRIPTION_ANSWERED_AS_JSON,
     /** A subscription request without a type or topic, or of a type not advertised, is accepted. */
