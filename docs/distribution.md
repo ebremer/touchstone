@@ -39,6 +39,10 @@ Reports land in `work/runs/<timestamp>-<runId>/` as `run.json`, `earl.ttl`, `jun
 bob's tokens through from your environment when they are set; on a server that needs no
 authentication, leave them out.
 
+To send the run as an OpenTelemetry trace to Grafana Tempo or another backend, add
+`-e OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318`, or `--otlp-endpoint` after `run`
+([Traces](traces.md#in-docker-and-in-ci)).
+
 Exit codes distinguish the two ways a run ends badly, and CI should too:
 
 | Code | Meaning |
@@ -69,6 +73,9 @@ non-conformance. A server-implementation repo consumes it with the workflow in
 | `capabilities` | (none) | Comma-separated capabilities the target declares, such as `Authentication` |
 | `fail-on-nonconformance` | `true` | Fail the job when a MUST test fails or ends cantTell |
 | `report-path` | `touchstone-reports` | Workspace-relative output directory |
+
+The Action sends no [traces](traces.md): `OTEL_*` variables in the step's environment do not reach the
+harness. Run the image yourself for that.
 
 ## Authentication in CI
 

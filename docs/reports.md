@@ -31,6 +31,9 @@ Windows included.
 The four `report.*` files are rendered from one model, so they always agree on the
 verdict.
 
+The bundle does not say when each request was sent or how long it took. For that, send the run as a
+[trace](traces.md).
+
 ## The verdict
 
 Every test has exactly one level, and the verdict is the one

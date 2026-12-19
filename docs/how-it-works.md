@@ -128,6 +128,9 @@ sequenceDiagram
 7. **Report.** Results are written, in the order the tests were selected, as a
    [report bundle](reports.md).
 
+A run that was given an OTLP endpoint also describes all of this as it goes, as an OpenTelemetry
+[trace](traces.md): the run, its tests, their steps and every request. Without one, the engine records none of it.
+
 ## Isolation
 
 - **No test depends on another.** There is no ordering between tests, and a test never

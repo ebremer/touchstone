@@ -140,6 +140,12 @@ Each run writes a directory named by its start time and run id:
 [Reports and verdicts](reports.md) explains what each report contains and how the
 verdict is decided.
 
+## See a run as a trace
+
+The reports say what a run found. To see when each request was sent and how long it took, send the run
+as an OpenTelemetry trace to Grafana Tempo or another backend, with `--otlp-endpoint`.
+[Traces](traces.md#try-it) has the three steps, starting from nothing.
+
 ## Check coverage
 
 `coverage` shows which of the requirements a server run answers for (those binding a server

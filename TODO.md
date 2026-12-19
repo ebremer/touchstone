@@ -33,6 +33,9 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 - [ ] **Try it against a Tempo.** It has been tested against an OTLP receiver of the tests' own, not a Tempo.
 - [ ] **Erich: review** D-0136's two points.
 - [ ] **Traces of client sessions,** `touchstone drive` and the MCP server's runs.
+- [ ] **The GitHub Action** does not pass `OTEL_*` to the harness, so it sends no traces.
+- [ ] **`OTEL_EXPORTER_OTLP_PROTOCOL=grpc` in the environment** stops a traced run with a message that does not say why
+  (docs/troubleshooting.md does): say so, or use `http/protobuf` whatever it says.
 
 ## 2026-12-19 — the specifications of 18 December 2026 (D-0133)
 

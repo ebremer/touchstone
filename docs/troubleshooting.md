@@ -107,6 +107,26 @@ the draft makes optional. When a server refuses it, the harness deletes the cont
 members one by one, and warns only if that fails too. The run's results are unaffected.
 Delete the container by hand, or ignore it.
 
+## The traces do not arrive
+
+A run given an OTLP endpoint ([Traces](traces.md)) ends with one line that begins `traces:`. Nothing in it
+bears on the verdict.
+
+| What you see | Cause and fix |
+|---|---|
+| no `traces:` line | The run had no endpoint. Pass `--otlp-endpoint`, or check that `OTEL_EXPORTER_OTLP_ENDPOINT` reaches the harness: `sudo` drops it, and `docker run` needs `-e`. `OTEL_SDK_DISABLED=true` and `OTEL_TRACES_EXPORTER=none` turn it off. |
+| `... spans not sent to ...: it could not be reached: the connection failed` | Nothing answers there from where the harness runs. In a container, `localhost` is the container itself; see [In Docker and in CI](traces.md#in-docker-and-in-ci). |
+| `... spans not sent to ...: it answered HTTP 404` | The URL is not an OTLP endpoint. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is used as it is and needs its `/v1/traces`. The port is the one that takes OTLP over HTTP, 4318 by convention; Tempo's 3200 and Grafana's 3000 are for reading. |
+| `... spans not sent to ...: it answered HTTP 401` (or `403`) | The endpoint wants credentials. Give them in `OTEL_EXPORTER_OTLP_HEADERS`. |
+| `... they were not all sent within 30 s` | The endpoint is too slow for what was left when the run ended. The rest of the trace is there. |
+| `cannot send traces: the OTLP endpoint must be an http or https URL, not localhost:4318` | Write the scheme: `http://localhost:4318`. |
+| `cannot send traces: Unexpected configuration error`, `... OTLP endpoint must not have a path: /v1/traces` or `... Unsupported OTLP traces protocol: ...` | The environment sets `OTEL_EXPORTER_OTLP_PROTOCOL` to `grpc` or `http/json`, which Touchstone does not speak. Set `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf` for the run, and an endpoint that takes it. |
+| `--propagate-trace needs an OTLP endpoint ...` | The option adds to a trace that is sent. Give it an endpoint, or leave it out. |
+| the spans were sent, and Grafana finds no such trace | Look again after a few seconds, with a time range that covers the run, and in the tenant the run wrote to. |
+
+The messages that begin `cannot send traces`, and the one about `--propagate-trace`, stop the run before it
+starts (exit code 2); with the others it has run as usual.
+
 ## A conneg test reports different RDF
 
 `rdfIsomorphicWith` fetches the URL again as JSON-LD in the LWS profile
