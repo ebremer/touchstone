@@ -18,8 +18,8 @@
     <dependencies>
       <!-- Ahead of spring-boot-dependencies deliberately. A child's own dependencyManagement is
            consulted before the parent's, so the root pom's jetty-bom import does not reach this
-           module; without this, Boot's BOM would decide the Jetty version here (12.1.10) while
-           the declared pin said something else, and "which Jetty is this" would have two answers
+           module; without this, Boot's BOM would decide the Jetty version here (12.1.16 for
+           Boot 4.2.1) while the declared pin said something else, and "which Jetty is this" would have two answers
            in one repository. DECISIONS.md D-0044. -->
       <dependency>
         <groupId>org.eclipse.jetty</groupId>

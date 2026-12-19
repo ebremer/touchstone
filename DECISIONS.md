@@ -6881,3 +6881,31 @@ draft's `conformsTo`, which names access profiles where the core asks for the sp
 
 Drafted by an agent on branch `catalog/drafts-2026-12-18`, at Erich's request; nothing merged into master, nothing deployed.
 Merged into master at Erich's request (2026-12-19).
+
+### D-0134 — Spring Boot 4.2.1 and Spring AI 2.1.1
+2026-12-19. Erich asked for Spring Boot 4.2.1 (was 4.1.1, D-0046) and Spring AI 2.1.1 (was 2.0.1). Both verified against Maven
+Central that day (published 17 December 2026). No code changed.
+
+**Only `harness-mcp` moves.** `dependency:tree` before and after is identical for the root and the other five modules, so
+`touchstone.jar` and `touchstone-clients.jar`, which hold no Spring class, are as they were. In `harness-mcp` the two BOMs
+bring the MCP Java SDK 2.0.0 → 2.2.1, Spring Framework 7.0.9 → 7.1.1, Jackson 3.1.5 → 3.1.9 (and 2.21.5 → 2.21.9), Reactor
+3.8.7 → 3.9.1 and Micrometer 1.17.1 → 1.18.1. No Tomcat but `tomcat-embed-el` (D-0011).
+
+**The upgrade notes ask nothing of us:** what Boot 4.2 and Spring AI 2.1 removed or moved (gRPC, Tomcat, LDAP and AMQP
+properties; chat models and chat memory) is not used here. Spring AI's server for the stateless MCP revision of 2026-07-28
+is opt-in (`spring.ai.mcp.server.protocol: MODERN`); ours stays `STREAMABLE`.
+
+**Jetty stays at the pin, 12.1.12,** one version in every module (D-0044), although Boot 4.2.1 manages 12.1.16: our
+`jetty-bom` comes first. Until now the pin was level with or ahead of Boot's; this is the first Boot on a Jetty older than its own. The
+enforcer bans only a Jetty older than the pin, so nothing would have said so. The tests pass on it; raising the pin to
+12.1.16 would touch the reference servers and the client-session service too, so it is left for Erich to decide.
+
+**Verified.** `./mvnw -B -o clean verify` on the new versions: core 135, fixtures 32, client sessions 124, driver 83 and CLI 18
+green; in the MCP module 9 of 10, `TouchstoneMcpStdioTest` having no first reply within its 30 seconds. The PC was busy
+with other work, and that is the cause, not the versions: launched in turn, seven times each, the old server answered
+`initialize` over stdio after a median of 7.6 s (7.3 to 9.2) and the new one after 7.2 s (7.0 to 10.7). The MCP module's 10
+tests then passed three times running. The packaged server also answered a client over streamable HTTP, on loopback:
+14 tools, `coverage` 271 of 298. The stdio test starts the server from some hundred jars and takes about half its 30 seconds on
+this PC when all is quiet, so it will trip again under load.
+
+Drafted by an agent at Erich's request; nothing deployed (the MCP server runs on no host).

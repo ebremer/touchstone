@@ -48,9 +48,10 @@
     <assertj.version>3.27.7</assertj.version>
     <awaitility.version>4.3.0</awaitility.version>
     <testcontainers.version>2.0.5</testcontainers.version>
-    <!-- Phase 5/6 stacks — imported only by the modules that need them (DECISIONS.md D-0004, D-0009). -->
-    <spring-boot.version>4.1.1</spring-boot.version>
-    <spring-ai.version>2.0.1</spring-ai.version>
+    <!-- Phase 5/6 stacks — imported only by the modules that need them (DECISIONS.md D-0004, D-0009;
+         versions verified 2026-12-19, D-0134). -->
+    <spring-boot.version>4.2.1</spring-boot.version>
+    <spring-ai.version>2.1.1</spring-ai.version>
 
     <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
     <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
