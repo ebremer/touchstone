@@ -6880,3 +6880,4 @@ WG issue (deploy repo `LWSWG.md`, 7): the context's missing `@set`, the index dr
 draft's `conformsTo`, which names access profiles where the core asks for the specifications that define the service.
 
 Drafted by an agent on branch `catalog/drafts-2026-12-18`, at Erich's request; nothing merged into master, nothing deployed.
+Merged into master at Erich's request (2026-12-19).
