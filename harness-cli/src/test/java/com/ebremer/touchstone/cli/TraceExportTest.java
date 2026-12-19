@@ -92,7 +92,37 @@ class TraceExportTest {
             StringWriter err = new StringWriter();
 
             assertThat(run(out, err, server.baseUri(), "--otlp-endpoint", receiver.base())).isZero();
-            assertThat(err.toString()).contains("spans not sent to").contains("it answered HTTP 404");
+            assertThat(err.toString()).contains("spans not sent to").contains("it answered HTTP 404. The run and its reports");
+        }
+    }
+
+    /**
+     * OTEL_EXPORTER_OTLP_PROTOCOL is often set for a machine's other programs. The SDK reads a system
+     * property of the same name in its place, which a test can set.
+     */
+    @Test
+    void theEnvironmentsProtocolForOtherProgramsDoesNotStopTheRun() throws Exception {
+        for (String property : new String[] {"otel.exporter.otlp.protocol", "otel.exporter.otlp.traces.protocol"}) {
+            for (String protocol : new String[] {"grpc", "http/json"}) {
+                System.setProperty(property, protocol);
+                try (RefLwsServer server = RefLwsServer.start(0); Receiver receiver = new Receiver(200);
+                     Receiver refusing = new Receiver(404)) {
+                    StringWriter out = new StringWriter();
+                    StringWriter err = new StringWriter();
+
+                    assertThat(run(out, err, server.baseUri(), "--otlp-endpoint", receiver.base()))
+                            .as(property + "=" + protocol + "\n" + err).isZero();
+                    assertThat(receiver.requests).isNotEmpty()
+                            .allMatch("POST /v1/traces application/x-protobuf"::equals);
+                    assertThat(err.toString()).as("nothing to say when it works").isEmpty();
+
+                    assertThat(run(out, err, server.baseUri(), "--otlp-endpoint", refusing.base())).isZero();
+                    assertThat(err.toString()).contains("it answered HTTP 404. The environment asks for OTLP as " + protocol
+                            + ", and Touchstone sends it as http/protobuf, by convention to port 4318. The run");
+                } finally {
+                    System.clearProperty(property);
+                }
+            }
         }
     }
 

@@ -120,7 +120,7 @@ bears on the verdict.
 | `... spans not sent to ...: it answered HTTP 401` (or `403`) | The endpoint wants credentials. Give them in `OTEL_EXPORTER_OTLP_HEADERS`. |
 | `... they were not all sent within 30 s` | The endpoint is too slow for what was left when the run ended. The rest of the trace is there. |
 | `cannot send traces: the OTLP endpoint must be an http or https URL, not localhost:4318` | Write the scheme: `http://localhost:4318`. |
-| `cannot send traces: Unexpected configuration error`, `... OTLP endpoint must not have a path: /v1/traces` or `... Unsupported OTLP traces protocol: ...` | The environment sets `OTEL_EXPORTER_OTLP_PROTOCOL` to `grpc` or `http/json`, which Touchstone does not speak. Set `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf` for the run, and an endpoint that takes it. |
+| `... The environment asks for OTLP as grpc, and Touchstone sends it as http/protobuf, by convention to port 4318` | The endpoint in the environment is probably one for gRPC, port 4317, set for other programs. Give the run the HTTP one, with `--otlp-endpoint`. |
 | `--propagate-trace needs an OTLP endpoint ...` | The option adds to a trace that is sent. Give it an endpoint, or leave it out. |
 | the spans were sent, and Grafana finds no such trace | Look again after a few seconds, with a time range that covers the run, and in the tenant the run wrote to. |
 

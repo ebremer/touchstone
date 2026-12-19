@@ -74,8 +74,9 @@ non-conformance. A server-implementation repo consumes it with the workflow in
 | `fail-on-nonconformance` | `true` | Fail the job when a MUST test fails or ends cantTell |
 | `report-path` | `touchstone-reports` | Workspace-relative output directory |
 
-The Action sends no [traces](traces.md): `OTEL_*` variables in the step's environment do not reach the
-harness. Run the image yourself for that.
+With `OTEL_EXPORTER_OTLP_ENDPOINT` in the step's `env`, the run is also sent there as an OpenTelemetry
+[trace](traces.md#in-docker-and-in-ci). The Action passes every `OTEL_*` variable to the harness by name, as it does
+the credentials below.
 
 ## Authentication in CI
 
@@ -84,6 +85,7 @@ authentication tests as inapplicable. To test a protected server, give the step 
 and bob's tokens as secrets in `TOUCHSTONE_TOKEN_ALICE` and `TOUCHSTONE_TOKEN_BOB`, and
 `capabilities: Authentication`:
 
+<!-- {% raw %} -->
 ```yaml
       - uses: ebremer/touchstone/.github/actions/lws-conformance@master
         env:
@@ -93,6 +95,7 @@ and bob's tokens as secrets in `TOUCHSTONE_TOKEN_ALICE` and `TOUCHSTONE_TOKEN_BO
           target-url: http://localhost:3000/
           capabilities: Authentication
 ```
+<!-- {% endraw %} -->
 
 For the tests that grant an agent access, also give alice's and bob's CID URLs in
 `TOUCHSTONE_CID_URL_ALICE` and `TOUCHSTONE_CID_URL_BOB`. The action passes these variables to the harness by name, so their

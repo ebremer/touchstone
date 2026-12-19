@@ -62,12 +62,13 @@ a machine or a CI job can have it on for every run:
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | The same base URL. `--otlp-endpoint` wins over it. |
 | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | The URL for traces alone, used as it is, so with its `/v1/traces`. |
 | `OTEL_EXPORTER_OTLP_HEADERS` | Headers for the endpoint, such as `Authorization=Basic%20...` for a hosted one, or `X-Scope-OrgID=team-a` for a Tempo with tenants. Keep credentials here: there is no option for them, so that they stay off the command line. |
-| `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` | Must be `http/protobuf`, the default here. Set it when the environment sets `OTEL_EXPORTER_OTLP_PROTOCOL` to anything else for other programs. |
 | `OTEL_SERVICE_NAME` | The service the trace is under; `touchstone` by default. |
 | `OTEL_RESOURCE_ATTRIBUTES` | More about where the run happened, such as `deployment.environment.name=ci,vcs.ref.head.revision=abc123`. |
 | `OTEL_SDK_DISABLED=true`, `OTEL_TRACES_EXPORTER=none` | Keep it off although the environment names an endpoint. `--otlp-endpoint` wins over these too. |
 
-Touchstone speaks OTLP over HTTP, port 4318 by convention, and not gRPC, port 4317.
+Touchstone always sends OTLP as protobuf over HTTP, port 4318 by convention, and never over gRPC, port
+4317. `OTEL_EXPORTER_OTLP_PROTOCOL` does not change that, so a machine that sets it to `grpc` for other
+programs needs nothing more than an endpoint that takes HTTP.
 
 **If the endpoint is down or refuses the spans,** the run goes on. Its reports and its exit code are
 what they would have been, and one line on standard error says how many spans were not sent and why.
@@ -98,8 +99,22 @@ docker run --rm ... -e OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4
 docker run --rm --network host ... -e OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 touchstone-harness run ...
 ```
 
-The GitHub Action passes the harness its credentials and nothing else of the step's environment, so it
-sends no traces yet. A job that wants them runs the image itself.
+The [GitHub Action](distribution.md#github-action) hands the harness whichever `OTEL_*` variables the step
+has, by name, so their values stay out of the log:
+
+<!-- {% raw %} -->
+```yaml
+      - uses: ebremer/touchstone/.github/actions/lws-conformance@master
+        env:
+          OTEL_EXPORTER_OTLP_ENDPOINT: https://tempo.example.org
+          OTEL_EXPORTER_OTLP_HEADERS: Authorization=Basic%20${{ secrets.TEMPO_BASIC_AUTH }}
+          OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=ci,vcs.ref.head.revision=${{ github.sha }}
+        with:
+          target-url: http://localhost:3000/
+```
+<!-- {% endraw %} -->
+
+It runs the harness on the runner's network, so `http://localhost:4318` is a service of the job itself.
 
 ## What a trace shows
 

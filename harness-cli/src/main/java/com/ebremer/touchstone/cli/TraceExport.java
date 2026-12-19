@@ -42,6 +42,10 @@ final class TraceExport implements AutoCloseable {
 
     private static final String BASE = "otel.exporter.otlp.endpoint";
     private static final String TRACES = "otel.exporter.otlp.traces.endpoint";
+    private static final String PROTOCOL = "otel.exporter.otlp.protocol";
+    private static final String TRACES_PROTOCOL = "otel.exporter.otlp.traces.protocol";
+    /** The one way this exporter sends: OTLP's messages as protobuf over HTTP. */
+    private static final String HTTP_PROTOBUF = "http/protobuf";
     /** How long the end of a run waits for the spans still to be sent. */
     private static final long FLUSH_SECONDS = 30;
     /** Batches refused in a row, each already retried by the exporter, before the rest are not tried. */
@@ -55,12 +59,16 @@ final class TraceExport implements AutoCloseable {
     private final OpenTelemetrySdk sdk;
     private final Counting counting;
     private final String endpoint;
+    /** The protocol the environment asks every OpenTelemetry program for, when it is not ours; otherwise null. */
+    private final String otherProtocol;
     private final RunTracing tracing;
 
-    private TraceExport(OpenTelemetrySdk sdk, Counting counting, String endpoint, boolean propagate) {
+    private TraceExport(OpenTelemetrySdk sdk, Counting counting, String endpoint, String otherProtocol,
+                        boolean propagate) {
         this.sdk = sdk;
         this.counting = counting;
         this.endpoint = endpoint;
+        this.otherProtocol = otherProtocol;
         this.tracing = RunTracing.of(sdk.getSdkTracerProvider().get("touchstone", Touchstone.version()), propagate);
     }
 
@@ -83,6 +91,8 @@ final class TraceExport implements AutoCloseable {
                 "otel.traces.exporter", "otlp",
                 "otel.metrics.exporter", "none",
                 "otel.logs.exporter", "none",
+                // A machine set up for other programs may ask for grpc, which would stop the run.
+                TRACES_PROTOCOL, HTTP_PROTOBUF,
                 "otel.sdk.disabled", "false"));
         if (base != null) {
             URI uri = URI.create(base.strip());
@@ -93,15 +103,18 @@ final class TraceExport implements AutoCloseable {
         }
         Counting counting = new Counting();
         String[] endpoint = new String[1];
+        String[] asked = new String[1];
         SDK_LOG.setLevel(Level.OFF);
         OpenTelemetrySdk sdk = AutoConfiguredOpenTelemetrySdk.builder()
                 .disableShutdownHook()
                 .addPropertiesSupplier(() -> Map.of(
                         "otel.service.name", "touchstone",
-                        "otel.exporter.otlp.protocol", "http/protobuf",
                         // A run against a fast server ends spans faster than they are sent.
                         "otel.bsp.max.queue.size", "20000"))
-                .addPropertiesCustomizer(config -> fixed)
+                .addPropertiesCustomizer(config -> {
+                    asked[0] = config.getString(TRACES_PROTOCOL, config.getString(PROTOCOL, HTTP_PROTOBUF));
+                    return fixed;
+                })
                 .addResourceCustomizer((resource, config) -> Resource.create(Attributes.of(
                         AttributeKey.stringKey("service.version"), Touchstone.version())).merge(resource))
                 .addSpanExporterCustomizer((exporter, config) -> {
@@ -112,7 +125,8 @@ final class TraceExport implements AutoCloseable {
                 })
                 .addTracerProviderCustomizer((provider, config) -> provider.addSpanProcessor(counting))
                 .build().getOpenTelemetrySdk();
-        return new TraceExport(sdk, counting, withoutCredentials(endpoint[0]), propagate);
+        return new TraceExport(sdk, counting, withoutCredentials(endpoint[0]),
+                asked[0] == null || asked[0].strip().equalsIgnoreCase(HTTP_PROTOBUF) ? null : asked[0].strip(), propagate);
     }
 
     RunTracing tracing() {
@@ -129,8 +143,11 @@ final class TraceExport implements AutoCloseable {
             return new Summary(true, "traces: " + sent + " spans sent to " + endpoint + trace);
         }
         String why = counting.failure == null ? "they were not all sent within " + FLUSH_SECONDS + " s" : counting.failure;
+        // The endpoint may well be one for the protocol the environment names, on a port that takes nothing else.
+        String hint = otherProtocol == null ? "" : ". The environment asks for OTLP as " + otherProtocol
+                + ", and Touchstone sends it as " + HTTP_PROTOBUF + ", by convention to port 4318";
         return new Summary(false, "traces: " + (ended - sent) + " of " + ended + " spans not sent to " + endpoint + trace
-                + ": " + why + ". The run and its reports are not affected.");
+                + ": " + why + hint + ". The run and its reports are not affected.");
     }
 
     record Summary(boolean complete, String text) {

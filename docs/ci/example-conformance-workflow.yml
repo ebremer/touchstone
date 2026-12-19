@@ -36,6 +36,10 @@ jobs:
         # env:
         #   TOUCHSTONE_TOKEN_ALICE: ${{ secrets.LWS_TOKEN_ALICE }}
         #   TOUCHSTONE_TOKEN_BOB: ${{ secrets.LWS_TOKEN_BOB }}
+        # To see each run as an OpenTelemetry trace in Grafana Tempo or another backend, name its
+        # OTLP/HTTP endpoint there too (docs/traces.md):
+        #   OTEL_EXPORTER_OTLP_ENDPOINT: https://tempo.example.org
+        #   OTEL_EXPORTER_OTLP_HEADERS: Authorization=Basic%20${{ secrets.TEMPO_BASIC_AUTH }}
         with:
           target-url: http://localhost:3000/
           module: all

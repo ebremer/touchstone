@@ -7014,3 +7014,22 @@ Factoidal passes and SAI-JS does not reach.
 Pages: /lws/conformance revision 776, /lws/conformance/clients 777, /lws/interop 778.
 
 Drafted by an agent on branch `pins/2026-12-19`, at Erich's request. vulcan's own target servers are still at the pins of D-0131.
+
+### D-0138 — traces: the environment's protocol does not stop a run, and the Action passes OTEL_* on
+2026-12-19. Two gaps in D-0136 that writing its documentation brought out; Erich asked for both to be closed.
+
+**The protocol is always `http/protobuf`,** the only one the exporter here has. `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`, common where
+other programs use OpenTelemetry, stopped a traced run with "Unexpected configuration error" (and `http/json` with
+"Unsupported OTLP traces protocol"), although the variable says what those programs speak, not this one. It is no longer read,
+except for the message: when spans cannot be sent and the environment asks for another protocol, the line says so,
+since its endpoint is then probably a gRPC one. Considered and not taken: shipping the gRPC sender, which brings a second HTTP
+client into the jar for an endpoint that nearly always has an HTTP port beside it.
+
+**The GitHub Action passes every `OTEL_*` variable the step has** to the harness, by name (`-e NAME`), as it does the credentials,
+so no value is in the command or the log. All of them rather than a list, because the OpenTelemetry SDK reads many and a job that sets one
+means it; a job that names no endpoint sends nothing.
+
+Verified: `TraceExportTest` (both protocols, through both variables, with an endpoint that takes the spans and one that
+refuses them) and the CLI's 26 tests; the packaged jar with the real variables; and the Action's own step, run with a
+`docker` that records its arguments: nothing added without `OTEL_*`, each by name with them, and the exit codes as before.
+The Action itself has not run on GitHub with this change.
