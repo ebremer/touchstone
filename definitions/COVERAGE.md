@@ -9,7 +9,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 ## Summary
 
 - **273 tests**: 198 MUST, 57 SHOULD, 18 MAY; 185 validation tests, 88 negative tests.
-- **60 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 47 MUST, 9 SHOULD, 4 MAY. They cite 77 of the 100 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 check the session's one origin never puts to the test, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
+- **60 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 47 MUST, 9 SHOULD, 4 MAY. They cite 77 of the 100 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 obligation no task of a session asks a client to meet, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **311 catalog requirements** cited, 271 of the 298 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 18 December 2026.
 - **manifests/ (retired, D-0055):** 30 of its 33 tests have a successor; the other 3 were dropped because the specification no longer says what they tested (table 2).
@@ -92,7 +92,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `core/container-containment-after-post` | `core/containers#getContainer-containmentIntegrity` |
 | `core/container-create-basic` | `core/containers#createContainer` |
 | `core/create-advertises-linkset-link` | `core/containers#createContainer`, `core/data_resources#createDataResource` |
-| `core/create-in-missing-container-404` |  |
+| `core/create-in-missing-container-404` | None. The 9 November 2026 draft left the 404 to its table of status codes, without a keyword, so no requirement remains to test (D-0111). |
 | `core/data-resource-get` | `core/data_resources#readDataResource` |
 | `core/data-resource-range-request` | `core/data_resources#data-resource-range-request`, `core/data_resources#data-resource-range-unsatisfiable`, `core/data_resources#data-resource-accept-ranges` |
 | `core/delete-non-empty-container-409` | `core/containers#delete-non-empty-container-409`, `core/containers#delete-container-recursive` |
@@ -489,13 +489,14 @@ What a client session can judge: the inventory of CLIENT-TESTING.md section 11. 
 names the other roles of a clause that binds more than one; *Cited by* names the server tests that
 cite it, as a premise or for its server half; *Judged by* names the client rules that cite it, or
 says why none does: a permission a client cannot break, an obligation that does not show in what a
-client sends (unobservable), or the conformance class itself (D-0087).
+client sends (unobservable), one a session never asks a client to meet (untried), or the conformance
+class itself (D-0087).
 
-| Level | Requirements | Judged by a client rule | Not judged: a permission | Not judged: unobservable | Not judged: the conformance class |
-|---|---:|---:|---:|---:|---:|
-| MUST | 81 | 69 | 0 | 6 | 5 |
-| SHOULD | 6 | 6 | 0 | 0 | 0 |
-| MAY | 13 | 2 | 11 | 0 | 0 |
+| Level | Requirements | Judged by a client rule | Not judged: a permission | Not judged: unobservable | Not judged: untried | Not judged: the conformance class |
+|---|---:|---:|---:|---:|---:|---:|
+| MUST | 81 | 69 | 0 | 6 | 1 | 5 |
+| SHOULD | 6 | 6 | 0 | 0 | 0 | 0 |
+| MAY | 13 | 2 | 11 | 0 | 0 | 0 |
 
 | Requirement | Level | Also binds | Summary | Cited by | Judged by |
 |---|---|---|---|---|---|
