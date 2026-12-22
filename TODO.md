@@ -177,8 +177,9 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   registry's (`core/exec/TargetRegistry.java:47`). Fix: report only the file, line and column. → **Done** 2026-12-22
   (`RegistryFile`, for both registries): the error names the file and the place, and neither the line nor the
   exception that quotes it. `TargetRegistryTest`, `AdapterRegistryTest`.
-- [ ] **`touchstone drive` loses its results to half a surrogate pair** *(read)*, which `"\ud800"` in a client's JSON is:
+- [x] **`touchstone drive` loses its results to half a surrogate pair** *(read)*, which `"\ud800"` in a client's JSON is:
   `Files.writeString` refuses it (`cli/DriveCommand.java:129`), as it did for a run's reports. Fix: write the bytes.
+  → **Done** 2026-12-22: `results.json` is written as `run.json` is, which escapes it again. Not tested yet.
 
 ### The MCP server
 
@@ -186,9 +187,10 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   not why, and `get_failures` says to poll until COMPLETE, for ever (`mcp/tool/RunTools.java:262`). → **Done**
   2026-12-22 (D-0149; `RunJob`, `RunTools`): `get_run` has a `problem`, and the tools that need results say that the
   run failed, and why. An `Error` ends a job too, which left it running for ever. `RunStoreTest`.
-- [ ] **A catalog or definitions directory that is not there counts as empty here too** (`mcp/config/Catalog.java`,
+- [x] **A catalog or definitions directory that is not there counts as empty here too** (`mcp/config/Catalog.java`,
   `mcp/definitions/TestDefinitions.java`): the server starts, and runs without checking the requirement IRIs. The CLI
-  refuses since D-0148; the MCP server documents an unset one, so tell unset from mistyped.
+  refuses since D-0148; the MCP server documents an unset one, so tell unset from mistyped. → **Done** 2026-12-22
+  (D-0150): one that is set must be there and hold something, and definitions need a catalog. Not tested yet.
 - [ ] **`run_one` and `get_trace` leave out the test's reason**, so an inapplicable test comes back with no steps and
   no explanation (`mcp/dto/Dtos.java`, `TraceDto`).
 - [x] **Stopping the server abandons its runs.** On SIGTERM the run root stays on the target and no report is written
@@ -312,8 +314,12 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   registry with an id twice keeps the last silently; a `timeout` that is not a number gives a bare
   `NumberFormatException`; the lint counts a `capture` inside `some`, `every` or `none` as bound, which the engine
   never binds (no definition has one). An interrupted run no longer waits for its remaining tests (D-0149).
-- [ ] **Ctrl-C leaves a `touchstone run` on its target** *(read)*: the CLI has no shutdown hook, so the run root stays and
+- [x] **Ctrl-C leaves a `touchstone run` on its target** *(read)*: the CLI has no shutdown hook, so the run root stays and
   no report is written, as was so for the MCP server. Fix: request the run's `RunStop` and wait, as `RunStore` does.
+  → **Done** 2026-12-22 (D-0150; `ExitGuard`): the run ends early, cleans up and writes its reports. Not tested yet.
+- [ ] **Tests for D-0150 and for `drive`'s results:** a `touchstone run` told to exit with SIGTERM, as `TouchstoneMcpStdioTest`
+  does it for the server; a catalog that is set and not there, definitions without a catalog, and neither set; half a
+  surrogate pair in a client's answer. The three changes were compiled, and no test was run on them.
 
 ### Docs that disagree with the code
 

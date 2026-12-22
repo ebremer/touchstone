@@ -7237,3 +7237,15 @@ stopping the MCP server left its runs' containers on their targets.
   written its reports 6 s after SIGTERM, on a busy machine, and the server exited after 31 s, since Spring gives open requests 30 s.
 
 The format stays 0.22.0: no definition changes. `ReportsTest`, `RunStopTest`, `RunStoreTest`, `TouchstoneMcpStdioTest`.
+
+### D-0150 — the CLI ends a run on Ctrl-C as the MCP server does, and that server refuses a directory that is not there (proposed)
+2026-12-22. What D-0148 and D-0149 had left to one of the two programs only.
+
+- **`touchstone run` told to exit** by Ctrl-C or SIGTERM ends its run early (EXECUTION.md 4.1), cleans up its target and writes its reports, for up to 20 s,
+  as D-0149 has it for the server. It exits with the signal's own code, 130 or 143, and not with the verdict's: such a run has not judged the server.
+- **A catalog or definitions directory that is set must be there** and hold something, or the MCP server does not start. A mistyped path gave it an empty catalog, and it
+  then ran the tests without checking the requirements they cite. The defaults are therefore no longer set in `application.yml`, where they looked like a choice.
+- **An unset one may still be missing.** The client-session tools need neither, and a client that starts the server over stdio chooses its working directory. The log says so.
+- **Definitions without a catalog** are refused too, set or not: section 2 of EXECUTION.md has them checked against it.
+
+The format stays 0.22.0. No test covers this yet (TODO.md).
