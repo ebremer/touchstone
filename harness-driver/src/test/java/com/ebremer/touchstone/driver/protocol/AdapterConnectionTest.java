@@ -59,6 +59,21 @@ class AdapterConnectionTest {
                 .isInstanceOf(BrokenAdapterException.class).hasMessageContaining("not JSON");
     }
 
+    /** Two readers of such a line could take it for different answers. */
+    @Test
+    void aLineWithTextAfterItsObjectOrAMemberTwiceBreaksTheAdapter() throws Exception {
+        for (String line : java.util.List.of("{\"id\": 1, \"ok\": true, \"result\": {}} done",
+                "{\"id\": 1, \"ok\": false, \"ok\": true, \"result\": {}}")) {
+            try (Scripted adapter = new Scripted()) {
+                adapter.say(HELLO);
+                AdapterConnection c = adapter.connection();
+                adapter.say(line + "\n");
+                assertThatThrownBy(() -> c.call("read", args("url", "https://s.test/a"), SHORT)).as(line)
+                        .isInstanceOf(BrokenAdapterException.class).hasMessageContaining("not JSON");
+            }
+        }
+    }
+
     @Test
     void aResponseIsReadAndAnErrorIsAnOutcome() throws Exception {
         try (Scripted adapter = new Scripted()) {

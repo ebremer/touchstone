@@ -136,6 +136,66 @@ class DriverSelfTest {
         assertThat(report.results().at("/verdict/text").asText()).startsWith("no MUST failure");
     }
 
+    /**
+     * An adapter that answers {@code verify_notification} with anything but a verification error has not
+     * said that the notification was forged, so the rule about forgeries is not passed (driver/PROTOCOL.md 5.2).
+     */
+    @Test
+    void anAdapterThatCannotVerifyDoesNotPassTheForgeryRules() throws Exception {
+        Set<String> forgeries = Set.of("client-inbox-refuses-altered-body", "client-inbox-refuses-unpublished-key");
+        Driver.Report report = Driver.drive(inProcess(Flaw.NONE, line -> {
+            boolean verdict = line.contains("\"kind\":\"verification\"") || line.contains("\"activities\":");
+            return !verdict ? line : "{\"id\":" + id(line)
+                    + ",\"ok\":false,\"error\":{\"kind\":\"internal\",\"message\":\"no key\"}}";
+        }), service, RULES, Driver.Options.defaults().withRules(forgeries).withoutPauses());
+        assertThat(report.notes()).hasSize(2).allSatisfy(n -> {
+            assertThat(n.status()).isEqualTo(DriveNote.Status.STOPPED);
+            assertThat(n.reason()).contains("verify_notification ended in internal: no key");
+        });
+        assertThat(outcomes(report.results(), forgeries)).containsOnly("untested");
+        assertThat(report.nothingTested()).isEqualTo("no rule in scope was tried");
+    }
+
+    /** The task of the first rule has the session refuse the client's token, and it can get no other by itself. */
+    @Test
+    void aClientThatOnlyTakesATokenHasAFreshOneForEachDrive() throws Exception {
+        Driver.Report report = Driver.drive(inProcess(Flaw.NONE, line -> !line.startsWith("{\"hello\"") ? line
+                : line.replaceFirst("\"auth\":\\[[^\\]]*]", "\"auth\":[\"bearer\"]")), service, RULES,
+                Driver.Options.defaults().withoutPauses().withRules(Set.of("client-token-after-discovery-checks",
+                        "client-inbox-refuses-altered-body", "client-restart-after-refused-page")));
+        assertThat(report.notes()).extracting(DriveNote::rule).startsWith("client-token-after-discovery-checks");
+        assertThat(report.notes().subList(1, 3)).allSatisfy(n -> assertThat(n.status()).as(n.toString())
+                .isEqualTo(DriveNote.Status.COMPLETED));
+        assertThat(outcomes(report.results(), Set.of("client-inbox-refuses-altered-body"))).containsOnly("passed");
+    }
+
+    /** {@code null} means absent (driver/PROTOCOL.md section 4), and there is nothing to make a PUT conditional on. */
+    @Test
+    void aNullInAResultIsNotCaptured() throws Exception {
+        Driver.Report report = Driver.drive(inProcess(Flaw.NONE, line -> line.replaceAll("\"etag\":\"(\\\\.|[^\"\\\\])*\"", "\"etag\":null")),
+                service, RULES, Driver.Options.defaults().withoutPauses().withRules(Set.of("client-put-conditional")));
+        assertThat(report.notes()).containsExactly(DriveNote.stopped("client-put-conditional", 2,
+                "/metadata/etag selects nothing in the result of read"));
+        assertThat(outcomes(report.results(), Set.of("client-put-conditional"))).containsOnly("untested");
+    }
+
+    private static String id(String line) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"id\":(\\d+)").matcher(line);
+        assertThat(m.find()).isTrue();
+        return m.group(1);
+    }
+
+    private static List<String> outcomes(JsonNode results, Set<String> rules) {
+        List<String> out = new java.util.ArrayList<>();
+        for (JsonNode r : results.get("rules")) {
+            if (rules.contains(r.get("rule").asText())) {
+                out.add(r.get("outcome").asText());
+            }
+        }
+        assertThat(out).hasSameSizeAs(rules);
+        return out;
+    }
+
     private static Set<String> notPassed(JsonNode results) {
         Set<String> out = new TreeSet<>();
         for (JsonNode r : results.get("rules")) {
@@ -148,6 +208,11 @@ class DriverSelfTest {
 
     /** The reference adapter on a thread of its own, its standard streams pipes to the driver. */
     static AdapterLauncher inProcess(Flaw flaw) {
+        return inProcess(flaw, null);
+    }
+
+    /** The same, each line the adapter writes changed on its way to the driver. */
+    static AdapterLauncher inProcess(Flaw flaw, java.util.function.UnaryOperator<String> change) {
         return () -> {
             try {
                 PipedInputStream adapterIn = new PipedInputStream(1 << 16);
@@ -156,7 +221,7 @@ class DriverSelfTest {
                 PipedOutputStream adapterOut = new PipedOutputStream(fromAdapter);
                 Thread adapter = Thread.ofPlatform().daemon().name("ref-adapter-" + flaw).start(() -> {
                     try (adapterOut) {
-                        RefAdapter.serve(adapterIn, adapterOut, flaw);
+                        RefAdapter.serve(adapterIn, change == null ? adapterOut : new Changed(adapterOut, change), flaw);
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }
@@ -183,6 +248,30 @@ class DriverSelfTest {
                 throw new UncheckedIOException(e);
             }
         };
+    }
+
+    /** Holds what is written until its line ends, and passes the line on changed. */
+    private static final class Changed extends java.io.OutputStream {
+        private final java.io.OutputStream to;
+        private final java.util.function.UnaryOperator<String> change;
+        private final java.io.ByteArrayOutputStream line = new java.io.ByteArrayOutputStream();
+
+        Changed(java.io.OutputStream to, java.util.function.UnaryOperator<String> change) {
+            this.to = to;
+            this.change = change;
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            if (b != '\n') {
+                line.write(b);
+                return;
+            }
+            String text = line.toString(java.nio.charset.StandardCharsets.UTF_8);
+            line.reset();
+            to.write((change.apply(text) + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            to.flush();
+        }
     }
 
     private static int freePort() {

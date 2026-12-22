@@ -80,74 +80,106 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 
 ### Verdicts that are wrong, or lost
 
-- [ ] **One response can lose a whole run.** A quoted `WWW-Authenticate` parameter of about 2,000 characters overflows
+- [x] **One response can lose a whole run.** A quoted `WWW-Authenticate` parameter of about 2,000 characters overflows
   the stack (`core/engine/Challenges.java:29`), and `TestExecution.java:85` catches only `RuntimeException`, so the
-  run ends with no report. Fix: possessive quantifiers, and any `Throwable` in a test makes that test cantTell.
-- [ ] **A response body that stalls hangs the run for good.** The timeout in `core/engine/Http.java:98` ends at the
+  run ends with no report. Fix: possessive quantifiers, and any `Throwable` in a test makes that test cantTell. →
+  **Done** 2026-12-22 (`Challenges`, `TestExecution`; the reference client had the same pattern): a quoted value is
+  read without the stack, any error in a test ends that test alone, as cantTell, and the answer that caused it is in
+  its record. `HostileResponsesTest`.
+- [x] **A response body that stalls hangs the run for good.** The timeout in `core/engine/Http.java:98` ends at the
   headers: with a 2 s timeout, a server that sent one byte of body still held the run after 25 s. The body has no size
   limit either (111). `EXECUTION.md` 4.2 gives every request a timeout. Fix: a deadline and a limit for the whole
-  exchange.
-- [ ] **RDF comparisons can use another test's base.** `core/engine/JsonLdGraphs.java:54` shares one `JsonLdOptions`,
+  exchange. → **Done** 2026-12-22 (D-0143; `Http`): the timeout runs to the last byte, and a body is read up to 16 MiB
+  (target property `maxBody`). `HostileResponsesTest`.
+- [x] **RDF comparisons can use another test's base.** `core/engine/JsonLdGraphs.java:54` shares one `JsonLdOptions`,
   on which Jena sets the base for each parse. With 8 threads, 4,867 of 32,000 parses resolved relative IRIs against
-  another document's base: a false MUST failure, now and then. Fix: new options for each parse.
-- [ ] **A 429 or 503 on the storage description makes tests inapplicable, and the target conformant.**
+  another document's base: a false MUST failure, now and then. Fix: new options for each parse. → **Done** 2026-12-22
+  as described (`JsonLdGraphs`). `HostileResponsesTest` parses 4,000 documents on 8 threads.
+- [x] **A 429 or 503 on the storage description makes tests inapplicable, and the target conformant.**
   `RunSession.java:425` reads anything but 200 as "advertises nothing", and keeps it for the run. `EXECUTION.md` 4.5
-  says cantTell; 4.3 says "not 200". Fix both, with a decision.
-- [ ] **References are resolved by RFC 2396, not RFC 3986.** With `java.net.URI`, `?page=2` against `/search` gives
+  says cantTell; 4.3 says "not 200". Fix both, with a decision. → **Done** 2026-12-22 (D-0144; `RunSession`): cantTell
+  once waiting has not helped, and any other answer than 200 still advertises nothing. `AdvertisesTest`.
+- [x] **References are resolved by RFC 2396, not RFC 3986.** With `java.net.URI`, `?page=2` against `/search` gives
   `/?page=2`, and an empty reference gives the directory; a link with `anchor=""` is dropped. A server that pages with
   `<?page=2>; rel="next"` is misjudged. `LinkValues.java:91`, `Evaluator.java:108`, `RunSession.java:225`, `526`,
   `702`, `Paging.java:115`, `TestExecution.java:218`; the reference, its client and `clients/` have the same pattern
-  *(read)*. Fix: one RFC 3986 resolver, such as Jena's IRIx.
-- [ ] **A server that signs with EdDSA fails.** `core/engine/Jwts.java:110` takes any key that is not EC for RSA, so a
+  *(read)*. Fix: one RFC 3986 resolver, such as Jena's IRIx. → **Done** 2026-12-22 (D-0148; `References` in the engine
+  and the client service, `Refs` in the reference): RFC 3986 section 5.2, against the examples of section 5.4.
+  `ReferencesTest`, `RefsTest`.
+- [x] **A server that signs with EdDSA fails.** `core/engine/Jwts.java:110` takes any key that is not EC for RSA, so a
   valid Ed25519 signature is "not verified". `resignWithUnknownKey` (94) throws for ES384 and EdDSA tokens, which ends
-  as cantTell, and so as non-conformant.
-- [ ] **A malformed `Location` is "the engine failed", without its trace** (`Evaluator.java:108`), where it should
-  fail the step that received it.
-- [ ] **JSON with text after it passes as JSON.** `{"a":1} <html>` parses, and so do duplicate members
+  as cantTell, and so as non-conformant. → **Done** 2026-12-22 (D-0148; `Jwts`): EdDSA, ES384 and ES512 are verified,
+  and a token can be signed again with an unknown key of each; an algorithm the engine cannot verify, such as ES256K,
+  is cantTell. `EnginePartsTest`.
+- [x] **A malformed `Location` is "the engine failed", without its trace** (`Evaluator.java:108`), where it should
+  fail the step that received it. → **Done** 2026-12-22 (D-0148; `Evaluator`, EXECUTION.md 7.3): the step fails, with
+  its exchange. So does a paged listing whose `next` link is no URL. `HostileResponsesTest`.
+- [x] **JSON with text after it passes as JSON.** `{"a":1} <html>` parses, and so do duplicate members
   (`core/engine/Templates.java:27`); `EXECUTION.md` 7.8 says a body that does not parse fails. The driver reads its
-  adapters' lines the same way *(read)*. Fix: `FAIL_ON_TRAILING_TOKENS`, strict duplicate detection.
-- [ ] **`ifMatch: current` after a 429 or 503 sends no `If-Match`** *(read)*: `core/engine/Requests.java:113` ignores
-  the status of its `HEAD`. It should be cantTell.
-- [ ] **A correct client with two requests in flight fails a MUST rule.** Every token request clears all the 401s
+  adapters' lines the same way *(read)*. Fix: `FAIL_ON_TRAILING_TOKENS`, strict duplicate detection. → **Done**
+  2026-12-22 (D-0146; `Templates`, `AdapterConnection`, EXECUTION.md 7.8, PROTOCOL.md 2). `HostileResponsesTest`,
+  `AdapterConnectionTest`.
+- [x] **`ifMatch: current` after a 429 or 503 sends no `If-Match`** *(read)*: `core/engine/Requests.java:113` ignores
+  the status of its `HEAD`. It should be cantTell. → **Done** 2026-12-22 (D-0148; `Requests`, EXECUTION.md 6):
+  cantTell. `HostileResponsesTest`.
+- [x] **A correct client with two requests in flight fails a MUST rule.** Every token request clears all the 401s
   before it (`clients/Recorder.java:185`), so after 401(a), 401(b), token(a), 401(c), token(b),
   `client-token-after-discovery-checks` fails. The code does what `OBSERVATION.md` 4.10 says, so the contract changes
-  too: remove only the URL that the token request names.
-- [ ] **A URL that `java.net.URI` refuses goes unrecorded.** A query with `{`, `|` or `%zz` gets a 500 and no log
+  too: remove only the URL that the token request names. → **Done** 2026-12-22 (D-0145; `Recorder`, OBSERVATION.md
+  4.10): a token request answers one 401 of the URL it names and leaves the others. `RecorderTest`.
+- [x] **A URL that `java.net.URI` refuses goes unrecorded.** A query with `{`, `|` or `%zz` gets a 500 and no log
   entry, so nothing judges it (`ClientLab.java:1313`, `1353`, `Recorder.java:233`); a create has already been done by
-  then *(read)*. Fix: parse tolerantly, and always record the exchange.
-- [ ] **An adapter that cannot verify notifications passes the four forgery MUST rules.** `driver/Inbox.java:116`
+  then *(read)*. Fix: parse tolerantly, and always record the exchange. → **Done** 2026-12-22 (`Recorder.parse`): a
+  character that may not be in a URL is read percent-encoded, the log keeps the URL as it was sent, and an answer the
+  ledger cannot read is still recorded. `ClientLabTest`, `ProxyRulesSelfTest`.
+- [x] **An adapter that cannot verify notifications passes the four forgery MUST rules.** `driver/Inbox.java:116`
   answers 401 for any error, `internal` and `unsupported` included. `PROTOCOL.md` 5.2 gives 401 to a notification that
-  did not verify. Fix: only `verification` is a refusal; anything else stops the drive.
-- [ ] **A client that only takes a bearer token loses every drive after the first `tokenExpired` task**, which expires
-  the session's one token (`driver/DriveSession.java:277`). Fix: a new token and `configure` before each drive.
-- [ ] **`"etag": null` from an adapter is bound as a value** (`driver/DriveRunner.java:120`), so the PUT goes out
-  without `If-Match` and the client fails `client-put-conditional`. `PROTOCOL.md` 4 says null means absent.
-- [ ] **`touchstone drive` exits 0 when nothing was tested**: with a misspelt `--rule`, or an adapter whose
-  `configure` fails (`cli/DriveCommand.java:112`). `docs/cli.md` says 2 is "no verdict".
-- [ ] **A mistyped directory counts as empty** *(read)*. `coverage --definitions typo` reports 0 covered and exits 0
+  did not verify. Fix: only `verification` is a refusal; anything else stops the drive. → **Done** 2026-12-22 (D-0147;
+  `Inbox`, `DriveSession`, PROTOCOL.md 5.2): only a `verification` error is answered 401; after any other the delivery
+  gets no answer and the drive is noted as stopped. `DriverSelfTest`.
+- [x] **A client that only takes a bearer token loses every drive after the first `tokenExpired` task**, which expires
+  the session's one token (`driver/DriveSession.java:277`). Fix: a new token and `configure` before each drive. →
+  **Done** 2026-12-22 (D-0148; `DriveSession`, OBSERVATION.md 12). `DriverSelfTest`.
+- [x] **`"etag": null` from an adapter is bound as a value** (`driver/DriveRunner.java:120`), so the PUT goes out
+  without `If-Match` and the client fails `client-put-conditional`. `PROTOCOL.md` 4 says null means absent. → **Done**
+  2026-12-22 (`DriveRunner`): the capture selects nothing, and the drive stops there. `DriverSelfTest`.
+- [x] **`touchstone drive` exits 0 when nothing was tested**: with a misspelt `--rule`, or an adapter whose
+  `configure` fails (`cli/DriveCommand.java:112`). `docs/cli.md` says 2 is "no verdict". → **Done** 2026-12-22
+  (D-0148; `DriveCommand`, `Driver.Report.nothingTested`, docs/cli.md): exit 2, with the reason. `DriveCommandTest`.
+- [x] **A mistyped directory counts as empty** *(read)*. `coverage --definitions typo` reports 0 covered and exits 0
   (`cli/CoverageCommand.java:64`), which `CoverageCommandTest` relies on; `run --catalog typo` skips the requirement
-  check (`cli/RunCommand.java:125`). Fix: exit 2.
-- [ ] **In a proxy session `lostCreateResponse` is spent on a POST the server refused** (`ProxySession.java:291`).
-  `OBSERVATION.md` 6.2 says a POST that creates.
+  check (`cli/RunCommand.java:125`). Fix: exit 2. → **Done** 2026-12-22 (D-0148; `RunCommand`, `CoverageCommand`):
+  exit 2, and so for a catalog directory that holds no requirement. `RunCommandTest`, `CoverageCommandTest`.
+- [x] **In a proxy session `lostCreateResponse` is spent on a POST the server refused** (`ProxySession.java:291`).
+  `OBSERVATION.md` 6.2 says a POST that creates. → **Done** 2026-12-22 (D-0148; `ProxySession`, OBSERVATION.md 11): it
+  waits for a POST the server answers with 201. `ProxyRulesSelfTest`.
 
 ### Reports and redaction
 
-- [ ] **Response headers are redacted by name only.** A JWT in a `WWW-Authenticate` description, or `?access_token=`
+- [x] **Response headers are redacted by name only.** A JWT in a `WWW-Authenticate` description, or `?access_token=`
   in a `Location`, stays in the trace (`core/results/Redaction.java:59`; DESIGN.md 7.2). Fix: scrub the values as
-  bodies are scrubbed.
+  bodies are scrubbed. → **Done** 2026-12-22 (`Redaction`): the values of headers, of the checks on them, and of the
+  reasons that quote them are scrubbed for credential parameters and JWTs, and so is a JWT in the request URL. Two
+  more in the same place: a quote inside a credential member no longer ends its redaction, and a body made to be slow
+  to redact is not. Not caught: an opaque token in a header, outside a named parameter. `RedactionTest`.
 - [ ] **A binary body makes `junit.xml` invalid.** `core/report/JUnitXmlReport.java:77` keeps characters XML forbids.
   The client service's JUnit uses the same code.
 - [ ] **A DEL character (U+007F) in a body stops the PDF**, and with it the run's exit: `core/report/PdfReport.java`
   `wa()` keeps it, PDFBox refuses it, and `Reports.writeAll` throws. The CLI then exits 2 for a finished run, and the
   MCP server drops the run's result *(both read)*. Fix: drop it, and let no single report format fail the others.
-- [ ] **A registry that does not parse prints its secrets.** The YAML parser quotes the line, so an unclosed quote on
+- [x] **A registry that does not parse prints its secrets.** The YAML parser quotes the line, so an unclosed quote on
   a `token.alice` line puts the token in the MCP tool's error, and *(read)* in the CLI's stderr and the adapter
-  registry's (`core/exec/TargetRegistry.java:47`). Fix: report only the file, line and column.
+  registry's (`core/exec/TargetRegistry.java:47`). Fix: report only the file, line and column. → **Done** 2026-12-22
+  (`RegistryFile`, for both registries): the error names the file and the place, and neither the line nor the
+  exception that quotes it. `TargetRegistryTest`, `AdapterRegistryTest`.
 
 ### The MCP server
 
 - [ ] **A failed run is "still running", with no reason.** `RunJob.error()` has no reader: `get_run` says FAILED and
   not why, and `get_failures` says to poll until COMPLETE, for ever (`mcp/tool/RunTools.java:262`).
+- [ ] **A catalog or definitions directory that is not there counts as empty here too** (`mcp/config/Catalog.java`,
+  `mcp/definitions/TestDefinitions.java`): the server starts, and runs without checking the requirement IRIs. The CLI
+  refuses since D-0148; the MCP server documents an unset one, so tell unset from mistyped.
 - [ ] **`run_one` and `get_trace` leave out the test's reason**, so an inapplicable test comes back with no steps and
   no explanation (`mcp/dto/Dtos.java`, `TraceDto`).
 - [ ] **Stopping the server abandons its runs.** On SIGTERM the run root stays on the target and no report is written

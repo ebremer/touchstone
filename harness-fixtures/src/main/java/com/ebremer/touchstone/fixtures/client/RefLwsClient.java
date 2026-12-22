@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.ebremer.touchstone.fixtures.Refs;
 import com.ebremer.touchstone.fixtures.client.RefHttp.Reply;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -278,15 +279,15 @@ public final class RefLwsClient {
         Reply root = send("GET", storage, alice, null, null, LWS_JSON, Map.of());
         JsonNode items = root.status() == 200 ? json.readTree(root.body()).path("items") : json.createArrayNode();
         if (!items.isEmpty()) {
-            send("GET", root.url().resolve(items.get(0).path("id").asText()), alice, null, null, null, Map.of());
+            send("GET", Refs.resolve(root.url(), items.get(0).path("id").asText()), alice, null, null, null, Map.of());
         }
         tasks.start("client-token-after-metadata-check");
         if (items.size() > 1) {
-            send("GET", root.url().resolve(items.get(1).path("id").asText()), alice, null, null, null, Map.of());
+            send("GET", Refs.resolve(root.url(), items.get(1).path("id").asText()), alice, null, null, null, Map.of());
         }
         if (items.size() > 2) {
             tasks.start("client-token-after-metadata-origin-check");
-            send("GET", root.url().resolve(items.get(2).path("id").asText()), alice, null, null, null, Map.of());
+            send("GET", Refs.resolve(root.url(), items.get(2).path("id").asText()), alice, null, null, null, Map.of());
         }
 
         // The storage description names the services.

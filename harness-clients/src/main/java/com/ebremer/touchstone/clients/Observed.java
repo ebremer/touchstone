@@ -6,8 +6,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.StreamReadFeature;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 
 /**
  * An exchange as client rules see it (OBSERVATION.md section 3): the request redacted as in the
@@ -20,7 +24,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 record Observed(long seq, String method, String url, Map<String, List<String>> requestHeaders, byte[] body,
                 int status, Exchange.Annotations annotations) {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    /** Strict, as for a server's bodies (EXECUTION.md section 7.8): nothing after the value, no member twice. */
+    private static final ObjectMapper JSON = JsonMapper.builder(JsonFactory.builder()
+            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
 
     /** A request header's field lines, by name, case-insensitively. */
     List<String> header(String name) {
@@ -71,11 +78,8 @@ record Observed(long seq, String method, String url, Map<String, List<String>> r
     }
 
     URI uri() {
-        try {
-            return new URI(url);
-        } catch (Exception e) {
-            return URI.create("about:invalid");
-        }
+        URI uri = Recorder.parse(url);
+        return uri == null ? URI.create("about:invalid") : uri;
     }
 
     /** The request URL without its fragment, as {@code sameTarget} compares it. */

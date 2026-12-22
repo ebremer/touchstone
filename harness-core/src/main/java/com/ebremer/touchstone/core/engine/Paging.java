@@ -73,9 +73,16 @@ final class Paging {
                 return new Read(pages, null, AssertionResult.failed("page " + number,
                         "a rel=next link to a page not read yet", "rel=next names " + next + ", already read"), null);
             }
+            URI page;
+            try {
+                page = URI.create(next);
+            } catch (IllegalArgumentException e) {
+                return new Read(pages, null, AssertionResult.failed("page " + number, "a rel=next link to a page",
+                        "rel=next names " + next + ", which is not a URL"), null);
+            }
             Map<String, String> authorization;
             try {
-                authorization = scope.authorization(identity, URI.create(next));
+                authorization = scope.authorization(identity, page);
             } catch (Unresolvable e) {
                 return new Read(pages, null, null, "page " + number + " was not read: " + e.getMessage());
             }
@@ -84,20 +91,20 @@ final class Paging {
                 headers.add(Http.header("Accept", accept));
             }
             authorization.forEach((k, v) -> headers.add(Http.header(k, v)));
-            Req get = new Req("GET", URI.create(next), List.copyOf(headers), null, null);
+            Req get = new Req("GET", page, List.copyOf(headers), null, null);
             Resp resp = scope.run().send(get);
             pages.add(new Page(get, resp));
             if (RateLimits.isRefusal(resp.status())) {
                 return new Read(pages, null, null, "page " + number + " (" + next + ") answered " + resp.status()
                         + " even after waiting as asked (EXECUTION.md section 4.5)");
             }
-            JsonNode page = resp.status() == 200 ? object(resp) : null;
-            if (page == null || !page.path("items").isArray()) {
+            JsonNode body = resp.status() == 200 ? object(resp) : null;
+            if (body == null || !body.path("items").isArray()) {
                 return new Read(pages, null, AssertionResult.failed("page " + number,
                         "200 with a JSON object whose items is an array",
-                        resp.status() + (page == null ? " without a JSON object" : " without an items array")), null);
+                        resp.status() + (body == null ? " without a JSON object" : " without an items array")), null);
             }
-            for (JsonNode item : page.get("items")) {
+            for (JsonNode item : body.get("items")) {
                 items.add(resolved(item, get.uri()));
             }
             base = get.uri();
@@ -117,13 +124,9 @@ final class Paging {
         if (!item.isObject() || !item.path("id").isTextual()) {
             return item;
         }
-        try {
-            ObjectNode copy = ((ObjectNode) item).deepCopy();
-            copy.put("id", page.resolve(item.get("id").asText()).toString());
-            return copy;
-        } catch (IllegalArgumentException e) {
-            return item;
-        }
+        ObjectNode copy = ((ObjectNode) item).deepCopy();
+        copy.put("id", LinkValues.resolve(page, item.get("id").asText()));
+        return copy;
     }
 
     /** The target of the response's first {@code rel="next"} link, resolved against its URL, or null. */

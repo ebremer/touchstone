@@ -104,7 +104,8 @@ final class RunSession implements AutoCloseable {
         this.runId = runId;
         long seconds = Long.parseLong(target.properties().getOrDefault("timeout", "30"));
         this.tracing = tracing;
-        this.http = new Http(Duration.ofSeconds(seconds), tracing);
+        long maxBody = Long.parseLong(target.properties().getOrDefault("maxBody", String.valueOf(Http.DEFAULT_MAX_BODY_MIB)));
+        this.http = new Http(Duration.ofSeconds(seconds), maxBody << 20, tracing);
         this.rateLimits = RateLimits.forTarget(target);
         this.adapter = ProvisioningAdapters.forTarget(target);
         this.reach = new Reach(target);
@@ -233,7 +234,7 @@ final class RunSession implements AutoCloseable {
         String where = "POST " + parent + " as alice answered 201 with Location " + location + ", ";
         URI created;
         try {
-            created = parent.resolve(location);
+            created = References.resolve(parent, location);
         } catch (IllegalArgumentException e) {
             return new Created(null, Http.trace(req, resp), where + "which is not a URL");
         }
@@ -433,7 +434,9 @@ final class RunSession implements AutoCloseable {
      * since 0.20.0): as alice, with {@code application/cid} alone and no fallback, as the
      * precondition steps it replaced read it. Computed on first use and kept for the run, like a
      * derived variable. {@code body} is null when the answer is not a 200 whose body is a JSON
-     * object, and {@code problem} then says why: such a storage advertises nothing.
+     * object, and {@code problem} then says why: such a storage advertises nothing. A 429 or 503
+     * that waiting did not overcome is no answer, so what the storage advertises is then unknown, and
+     * the tests that ask cannot tell (section 4.5, D-0144).
      */
     record AdvertisedDescription(String url, JsonNode body, String problem) {
     }
@@ -443,6 +446,11 @@ final class RunSession implements AutoCloseable {
         return derive("storage.description.advertised", () -> {
             Resp resp = fetch("the storage description", get(URI.create(storage), MediaTypes.STORAGE_DESCRIPTION,
                     scope.authorization("alice", URI.create(storage))));
+            if (RateLimits.isRefusal(resp.status())) {
+                throw Unresolvable.cantTell("the storage description at " + storage + " answered " + resp.status()
+                        + " even after waiting as asked, so what the storage advertises is unknown"
+                        + " (EXECUTION.md section 4.5)");
+            }
             if (resp.status() != 200) {
                 return new AdvertisedDescription(storage, null,
                         "answered " + resp.status() + " to Accept: " + MediaTypes.STORAGE_DESCRIPTION);
@@ -544,7 +552,12 @@ final class RunSession implements AutoCloseable {
                 JsonNode endpoint = s.path("serviceEndpoint");
                 String value = endpoint.isTextual() ? endpoint.asText() : endpoint.path("id").asText(null);
                 if (value != null) {
-                    return storage.resolve(value).toString();
+                    try {
+                        return References.resolve(storage, value).toString();
+                    } catch (IllegalArgumentException e) {
+                        throw Unresolvable.cantTell("the storage description at " + storage + " gives its " + type
+                                + " the serviceEndpoint " + value + ", which is not a URL");
+                    }
                 }
             }
         }
@@ -756,7 +769,7 @@ final class RunSession implements AutoCloseable {
             URI member;
             String leftAlone;
             try {
-                member = container.resolve(id);
+                member = References.resolve(container, id);
                 leftAlone = leftAlone(member, container, auth);
             } catch (IllegalArgumentException e) {
                 member = null;

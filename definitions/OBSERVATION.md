@@ -81,7 +81,8 @@ credential.
 inbox a client named, in a subscription or an access grant, and the inbox's answer. Its role is
 `delivery` and it has no `server`; its URL is the inbox's, `statusCode` is the inbox's status,
 and the body judged is the session's. When nothing answered, because the outbound guard refused
-the inbox (CLIENT-TESTING.md section 8.3) or the connection failed, its status is 0, which no
+the inbox (CLIENT-TESTING.md section 8.3), the connection failed, or the driver's inbox got no
+verdict from the client it drives (section 12), its status is 0, which no
 `statusCode` matches. The recorder computes for it only `deliverySignature` and `fault`.
 
 Two kinds of exchange stay in the log but are never trials:
@@ -264,14 +265,16 @@ it was told. And the token's `resource` is that URL (section 5.2.5.1), which the
 server maps to its realm.
 
 The recorder keeps, for each URL of the session that drew a 401 with a Bearer challenge naming
-protected resource metadata, whether the checks pass for it; and the URLs that drew one since the
-previous token request. It knows the protected resource metadata the session serves, which names
+protected resource metadata, whether the checks pass for it; and each such 401 that no token request
+has answered yet. A token request answers one 401 of the URL its `resource` names, and no other: a
+client with several requests in flight draws several, and asks for a token for each in its own time
+(D-0145). It knows the protected resource metadata the session serves, which names
 the URL requested for every URL but the second decoy's, whose names the storage root (D-0119). The
 third decoy's 401 names its metadata on the second origin, so for it the first check alone fails
-(D-0126). `discoveryValid` is true when the request's `resource` drew a 401 since the previous token
-request and the checks pass for it; false when they fail, or when it drew none since then, as a
-storage a client still asks a token for, as the drafts before 15 December 2026 had it, has not; and
-absent when no URL drew a 401 since the previous token request.
+(D-0126). `discoveryValid` is true when the request's `resource` drew a 401 still unanswered and the
+checks pass for it; false when they fail, or when it drew none and some other URL has drawn one since
+the previous token request, as for a storage a client still asks a token for, as the drafts before
+15 December 2026 had it; and absent when neither did, as when a client renews a token on its own.
 
 From the drafts of 19 October to 14 December 2026 (D-0100 to D-0129) the `resource` was the storage
 the 401's `Link` named (rel `https://www.w3.org/ns/lws#storage`), and a third check asked that the
@@ -658,7 +661,8 @@ The identity is the `sub` of the access token, if it is a JWT and the server did
 **Four faults, injected by the proxy.** The proxy injects them without the server:
 - `methodNotAllowed`: a PUT to a linkset whose `Allow` listed PUT is answered with 405, and
   `Allow` without PUT;
-- `lostCreateResponse`: a POST to a container is forwarded, and its answer replaced with 503;
+- `lostCreateResponse`: a POST to a container is forwarded, and, if the server answers 201, that
+  answer is replaced with 503; a POST the server refused created nothing, and leaves the fault armed;
 - `pageGone`: a GET of a `searchPage` is answered with 410;
 - `tokenExpired`: a storage request carrying a token is answered with 401, the parameters of the
   server's last Bearer challenge (its `resource_metadata`, or the realm and `as_uri` of a server
@@ -758,7 +762,9 @@ pages, not retrying a lost create, not repeating a refused PUT, and the discover
 selects nothing. A drive that stops leaves its rule's outcome to the traffic, as always: the
 driver notes beside the rule where its drive stopped and why (the step, the error's kind and
 status), and the note never decides anything. A drive that needs an operation the client's hello
-does not list never starts, and the note says which.
+does not list never starts, and the note says which. A drive during which `verify_notification`
+ended in anything but a result or a `verification` error counts as stopped: the client gave no
+verdict on that notification, so its delivery has no answer, and no rule is tried by it (D-0147).
 
 **Running.** For a driven session, the driver:
 1. starts the client's adapter, takes its hello, and names the session's client under test after
@@ -768,7 +774,9 @@ does not list never starts, and the note says which.
 3. for each rule in scope, in manifest order: configures the client as in 2 again if the previous
    drive reconfigured it, creates `drive.container` through the client, runs the drive, and waits
    until the session has no notification awaiting an inbox's answer, so that a fault a drive arms
-   applies to that drive's own traffic;
+   applies to that drive's own traffic. A client configured with `bearer` is configured again
+   before every drive, with a new token: it cannot get one itself, and the session may have
+   refused the last (`tokenExpired`, section 6.2);
 4. stops the adapter with `shutdown`, and reads the results.
 
 Every exchange of a driven session is judged by every rule, its setup included, so most passive

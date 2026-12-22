@@ -122,9 +122,16 @@ final class RunCommand implements Callable<Integer> {
         // are what the EARL report and the coverage matrix are built from. A test citing one
         // that resolves to nothing is refused by the lint, before the target is asked anything
         // (D-0039).
-        List<Requirement> catalog = Files.isDirectory(catalogDir) ? CatalogRepository.load(catalogDir) : List.of();
-        Set<String> catalogIris = catalog.isEmpty() ? null
-                : catalog.stream().map(Requirement::iri).collect(Collectors.toSet());
+        if (!Files.isDirectory(catalogDir)) {
+            err.println("catalog directory not found: " + catalogDir);
+            return TouchstoneCli.HARNESS_ERROR;
+        }
+        List<Requirement> catalog = CatalogRepository.load(catalogDir);
+        if (catalog.isEmpty()) {
+            err.println("no requirements in the catalog directory: " + catalogDir);
+            return TouchstoneCli.HARNESS_ERROR;
+        }
+        Set<String> catalogIris = catalog.stream().map(Requirement::iri).collect(Collectors.toSet());
         Definitions definitions;
         try {
             definitions = DefinitionLoader.load(definitionsDir, catalogIris);

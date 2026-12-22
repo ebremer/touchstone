@@ -124,7 +124,9 @@ it:
 
 - **Headers:** the values of `Authorization`, `Proxy-Authorization`, `Cookie`,
   `Set-Cookie`, `DPoP`, `DPoP-Nonce`, `X-API-Key`, `API-Key`, `Authentication-Info` and
-  `Proxy-Authenticate` are replaced with `[REDACTED]`. `WWW-Authenticate` is kept: it is
+  `Proxy-Authenticate` are replaced with `[REDACTED]`. In every other header, a credential in a
+  URL's query, such as `?access_token=` in a `Location`, and any JWT are. The rest of
+  `WWW-Authenticate` is kept: it is
   the evidence a 401 test exists to capture.
 - **Credential parameters** are replaced wherever they appear: as a JSON member, a form
   field or a query parameter. The names covered are `access_token`, `refresh_token`,

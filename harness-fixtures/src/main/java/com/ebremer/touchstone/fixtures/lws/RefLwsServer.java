@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
+import com.ebremer.touchstone.fixtures.Refs;
 import com.ebremer.touchstone.fixtures.as.RefAuthorizationServer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -1787,7 +1788,7 @@ public final class RefLwsServer implements AutoCloseable {
                 int hash = base.indexOf('#');
                 return (hash < 0 ? base : base.substring(0, hash)) + iri;
             }
-            return URI.create(base).resolve(iri).toString();
+            return Refs.resolve(URI.create(base), iri).toString();
         }
 
         /** A Turtle string with its escapes undone (Turtle 1.1 section 6.4); any other escape is an error. */
@@ -3415,7 +3416,7 @@ public final class RefLwsServer implements AutoCloseable {
                                 }
                                 String resolved;
                                 try {
-                                    resolved = URI.create(uri).resolve(href).toString();
+                                    resolved = Refs.resolve(URI.create(uri), href).toString();
                                 } catch (IllegalArgumentException e) {
                                     continue;
                                 }
@@ -3767,7 +3768,7 @@ public final class RefLwsServer implements AutoCloseable {
                 while (a.find()) {
                     java.util.regex.Matcher iri = java.util.regex.Pattern.compile("<([^>\\s]*)>").matcher(a.group(1));
                     while (iri.find()) {
-                        types.add(URI.create(uri).resolve(iri.group(1)).toString());
+                        types.add(Refs.resolve(URI.create(uri), iri.group(1)).toString());
                     }
                 }
             }
@@ -3794,7 +3795,7 @@ public final class RefLwsServer implements AutoCloseable {
                     String key = r.contains(":") ? r : r.toLowerCase(Locale.ROOT);
                     if (!STRUCTURAL_RELATIONS.contains(key)) {
                         out.computeIfAbsent(key, k -> new LinkedHashSet<>())
-                                .add(URI.create(uri).resolve(link.group(1)).toString());
+                                .add(Refs.resolve(URI.create(uri), link.group(1)).toString());
                     }
                 }
             }
@@ -3811,7 +3812,7 @@ public final class RefLwsServer implements AutoCloseable {
             String key = rel.contains(":") ? rel : rel.toLowerCase(Locale.ROOT);
             if (STRUCTURAL_RELATIONS.contains(key)) {
                 if (key.equals("up") && node.parent != null && broken(Defect.STRUCTURAL_RELATIONS_INDEXED)) {
-                    return Set.of(URI.create(uri).resolve(node.parent).toString());
+                    return Set.of(Refs.resolve(URI.create(uri), node.parent).toString());
                 }
                 return Set.of();
             }
@@ -3829,7 +3830,7 @@ public final class RefLwsServer implements AutoCloseable {
                             for (JsonNode target : f.getValue()) {
                                 if (target.hasNonNull("href")) {
                                     try {
-                                        out.add(URI.create(uri).resolve(target.get("href").asText()).toString());
+                                        out.add(Refs.resolve(URI.create(uri), target.get("href").asText()).toString());
                                     } catch (IllegalArgumentException e) {
                                         // a linkset may hold a target that is no URI; it matches nothing
                                     }

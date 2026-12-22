@@ -4,6 +4,8 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,7 +19,7 @@ class CoverageCommandTest {
     Path tmp;
 
     @Test
-    void reportsZeroCoverageOverEmptyTestSet() throws Exception {
+    void reportsZeroCoverageOfACatalogNoTestCites() throws Exception {
         Files.writeString(tmp.resolve("mini.ttl"), """
                 @prefix touchstone: <https://example.org/touchstone/vocab#> .
                 @prefix req: <https://example.org/touchstone/req/test-module/> .
@@ -45,8 +47,9 @@ class CoverageCommandTest {
         StringWriter out = new StringWriter();
         CommandLine cmd = new CommandLine(new TouchstoneCli());
         cmd.setOut(new PrintWriter(out));
+        cmd.setErr(new PrintWriter(new StringWriter()));
 
-        int exit = cmd.execute("coverage", "--catalog", tmp.toString());
+        int exit = cmd.execute("coverage", "--catalog", tmp.toString(), "--definitions", "../definitions");
 
         assertThat(exit).isZero();
         assertThat(out.toString())
@@ -69,8 +72,25 @@ class CoverageCommandTest {
         cmd.setOut(new PrintWriter(out));
         cmd.setErr(new PrintWriter(out));
 
-        int exit = cmd.execute("coverage", "--catalog", tmp.toString());
+        int exit = cmd.execute("coverage", "--catalog", tmp.toString(), "--definitions", "../definitions");
 
         assertThat(exit).isEqualTo(2);
+    }
+
+    @Test
+    void aMistypedDirectoryIsNotAnEmptyOne() {
+        for (List<String> args : List.of(List.of("--catalog", "../catalog", "--definitions", tmp.resolve("typo").toString()),
+                List.of("--catalog", tmp.resolve("typo").toString(), "--definitions", "../definitions"))) {
+            StringWriter out = new StringWriter();
+            StringWriter err = new StringWriter();
+            CommandLine cmd = new CommandLine(new TouchstoneCli());
+            cmd.setOut(new PrintWriter(out));
+            cmd.setErr(new PrintWriter(err));
+            List<String> line = new ArrayList<>(List.of("coverage"));
+            line.addAll(args);
+            assertThat(cmd.execute(line.toArray(String[]::new))).isEqualTo(TouchstoneCli.HARNESS_ERROR);
+            assertThat(err.toString()).contains("directory not found: " + tmp.resolve("typo"));
+            assertThat(out.toString()).isEmpty();
+        }
     }
 }

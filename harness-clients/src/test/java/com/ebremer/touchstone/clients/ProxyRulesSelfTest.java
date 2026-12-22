@@ -283,6 +283,86 @@ class ProxyRulesSelfTest {
     }
 
     /**
+     * A POST the server refuses creates nothing, so there is no answer to lose: the fault waits for one
+     * that creates (OBSERVATION.md section 11). The queries are ones {@link URI} refuses.
+     */
+    @Test
+    void aRefusedCreateLeavesTheLostAnswerForTheNextOne() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger posts = new java.util.concurrent.atomic.AtomicInteger();
+        com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", backendPort), 0);
+        server.createContext("/", x -> {
+            x.getRequestBody().readAllBytes();
+            boolean post = x.getRequestMethod().equals("POST");
+            boolean created = post && posts.incrementAndGet() > 1;
+            if (created) {
+                x.getResponseHeaders().add("Location", x.getRequestURI().getPath() + "made");
+            }
+            x.getResponseHeaders().add("Link", "<https://www.w3.org/ns/lws#Container>; rel=\"type\"");
+            x.sendResponseHeaders(!post ? 200 : created ? 201 : 415, -1);
+            x.close();
+        });
+        server.start();
+        JsonNode session = JSON.readTree(start("{\"proxy\": \"ref\"}").body());
+        try {
+            String storage = session.get("storage").asText();
+            String api = session.get("api").asText();
+            String key = session.get("key").asText();
+            HTTP.send(HttpRequest.newBuilder(URI.create(storage)).build(), HttpResponse.BodyHandlers.discarding());
+            assertThat(post(api + "/faults/lostCreateResponse", key).statusCode()).isEqualTo(204);
+            java.util.List<Integer> statuses = new java.util.ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                statuses.add(HTTP.send(HttpRequest.newBuilder(URI.create(storage)).header("Content-Type", "text/plain")
+                        .POST(HttpRequest.BodyPublishers.ofString("a")).build(), HttpResponse.BodyHandlers.discarding()).statusCode());
+            }
+            assertThat(statuses).containsExactly(415, 503, 201);
+            JsonNode log = JSON.readTree(HTTP.send(HttpRequest.newBuilder(URI.create(api + "/exchanges"))
+                    .header("Authorization", "Bearer " + key).build(), HttpResponse.BodyHandlers.ofString()).body());
+            java.util.List<String> faults = new java.util.ArrayList<>();
+            log.get("exchanges").forEach(x -> faults.add(x.at("/annotations/fault").asText("")));
+            assertThat(faults).containsExactly("", "", "lostCreateResponse", "");
+        } finally {
+            end(session);
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void aUrlThatIsNotAUriIsForwardedAndRecorded() throws Exception {
+        java.util.List<String> seen = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", backendPort), 0);
+        server.createContext("/", x -> {
+            seen.add(x.getRequestURI().getRawQuery());
+            x.sendResponseHeaders(204, -1);
+            x.close();
+        });
+        server.start();
+        JsonNode session = JSON.readTree(start("{\"proxy\": \"ref\"}").body());
+        try {
+            URI storage = URI.create(session.get("storage").asText());
+            for (String query : java.util.List.of("q={x}", "a|b", "p=%zz")) {
+                try (java.net.Socket socket = new java.net.Socket(storage.getHost(), storage.getPort())) {
+                    socket.setSoTimeout(10_000);
+                    socket.getOutputStream().write(("GET " + storage.getPath() + "?" + query + " HTTP/1.1\r\nHost: "
+                            + storage.getAuthority() + "\r\nConnection: close\r\n\r\n").getBytes());
+                    assertThat(new String(socket.getInputStream().readAllBytes())).as(query).startsWith("HTTP/1.1 204");
+                }
+            }
+            JsonNode log = JSON.readTree(HTTP.send(HttpRequest.newBuilder(URI.create(session.get("api").asText() + "/exchanges"))
+                    .header("Authorization", "Bearer " + session.get("key").asText()).build(),
+                    HttpResponse.BodyHandlers.ofString()).body());
+            java.util.List<String> urls = new java.util.ArrayList<>();
+            log.get("exchanges").forEach(x -> urls.add(x.get("status").asInt() + " " + x.get("url").asText()));
+            assertThat(urls).containsExactly("204 " + storage + "?q={x}", "204 " + storage + "?a|b", "204 " + storage + "?p=%zz");
+            assertThat(seen).containsExactly("q=%7Bx%7D", "a%7Cb", "p=%25zz");
+        } finally {
+            end(session);
+            server.stop(0);
+        }
+    }
+
+    /**
      * Runs a client through the proxy, in a proxy session of its own, against a fresh reference
      * server owned by the session's alice, and returns the session's results. alice authenticates
      * with credentials she signs, bob with an OpenID sign-in at the session's provider: the server's

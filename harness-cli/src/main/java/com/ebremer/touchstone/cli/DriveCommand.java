@@ -96,6 +96,12 @@ final class DriveCommand implements Callable<Integer> {
             err.println(TouchstoneCli.describe(e));
             return TouchstoneCli.HARNESS_ERROR;
         }
+        for (String rule : rules == null ? Set.<String>of() : rules) {
+            if (clientRules.find(rule).isEmpty()) {
+                err.println("no rule is named " + rule);
+                return TouchstoneCli.HARNESS_ERROR;
+            }
+        }
         Path dir = out != null ? out : Path.of("runs", "clients",
                 DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(Instant.now()) + "-" + client);
         Driver.Options options = new Driver.Options(areas == null ? Driver.AREAS : areas, rules,
@@ -109,7 +115,15 @@ final class DriveCommand implements Callable<Integer> {
         }
         write(dir, report);
         print(spec.commandLine().getOut(), report, dir);
-        return report.mustFailed() ? 1 : 0;
+        if (report.mustFailed()) {
+            return 1;
+        }
+        String nothing = report.nothingTested();
+        if (nothing != null) {
+            err.println("nothing was tested, so there is no verdict: " + nothing);
+            return TouchstoneCli.HARNESS_ERROR;
+        }
+        return 0;
     }
 
     private static void write(Path dir, Driver.Report report) throws IOException {

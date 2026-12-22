@@ -82,14 +82,23 @@ final class TestExecution {
         } catch (Unresolvable e) {
             outcome = e.outcome();
             reason = e.getMessage();
-        } catch (RuntimeException e) {
-            outcome = Outcome.CANT_TELL;
-            reason = "the engine failed: " + e;
-            LOG.warn("test {} ended with an engine error", test.id(), e);
+        } catch (RuntimeException | Error e) {
+            // An Error too, such as a StackOverflowError: what one server answer does to the engine
+            // must cost the test that met it, never the run and the results of every other test.
+            engineFailed(e);
         } finally {
-            cleanup();
+            try {
+                cleanup();
+            } catch (RuntimeException | Error e) {
+                LOG.warn("test {}: cleaning up ended with an engine error", test.id(), e);
+            }
         }
         return result(outcome, reason, start);
+    }
+
+    private void engineFailed(Throwable e) {
+        end(Outcome.CANT_TELL, "the engine failed: " + e);
+        LOG.warn("test {} ended with an engine error", test.id(), e);
     }
 
     /** Runs part of the test in a span of its own, which says what came of it; false when the test ends with it. */
@@ -103,7 +112,7 @@ final class TestExecution {
             } catch (Unresolvable e) {
                 span.result(e.outcome(), e.getMessage(), steps.subList(before, steps.size()));
                 throw e;
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | Error e) {
                 span.failed(e);
                 throw e;
             }
@@ -217,7 +226,7 @@ final class TestExecution {
         URI created = null;
         String refusal;
         try {
-            created = parent.resolve(location);
+            created = References.resolve(parent, location);
             refusal = run.reach().refusal(created, parent);
         } catch (IllegalArgumentException e) {
             refusal = "it is not a URL";
@@ -302,8 +311,17 @@ final class TestExecution {
                 end(RateLimits.isRefusal(resp.status()) ? Outcome.CANT_TELL : Outcome.INAPPLICABLE, label + ": " + why);
                 return false;
             }
+            URI granted;
+            try {
+                granted = References.resolve(URI.create(service), location);
+            } catch (IllegalArgumentException e) {
+                String why = "the access grant service answered 201 with Location " + location + ", which is not a URL";
+                steps.add(new StepResult(label, Http.trace(req, resp), List.of(), why));
+                end(Outcome.CANT_TELL, label + ": " + why);
+                return false;
+            }
             steps.add(new StepResult(label, Http.trace(req, resp), List.of(), null));
-            cleanups.push(new Cleanup(URI.create(service).resolve(location), "alice", URI.create(service)));
+            cleanups.push(new Cleanup(granted, "alice", URI.create(service)));
         }
         return true;
     }
@@ -417,6 +435,12 @@ final class TestExecution {
                 record(label, sent);
                 steps.add(new StepResult(label, Http.trace(req, resp), List.of(), e.getMessage()));
                 end(e.outcome(), "step '" + step.label() + "': " + e.getMessage());
+                return false;
+            } catch (RuntimeException | Error e) {
+                // The report has to show the answer the engine could not judge.
+                record(label, sent);
+                steps.add(new StepResult(label, Http.trace(req, resp), List.of(), "the engine failed: " + e));
+                engineFailed(e);
                 return false;
             }
             if (!evaluation.passed() && step.polls() && System.nanoTime() < deadline) {

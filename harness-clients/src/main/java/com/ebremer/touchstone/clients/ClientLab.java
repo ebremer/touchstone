@@ -1211,7 +1211,12 @@ public final class ClientLab implements AutoCloseable {
                 responseText = Redaction.credentialAnswer(responseText);
             }
             // The ledger learns from the whole answer; the log keeps the first part of it.
-            session.recorder.learn(url, role, status, responseHeaders, responseText);
+            try {
+                session.recorder.learn(url, role, status, responseHeaders, responseText);
+            } catch (RuntimeException e) {
+                // The answer is about to go out: what the ledger makes of it must not keep it from the log.
+                LOG.warn("the ledger could not read an answer to {}", request.getMethod(), e);
+            }
             Object subject = request.getAttribute(RefLwsServer.SUBJECT_ATTRIBUTE);
             String method = request.getMethod();
             String essence = essence(requestType);

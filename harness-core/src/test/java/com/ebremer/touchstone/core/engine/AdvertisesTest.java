@@ -108,6 +108,17 @@ class AdvertisesTest {
         assertThat(container.reason()).contains("advertises no service of type TypeSearchService");
     }
 
+    /** A storage that would not answer for now has not said what it advertises (D-0144). */
+    @Test
+    void aRefusedDescriptionIsUnknownNotEmpty() throws Exception {
+        for (int status : new int[] {429, 503}) {
+            TestResult result = run(new Storage(status, ""), """
+                    {"advertises": {"service": ["TypeSearchService"]}}""");
+            assertThat(result.outcome()).as("%s", status).isEqualTo(Outcome.CANT_TELL);
+            assertThat(result.reason()).contains("answered " + status).contains("what the storage advertises is unknown");
+        }
+    }
+
     @Test
     void theDeclarationIsCheckedAgainstAnArrayOnly() {
         RunSession.AdvertisedDescription single = description("""

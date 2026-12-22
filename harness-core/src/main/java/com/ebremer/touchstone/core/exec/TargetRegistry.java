@@ -1,9 +1,6 @@
 package com.ebremer.touchstone.core.exec;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.net.URI;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -12,8 +9,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
 /**
  * Loads the out-of-band target registry (targets.yaml):
@@ -41,12 +36,7 @@ public final class TargetRegistry {
     }
 
     public static TargetRegistry load(Path file) {
-        JsonNode root;
-        try {
-            root = new ObjectMapper(new YAMLFactory()).readTree(Files.readString(file));
-        } catch (IOException e) {
-            throw new UncheckedIOException("cannot read target registry " + file, e);
-        }
+        JsonNode root = RegistryFile.read(file, "target registry");
         Map<String, Target> targets = new LinkedHashMap<>();
         JsonNode entries = root.path("targets");
         entries.properties().forEach(entry -> {

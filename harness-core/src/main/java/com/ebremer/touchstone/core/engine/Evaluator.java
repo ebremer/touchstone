@@ -105,7 +105,12 @@ final class Evaluator {
         if (!check(location != null, "Location", "present", location == null ? "absent" : location)) {
             return false;
         }
-        URI resolved = req.uri().resolve(location);
+        URI resolved;
+        try {
+            resolved = References.resolve(req.uri(), location);
+        } catch (IllegalArgumentException e) {
+            return check(false, "Location", "a URI reference", location);
+        }
         scope.bind(l.path("capture").asText(), resolved.toString());
         if (l.path("cleanup").asBoolean(false)) {
             cleanup.add(resolved);
@@ -269,7 +274,13 @@ final class Evaluator {
             if (!check(key != null, "jwt key", "a key in the JWKS for kid " + kid, keys.getKeys().size() + " keys")) {
                 return false;
             }
-            if (!check(Jwts.verify(token, key), "jwt signature", "verifies with " + key.getKeyID(), "does not verify")) {
+            boolean verifies;
+            try {
+                verifies = Jwts.verify(token, key);
+            } catch (UnsupportedOperationException ex) {
+                throw Unresolvable.cantTell("the signature of the token cannot be checked: " + ex.getMessage());
+            }
+            if (!check(verifies, "jwt signature", "verifies with " + key.getKeyID(), "does not verify")) {
                 return false;
             }
         }

@@ -1,6 +1,7 @@
 package com.ebremer.touchstone.clients;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -16,6 +17,7 @@ import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.ebremer.touchstone.core.engine.References;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -82,8 +84,13 @@ final class Recorder {
      * URL, not a storage the 401 links to (D-0130).
      */
     private final Map<String, Boolean> challenged = new ConcurrentHashMap<>();
-    /** The URLs that drew such a 401 since the last token request, in order. */
+    /**
+     * The URL of each such 401 that no token request has named since, in order: a client with several
+     * requests in flight has several, and asks for a token for each in its own time (D-0145).
+     */
     private final java.util.Deque<String> pending = new java.util.concurrent.ConcurrentLinkedDeque<>();
+    /** Whether a URL has drawn such a 401 since the last token request. */
+    private boolean challengedSince;
     /** Whether the protected resource metadata the session serves for a URL names that URL (D-0119). */
     private volatile java.util.function.Predicate<String> metadataNames = url -> true;
 
@@ -174,20 +181,21 @@ final class Recorder {
     }
 
     /**
-     * Whether a token request's {@code resource} is a URL that drew a 401 since the previous token
-     * request, and the discovery checks pass for it (OBSERVATION.md section 4.10): true when it is;
+     * Whether a token request's {@code resource} is a URL that drew a 401 no token request has
+     * answered yet, and the discovery checks pass for it (OBSERVATION.md section 4.10): true when it is;
      * false when its checks fail, or it drew no such 401, as a storage a client still asks for in
-     * the way of the drafts before 15 December 2026 has not; null when no URL has drawn a 401 since
-     * the previous token request. Called once for each token request, which starts the next window.
+     * the way of the drafts before 15 December 2026 has not; null when it drew none and no other URL has
+     * drawn one since the previous token request. Called once for each token request, which answers
+     * one 401 of the URL it names and leaves every other.
      */
     synchronized Boolean discoveryValid(String resource) {
         String key = Objects.requireNonNullElse(withoutFragment(resource), resource);
-        java.util.List<String> window = java.util.List.copyOf(pending);
-        pending.clear();
-        if (window.isEmpty()) {
-            return null;
+        boolean since = challengedSince;
+        challengedSince = false;
+        if (pending.remove(key)) {
+            return challenged.get(key);
         }
-        return window.contains(key) ? challenged.get(key) : Boolean.FALSE;
+        return since ? Boolean.FALSE : null;
     }
 
     /**
@@ -198,7 +206,7 @@ final class Recorder {
      * token is presented.)
      */
     private boolean discoveryChecks(String url, String resourceMetadata) {
-        return resourceMetadata != null && sameOrigin(URI.create(url).resolve(resourceMetadata), parse(url))
+        return resourceMetadata != null && sameOrigin(parse(resolve(url, resourceMetadata)), parse(url))
                 && metadataNames.test(url);
     }
 
@@ -230,7 +238,7 @@ final class Recorder {
                 roles.put(key, role);
             }
         }
-        URI base = URI.create(url);
+        String base = url;
         for (String location : values(headers, "Location")) {
             issue(resolve(base, location), "location");
         }
@@ -257,11 +265,11 @@ final class Recorder {
             Matcher m = AS_URI.matcher(challenge);
             while (m.find()) {
                 String issuer = resolve(base, m.group(1));
-                if (issuer != null) {
+                URI i = parse(issuer);
+                if (i != null) {
                     issue(issuer, "challenge:as_uri");
                     // RFC 8414 section 3.1 derives the metadata URL from the issuer, so a client
                     // that fetches it is following the issuer, not building a URL.
-                    URI i = URI.create(issuer);
                     String path = i.getRawPath() == null ? "" : i.getRawPath();
                     issue(i.resolve("/.well-known/lws-configuration" + path).toString(), "challenge:as_uri");
                 }
@@ -271,7 +279,7 @@ final class Recorder {
                 && room(challenged, key)) {
             challenged.put(key, discoveryChecks(url, resourceMetadata));
             synchronized (this) {
-                pending.remove(key);
+                challengedSince = true;
                 pending.addLast(key);
                 while (pending.size() > 64) {
                     pending.removeFirst();
@@ -405,23 +413,35 @@ final class Recorder {
         return out;
     }
 
-    private static String resolve(URI base, String ref) {
-        try {
-            return base.resolve(ref.trim()).toString();
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+    private static String resolve(String base, String ref) {
+        return References.resolve(base, ref);
     }
 
-    private static URI parse(String url) {
+    /**
+     * {@code url} as a URI, or null when it is none. A client may send what {@link URI} refuses, such as
+     * {@code ?q={x}} or a {@code %} with nothing to decode after it, and the server answers it all the
+     * same: the characters that may not be there are then percent-encoded, so that what the request did
+     * can be judged like any other.
+     */
+    static URI parse(String url) {
         if (url == null) {
             return null;
         }
         try {
             return new URI(url);
-        } catch (Exception e) {
-            return null;
+        } catch (URISyntaxException e) {
+            try {
+                return new URI(encoded(url));
+            } catch (URISyntaxException never) {
+                return null;
+            }
         }
+    }
+
+    private static final Pattern REFUSED = Pattern.compile("%(?![0-9A-Fa-f]{2})|[\\x00-\\x20\\x7F\"<>\\\\^`{|}]");
+
+    private static String encoded(String url) {
+        return REFUSED.matcher(url).replaceAll(m -> String.format("%%%02X", (int) m.group().charAt(0)));
     }
 
     private static String origin(URI u) {

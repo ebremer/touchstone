@@ -1,12 +1,14 @@
 package com.ebremer.touchstone.core.results;
 
 import java.net.URI;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 /**
  * DESIGN.md paragraph 7.2: strip before anything leaves the harness. A trace is copied
@@ -129,7 +131,61 @@ class RedactionTest {
     }
 
     @Test
+    void aCredentialInAResponseHeaderIsBlankedAndTheRestOfItStays() {
+        Map<String, List<String>> out = Redaction.redactHeaders(Map.of(
+                "WWW-Authenticate", List.of("Bearer realm=\"storage\", error_description=\"token " + JWT + " has expired\""),
+                "Location", List.of("https://sut.example/n?access_token=SECRET&v=1", "/cb#id_token=SECRET"),
+                "Link", List.of("</p2?token=SECRET>; rel=\"next\", </>; rel=\"up\""),
+                "X-Trace", List.of("status code=5, no token=here")));
+
+        assertThat(out.get("WWW-Authenticate"))
+                .containsExactly("Bearer realm=\"storage\", error_description=\"token [REDACTED] has expired\"");
+        assertThat(out.get("Location"))
+                .containsExactly("https://sut.example/n?access_token=[REDACTED]&v=1", "/cb#id_token=[REDACTED]");
+        assertThat(out.get("Link")).containsExactly("</p2?token=[REDACTED]>; rel=\"next\", </>; rel=\"up\"");
+        assertThat(out.get("X-Trace")).containsExactly("status code=5, no token=here");
+    }
+
+    /** What a check saw, and the sentence that says why a test ended, quote the server too. */
+    @Test
+    void aResultThatQuotesAHeaderIsBlankedLikeIt() {
+        assertThat(AssertionResult.ok("Location", "present", "/n?access_token=SECRET").actual())
+                .isEqualTo("/n?access_token=[REDACTED]");
+        String reason = "POST answered 201 with Location /n?access_token=SECRET, which is " + JWT;
+        assertThat(new StepResult("s", null, List.of(), reason).error()).doesNotContain("SECRET", "eyJ").contains("201");
+        assertThat(new TestResult("t", "t", "MUST", List.of(), Outcome.CANT_TELL, List.of(), 0, reason).reason())
+                .doesNotContain("SECRET", "eyJ").contains("201");
+    }
+
+    @Test
+    void aCredentialMemberIsBlankedToItsEnd() {
+        assertThat(Redaction.redactBody("{\"password\": \"a\\\"SECRET\", \"n\": 1}"))
+                .isEqualTo("{\"password\": \"[REDACTED]\", \"n\": 1}");
+        assertThat(Redaction.redactBody("{\"access_token\": \"SECRET")).isEqualTo("{\"access_token\": \"[REDACTED]");
+    }
+
+    @Test
+    void aJwtInAUriIsBlankedWhereverItIs() {
+        assertThat(Redaction.redactUri(URI.create("https://sut.example/t/" + JWT + "/x?jwt=" + JWT)))
+                .hasToString("https://sut.example/t/%5BREDACTED%5D/x?jwt=%5BREDACTED%5D");
+    }
+
+    /** Redaction reads whole bodies, and a server writes them: its time must follow their length. */
+    @Test
+    void aBodyMadeToBeSlowToRedactIsNot() {
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            for (String unit : List.of("eyJ", "eyJ.", "eyJabc.a", "a.", "\"code\":\"", "?token=", "\\\"", "\"token\" ")) {
+                Redaction.redactBody(unit.repeat(2_000_000 / unit.length()));
+            }
+        });
+    }
+
+    @Test
     void aJwtIsBlankedWhateverItIsCalled() {
+        assertThat(Redaction.redactValue("body", "www.example." + JWT + ", then " + JWT))
+                .isEqualTo("www.example.[REDACTED], then [REDACTED]");
+        assertThat(Redaction.redactValue("body", "x" + JWT)).isEqualTo("x[REDACTED]");
+        assertThat(Redaction.redactValue("body", "eyJ.a.b and a.b.c.d")).isEqualTo("eyJ.a.b and a.b.c.d");
         assertThat(Redaction.redactValue("body", "prefix " + JWT + " suffix")).isEqualTo("prefix [REDACTED] suffix");
         assertThat(Redaction.redactValue("body", "unsecured eyJhbGciOiJub25lIn0.eyJzdWIiOiJhIn0."))
                 .isEqualTo("unsecured [REDACTED]");

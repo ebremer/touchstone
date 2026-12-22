@@ -9,6 +9,11 @@ public record StepResult(
         List<AssertionResult> assertions,
         String error) {
 
+    public StepResult {
+        // It may quote what the server answered, a Location for one.
+        error = Redaction.redactText(error);
+    }
+
     public boolean failed() {
         return assertions.stream().anyMatch(a -> !a.passed());
     }

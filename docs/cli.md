@@ -222,7 +222,9 @@ The client and the service are ids in the adapter registry, `adapters.yaml` (`--
 never a command or a URL. It writes `results.json` (the session's results, each rule with a note
 on how its drive went), `earl.ttl` and `junit.xml`, and keeps the adapter's stderr in
 `adapter-logs/`. It exits with `0` when no MUST rule failed, `1` when one failed or could not be
-decided, and `2` when there is no verdict.
+decided, and `2` when there is no verdict: a `--rule` that does not exist, a client that could not be
+set up, or no rule in scope that anything tried. The reason is on standard error, and in the last two
+cases the results are still written.
 
 ## `touchstone driver check`
 
@@ -248,10 +250,11 @@ Exit code `1` is always a verdict about what is under test: a server for `run`, 
 |---|---|---|---|---|---|
 | `0` | Conformant: no MUST test failed or ended cantTell. SHOULD and MAY failures are advisory. | The matrix was printed. | No regressions. | No MUST rule failed. | Every check passed. |
 | `1` | Not conformant: a MUST test failed or ended cantTell. | | At least one regression. | A MUST rule failed, or could not be decided. | A check failed. |
-| `2` | No verdict. Either the harness is misconfigured, or the run could not start on the target; see below. | The catalog or the definitions could not be read. | A run could not be read. | No verdict. | The adapter could not be started. |
+| `2` | No verdict. Either the harness is misconfigured, or the run could not start on the target; see below. | The catalog or the definitions could not be read, or are not there. | A run could not be read. | No verdict: nothing was tested. | The adapter could not be started. |
 
 For `run`, the harness is misconfigured when:
 - the registry is missing or does not parse, or the target id is unknown;
+- the catalog directory is missing, or holds no requirement;
 - the definitions are invalid, are in another format version, or cite a requirement the
   catalog does not hold;
 - the selection matches no test.

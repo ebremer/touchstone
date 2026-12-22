@@ -247,7 +247,11 @@ the test's `as`, else alice. There is no other difference.
 
 Tests are independent and MAY run in parallel. Within a test nothing runs in parallel
 except the fetches of one `connegEquivalent`. Every request has a 30 s timeout, unless
-the target configuration sets another. Redirects are never followed: a 3xx is the
+the target configuration sets another, and it covers the exchange: a response that is not
+complete by then, body included, is a timeout. A response body larger than the engine reads
+(16 MiB, unless the target configuration sets another limit) is not read to its end; the engine
+then has no answer to judge, as after a transport error, and the test is *cantTell* (D-0143).
+Redirects are never followed: a 3xx is the
 response under test. Nothing is retried, except a step that polls (section 4.4) and a request
 the server refuses for now with 429 or 503 (section 4.5).
 
@@ -259,7 +263,9 @@ any `hierarchy` entry:
 
 - It reads `${storage}` as alice with `Accept: ${media.storageDescription}` alone, with no
   fallback media type, once per run (the result is kept, as a derived variable's is). If the
-  answer is not 200, or its body is not a JSON object, the storage advertises nothing.
+  answer is not 200, or its body is not a JSON object, the storage advertises nothing. A 429 or
+  503 still there after waiting (section 4.5) is no answer: what the storage advertises is then
+  unknown, and the test is *cantTell* (D-0144).
 - Each item under `service` is advertised when the description's `service` member is an array
   with an element whose `type` has the item's value; under `capability`, likewise in
   `capability`. An item that is an object names its type in `type` and one more member, which
@@ -269,7 +275,8 @@ any `hierarchy` entry:
   nothing else is sent for it, and its container is deleted (section 10).
 
 This is what a precondition step reading the description with `${media.storageDescription}`
-did: it reads the same document and judges it the same way. A transport failure is *cantTell*.
+did: it reads the same document and judges it the same way, refusals included (section 4.5). A
+transport failure is *cantTell*.
 
 `prereqs.hierarchy` declares the resources a test needs before its first step, and the
 access to grant on them. The engine realises them, so the test's steps are only the
@@ -576,7 +583,8 @@ delivery target.
      (since 0.18.0);
    - `If-Match` from `ifMatch`, where the value `current` means the engine first HEADs
      the URL as the same identity and sends the ETag it returns, or no If-Match if there
-     is none;
+     is none. A HEAD still answered 429 or 503 after waiting (section 4.5) does not say
+     whether there is one: *cantTell* (D-0148);
    - `Link` from `linkHeaders`, with each entry serialized as
      `<href>; rel="rel"[; type="mediaType"]`, joined by `, ` into one field;
    - each `otherHeaders` entry in order;
@@ -602,7 +610,8 @@ passes:
    case, parameters dropped) with the expected value's essence. The expected value is a media
    type or, since 0.18.0, a media variable: `${media.lws}` expects `application/ld+json`, and a
    test about the profile parameter checks the `Content-Type` header with `otherHeaders`.
-3. **`location`.** `Location` must be present. Its value, resolved against the request
+3. **`location`.** `Location` must be present, and a URI reference (RFC 3986 section 4.1): a
+   value that is none fails the expectation. The value, resolved against the request
    URL, is captured. With `cleanup: true` it is also registered for deletion, if it can be a
    new resource (section 10).
 4. **`linkHeaders`.** Parse every `Link` field line per RFC 8288 section 3:
@@ -648,7 +657,9 @@ passes:
    - `bodyMatches`: the body, decoded as UTF-8, contains a match.
    - `bodyURL`: the body's bytes equal the fixture's bytes exactly.
 8. **`json`.** Parse the body as JSON; if it does not parse, every `json` expectation
-   fails. Each expectation selects a value with its RFC 6901 pointer, and its operators
+   fails. A body is one JSON text (RFC 8259 section 2), so one with anything but whitespace
+   after its value does not parse, and neither does one with a member named twice in one
+   object, since its readers would not agree on what it says (section 4 there; D-0146). Each expectation selects a value with its RFC 6901 pointer, and its operators
    are then checked in the order they appear:
    - If the pointer selects nothing, the expectation fails. With `optional: true` it
      passes vacuously instead. `exists: false` passes precisely when nothing is
@@ -679,7 +690,9 @@ passes:
    malformed token fails.
    - With `jwks`: fetch the JWKS anonymously and select the key named by the header's
      `kid` (or the only key, if there is one and no kid). Verify the signature. A
-     header `alg` of `none` always fails.
+     header `alg` of `none` always fails. The engine verifies the RSA algorithms of RFC 7518
+     (`RS…`, `PS…`), `ES256`, `ES384`, `ES512` and `EdDSA` (RFC 8037); any other asymmetric
+     one it cannot decide on, which is *cantTell* (D-0148).
    - Then check the `header` and `claims` expectations as in item 8.
 10. **`connegEquivalent`.** Fetch the step's URL once per listed media type, in order,
     as the same identity and with that type as `Accept`.
@@ -759,7 +772,9 @@ passes:
 - **Redaction.** Traces keep method, URL, status and headers. Strip `Authorization`,
   `Cookie`, `Set-Cookie`, `DPoP` and `Proxy-Authorization` values, and every
   `subject_token`, `access_token`, `refresh_token` and `id_token` in bodies, forms and
-  query strings, before anything leaves the engine. Keep `WWW-Authenticate`, which is
+  query strings, before anything leaves the engine. The same in the values of the other
+  headers, where a `Location` or a `Link` may carry a query, and any JWT anywhere, whatever
+  it is called. Keep the rest of `WWW-Authenticate`, which is
   the evidence a 401 test exists to capture (D-0044).
 - **Untrusted input.** Target responses are untrusted input. JSON-LD contexts named in
   responses are resolved only from the bundled set, never fetched (D-0026). Only

@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 
+import com.ebremer.touchstone.fixtures.Refs;
 import com.ebremer.touchstone.fixtures.client.RefHttp.Reply;
 import com.ebremer.touchstone.fixtures.client.RefLwsClient.Agent;
 import com.ebremer.touchstone.fixtures.client.RefLwsClient.Flaw;
@@ -279,7 +280,7 @@ public final class RefAdapter {
         }
         JsonNode doc = json.readTree(r.body());
         ObjectNode out = json.createObjectNode();
-        out.put("id", r.url().resolve(doc.path("id").asText(r.url().toString())).toString());
+        out.put("id", Refs.resolve(r.url(), doc.path("id").asText(r.url().toString())).toString());
         ArrayNode services = out.putArray("services");
         for (JsonNode s : doc.path("service")) {
             ObjectNode service = services.addObject();
@@ -289,7 +290,7 @@ public final class RefAdapter {
             ArrayNode types = service.putArray("types");
             JsonNode t = s.path("type");
             (t.isArray() ? t : json.createArrayNode().add(t)).forEach(n -> types.add(n.asText()));
-            service.put("serviceEndpoint", r.url().resolve(s.path("serviceEndpoint").asText()).toString());
+            service.put("serviceEndpoint", Refs.resolve(r.url(), s.path("serviceEndpoint").asText()).toString());
         }
         URI root = web.services(r).get("StorageRoot");
         if (root != null) {
@@ -775,7 +776,7 @@ public final class RefAdapter {
         for (JsonNode item : doc.path("items")) {
             String id = item.isTextual() ? item.asText() : item.path("id").asText(null);
             if (id != null) {
-                items.add(page.url().resolve(id).toString());
+                items.add(Refs.resolve(page.url(), id).toString());
             }
         }
     }
@@ -814,7 +815,7 @@ public final class RefAdapter {
                     if (!rel.find()) {
                         continue;
                     }
-                    String href = r.url().resolve(l.group(1)).toString();
+                    String href = Refs.resolve(r.url(), l.group(1)).toString();
                     ObjectNode params = json.createObjectNode();
                     for (String p : l.group(2).split(";")) {
                         int eq = p.indexOf('=');

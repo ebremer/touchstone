@@ -20,6 +20,7 @@ import com.ebremer.touchstone.core.results.AssertionResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.LongNode;
 import com.fasterxml.jackson.databind.node.TextNode;
+import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.RSAKey;
 import org.junit.jupiter.api.Test;
@@ -174,6 +175,50 @@ class EnginePartsTest {
         String unknown = Jwts.resignWithUnknownKey(token);
         assertThat(Jwts.decode(unknown).header().path("kid").asText()).isEqualTo(Jwts.UNKNOWN_KID);
         assertThat(Jwts.verify(unknown, key)).isFalse();
+    }
+
+    /** A server signs with what it likes: each of these is a valid signature, and its faults are not. */
+    @Test
+    void everyAlgorithmAServerMaySignWithIsVerified() {
+        Map<String, com.nimbusds.jose.jwk.JWK> keys = Map.of("ES256", Jwts.freshEc("k"),
+                "ES384", Jwts.freshEc("k", Curve.P_384), "ES512", Jwts.freshEc("k", Curve.P_521),
+                "EdDSA", Jwts.freshEd("k", Curve.Ed25519), "Ed25519", Jwts.freshEd("k", Curve.Ed25519),
+                "Ed448", Jwts.freshEd("k", Curve.Ed448), "RS256", Jwts.freshRsa("k"), "PS384", Jwts.freshRsa("k"));
+        keys.forEach((alg, key) -> {
+            String token = Jwts.sign(json("{\"alg\":\"" + alg + "\",\"kid\":\"k\"}"), json("{\"sub\":\"a\"}"), key);
+            assertThat(Jwts.verify(token, key.toPublicJWK())).as(alg).isTrue();
+            assertThat(Jwts.verify(Jwts.corruptSignature(token), key)).as(alg + " corrupted").isFalse();
+            String unknown = Jwts.resignWithUnknownKey(token);
+            assertThat(Jwts.decode(unknown).header().path("alg").asText()).isEqualTo(alg);
+            assertThat(Jwts.verify(unknown, key)).as(alg + " by another key").isFalse();
+            keys.forEach((other, wrong) -> {
+                if (!wrong.getKeyType().equals(key.getKeyType())) {
+                    assertThat(Jwts.verify(token, wrong)).as(alg + " with a key for " + other).isFalse();
+                }
+            });
+        });
+        // RFC 8037 appendix A.4: a signature this code did not make.
+        String rfc = "eyJhbGciOiJFZERTQSJ9.RXhhbXBsZSBvZiBFZDI1NTE5IHNpZ25pbmc"
+                + ".hgyY0il_MGCjP0JzlnLWG1PPOt7-09PGcvMg3AIbQR6dWbhijcNR4ki4iylGjg5BhVsPt9g7sVvpAr_MuM0KAg";
+        assertThat(Jwts.verify(rfc, new com.nimbusds.jose.jwk.OctetKeyPair.Builder(Curve.Ed25519,
+                new com.nimbusds.jose.util.Base64URL("11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo")).build())).isTrue();
+    }
+
+    /** An algorithm the engine lacks is nothing against the token. */
+    @Test
+    void anAlgorithmTheEngineLacksIsNotAWrongSignature() {
+        ECKey p256 = Jwts.freshEc("k");
+        ECKey secp256k1 = new ECKey.Builder(Curve.SECP256K1, new com.nimbusds.jose.util.Base64URL(
+                "eb5mfvncu6xVoGKVzocLBwKb_NstzijZWfKBWxb4F5g"), new com.nimbusds.jose.util.Base64URL(
+                "SDradyajxGVdpPv8DhEIqP0XtEimhVQZnEfQj_sQ1Lg")).build();
+        String token = Jwts.sign(json("{\"alg\":\"ES256\"}"), json("{\"sub\":\"a\"}"), p256);
+        String es256k = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString("{\"alg\":\"ES256K\"}".getBytes(
+                StandardCharsets.UTF_8)) + token.substring(token.indexOf('.'));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> Jwts.verify(es256k, secp256k1))
+                .isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("ES256K");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> Jwts.resignWithUnknownKey(es256k))
+                .isInstanceOf(Unresolvable.class).hasMessageContaining("cannot sign with ES256K");
+        assertThat(Jwts.verify(token, secp256k1)).isFalse();
     }
 
     @Test

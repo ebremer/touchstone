@@ -7,12 +7,20 @@ import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.net.http.HttpTimeoutException;
+import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Flow;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import com.ebremer.touchstone.core.Touchstone;
 import com.ebremer.touchstone.core.results.HttpExchangeTrace;
@@ -20,8 +28,9 @@ import com.ebremer.touchstone.core.results.HttpExchangeTrace;
 /**
  * The engine's HTTP: exactly the headers a definition asks for plus the few EXECUTION.md
  * section 6.2 names, HTTP/1.1 (so no upgrade header is added behind a definition's back), a
- * timeout on every request, redirects never followed, nothing retried here (section 4.2): only
- * {@link RateLimits}, above it, sends a request again, when a 429 or 503 asks for that.
+ * timeout on every exchange, to the last byte of the answer, and a limit on its size, redirects never
+ * followed, nothing retried here (section 4.2): only {@link RateLimits}, above it, sends a request
+ * again, when a 429 or 503 asks for that.
  */
 final class Http {
 
@@ -67,12 +76,18 @@ final class Http {
 
     static final String USER_AGENT = "touchstone/" + Touchstone.version();
 
+    /** The largest response body read, in MiB, unless the target's {@code maxBody} property names another. */
+    static final int DEFAULT_MAX_BODY_MIB = 16;
+
     private final HttpClient client;
     private final Duration timeout;
+    private final long maxBody;
     private final RunTracing tracing;
 
-    Http(Duration timeout, RunTracing tracing) {
+    /** @param maxBody the most bytes of a response body that are read */
+    Http(Duration timeout, long maxBody, RunTracing tracing) {
         this.timeout = timeout;
+        this.maxBody = maxBody;
         this.tracing = tracing;
         this.client = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
@@ -95,7 +110,7 @@ final class Http {
     }
 
     private Resp exchange(Req req) throws IOException, InterruptedException {
-        HttpRequest.Builder b = HttpRequest.newBuilder(req.uri()).timeout(timeout);
+        HttpRequest.Builder b = HttpRequest.newBuilder(req.uri());
         b.method(req.method(), req.body() == null
                 ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofByteArray(req.body()));
@@ -108,8 +123,83 @@ final class Http {
             b.header("User-Agent", USER_AGENT);
         }
         tracing.propagation().forEach(b::header);
-        HttpResponse<byte[]> r = client.send(b.build(), HttpResponse.BodyHandlers.ofByteArray());
-        return new Resp(r.statusCode(), r.headers(), r.body() == null ? new byte[0] : r.body());
+        // The client's own timeout ends when the headers are in, and a server that then stalls would
+        // hold the run for good. This one covers the exchange; cancelling closes the connection.
+        CompletableFuture<HttpResponse<byte[]>> exchange = client.sendAsync(b.build(), head -> new Limited(maxBody));
+        try {
+            HttpResponse<byte[]> r = exchange.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
+            return new Resp(r.statusCode(), r.headers(), r.body() == null ? new byte[0] : r.body());
+        } catch (TimeoutException e) {
+            exchange.cancel(true);
+            throw new HttpTimeoutException("no complete response within " + timeout.toSeconds() + " s");
+        } catch (InterruptedException e) {
+            exchange.cancel(true);
+            throw e;
+        } catch (ExecutionException e) {
+            switch (e.getCause()) {
+                case IOException io -> throw io;
+                case RuntimeException unchecked -> throw unchecked;
+                case Error error -> throw error;
+                default -> throw new IOException(e.getCause());
+            }
+        }
+    }
+
+    /** Collects a body as {@code BodySubscribers.ofByteArray} does, and gives the exchange up once it is over {@code max}. */
+    private static final class Limited implements HttpResponse.BodySubscriber<byte[]> {
+
+        private final HttpResponse.BodySubscriber<byte[]> bytes = HttpResponse.BodySubscribers.ofByteArray();
+        private final long max;
+        private Flow.Subscription subscription;
+        private long received;
+        private boolean over;
+
+        Limited(long max) {
+            this.max = max;
+        }
+
+        @Override
+        public CompletionStage<byte[]> getBody() {
+            return bytes.getBody();
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription s) {
+            subscription = s;
+            bytes.onSubscribe(s);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> buffers) {
+            if (over) {
+                return;
+            }
+            for (ByteBuffer b : buffers) {
+                received += b.remaining();
+            }
+            if (received > max) {
+                over = true;
+                subscription.cancel();
+                bytes.onError(new IOException("the response body is larger than the " + (max >> 20)
+                        + " MiB the engine reads (target property maxBody)"));
+                return;
+            }
+            bytes.onNext(buffers);
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            if (!over) {
+                bytes.onError(t);
+            }
+        }
+
+        @Override
+        public void onComplete() {
+            if (!over) {
+                bytes.onComplete();
+            }
+        }
     }
 
     /** The redacted record of an exchange; {@code resp} is null when nothing came back. */

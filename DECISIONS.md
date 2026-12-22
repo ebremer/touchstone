@@ -7130,3 +7130,89 @@ has servers check `Origin` for this reason.
   reverse proxy that passes the public name on. It gets 421, and the log names the setting. docs/mcp.md has the command.
 
 It is no substitute for authentication: a hosted endpoint still needs what DESIGN.md 7.5 asks for. `McpEndpointGuardTest`; MCP 14 green.
+
+### D-0143 — a request's timeout covers its whole answer, and an answer has a largest size (proposed)
+2026-12-22. From the review of 22 December (TODO.md), at Erich's request. EXECUTION.md 4.2 gives every request a 30 s timeout. The engine's
+ended when the headers were in, so a server that stalled in the middle of a body held the run for good, and one that never stopped
+sending could take all its memory.
+
+- The timeout now runs to the last byte of the body. A body that is not complete by then is a timeout, so cantTell, as before.
+- A body is read up to 16 MiB. Past that the engine closes the connection and has no answer to judge: cantTell, not failed, since
+  no specification bounds a representation. The target property `maxBody`, in MiB, changes it, as `timeout` changes the other.
+- 16 MiB because sixteen tests run at once, and the largest body a definition asks for is under 1 MiB. **For Erich to review**: the number.
+
+The format stays 0.22.0. `HostileResponsesTest`.
+
+### D-0144 — a storage description refused for now leaves a test undecided, not inapplicable (approved)
+2026-12-22. From the same review; recommended to Erich, who said to go with it. EXECUTION.md contradicted itself about a 429 or 503 on the storage
+description that waiting did not overcome. Section 4.5 has every request of the engine end the test cantTell then, "never inapplicable";
+section 4.3 had any answer but 200 mean that the storage advertises nothing, and the engine did that. Kept for the run, one such refusal made every test of an
+optional service inapplicable, and a target that would have failed some of them conformant.
+
+- Section 4.5 holds: cantTell, naming the status. The precondition steps `prereqs.advertises` replaced had done the same.
+- Any other answer than 200 still means "advertises nothing", as D-0125 settled for a storage that does not serve the description as
+  `application/cid`: a 404 or 406 is an answer.
+- The refusal is kept for the run, as the failure of any derived variable is, so the server is not asked again by every test.
+
+The format stays 0.22.0. `AdvertisesTest`.
+
+### D-0145 — a token request answers the 401 of the URL it names, and no other (approved)
+2026-12-22. From the same review; recommended to Erich, who said to go with it. OBSERVATION.md 4.10 kept the URLs that had drawn a 401 "since the previous
+token request", so each token request forgot all of them. A client with several requests in flight, as a browser application has, then failed
+`client-token-after-discovery-checks`, a MUST rule, for doing right: 401 for a, 401 for b, token for a, 401 for c, token for b. The
+request for b named a URL that had drawn no 401 since the one for a.
+
+- A 401 stays unanswered until a token request names its URL. A token request answers one 401, so two for one URL can be answered one by one.
+- `discoveryValid` is false as before for a URL whose checks fail, and for one that drew no 401 when another has since the previous token request,
+  such as the storage itself.
+- It is absent, as before, when nothing has drawn a 401 since the previous token request and the URL has none unanswered: a client that renews
+  its token on its own is not made wrong by a 401 it once chose not to answer.
+- **What gets by:** a client that asks for the storage's token whatever URL was refused, if the storage's own 401 was drawn twice and
+  answered once. It is found at its next token request.
+
+No rule changes, and the format stays 0.22.0. `RecorderTest`.
+
+### D-0146 — JSON is one value with no member twice, for a server's bodies, a client's and an adapter's lines (proposed)
+2026-12-22. From the same review (TODO.md). EXECUTION.md 7.8 fails a body that does not parse, and did not say what parsing is. The engine's parser
+stopped at the end of the first value, so `{"a": 1} <html>` passed every `json` expectation, and of a member named twice it took the last.
+
+- Text after the value does not parse: RFC 8259 section 2 defines a JSON text as one value with whitespace around it. This only makes the engine do
+  what the contract said.
+- A member named twice does not parse either. RFC 8259 section 4 only says that names SHOULD be unique, but also that software receiving such an
+  object behaves unpredictably. A verdict that depends on which one the engine happened to read says nothing about what the server's clients will read. **For
+  Erich to review**: this fails a server for something its drafts leave to a SHOULD of RFC 8259. The reference sends no such body; whether another server that
+  has been tested does was not checked.
+- The client rules' `json` terms follow, since OBSERVATION.md section 5 has them as in EXECUTION.md 7.8.
+- `driver/PROTOCOL.md` section 2 asks the same of an adapter's lines, and a line that breaks it is a broken adapter, as any line that is not JSON.
+
+The format stays 0.22.0. `HostileResponsesTest`, `ObservedTest`, `AdapterConnectionTest`.
+
+### D-0147 — a notification the client reached no verdict on gets no answer (proposed)
+2026-12-22. From the same review. The driver's inbox answered 401 whenever `verify_notification` ended in an error, whatever its kind. An adapter that
+could not verify anything, and said so with `internal` or `unsupported`, therefore "refused" each forged notification and passed the
+four MUST rules about them.
+
+- Only a `verification` error is a refusal, and is answered 401 (driver/PROTOCOL.md 5.2).
+- Anything else closes the connection without an answer. The delivery's status is 0, which no `statusCode` matches, so it is a trial of no rule. A
+  503 would not do: the forgery rules pass on any 3xx, 4xx or 5xx, since an inbox that refuses may use any of them.
+- The drive is noted as stopped, with the adapter's error, and the rule stays untested unless other traffic tried it.
+- **What it asks of adapters:** one that reports a forgery as something else, such as `transport` for a key it could not fetch, has to report `verification`.
+  PROTOCOL.md now says so. Until it does, its rules are untested, not failed.
+
+The protocol stays `touchstone-driver/1`. `DriverSelfTest`.
+
+### D-0148 — smaller clarifications from the review of 22 December (proposed)
+2026-12-22. Each makes the contract say what the code now does, where it said nothing or the code did something else.
+
+- **References** are resolved by RFC 3986 section 5.2, as EXECUTION.md section 8 already said. `java.net.URI` follows RFC 2396, so `<?page=2>; rel="next"` on `/search`
+  led to `/?page=2`. The engine and the reference have a resolver each, tried against the examples of section 5.4, so that neither hides a mistake of the other.
+- **A `Location` that is no URI reference** fails the step that received it (EXECUTION.md 7.3). It ended the test as "the engine failed", cantTell.
+- **A signature algorithm the engine cannot verify** is cantTell (7.9), and EdDSA is one it can. An Ed25519 key was read as an RSA one, so a server that signs with it failed.
+- **`ifMatch: current`** whose HEAD is still refused with 429 or 503 is cantTell (section 6), as any other request of the engine is (4.5). It sent the request without `If-Match`.
+- **A client that only takes a token** gets a new one before each drive (OBSERVATION.md section 12). The first `tokenExpired` task had the session refuse the only one, and with
+  it every later drive.
+- **`lostCreateResponse` in a proxy session** waits for a POST the server answers with 201 (OBSERVATION.md section 11), as section 6.2 has it for the session's own storage.
+- **No verdict is exit 2** (docs/cli.md), as D-0048 has it: also for a catalog or definitions directory that is not there, which `run` and `coverage` took for an empty one,
+  and for a drive that tested nothing, which exited 0.
+
+The format stays 0.22.0.

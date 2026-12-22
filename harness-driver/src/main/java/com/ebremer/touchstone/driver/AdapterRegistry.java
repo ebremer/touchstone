@@ -1,18 +1,14 @@
 package com.ebremer.touchstone.driver;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.net.URI;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.ebremer.touchstone.core.exec.RegistryFile;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
 /**
  * The registered client adapters and client-session services (CLIENT-TESTING.md section 14.3), as
@@ -37,12 +33,7 @@ public record AdapterRegistry(Map<String, URI> services, Map<String, Client> cli
     }
 
     public static AdapterRegistry load(Path file) {
-        JsonNode doc;
-        try {
-            doc = new ObjectMapper(new YAMLFactory()).readTree(Files.readString(file));
-        } catch (IOException e) {
-            throw new UncheckedIOException("cannot read the adapter registry " + file, e);
-        }
+        JsonNode doc = RegistryFile.read(file, "adapter registry");
         if (doc == null || !doc.isObject()) {
             throw new IllegalArgumentException(file + " is not a mapping of services and clients");
         }
