@@ -128,6 +128,64 @@ class DriveCommandTest {
         assertThat(stderr.toString()).contains("no client nobody");
     }
 
+    @Test
+    void aRuleThatDoesNotExistProducesNoVerdict(@TempDir Path tmp) throws Exception {
+        Path registry = tmp.resolve("adapters.yaml");
+        Files.writeString(registry, "services:\n  here: http://localhost:1/touchstone/clients\nclients:\n  ref:\n    command: [\"false\"]\n");
+        StringWriter stderr = new StringWriter();
+        CommandLine cmd = new CommandLine(new TouchstoneCli());
+        cmd.setErr(new PrintWriter(stderr));
+        int code = cmd.execute("drive", "--registry", registry.toString(), "--client", "ref", "--rule", "client-put-conditonal",
+                "--definitions", "../definitions", "--catalog", "../catalog", "--out", tmp.resolve("r").toString());
+        assertThat(code).isEqualTo(TouchstoneCli.HARNESS_ERROR);
+        assertThat(stderr.toString()).contains("no rule is named client-put-conditonal");
+    }
+
+    @Test
+    void aClientThatCannotBeConfiguredProducesNoVerdict(@TempDir Path tmp) throws Exception {
+        int port = freePort();
+        URI service = URI.create("http://localhost:" + port + "/touchstone/clients");
+        try (ClientLab lab = ClientLab.start(ClientLabConfig.defaults(service, "127.0.0.1", port),
+                DefinitionLoader.loadClientRules(Path.of("..", "definitions"), CatalogRepository.load(Path.of("..", "catalog"))))) {
+            String java = Path.of(System.getProperty("java.home"), "bin", "java").toString().replace("\\", "/");
+            String classpath = System.getProperty("java.class.path").replace("\\", "/");
+            Path registry = tmp.resolve("adapters.yaml");
+            Files.writeString(registry, "services:\n  here: " + service + "\nclients:\n  broken:\n    command: [\"" + java
+                    + "\", \"-cp\", \"" + classpath + "\", \"" + UnconfigurableAdapter.class.getName() + "\"]\n");
+            StringWriter stdout = new StringWriter();
+            StringWriter stderr = new StringWriter();
+            CommandLine cmd = new CommandLine(new TouchstoneCli());
+            cmd.setOut(new PrintWriter(stdout));
+            cmd.setErr(new PrintWriter(stderr));
+            Path out = tmp.resolve("results");
+            int code = cmd.execute("drive", "--registry", registry.toString(), "--client", "broken",
+                    "--definitions", "../definitions", "--catalog", "../catalog", "--out", out.toString());
+            assertThat(code).as(stdout + "\n" + stderr).isEqualTo(TouchstoneCli.HARNESS_ERROR);
+            assertThat(stderr.toString()).contains("nothing was tested").contains("configure ended in internal: no storage library");
+            // What there is to say is still written: which rules were not driven, and why.
+            assertThat(out.resolve("results.json")).exists();
+        }
+    }
+
+    /** An adapter whose client never gets as far as a request. */
+    public static final class UnconfigurableAdapter {
+
+        public static void main(String[] args) throws Exception {
+            System.out.println("{\"hello\": {\"protocol\": \"touchstone-driver/1\", \"client\": {\"name\": \"broken\"},"
+                    + " \"auth\": [\"bearer\"], \"operations\": [\"discover_storage\"]}}");
+            java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));
+            for (String line = in.readLine(); line != null; line = in.readLine()) {
+                JsonNode request = new ObjectMapper().readTree(line);
+                System.out.println("{\"id\": " + request.get("id") + (request.get("op").asText().equals("shutdown")
+                        ? ", \"ok\": true, \"result\": {}}"
+                        : ", \"ok\": false, \"error\": {\"kind\": \"internal\", \"message\": \"no storage library\"}}"));
+                if (request.get("op").asText().equals("shutdown")) {
+                    return;
+                }
+            }
+        }
+    }
+
     private static int freePort() {
         try (ServerSocket s = new ServerSocket(0)) {
             return s.getLocalPort();

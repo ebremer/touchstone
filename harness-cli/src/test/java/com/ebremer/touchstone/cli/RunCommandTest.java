@@ -6,6 +6,7 @@ import java.io.StringWriter;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -226,7 +227,29 @@ class RunCommandTest {
         }
     }
 
+    /** Without its catalog a run would check no citation and report no coverage, and not say so. */
+    @Test
+    void aCatalogThatIsNotThereOrHoldsNothingRefusesTheRun() throws Exception {
+        try (RefLwsServer server = RefLwsServer.start(0)) {
+            Path targets = targetsFile(server.baseUri(), Map.of());
+            Path empty = Files.createDirectory(tmp.resolve("empty"));
+            for (Path catalog : List.of(tmp.resolve("typo"), empty)) {
+                StringWriter out = new StringWriter();
+
+                int exit = run(out, targets, Path.of("../definitions"), "getContainer", catalog);
+
+                assertThat(exit).isEqualTo(TouchstoneCli.HARNESS_ERROR);
+                assertThat(out.toString()).contains("catalog").contains(catalog.toString());
+                assertNoStackTraceAndNoReports(out);
+            }
+        }
+    }
+
     private int run(StringWriter out, Path targets, Path definitions, String selector) {
+        return run(out, targets, definitions, selector, Path.of("../catalog"));
+    }
+
+    private int run(StringWriter out, Path targets, Path definitions, String selector, Path catalog) {
         CommandLine cmd = new CommandLine(new TouchstoneCli());
         cmd.setOut(new PrintWriter(out));
         cmd.setErr(new PrintWriter(out));
@@ -235,7 +258,7 @@ class RunCommandTest {
                 "--targets", targets.toString(),
                 "--definitions", definitions.toString(),
                 "--module", selector,
-                "--catalog", "../catalog",
+                "--catalog", catalog.toString(),
                 "--report-dir", tmp.resolve("runs").toString());
     }
 
