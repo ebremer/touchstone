@@ -90,9 +90,10 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   headers: with a 2 s timeout, a server that sent one byte of body still held the run after 25 s. The body has no size
   limit either (111). `EXECUTION.md` 4.2 gives every request a timeout. Fix: a deadline and a limit for the whole
   exchange.
-- [ ] **RDF comparisons can use another test's base.** `core/engine/JsonLdGraphs.java:54` shares one `JsonLdOptions`,
+- [x] **RDF comparisons can use another test's base.** `core/engine/JsonLdGraphs.java:54` shares one `JsonLdOptions`,
   on which Jena sets the base for each parse. With 8 threads, 4,867 of 32,000 parses resolved relative IRIs against
-  another document's base: a false MUST failure, now and then. Fix: new options for each parse.
+  another document's base: a false MUST failure, now and then. Fix: new options for each parse. → **Done** 2026-12-22
+  as described (`JsonLdGraphs`). `HostileResponsesTest` parses 4,000 documents on 8 threads.
 - [ ] **A 429 or 503 on the storage description makes tests inapplicable, and the target conformant.**
   `RunSession.java:425` reads anything but 200 as "advertises nothing", and keeps it for the run. `EXECUTION.md` 4.5
   says cantTell; 4.3 says "not 200". Fix both, with a decision.

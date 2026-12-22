@@ -51,10 +51,16 @@ final class JsonLdGraphs {
             "https://www.w3.org/ns/lws/odrl/v1", "/touchstone/context/lws-odrl-v1.jsonld",
             "https://www.w3.org/ns/cid/v1", "/touchstone/context/cid-v1.jsonld");
 
-    private static final Context PARSER_CONTEXT = RIOT.getContext().copy()
-            .set(TitaniumJsonLdOptions.JSONLD_OPTIONS, new JsonLdOptions((DocumentLoader) JsonLdGraphs::load));
-
     private JsonLdGraphs() {
+    }
+
+    /**
+     * For one parse: Jena sets the base of a document on the options it is given, so two parses that shared
+     * them at the same time would resolve one document's relative IRIs against the other's URL.
+     */
+    private static Context parserContext() {
+        return RIOT.getContext().copy()
+                .set(TitaniumJsonLdOptions.JSONLD_OPTIONS, new JsonLdOptions((DocumentLoader) JsonLdGraphs::load));
     }
 
     /**
@@ -105,7 +111,7 @@ final class JsonLdGraphs {
                 .source(new ByteArrayInputStream(body))
                 .lang(lang)
                 .base(base.toString())
-                .context(PARSER_CONTEXT)
+                .context(parserContext())
                 .parse(dataset);
         return dataset;
     }
@@ -140,7 +146,7 @@ final class JsonLdGraphs {
                 .source(new ByteArrayInputStream(body))
                 .lang(Lang.JSONLD)
                 .base(base.toString())
-                .context(PARSER_CONTEXT)
+                .context(parserContext())
                 .parse(model);
         return model;
     }
