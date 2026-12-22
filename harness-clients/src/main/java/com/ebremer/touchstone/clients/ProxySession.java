@@ -160,6 +160,18 @@ final class ProxySession {
     }
 
     /**
+     * Whether a public URL is the authorization server's, going by its issuer. What a request to it or
+     * its answer holds is a credential until the metadata says which of its URLs is the token endpoint,
+     * and a client that knows the endpoint need not read the metadata first.
+     */
+    boolean belowIssuer(String url) {
+        String issuer = target.issuer() == null ? null : target.issuer().replaceAll("/$", "");
+        String bare = withoutQuery(withoutFragment(url));
+        return issuer != null && (bare.equals(issuer) || bare.startsWith(issuer + "/"))
+                && !bare.startsWith(target.storage().toString());
+    }
+
+    /**
      * Whether {@code path} is under one of the target's well-known prefixes: its authorization
      * server metadata, or the protected resource metadata of its resources (RFC 9728 section 3).
      */

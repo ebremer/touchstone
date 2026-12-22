@@ -425,12 +425,21 @@ for later terms that need more.
   `Proxy-Authorization` values appear as `[redacted <fingerprint>]`, and so do credentials
   anywhere else:
   - query parameters and the members of form bodies named `access_token`, `refresh_token`,
-    `id_token`, `subject_token`, `actor_token`, `client_secret`, `code`, `code_verifier`,
-    `password` or `assertion`, in every request and in a `Location` header;
-  - the same members of the JSON answers of the token endpoints.
+    `id_token`, `subject_token`, `actor_token`, `client_secret`, `client_assertion`, `code`,
+    `code_verifier`, `password` or `assertion`, in every request and in a `Location` header;
+  - the same members, and `token` and `device_code`, of any request to a token or sign-in endpoint
+    and of its answer, form or JSON, at any depth and whatever the media type says. A request body
+    there that is neither a form nor JSON is replaced whole;
+  - anywhere else in a URL, a header field or a body: a compact JWT, a base64-encoded SAML
+    assertion, and any token of 16 characters or more that a token endpoint issued or an
+    `Authorization` field carried.
 
-  The fingerprint is the first 12 hexadecimal digits of the value's SHA-256. Raw values exist
-  only in memory, while annotations are computed. A credential's JWT header and claims are kept
+  In a proxy session (section 11), which cannot always tell the token endpoint, every URL below the
+  authorization server's issuer counts as one, and so does any URL that answers a POST with an
+  `access_token` and a `token_type`.
+
+  The fingerprint is the first 12 hexadecimal digits of the value's SHA-256, so the same token has
+  the same fingerprint wherever it was. Raw values exist only in memory. A credential's JWT header and claims are kept
   (section 4.9), since they are not secret, but its signature is not.
 - **Request bodies are untrusted input.** They are parsed with the offline loaders, and no
   JSON-LD context is ever fetched (D-0026). Nothing a client sends reaches a shell, a file path

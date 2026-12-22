@@ -443,7 +443,9 @@ to §7:
      self-test. A public service never sets it.
 4. **Redaction.** Stored and displayed exchanges carry `Authorization`, `Cookie` and
    `DPoP` values as a fingerprint, so rules can still tell tokens apart without showing
-   them. Raw values exist only in memory, while rules evaluate.
+   them. So do tokens anywhere else, known by their form or by having been issued or presented, and
+   whatever is sent to a token endpoint (OBSERVATION.md section 9, D-0141). Raw values exist only
+   in memory.
 5. **Client input is untrusted.**
    - Bodies are parsed with the offline loaders (no JSON-LD context is ever fetched).
    - The page escapes everything the client sent and is served with a strict Content

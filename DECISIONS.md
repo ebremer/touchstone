@@ -7090,3 +7090,27 @@ non-conformant, with a reason that names the property.
   works for as long as it is valid. What is lost is only that the log can tell it from another in a header or an unknown query parameter.
 
 The format stays 0.22.0. `JsonPatchTest`, `ClientLabTest`, `IssuedTokensTest`; fixtures 37, client sessions 129 and driver 83 green.
+
+### D-0141 — the traffic log finds a credential by what it is, not only by where it is (proposed)
+2026-12-22. From the same review, at Erich's request. The log hid the credential headers and the fields OAuth names, in a form labelled as
+one. So a token request that `fetch` had labelled `text/plain`, a token under `?token=` or `X-Auth-Token`, and a real server's
+token asked for before its metadata was read, were all kept as they came, and went on into the results and their exports. The start page
+promises that credentials never show.
+
+**Now** (OBSERVATION.md 9; `Secrets`, `Redaction`), besides the names:
+- **By form:** a compact JWT and a SAML assertion, wherever they are, in a request or an answer, percent-encoded or not.
+- **By having been seen:** a token without a form of its own, once a token endpoint has issued it or an `Authorization` field
+  has carried it. It must have 16 characters and look like a token, or a client's `Bearer test` would blank the word "test" out of its log.
+  The latest 100 are remembered.
+- **By endpoint:** a body sent to a token or sign-in endpoint is read as a form or as JSON whatever its label, and replaced whole
+  when it is neither. In a proxy session everything below the issuer counts as such an endpoint, and so does whatever answers a POST with a token.
+
+**What stays the same.** Annotations come from the raw request, so `presentation`, `token` and the credential's facts are as
+they were, and the fingerprint in the text is the one in the annotation. Rules see the redacted exchange, as OBSERVATION.md already
+said; a JWT stored as data in a resource is now a fingerprint for them too, and no rule looks at one. No rule or schema changes, and
+the format stays 0.22.0.
+
+**Not caught:** a real server's opaque token the first time it is seen outside the places above, and a password in a field no
+specification names, outside a sign-in endpoint. Nothing tells either from other text.
+
+`SecretsTest`, `ClientLabTest`, `ProxyRulesSelfTest`; client sessions 138 and driver 83 green.

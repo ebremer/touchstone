@@ -76,6 +76,8 @@ final class Session {
      * section 4.4).
      */
     final IssuedTokens tokens = new IssuedTokens();
+    /** The credentials the log must not show wherever they turn up (OBSERVATION.md section 9). */
+    final Secrets secrets = new Secrets();
     /** What the key holder may ask of the session API: as much as their client may of the session. */
     final TokenBucket apiBucket;
     /** The client_id of the tokens the session hands out itself. */

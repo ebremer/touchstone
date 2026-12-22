@@ -60,13 +60,14 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   no rate limit and its tokens are never dropped (`clients/Session.java:79`): 300 of 300 were minted without a 429.
   Fix: count them all; put the session API behind the rate limit; drop expired tokens. → **Done** 2026-12-22 (D-0140);
   the redirects that moves leave are counted too, and the page URLs of a deleted container dropped.
-- [ ] **Credentials reach the client session's traffic log**, though the start page says they never do. A token
+- [x] **Credentials reach the client session's traffic log**, though the start page says they never do. A token
   request that is not labelled `application/x-www-form-urlencoded` is logged raw (`ClientLab.java:1188`; `fetch` with
   a string body sends `text/plain`). A session token in an unlisted query name or header (`?token=`, `X-Auth-Token`)
   is logged raw, and reaches the results, the EARL and the JUnit (1360). In a proxy session, a token request sent
   before the metadata is read is taken for a create in a container (`clients/ProxySession.java:394`), and the real
   server's access token is logged. Fix: redact any token the session knows wherever it appears, any body sent to a
-  token or sign-in endpoint, and everything under the proxy's issuer.
+  token or sign-in endpoint, and everything under the proxy's issuer. → **Done** 2026-12-22 (D-0141). Still open: such a
+  token request is judged as a create in a container, since the role is inferred as before.
 - [ ] **A web page can drive the MCP server.** The HTTP endpoint checks neither `Origin` nor `Host`, so DNS rebinding
   reaches it on loopback: with both set to `evil.example`, `initialize` and `start_run` worked
   (`mcp/config/HarnessConfig.java`). D-0046 decided the loopback bind only. Fix: allowed hosts and origins, with the

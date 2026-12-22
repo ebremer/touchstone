@@ -231,6 +231,58 @@ class ProxyRulesSelfTest {
     }
 
     /**
+     * A client that knows its server's token endpoint asks for a token first, and nothing has told the
+     * proxy yet what the endpoint is. The server's tokens are its own kind: no form gives them away.
+     */
+    @Test
+    void theRealServersTokensStayOutOfTheLogBeforeTheMetadataIsRead() throws Exception {
+        String issued = "real-server-access-token-0123456789";
+        String elsewhere = "another-access-token-9876543210";
+        com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", backendPort), 0);
+        server.createContext("/", x -> {
+            String path = x.getRequestURI().getPath();
+            byte[] body = (path.endsWith("/as/token") ? "{\"access_token\": \"" + issued + "\", \"token_type\": \"Bearer\"}"
+                    : path.endsWith("/login") ? "{\"access_token\": \"" + elsewhere + "\", \"token_type\": \"Bearer\"}"
+                    : "you sent " + x.getRequestURI() + " " + x.getRequestHeaders().getFirst("X-Auth-Token")).getBytes();
+            x.getResponseHeaders().add("Content-Type", path.endsWith("n") ? "application/json" : "text/plain");
+            x.sendResponseHeaders(200, body.length);
+            x.getResponseBody().write(body);
+            x.close();
+        });
+        server.start();
+        JsonNode session = JSON.readTree(start("{\"proxy\": \"ref\"}").body());
+        try {
+            String storage = session.get("storage").asText();
+            HTTP.send(HttpRequest.newBuilder(URI.create(base + "/p/ref/as/session")).header("Content-Type", "text/plain")
+                    .POST(HttpRequest.BodyPublishers.ofString("alice opaque-secret-2")).build(), HttpResponse.BodyHandlers.discarding());
+            assertThat(HTTP.send(HttpRequest.newBuilder(URI.create(base + "/p/ref/as/token")).header("Content-Type", "text/plain")
+                    .POST(HttpRequest.BodyPublishers.ofString("subject_token=opaque-secret-3")).build(),
+                    HttpResponse.BodyHandlers.ofString()).body()).contains(issued);
+            // An endpoint that is not even below the issuer: its answer says what it is.
+            assertThat(HTTP.send(HttpRequest.newBuilder(URI.create(base + "/p/ref/login")).header("Content-Type", "text/plain")
+                    .POST(HttpRequest.BodyPublishers.ofString("client_assertion=opaque-secret-4")).build(),
+                    HttpResponse.BodyHandlers.ofString()).body()).contains(elsewhere);
+            for (String token : java.util.List.of(issued, elsewhere)) {
+                assertThat(HTTP.send(HttpRequest.newBuilder(URI.create(storage + "?key=" + token)).header("X-Auth-Token", token)
+                        .build(), HttpResponse.BodyHandlers.ofString()).body()).contains(token);
+            }
+            // One the client had from somewhere else is known once it has been a Bearer token.
+            HTTP.send(HttpRequest.newBuilder(URI.create(storage)).header("Authorization", "Bearer from-the-environment-42")
+                    .header("X-Auth-Token", "from-the-environment-42").build(), HttpResponse.BodyHandlers.discarding());
+            String log = HTTP.send(HttpRequest.newBuilder(URI.create(session.get("api").asText() + "/exchanges"))
+                    .header("Authorization", "Bearer " + session.get("key").asText()).build(),
+                    HttpResponse.BodyHandlers.ofString()).body();
+            assertThat(JSON.readTree(log).get("exchanges")).hasSize(6);
+            assertThat(log).doesNotContain(issued, elsewhere, "opaque-secret", "from-the-environment")
+                    .contains(Redaction.fingerprint(issued), Redaction.fingerprint(elsewhere));
+        } finally {
+            end(session);
+            server.stop(0);
+        }
+    }
+
+    /**
      * Runs a client through the proxy, in a proxy session of its own, against a fresh reference
      * server owned by the session's alice, and returns the session's results. alice authenticates
      * with credentials she signs, bob with an OpenID sign-in at the session's provider: the server's

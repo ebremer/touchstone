@@ -1,17 +1,18 @@
 package com.ebremer.touchstone.clients;
 
-import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 
 /**
  * What the traffic log never keeps (CLIENT-TESTING.md section 8.4): credentials. Each is replaced
@@ -24,7 +25,9 @@ final class Redaction {
     static final Set<String> HEADERS = Set.of("authorization", "proxy-authorization", "cookie", "set-cookie", "dpop");
     /** Form fields and JSON members that carry credentials, in token requests and responses. */
     static final Set<String> FIELDS = Set.of("access_token", "refresh_token", "id_token", "subject_token",
-            "actor_token", "client_secret", "code", "code_verifier", "password", "assertion");
+            "actor_token", "client_secret", "client_assertion", "code", "code_verifier", "password", "assertion");
+    /** What else is one where nothing but credentials is sent: RFC 7009 and RFC 7662 call the token just that. */
+    private static final Set<String> AT_ENDPOINT = Set.of("token", "device_code");
 
     private static final ObjectMapper JSON = new ObjectMapper();
     /** A quoted string with a query: the URL before it, and the query. */
@@ -79,6 +82,10 @@ final class Redaction {
 
     /** A query string or form body with the values of credential fields replaced. */
     static String form(String encoded) {
+        return form(encoded, Set.of());
+    }
+
+    private static String form(String encoded, Set<String> more) {
         if (encoded == null || encoded.isEmpty()) {
             return encoded;
         }
@@ -89,9 +96,9 @@ final class Redaction {
             }
             int eq = pair.indexOf('=');
             String name = eq < 0 ? pair : pair.substring(0, eq);
-            String decoded = URLDecoder.decode(name, StandardCharsets.UTF_8);
-            if (eq >= 0 && FIELDS.contains(decoded)) {
-                String value = URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8);
+            String decoded = Secrets.decode(name);
+            if (eq >= 0 && (FIELDS.contains(decoded) || more.contains(decoded))) {
+                String value = Secrets.decode(pair.substring(eq + 1));
                 out.append(name).append('=').append(URLEncoder.encode(redacted(value), StandardCharsets.UTF_8));
             } else {
                 out.append(pair);
@@ -100,25 +107,67 @@ final class Redaction {
         return out.toString();
     }
 
-    /** A JSON document with the values of credential members replaced, or the text unchanged when it is no JSON. */
-    static String json(String text) {
+    /**
+     * A request body sent where credentials go, such as a token endpoint, whatever its media type
+     * says: {@code fetch} labels a string {@code text/plain}, and a form in it holds the same
+     * credentials. As a form or as JSON when it is one, and otherwise nothing of it is kept.
+     */
+    static String credentialRequest(String body, boolean form) {
+        if (body == null || body.isBlank()) {
+            return body;
+        }
+        JsonNode json = form ? null : parse(body);
+        return json != null ? json(body, json) : form || isForm(body) ? form(body, AT_ENDPOINT) : redacted(body);
+    }
+
+    /** An answer from where credentials are handed out: its credential members or fields replaced, the rest kept. */
+    static String credentialAnswer(String body) {
+        if (body == null || body.isBlank()) {
+            return body;
+        }
+        JsonNode json = parse(body);
+        return json != null ? json(body, json) : isForm(body) ? form(body, AT_ENDPOINT) : body;
+    }
+
+    /** Whether text is a form: name and value pairs with nothing in them that a form would have encoded. */
+    private static boolean isForm(String text) {
+        for (String pair : text.strip().split("&", -1)) {
+            if (pair.indexOf('=') < 1 || pair.chars().anyMatch(c -> c <= ' ' || c == '<' || c == '"' || c == '{')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** {@code text} as a JSON object or array, or null when it is neither. */
+    static JsonNode parse(String text) {
         try {
             JsonNode node = JSON.readTree(text);
-            if (node == null || !node.isObject()) {
-                return text;
-            }
-            ObjectNode copy = ((ObjectNode) node).deepCopy();
-            boolean changed = false;
-            for (String field : FIELDS) {
-                JsonNode v = copy.get(field);
-                if (v != null && v.isTextual()) {
-                    copy.put(field, redacted(v.asText()));
+            return node != null && node.isContainerNode() ? node : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** A JSON document with the values of its credential members replaced, at any depth, or {@code text} when it has none. */
+    private static String json(String text, JsonNode node) {
+        return redactMembers(node) ? node.toString() : text;
+    }
+
+    private static boolean redactMembers(JsonNode node) {
+        boolean changed = false;
+        if (node instanceof ObjectNode object) {
+            for (Map.Entry<String, JsonNode> e : object.properties()) {
+                String name = e.getKey();
+                if (e.getValue().isTextual() && (FIELDS.contains(name) || AT_ENDPOINT.contains(name))) {
+                    e.setValue(TextNode.valueOf(redacted(e.getValue().textValue())));
                     changed = true;
                 }
             }
-            return changed ? JSON.writeValueAsString(copy) : text;
-        } catch (Exception e) {
-            return text;
         }
+        for (JsonNode child : node) {
+            changed |= redactMembers(child);
+        }
+        return changed;
     }
 }

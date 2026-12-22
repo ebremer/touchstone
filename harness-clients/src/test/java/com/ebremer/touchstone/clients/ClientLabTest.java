@@ -303,6 +303,55 @@ class ClientLabTest {
         }
     }
 
+    /** Whatever a client does with a credential, the log and the results show its fingerprint at most. */
+    @Test
+    void noCredentialReachesTheLogOrTheResults() throws Exception {
+        JsonNode session = startSession(base);
+        String storage = session.get("storage").asText();
+        String alice = session.at("/tokens/alice").asText();
+        String endpoint = session.at("/authorizationServer/issuer").asText() + "/token";
+        String opEndpoint = storage.replace("/storage/", "/op/token");
+
+        // In places no specification names.
+        send("GET", storage + "?token=" + alice, null, null, LWS_PROFILE);
+        send("GET", storage + "?t=" + alice.replace(".", "%2E"), null, null, LWS_PROFILE);
+        send("GET", storage + alice, null, null, LWS_PROFILE);
+        HTTP.send(HttpRequest.newBuilder(URI.create(storage)).header("X-Auth-Token", alice).header("X-Trace", "t=" + alice + ";").build(),
+                HttpResponse.BodyHandlers.discarding());
+        HttpResponse<String> stored = send("POST", storage, alice, "{\"mine\": \"" + alice + "\"}", "application/json");
+        assertThat(send("GET", stored.headers().firstValue("Location").orElseThrow(), alice, null, null).body()).contains(alice);
+
+        // Token requests and sign-ins, labelled as anything: fetch calls a string text/plain.
+        String form = "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange&subject_token=opaque-secret-1&password=opaque-secret-2";
+        for (String url : List.of(endpoint, opEndpoint, storage.replace("/storage/", "/op/authorize"))) {
+            send("POST", url, null, form, "text/plain");
+            send("POST", url, null, form, "application/x-www-form-urlencoded");
+            send("POST", url, null, "{\"in\": {\"subject_token\": \"opaque-secret-1\", \"password\": \"opaque-secret-2\"}}", "application/json");
+            send("POST", url, null, "sign me in with opaque-secret-1 and opaque-secret-2", "text/plain");
+            send("POST", url, null, form, null);
+        }
+
+        String api = session.get("api").asText();
+        String key = session.get("key").asText();
+        String log = exchanges(session, 0).toString();
+        String signature = alice.substring(alice.lastIndexOf('.') + 1);
+        for (String shown : List.of(log, get(api + "/results", key).body(), get(api + "/results?format=earl", key).body(),
+                get(api + "/results?format=junit", key).body())) {
+            assertThat(shown).doesNotContain(signature, "opaque-secret");
+        }
+        // They can still be told apart: each is the fingerprint the annotations give.
+        List<JsonNode> all = list(JSON.readTree(log).get("exchanges"));
+        String fingerprint = Redaction.fingerprint(alice);
+        assertThat(all.get(0).get("url").asText()).isEqualTo(storage + "?token=%5Bredacted+" + fingerprint + "%5D");
+        assertThat(all.get(0).at("/annotations/presentation").toString()).isEqualTo("[\"query\"]");
+        assertThat(all.get(0).at("/annotations/token").asText()).isEqualTo(fingerprint);
+        assertThat(all.get(1).at("/annotations/presentation").toString()).isEqualTo("[\"query\"]");
+        assertThat(all.get(3).at("/requestHeaders/X-Auth-Token/0").asText()).isEqualTo("[redacted " + fingerprint + "]");
+        assertThat(all.get(3).at("/annotations/presentation").toString()).isEqualTo("[\"otherHeader\"]");
+        assertThat(all.get(4).at("/requestBody/text").asText()).isEqualTo("{\"mine\": \"[redacted " + fingerprint + "]\"}");
+        assertThat(all.get(6).at("/requestBody/text").asText()).startsWith("grant_type=urn%3Aietf").contains("subject_token=%5Bredacted+");
+    }
+
     /** A patch of a few hundred bytes makes megabytes of a document, unless its result is bounded. */
     @Test
     void aPatchMakesNoMoreThanAnUploadCould() throws Exception {

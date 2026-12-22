@@ -258,12 +258,13 @@ public final class ClientLab implements AutoCloseable {
         Map<String, List<String>> requestHeaders = new LinkedHashMap<>();
         d.headers().forEach((k, v) -> requestHeaders.put(k, List.of(Redaction.header(k, v))));
         Map<String, List<String>> responseHeaders = new LinkedHashMap<>();
-        answer.headers().forEach((k, v) -> responseHeaders.put(k, v.stream().map(x -> Redaction.header(k, x)).toList()));
+        answer.headers().forEach((k, v) -> responseHeaders.put(k, v.stream()
+                .map(x -> s.secrets.scrub(Redaction.header(k, x))).toList()));
         String responseType = answer.headers().entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase("Content-Type"))
                 .flatMap(e -> e.getValue().stream()).findFirst().orElse(null);
         String requestText = text(d.body(), d.headers().get("Content-Type"), d.body().length);
-        String responseText = answer.status() == 0 ? answer.problem()
-                : text(answer.body(), responseType, answer.body().length);
+        String responseText = s.secrets.scrub(answer.status() == 0 ? answer.problem()
+                : text(answer.body(), responseType, answer.body().length));
         String forgery = d.forgery() == null ? null : d.forgery().forgery();
         Exchange.Annotations annotations = new Exchange.Annotations(null, "delivery", null, null, List.of("none"),
                 false, null, null, null, null, Map.of(), false, false, false, false, false, null, null, null, null, null,
@@ -274,7 +275,7 @@ public final class ClientLab implements AutoCloseable {
                 ? new Exchange.Body(0, responseText, false)
                 : body(responseText, answer.body().length, answer.body().length, cap);
         long millis = (System.nanoTime() - started) / 1_000_000;
-        String url = d.inbox().toString();
+        String url = s.secrets.url(d.inbox().toString());
         byte[] body = d.body();
         s.recorder.append(seq -> {
             Observed observed = new Observed(seq, "POST", url, requestHeaders, body, answer.status(), annotations);
@@ -1184,27 +1185,34 @@ public final class ClientLab implements AutoCloseable {
             String requestText = text(requestBody, requestType, requestBody.length);
             String responseText = responseBody == null ? null : text(responseBody, responseType, responseBody.length);
             byte[] judgedBody = requestBody;
+            boolean credentials = carriesCredentials(role, responseText);
             // Taken from the raw body, and from the ledger as it was before this answer.
             TokenRequests.Facts facts = !role.equals("asToken") || !request.getMethod().equals("POST")
                     ? TokenRequests.Facts.NONE
                     : session.proxy == null ? TokenRequests.of(session, requestType, requestBody)
                     : TokenRequests.Facts.NONE;
-            if (role.equals("asToken")) {
-                rememberIssuedToken(responseText);
+            if (credentials) {
+                rememberIssuedTokens(role, responseText);
+            }
+            Presented presented = presentation(request, requestType, requestBody, session.tokens.all());
+            if (presented.credential() != null && !session.base.contains(presented.credential())) {
+                session.secrets.remember(presented.credential());
             }
             // Credentials in a form body (a token request, a sign-in) and in a token response are
-            // kept as fingerprints only (OBSERVATION.md section 9).
-            if (essence(requestType) != null && essence(requestType).equals("application/x-www-form-urlencoded")) {
-                judgedBody = Redaction.form(new String(requestBody, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
-                requestText = requestText == null ? null : Redaction.form(requestText);
+            // kept as fingerprints only (OBSERVATION.md section 9), whatever a token request is labelled.
+            boolean form = "application/x-www-form-urlencoded".equals(essence(requestType));
+            if (credentials || form) {
+                String whole = new String(requestBody, StandardCharsets.UTF_8);
+                String clean = credentials ? Redaction.credentialRequest(whole, form) : session.secrets.form(whole);
+                judgedBody = clean.getBytes(StandardCharsets.UTF_8);
+                requestText = requestText == null ? null : clean;
             }
-            if (role.equals("asToken") || role.equals("opToken")) {
-                responseText = responseText == null ? null : Redaction.json(responseText);
+            if (credentials) {
+                responseText = Redaction.credentialAnswer(responseText);
             }
             // The ledger learns from the whole answer; the log keeps the first part of it.
             session.recorder.learn(url, role, status, responseHeaders, responseText);
             Object subject = request.getAttribute(RefLwsServer.SUBJECT_ATTRIBUTE);
-            Presented presented = presentation(request, requestType, requestBody, session.tokens.all());
             String method = request.getMethod();
             String essence = essence(requestType);
             boolean judged = !role.equals("preflight") && !role.equals("limited");
@@ -1214,7 +1222,7 @@ public final class ClientLab implements AutoCloseable {
             Exchange.Annotations annotations = new Exchange.Annotations(server, role,
                     subject == null ? null : session.identityOf(subject.toString()),
                     presented.fingerprint(), presented.places(), issuedVia != null, issuedVia,
-                    built == null ? null : built.by(), built == null ? null : built.from(), builtFromRole,
+                    built == null ? null : built.by(), built == null ? null : session.secrets.url(built.from()), builtFromRole,
                     advertised,
                     listed(advertised.get("Allow"), method, false),
                     essence != null && listed(advertised.get("Accept-Patch"), essence, true),
@@ -1225,33 +1233,57 @@ public final class ClientLab implements AutoCloseable {
                     role.equals("subscriptions") && method.equals("POST") ? inboxShared : null,
                     fault == null ? null : fault.toString(), limit);
             int cap = config.maxRecordedResponseBytes();
-            Exchange.Body req = body(requestText, requestBody.length, requestBody.length, cap);
-            Exchange.Body res = body(responseText, responseLength, responseBody == null ? 0 : responseBody.length, cap);
+            // Whatever is shown or judged from here on is scrubbed of the credentials no name gives away.
+            Exchange.Body req = body(session.secrets.scrub(requestText), requestBody.length, requestBody.length, cap);
+            Exchange.Body res = body(session.secrets.scrub(responseText), responseLength,
+                    responseBody == null ? 0 : responseBody.length, cap);
+            Map<String, List<String>> shownRequest = session.secrets.headers(requestHeaders);
+            Map<String, List<String>> shownResponse = session.secrets.headers(responseHeaders);
             long millis = (System.nanoTime() - started) / 1_000_000;
-            String shown = redactUrl(url);
-            byte[] body = judgedBody;
+            String shown = session.secrets.url(url);
+            byte[] body = session.secrets.body(judgedBody);
             session.recorder.append(seq -> {
                 // Judged under the log's lock, in the order of the log (OBSERVATION.md section 6).
-                Observed observed = new Observed(seq, method, shown, requestHeaders, body, status, annotations);
-                return new Exchange(seq, at.toString(), millis, method, shown, requestHeaders, req, status,
-                        responseHeaders, res, annotations, session.judge.judge(observed));
+                Observed observed = new Observed(seq, method, shown, shownRequest, body, status, annotations);
+                return new Exchange(seq, at.toString(), millis, method, shown, shownRequest, req, status,
+                        shownResponse, res, annotations, session.judge.judge(observed));
             });
         }
 
-        /** A token the session's token endpoint issued, so the recorder knows it wherever a client puts it. */
-        private void rememberIssuedToken(String responseText) {
-            if (responseText == null) {
+        /**
+         * Whether the exchange is with a token or sign-in endpoint, whose bodies hold credentials. A proxy
+         * session may not know yet that it is, since nothing says what a URL is before the metadata is
+         * read: there, all below the issuer counts, and so does a POST answered as a token request is.
+         */
+        private boolean carriesCredentials(String role, String responseText) {
+            if (role.equals("asToken") || role.equals("opToken") || role.equals("opAuthorize")) {
+                return true;
+            }
+            if (session.proxy == null) {
+                return false;
+            }
+            if (session.proxy.belowIssuer(url)) {
+                return true;
+            }
+            com.fasterxml.jackson.databind.JsonNode answer = !request.getMethod().equals("POST") || responseText == null
+                    ? null : Redaction.parse(responseText);
+            return answer != null && answer.path("access_token").isTextual() && answer.path("token_type").isTextual();
+        }
+
+        /** The tokens an endpoint issued, so the recorder knows them wherever a client puts them. */
+        private void rememberIssuedTokens(String role, String responseText) {
+            com.fasterxml.jackson.databind.JsonNode answer = responseText == null ? null : Redaction.parse(responseText);
+            if (answer == null) {
                 return;
             }
-            try {
-                com.fasterxml.jackson.databind.JsonNode answer = JSON.readTree(responseText);
-                String token = answer.path("access_token").asText(null);
-                if (token != null && !token.isEmpty()) {
-                    long lives = Math.clamp(answer.path("expires_in").asLong(config.tokenLifetime().toSeconds()), 0, 86_400);
-                    session.tokens.add(token, Instant.now().plusSeconds(lives));
-                }
-            } catch (IOException e) {
-                // no JSON, no token
+            for (String name : List.of("access_token", "refresh_token", "id_token")) {
+                session.secrets.remember(answer.path(name).asText(null));
+            }
+            // The OpenID Provider's access token is no token for the storage (section 4.4).
+            String token = answer.path("access_token").asText("");
+            if (!role.startsWith("op") && !token.isEmpty()) {
+                long lives = Math.clamp(answer.path("expires_in").asLong(config.tokenLifetime().toSeconds()), 0, 86_400);
+                session.tokens.add(token, Instant.now().plusSeconds(lives));
             }
         }
     }
@@ -1265,8 +1297,11 @@ public final class ClientLab implements AutoCloseable {
         }
     }
 
-    /** Where a request carried a credential, and the fingerprint of the first one (OBSERVATION.md section 4.4). */
-    private record Presented(List<String> places, String fingerprint) {
+    /** Where a request carried a credential, and the first one (OBSERVATION.md section 4.4), which only leaves here hashed. */
+    private record Presented(List<String> places, String credential) {
+        String fingerprint() {
+            return credential == null ? null : Redaction.fingerprint(credential);
+        }
     }
 
     private static Presented presentation(Request request, String contentType, byte[] body, Set<String> tokens) {
@@ -1310,7 +1345,7 @@ public final class ClientLab implements AutoCloseable {
         if (places.isEmpty()) {
             places.add("none");
         }
-        return new Presented(List.copyOf(places), first == null ? null : Redaction.fingerprint(first));
+        return new Presented(List.copyOf(places), first);
     }
 
     /** The value of the first query parameter that is a token the session issued, or null. */
@@ -1321,7 +1356,7 @@ public final class ClientLab implements AutoCloseable {
         for (String pair : query.split("&")) {
             int eq = pair.indexOf('=');
             if (eq > 0) {
-                String value = java.net.URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8);
+                String value = Secrets.decode(pair.substring(eq + 1));
                 if (tokens.contains(value)) {
                     return value;
                 }
@@ -1361,16 +1396,11 @@ public final class ClientLab implements AutoCloseable {
         }
         for (String pair : encoded.split("&")) {
             int eq = pair.indexOf('=');
-            if (eq > 0 && java.net.URLDecoder.decode(pair.substring(0, eq), StandardCharsets.UTF_8).equals(name)) {
-                return java.net.URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8);
+            if (eq > 0 && Secrets.decode(pair.substring(0, eq)).equals(name)) {
+                return Secrets.decode(pair.substring(eq + 1));
             }
         }
         return null;
-    }
-
-    private static String redactUrl(String url) {
-        int q = url.indexOf('?');
-        return q < 0 ? url : url.substring(0, q + 1) + Redaction.form(url.substring(q + 1));
     }
 
     private static Map<String, List<String>> headers(HttpFields fields) {

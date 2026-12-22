@@ -15,12 +15,21 @@ import java.util.Set;
  */
 final class IssuedTokens {
 
-    /** Tokens remembered at most. */
+    /** Access tokens remembered at most. */
     static final int MAX = 1000;
     /** How long an expired token is still known, for a client that has not noticed. */
     static final Duration AFTER_EXPIRY = Duration.ofMinutes(10);
 
     private final Map<String, Instant> expiries = new LinkedHashMap<>();
+    private final int max;
+
+    IssuedTokens() {
+        this(MAX);
+    }
+
+    IssuedTokens(int max) {
+        this.max = max;
+    }
 
     void add(String token, Instant expires) {
         add(token, expires, Instant.now());
@@ -31,7 +40,7 @@ final class IssuedTokens {
         expiries.remove(token);
         expiries.put(token, expires);
         Iterator<String> oldest = expiries.keySet().iterator();
-        while (expiries.size() > MAX) {
+        while (expiries.size() > max) {
             oldest.next();
             oldest.remove();
         }
