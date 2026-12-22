@@ -958,6 +958,50 @@ class ClientLabTest {
                 .isNotEqualTo(session.get("created").asText());
     }
 
+    /**
+     * {@link URI} refuses these, and so do most Java clients, but a client may send them and a server
+     * answers them: the exchange is in the log, and what it did is learned, like any other.
+     */
+    @Test
+    void aUrlThatIsNotAUriIsAnsweredAndRecorded() throws Exception {
+        JsonNode session = startSession(base);
+        String storage = session.get("storage").asText();
+        String alice = session.at("/tokens/alice").asText();
+        List<String> urls = List.of(storage + "?q={x}", storage + "?a|b", storage + "?p=%zz", storage + "?c=<\"^`>");
+        for (String url : urls) {
+            assertThat(raw("GET", url, alice, null)).as(url).startsWith("HTTP/1.1 200");
+        }
+        String created = raw("POST", storage + "?slug={1}", alice, "hello");
+        assertThat(created).startsWith("HTTP/1.1 201");
+        List<JsonNode> log = list(log(session).get("exchanges"));
+        assertThat(log).hasSize(5);
+        for (String url : urls) {
+            JsonNode x = find(log, "GET", url);
+            assertThat(x.get("status").asInt()).isEqualTo(200);
+            assertThat(x.at("/annotations/role").asText()).isEqualTo("container");
+        }
+        assertThat(find(log, "POST", storage + "?slug={1}").get("status").asInt()).isEqualTo(201);
+        // What the answer named is the session's: the client did not make the new resource's URL up.
+        String location = created.lines().filter(l -> l.regionMatches(true, 0, "Location:", 0, 9)).findFirst().orElseThrow()
+                .substring(9).trim();
+        assertThat(send("GET", location, alice, null, null).statusCode()).isEqualTo(200);
+        assertThat(find(list(log(session).get("exchanges")), "GET", location).at("/annotations/issued").asBoolean()).isTrue();
+    }
+
+    /** Sends the request line exactly as given, and gives the answer's head and body. */
+    private static String raw(String method, String url, String token, String body) throws IOException {
+        int path = url.indexOf('/', "http://".length());
+        String[] authority = url.substring("http://".length(), path).split(":");
+        try (java.net.Socket socket = new java.net.Socket(authority[0], Integer.parseInt(authority[1]))) {
+            socket.setSoTimeout(10_000);
+            socket.getOutputStream().write((method + " " + url.substring(path) + " HTTP/1.1\r\nHost: " + authority[0] + ":"
+                    + authority[1] + "\r\nAuthorization: Bearer " + token + "\r\nConnection: close\r\n"
+                    + (body == null ? "" : "Content-Type: text/plain\r\nContent-Length: " + body.length() + "\r\n") + "\r\n"
+                    + (body == null ? "" : body)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return new String(socket.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
     private static HttpResponse<String> patch(String api, String key, String body) throws IOException, InterruptedException {
         return HTTP.send(HttpRequest.newBuilder(URI.create(api)).header("Authorization", "Bearer " + key)
                 .header("Content-Type", "application/json").method("PATCH", HttpRequest.BodyPublishers.ofString(body)).build(),

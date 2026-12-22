@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.ebremer.touchstone.core.engine.References;
 import com.ebremer.touchstone.core.definitions.ClientRules;
 import com.ebremer.touchstone.core.definitions.RuleDefinition;
 import com.ebremer.touchstone.fixtures.lws.RefLwsServer;
@@ -199,7 +200,11 @@ final class ProxySession {
             String prefixPath = URI.create(target.prefix()).getRawPath();
             rest = target.backend() + path.substring(prefixPath.length());
         }
-        return URI.create(query == null ? rest : rest + "?" + query);
+        URI uri = Recorder.parse(query == null ? rest : rest + "?" + query);
+        if (uri == null) {
+            throw new IllegalArgumentException("not a URL: " + rest);
+        }
+        return uri;
     }
 
     /**
@@ -254,8 +259,7 @@ final class ProxySession {
                     response.write(true, ByteBuffer.allocate(0), callback);
                     return true;
                 }
-                boolean lose = method.equals("POST") && "container".equals(before == null ? recorded(url) : before)
-                        && armed.remove("lostCreateResponse");
+                boolean create = method.equals("POST") && "container".equals(before == null ? recorded(url) : before);
 
                 byte[] body;
                 try (java.io.InputStream in = Content.Source.asInputStream(request)) {
@@ -300,7 +304,8 @@ final class ProxySession {
                                 request.setAttribute(RefLwsServer.SUBJECT_ATTRIBUTE, subject);
                             }
                         }
-                        if (lose) {
+                        // Only now is it known whether the server created anything: a POST it refused loses nothing.
+                        if (create && answer.getStatus() == 201 && armed.remove("lostCreateResponse")) {
                             request.setAttribute(RefLwsServer.FAULT_ATTRIBUTE, "lostCreateResponse");
                             response.setStatus(503);
                             response.write(true, ByteBuffer.allocate(0), callback);
@@ -348,7 +353,8 @@ final class ProxySession {
     String known(String url, String accept) {
         String key = withoutFragment(url);
         String bare = withoutQuery(key);
-        String path = URI.create(bare).getRawPath();
+        URI uri = Recorder.parse(bare);
+        String path = uri == null ? null : uri.getRawPath();
         if (path != null && isAsMetadata(path)) {
             return "asMetadata";
         }
@@ -444,7 +450,7 @@ final class ProxySession {
 
     /** Learns from an answer what the server's URLs are (OBSERVATION.md section 11). */
     void learn(String url, String role, String method, int status, HttpFields headers, String text) {
-        URI base = URI.create(withoutFragment(url));
+        String base = withoutFragment(url);
         for (String link : headers.getValuesList(HttpHeader.LINK)) {
             Matcher m = LINK.matcher(link);
             while (m.find()) {
@@ -599,12 +605,8 @@ final class ProxySession {
         return String.join(", ", out);
     }
 
-    private static String resolve(URI base, String reference) {
-        try {
-            return base.resolve(reference).toString();
-        } catch (IllegalArgumentException e) {
-            return reference;
-        }
+    private static String resolve(String base, String reference) {
+        return References.resolve(base, reference);
     }
 
     private static String withoutFragment(String url) {

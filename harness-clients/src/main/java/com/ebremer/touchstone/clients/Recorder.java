@@ -1,6 +1,7 @@
 package com.ebremer.touchstone.clients;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -16,6 +17,7 @@ import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.ebremer.touchstone.core.engine.References;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -204,7 +206,7 @@ final class Recorder {
      * token is presented.)
      */
     private boolean discoveryChecks(String url, String resourceMetadata) {
-        return resourceMetadata != null && sameOrigin(URI.create(url).resolve(resourceMetadata), parse(url))
+        return resourceMetadata != null && sameOrigin(parse(resolve(url, resourceMetadata)), parse(url))
                 && metadataNames.test(url);
     }
 
@@ -236,7 +238,7 @@ final class Recorder {
                 roles.put(key, role);
             }
         }
-        URI base = URI.create(url);
+        String base = url;
         for (String location : values(headers, "Location")) {
             issue(resolve(base, location), "location");
         }
@@ -263,11 +265,11 @@ final class Recorder {
             Matcher m = AS_URI.matcher(challenge);
             while (m.find()) {
                 String issuer = resolve(base, m.group(1));
-                if (issuer != null) {
+                URI i = parse(issuer);
+                if (i != null) {
                     issue(issuer, "challenge:as_uri");
                     // RFC 8414 section 3.1 derives the metadata URL from the issuer, so a client
                     // that fetches it is following the issuer, not building a URL.
-                    URI i = URI.create(issuer);
                     String path = i.getRawPath() == null ? "" : i.getRawPath();
                     issue(i.resolve("/.well-known/lws-configuration" + path).toString(), "challenge:as_uri");
                 }
@@ -411,23 +413,35 @@ final class Recorder {
         return out;
     }
 
-    private static String resolve(URI base, String ref) {
-        try {
-            return base.resolve(ref.trim()).toString();
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+    private static String resolve(String base, String ref) {
+        return References.resolve(base, ref);
     }
 
-    private static URI parse(String url) {
+    /**
+     * {@code url} as a URI, or null when it is none. A client may send what {@link URI} refuses, such as
+     * {@code ?q={x}} or a {@code %} with nothing to decode after it, and the server answers it all the
+     * same: the characters that may not be there are then percent-encoded, so that what the request did
+     * can be judged like any other.
+     */
+    static URI parse(String url) {
         if (url == null) {
             return null;
         }
         try {
             return new URI(url);
-        } catch (Exception e) {
-            return null;
+        } catch (URISyntaxException e) {
+            try {
+                return new URI(encoded(url));
+            } catch (URISyntaxException never) {
+                return null;
+            }
         }
+    }
+
+    private static final Pattern REFUSED = Pattern.compile("%(?![0-9A-Fa-f]{2})|[\\x00-\\x20\\x7F\"<>\\\\^`{|}]");
+
+    private static String encoded(String url) {
+        return REFUSED.matcher(url).replaceAll(m -> String.format("%%%02X", (int) m.group().charAt(0)));
     }
 
     private static String origin(URI u) {
