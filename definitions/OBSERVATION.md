@@ -86,8 +86,9 @@ the inbox (CLIENT-TESTING.md section 8.3) or the connection failed, its status i
 
 Two kinds of exchange stay in the log but are never trials:
 - CORS preflights (role `preflight`), which the browser sends rather than the client's code;
-- requests refused by a session bound (role `limited`: rate, body size or storage), which no
-  server saw.
+- requests refused by a session bound (role `limited`: rate, body size or storage). No server saw
+  them, except a JSON Patch whose result would go past the storage's bounds: only applying it
+  shows that.
 
 ## 4. Annotations
 

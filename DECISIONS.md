@@ -7066,3 +7066,27 @@ No definition changes, so the format stays 0.22.0. `ReachTest`, `CleanupTest`; c
 
 **For Erich to review:** *cantTell* for a server that spans origins without the operator having said so; it makes the run
 non-conformant, with a reason that names the property.
+
+### D-0140 — a client session's bounds hold for what a request makes, not only for what it brings (proposed)
+2026-12-22. From the same review, at Erich's request. CLIENT-TESTING.md 8.2 promises "bounded everything", and three things were not:
+- **A patch.** The storage limit was checked before a request, against its own size. A JSON Patch of 782 bytes, each `copy` doubling
+  the document, made 29.9 MB; ten more operations took all the memory of the JVM the sessions share.
+- **What was counted.** Linksets, description resources, subscriptions' contents, declared types and links, and the redirects a
+  move leaves were not.
+- **The session API.** It had no rate limit, and every token it gave was kept for as long as the session lasted.
+
+**Now:**
+- `JsonPatch.apply` takes the room there is, and measures before each operation that adds, so a copy too large is never made. The room
+  is the smaller of the request body's limit and what the storage has left: a patch makes no document that could not have been
+  uploaded. The copies of one patch are bounded together too, since copying and removing in turn costs work without
+  growing anything. A document may not nest deeper than Jackson reads back (1,000 levels), for any caller.
+- Past a bound the answer is 507, and the exchange is logged as `limited`, `storage`, like the other bounds: it is the service's doing, so
+  no rule judges the client by it. It is the one bound a server of the session finds, not the service in front of it (OBSERVATION.md 3).
+- `RefLwsServer.bound` sets the limits, and only sessions call it. The reference server as a fixture stays without them.
+- The session API has a rate limit of its own, as large as the protocol's, so that neither the page's polling nor a script asking for
+  tokens uses up the client's requests. It is taken after the key is checked: someone who only knows a session's id cannot lock its owner out.
+  The driver waits and asks again on 429; the page did already.
+- A token is remembered until ten minutes after it expires, and at most 1,000 of them; ID Tokens likewise by number. A forgotten token still
+  works for as long as it is valid. What is lost is only that the log can tell it from another in a header or an unknown query parameter.
+
+The format stays 0.22.0. `JsonPatchTest`, `ClientLabTest`, `IssuedTokensTest`; fixtures 37, client sessions 129 and driver 83 green.

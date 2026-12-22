@@ -9,7 +9,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import com.ebremer.touchstone.core.definitions.ClientRules;
 import com.ebremer.touchstone.fixtures.as.RefAuthorizationServer;
@@ -72,11 +71,13 @@ final class Session {
     final TokenBucket bucket;
     final Judge judge;
     /**
-     * Every access token the session handed out, through its API or its token endpoint. Kept in
+     * The access tokens the session handed out, through its API or its token endpoint. Kept in
      * memory only, so the recorder can tell a token wherever a client puts it (OBSERVATION.md
      * section 4.4).
      */
-    final Set<String> tokens = ConcurrentHashMap.newKeySet();
+    final IssuedTokens tokens = new IssuedTokens();
+    /** What the key holder may ask of the session API: as much as their client may of the session. */
+    final TokenBucket apiBucket;
     /** The client_id of the tokens the session hands out itself. */
     final String clientId;
     private final byte[] keyHash;
@@ -133,6 +134,8 @@ final class Session {
         }
         // Notifications go nowhere until the outbound guard of section 8.3 exists (phase C5).
         this.storage.deliverOnlyTo(uri -> false);
+        // A patch can make far more than it brings: its result is bounded as an upload would be.
+        this.storage.bound(config.maxBodyBytes(), config.maxStorageBytes());
         // Some linksets take PUT and some do not, so a client must read Allow first.
         this.storage.linksetPutOnDataResources(true);
         String metadata = as.metadataUri().toString();
@@ -153,6 +156,7 @@ final class Session {
         recorder.metadataNames(storage::metadataNamesRequest);
         this.proxy = proxyTarget == null ? null : new ProxySession(proxyTarget, wellKnown, recorder);
         this.bucket = new TokenBucket(config.requestBurst(), config.requestsPerSecond());
+        this.apiBucket = new TokenBucket(config.requestBurst(), config.requestsPerSecond());
         this.clientId = base + "/client";
         this.judge = new Judge(rules, Set.of(), unavailable(rules, proxy != null, config.secondOrigin() != null));
         recorder.issue(publicStorage(), "session");
@@ -260,7 +264,7 @@ final class Session {
     /** An access token for {@code name}, as the session's authorization server would issue it. */
     String token(String name, Duration lifetime) {
         String token = as.issue(cidUrl(name), clientId, storage.audience(), lifetime);
-        tokens.add(token);
+        tokens.add(token, Instant.now().plus(lifetime));
         return token;
     }
 

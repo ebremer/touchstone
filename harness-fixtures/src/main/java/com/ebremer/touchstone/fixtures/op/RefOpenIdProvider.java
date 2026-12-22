@@ -65,6 +65,7 @@ public final class RefOpenIdProvider {
     public static final int MAX_CLIENTS = 10;
     public static final int MAX_REDIRECT_URIS = 5;
     private static final int MAX_PENDING = 100;
+    private static final int MAX_ID_TOKENS = 1000;
     private static final Duration SIGN_IN_TIME = Duration.ofMinutes(10);
     private static final Duration CODE_TIME = Duration.ofMinutes(1);
     private static final Duration ID_TOKEN_TIME = Duration.ofMinutes(5);
@@ -102,7 +103,8 @@ public final class RefOpenIdProvider {
     private final Map<String, Client> clients = new ConcurrentHashMap<>();
     private final Map<String, Pending> pending = new ConcurrentHashMap<>();
     private final Map<String, Grant> codes = new ConcurrentHashMap<>();
-    private final Set<String> idTokens = ConcurrentHashMap.newKeySet();
+    /** The ID Tokens issued last, oldest first. They are valid for minutes, so older ones are not missed. */
+    private final Set<String> idTokens = new java.util.LinkedHashSet<>();
     private final Endpoints endpoints = new Endpoints();
     private volatile List<String> audiences = List.of();
 
@@ -201,7 +203,9 @@ public final class RefOpenIdProvider {
 
     /** Whether this provider issued {@code token} as an ID Token. */
     public boolean issued(String token) {
-        return token != null && idTokens.contains(token);
+        synchronized (idTokens) {
+            return token != null && idTokens.contains(token);
+        }
     }
 
     /** The OpenID Connect Discovery document. */
@@ -432,7 +436,12 @@ public final class RefOpenIdProvider {
                 return;
             }
             String idToken = idToken(g);
-            idTokens.add(idToken);
+            synchronized (idTokens) {
+                idTokens.add(idToken);
+                while (idTokens.size() > MAX_ID_TOKENS) {
+                    idTokens.remove(idTokens.iterator().next());
+                }
+            }
             ObjectNode body = JSON.createObjectNode();
             // OAuth asks for an access token; this one is good for nothing but this provider, which has no
             // userinfo endpoint. The ID Token is what an LWS client exchanges.

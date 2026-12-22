@@ -306,8 +306,11 @@ targets.
 
 - A session ends after two idle hours, or a day at most. Everything lives in memory and is gone
   when the session ends.
-- A request body is at most 1 MiB, a storage holds at most 500 resources and 16 MiB, and a
-  session takes a burst of 200 requests, then 20 a second.
+- A request body is at most 1 MiB, and so is the document a JSON Patch makes. A storage holds at
+  most 500 resources and 16 MiB, linksets, description resources and subscriptions included. What
+  goes past is refused with `413` or `507`, and shows in the log as *limited*.
+- A session takes a burst of 200 requests, then 20 a second, and the session API as many again of
+  its own. The answer to more is `429` with `Retry-After: 1`.
 - The traffic log keeps the latest 5,000 exchanges, with bodies cut to 64 KiB each.
 - An address may start 20 sessions an hour.
 - Some obligations are invisible to a server, such as not assuming that search shows a write at

@@ -303,6 +303,113 @@ class ClientLabTest {
         }
     }
 
+    /** A patch of a few hundred bytes makes megabytes of a document, unless its result is bounded. */
+    @Test
+    void aPatchMakesNoMoreThanAnUploadCould() throws Exception {
+        JsonNode session = startSession(base);
+        String storage = session.get("storage").asText();
+        String alice = session.at("/tokens/alice").asText();
+        String document = "{\"a\":[\"" + "x".repeat(1000) + "\"]}";
+        String created = send("POST", storage, alice, document, "application/json").headers()
+                .firstValue("Location").orElseThrow();
+        String patch = "[" + String.join(",", java.util.Collections.nCopies(24,
+                "{\"op\":\"copy\",\"from\":\"/a\",\"path\":\"/a/-\"}")) + "]";
+
+        assertThat(send("PATCH", created, alice, patch, "application/json-patch+json").statusCode()).isEqualTo(507);
+        assertThat(send("GET", created, alice, null, null).body()).isEqualTo(document);
+        String linkset = link(send("GET", created, alice, null, null), "linkset");
+        assertThat(send("PATCH", linkset, alice, "[{\"op\":\"add\",\"path\":\"/linkset/0/x\",\"value\":[{\"href\":\"urn:x\"}]},"
+                + patch.substring(1).replace("/a", "/linkset/0/x"), "application/json-patch+json").statusCode()).isEqualTo(507);
+        // One that fits applies.
+        assertThat(send("PATCH", created, alice, "[{\"op\":\"copy\",\"from\":\"/a\",\"path\":\"/b\"}]",
+                "application/json-patch+json").statusCode()).isEqualTo(204);
+
+        // The service's bound refused them, not the storage: the log says so, and no rule judges them.
+        List<JsonNode> patches = list(exchanges(session, 0).get("exchanges")).stream()
+                .filter(e -> e.get("method").asText().equals("PATCH")).toList();
+        assertThat(patches).extracting(e -> e.at("/annotations/limit").asText(null)).containsExactly("storage", "storage", null);
+        assertThat(patches).extracting(e -> e.at("/annotations/role").asText()).containsExactly("limited", "limited", "dataResource");
+    }
+
+    /** Linksets, description resources and subscriptions take room as resources do. */
+    @Test
+    void everythingAClientStoresIsCounted() throws Exception {
+        int port = freePort();
+        String smallBase = "http://localhost:" + port + "/counted";
+        ClientLabConfig d = ClientLabConfig.defaults(URI.create(smallBase), "127.0.0.1", port);
+        try (ClientLab small = ClientLab.start(new ClientLabConfig(d.publicBase(), d.bindHost(), d.port(), false, 10, 10,
+                d.idleTimeout(), d.maxLifetime(), d.maxBodyBytes(), d.maxRecordedResponseBytes(), d.maxExchanges(),
+                d.maxResources(), 100_000, d.requestBurst(), d.requestsPerSecond(), d.tokenLifetime(), d.indexLag(),
+                d.maxDeliveries(), false), TestRules.RULES)) {
+            for (String kind : List.of("linkset", "description", "subscription")) {
+                JsonNode session = startSession(smallBase);
+                String storage = session.get("storage").asText();
+                String alice = session.at("/tokens/alice").asText();
+                List<Integer> answers = new ArrayList<>();
+                for (int i = 0; i < 6; i++) {
+                    if (kind.equals("subscription")) {
+                        String description = send("GET", storage, alice, null, "application/cid").body();
+                        String service = null;
+                        for (JsonNode s : JSON.readTree(description).path("service")) {
+                            if (s.path("type").toString().contains("NotificationService")) {
+                                service = s.path("serviceEndpoint").asText();
+                            }
+                        }
+                        String topics = String.join(",", java.util.Collections.nCopies(30_000 / storage.length(), "\"" + storage + "\""));
+                        answers.add(send("POST", service, alice, "{\"@context\":\"https://www.w3.org/ns/lws/v1\","
+                                + "\"type\":\"WebhookSubscription\",\"topic\":[" + topics + "],\"inbox\":\"https://inbox.test/\"}",
+                                LWS_PROFILE).statusCode());
+                        continue;
+                    }
+                    String created = send("POST", storage, alice, "x", "text/plain").headers().firstValue("Location").orElse(null);
+                    if (created == null) {
+                        answers.add(507);
+                        continue;
+                    }
+                    HttpResponse<String> read = send("GET", created, alice, null, null);
+                    if (kind.equals("linkset")) {
+                        answers.add(send("PATCH", link(read, "linkset"), alice, "[{\"op\":\"add\",\"path\":\"/linkset/0/x\","
+                                + "\"value\":[{\"href\":\"urn:x:" + "y".repeat(30_000) + "\"}]}]",
+                                "application/json-patch+json").statusCode());
+                    } else {
+                        answers.add(send("PUT", link(read, "describedby"), alice, "# " + "y".repeat(30_000), "text/turtle")
+                                .statusCode());
+                    }
+                }
+                int stored = kind.equals("subscription") ? 201 : 204;
+                assertThat(answers).as(kind).startsWith(stored, stored, stored).endsWith(507);
+            }
+        }
+    }
+
+    /** The session API keeps to the rate a client is held to, so it cannot be asked for tokens without end. */
+    @Test
+    void theSessionApiIsRateLimitedApartFromTheStorage() throws Exception {
+        int port = freePort();
+        String slowBase = "http://localhost:" + port + "/slow";
+        ClientLabConfig d = ClientLabConfig.defaults(URI.create(slowBase), "127.0.0.1", port);
+        try (ClientLab slow = ClientLab.start(new ClientLabConfig(d.publicBase(), d.bindHost(), d.port(), false, 10, 10,
+                d.idleTimeout(), d.maxLifetime(), d.maxBodyBytes(), d.maxRecordedResponseBytes(), d.maxExchanges(),
+                d.maxResources(), d.maxStorageBytes(), 5, 0.001, d.tokenLifetime(), d.indexLag(), d.maxDeliveries(), false),
+                TestRules.RULES)) {
+            JsonNode session = startSession(slowBase);
+            String tokens = session.get("api").asText() + "/tokens/alice";
+            // Without the key nothing is spent: whoever knows a session's id cannot lock its owner out.
+            for (int i = 0; i < 10; i++) {
+                assertThat(send("POST", tokens, "not-the-key", null, null).statusCode()).isEqualTo(401);
+            }
+            List<Integer> answers = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                answers.add(send("POST", tokens, session.get("key").asText(), null, null).statusCode());
+            }
+            assertThat(answers).containsExactly(200, 200, 200, 200, 200, 429, 429, 429);
+            assertThat(send("POST", tokens, session.get("key").asText(), null, null).headers().firstValue("Retry-After"))
+                    .hasValue("1");
+            assertThat(send("GET", session.get("storage").asText(), session.at("/tokens/alice").asText(), null, null).statusCode())
+                    .isEqualTo(200);
+        }
+    }
+
     @Test
     void anIdleSessionEnds() throws Exception {
         int port = freePort();

@@ -561,8 +561,11 @@ public final class ClientLab implements AutoCloseable {
             AtomicBoolean done = new AtomicBoolean();
             Runnable record = () -> {
                 if (done.compareAndSet(false, true)) {
+                    // The storage enforces one bound itself: how large a patch may make a document.
+                    Object limit = wrapped.getAttribute(RefLwsServer.LIMIT_ATTRIBUTE);
                     pending.complete(response.getStatus(), response.getHeaders(), capturing.bytes(),
-                            capturing.length(), role(wrapped, fixedRole), null);
+                            capturing.length(), limit == null ? role(wrapped, fixedRole) : "limited",
+                            limit == null ? null : limit.toString());
                 }
             };
             capturing.onLast = record;
@@ -701,6 +704,12 @@ public final class ClientLab implements AutoCloseable {
                 response.getHeaders().put(HttpHeader.WWW_AUTHENTICATE, "Bearer realm=\"" + config.publicBase()
                         + "/sessions/" + s.id + "\"");
                 error(response, callback, 401, "unauthorized", "the session API takes the session key as a Bearer token");
+                return;
+            }
+            if (!s.apiBucket.tryTake()) {
+                response.getHeaders().put(HttpHeader.RETRY_AFTER, "1");
+                error(response, callback, 429, "rate", "the session API takes " + config.requestBurst()
+                        + " requests at once, and " + config.requestsPerSecond() + " a second after that");
                 return;
             }
             s.touch(sessions.now());
@@ -1195,7 +1204,7 @@ public final class ClientLab implements AutoCloseable {
             // The ledger learns from the whole answer; the log keeps the first part of it.
             session.recorder.learn(url, role, status, responseHeaders, responseText);
             Object subject = request.getAttribute(RefLwsServer.SUBJECT_ATTRIBUTE);
-            Presented presented = presentation(request, requestType, requestBody, session.tokens);
+            Presented presented = presentation(request, requestType, requestBody, session.tokens.all());
             String method = request.getMethod();
             String essence = essence(requestType);
             boolean judged = !role.equals("preflight") && !role.equals("limited");
@@ -1235,9 +1244,11 @@ public final class ClientLab implements AutoCloseable {
                 return;
             }
             try {
-                String token = JSON.readTree(responseText).path("access_token").asText(null);
+                com.fasterxml.jackson.databind.JsonNode answer = JSON.readTree(responseText);
+                String token = answer.path("access_token").asText(null);
                 if (token != null && !token.isEmpty()) {
-                    session.tokens.add(token);
+                    long lives = Math.clamp(answer.path("expires_in").asLong(config.tokenLifetime().toSeconds()), 0, 86_400);
+                    session.tokens.add(token, Instant.now().plusSeconds(lives));
                 }
             } catch (IOException e) {
                 // no JSON, no token

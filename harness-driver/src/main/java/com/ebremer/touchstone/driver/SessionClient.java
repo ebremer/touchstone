@@ -30,6 +30,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  */
 public final class SessionClient {
 
+    /** How often a session API request that was refused for the rate is sent again, a second apart. */
+    private static final int RETRIES = 5;
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Pattern REQUEST_HANDLE = Pattern.compile("name=\"request\" value=\"([^\"]*)\"");
     /** The redirect URI the driver registers to sign in at the session's OpenID Provider; nothing listens there. */
@@ -262,7 +264,14 @@ public final class SessionClient {
         if (contentType != null) {
             b.header("Content-Type", contentType);
         }
-        return http.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        HttpRequest request = b.build();
+        HttpResponse<String> r = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        // The session API takes so many requests a second: a 429 was not acted on, so it is sent again.
+        for (int i = 0; bearer != null && r.statusCode() == 429 && i < RETRIES; i++) {
+            Thread.sleep(1000);
+            r = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        }
+        return r;
     }
 
     private String randomToken() {

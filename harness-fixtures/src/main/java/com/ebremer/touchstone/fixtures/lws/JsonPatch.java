@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -17,6 +18,11 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * 2). A failure carries the status RFC 5789 section 2.2 suggests: 400 for a malformed patch
  * document, 409 when the patch cannot apply to the resource's current state (a missing location,
  * an index out of bounds, a {@code test} that does not match).
+ *
+ * <p>A patch can say much with little: twenty {@code copy} operations, each of the whole document,
+ * make it a million times larger. So a caller that serves strangers gives the size the document may
+ * reach, which is checked before each operation that adds to it, and 507 is the status when a patch
+ * would go past it. Whoever the caller serves, a document never nests deeper than can be read back.
  */
 final class JsonPatch {
 
@@ -34,25 +40,52 @@ final class JsonPatch {
         }
     }
 
+    /** As deep as Jackson reads a document, and so as deep as one may become. */
+    private static final int MAX_DEPTH = StreamReadConstraints.DEFAULT_MAX_DEPTH;
+
     private JsonPatch() {
     }
 
-    /** {@code patch} applied to a copy of {@code target}; {@code target} itself is never changed. */
+    /** {@code patch} applied to a copy of {@code target}, however large the result; {@code target} itself is never changed. */
     static JsonNode apply(JsonNode target, JsonNode patch) throws Failure {
+        return apply(target, patch, Long.MAX_VALUE);
+    }
+
+    /**
+     * {@code patch} applied to a copy of {@code target}, unless the document would outgrow
+     * {@code room}: that is a {@link Failure} with status 507.
+     *
+     * @param room the most characters the document may take as JSON. It bounds what a patch may add,
+     *     so one that only takes away from a larger document still applies; and it bounds all the
+     *     {@code copy} operations of a patch together, so none can copy and remove without end
+     */
+    static JsonNode apply(JsonNode target, JsonNode patch, long room) throws Failure {
         if (patch == null || !patch.isArray()) {
             throw new Failure(400, "a JSON Patch document is an array of operations");
         }
         JsonNode doc = target.deepCopy();
+        long size = size(doc, 0, Long.MAX_VALUE);
+        long copied = 0;
         for (JsonNode op : patch) {
             if (!op.isObject() || !op.path("op").isTextual() || !op.path("path").isTextual()) {
                 throw new Failure(400, "every operation is an object with op and path");
             }
             List<String> path = pointer(op.get("path").asText());
             switch (op.get("op").asText()) {
-                case "add" -> doc = add(doc, path, value(op));
-                case "remove" -> doc = remove(doc, path);
+                case "add" -> {
+                    JsonNode value = value(op);
+                    size = checked(size, size - replaced(doc, path) + overhead(doc, path)
+                            + size(value, path.size(), Long.MAX_VALUE), room);
+                    doc = add(doc, path, value);
+                }
+                case "remove" -> {
+                    size -= overhead(doc, path) + size(get(doc, path), path.size(), Long.MAX_VALUE);
+                    doc = remove(doc, path);
+                }
                 case "replace" -> {
                     JsonNode value = value(op);
+                    size = checked(size, size - size(get(doc, path), path.size(), Long.MAX_VALUE)
+                            + size(value, path.size(), Long.MAX_VALUE), room);
                     doc = path.isEmpty() ? value : add(remove(doc, path), path, value);
                 }
                 case "move" -> {
@@ -61,9 +94,19 @@ final class JsonPatch {
                         throw new Failure(409, "a value cannot move into one of its own children");
                     }
                     JsonNode value = get(doc, from);
-                    doc = add(remove(doc, from), path, value);
+                    size -= overhead(doc, from);
+                    doc = remove(doc, from);
+                    size += overhead(doc, path) - replaced(doc, path);
+                    doc = add(doc, path, value);
                 }
-                case "copy" -> doc = add(doc, path, get(doc, from(op)).deepCopy());
+                case "copy" -> {
+                    // Measured before it is copied: the copy itself is what must not be made.
+                    JsonNode value = get(doc, from(op));
+                    long more = size(value, path.size(), room);
+                    copied = checked(copied, copied + more, room);
+                    size = checked(size, size - replaced(doc, path) + overhead(doc, path) + more, room);
+                    doc = add(doc, path, value.deepCopy());
+                }
                 case "test" -> {
                     JsonNode value = value(op);
                     if (!same(get(doc, path), value)) {
@@ -73,7 +116,65 @@ final class JsonPatch {
                 default -> throw new Failure(400, "unknown operation " + op.get("op").asText());
             }
         }
+        // Moves are not measured as they go, and can nest a document as deep as they are many.
+        size(doc, 0, Long.MAX_VALUE);
         return doc;
+    }
+
+    /** {@code after}, or 507 when an operation grew the document from {@code before} to more than it has room for. */
+    private static long checked(long before, long after, long room) throws Failure {
+        if (after > room && after > before) {
+            throw new Failure(507, "the patched document would take more than " + room + " characters");
+        }
+        return after;
+    }
+
+    /** What a value at {@code path} takes besides itself: an object member's name, and a comma. */
+    private static long overhead(JsonNode doc, List<String> path) throws Failure {
+        return path.isEmpty() ? 0
+                : get(doc, path.subList(0, path.size() - 1)).isObject() ? path.getLast().length() + 4L : 1;
+    }
+
+    /** The size of the object member an {@code add} at {@code path} replaces; 0 when it replaces nothing. */
+    private static long replaced(JsonNode doc, List<String> path) throws Failure {
+        if (path.isEmpty()) {
+            return size(doc, 0, Long.MAX_VALUE);
+        }
+        JsonNode parent = get(doc, path.subList(0, path.size() - 1));
+        JsonNode old = parent.isObject() ? parent.get(path.getLast()) : null;
+        return old == null ? 0 : overhead(doc, path) + size(old, path.size(), Long.MAX_VALUE);
+    }
+
+    /**
+     * About how many characters {@code node} takes as JSON: never more than it does take, but for one
+     * comma in each container. Reading stops once it is past {@code room}.
+     *
+     * @param depth how many levels {@code node} is below the document's root
+     */
+    private static long size(JsonNode node, int depth, long room) throws Failure {
+        if (depth > MAX_DEPTH) {
+            throw new Failure(507, "the patched document would nest deeper than " + MAX_DEPTH + " levels");
+        }
+        if (!node.isContainerNode()) {
+            return node.isTextual() ? node.textValue().length() + 2L : node.isNumber() ? node.asText().length() : 4;
+        }
+        long size = 2;
+        if (node.isObject()) {
+            for (Map.Entry<String, JsonNode> e : node.properties()) {
+                size += e.getKey().length() + 4L + size(e.getValue(), depth + 1, room);
+                if (size > room) {
+                    return size;
+                }
+            }
+        } else {
+            for (JsonNode e : node) {
+                size += 1 + size(e, depth + 1, room);
+                if (size > room) {
+                    return size;
+                }
+            }
+        }
+        return size;
     }
 
     private static JsonNode value(JsonNode op) throws Failure {

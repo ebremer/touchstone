@@ -48,17 +48,18 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   parent, an ancestor or the registered URL; send credentials only to the target's origin. *(Read)*: the same goes for
   `cleanup: true` (`TestExecution.java:218`, `291`) and for the `rel="next"` pages `Paging` follows. → **Done** 2026-12-22
   (D-0139), those included. Still possible: a `Location` that names an existing resource beside the run root.
-- [ ] **One client session can take down the client-session service.** JSON Patch `copy`
+- [x] **One client session can take down the client-session service.** JSON Patch `copy`
   (`fixtures/lws/JsonPatch.java:66`) can double a document with each operation, and `clients/ClientLab.java:546`
   checks the storage limit before the patch, counting only the request's own bytes. A 782-byte patch made a 29.9 MB
   resource under the 16 MiB limit; with ten more operations, a JVM with a 1 GB heap collected garbage until it was
   killed. All sessions share that JVM. Fix: limit the result's size inside `JsonPatch.apply`, and check the limit on
   the result. The deployment answers only Erich's hosts (D-0098), but the service is open by default for whoever else
-  runs it.
-- [ ] **A session can also outgrow its limits slowly.** `RefLwsServer.usage()` (881) leaves out linksets, description
+  runs it. → **Done** 2026-12-22 (D-0140).
+- [x] **A session can also outgrow its limits slowly.** `RefLwsServer.usage()` (881) leaves out linksets, description
   resources and *(read)* subscriptions: 30 MB of linksets were kept under the 16 MiB limit. `POST …/tokens/{name}` has
   no rate limit and its tokens are never dropped (`clients/Session.java:79`): 300 of 300 were minted without a 429.
-  Fix: count them all; put the session API behind the rate limit; drop expired tokens.
+  Fix: count them all; put the session API behind the rate limit; drop expired tokens. → **Done** 2026-12-22 (D-0140);
+  the redirects that moves leave are counted too, and the page URLs of a deleted container dropped.
 - [ ] **Credentials reach the client session's traffic log**, though the start page says they never do. A token
   request that is not labelled `application/x-www-form-urlencoded` is logged raw (`ClientLab.java:1188`; `fetch` with
   a string body sends `text/plain`). A session token in an unlisted query name or header (`?token=`, `X-Auth-Token`)

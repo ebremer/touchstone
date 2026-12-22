@@ -191,6 +191,8 @@ public final class RefLwsServer implements AutoCloseable {
     public static final String MEMBERS_ATTRIBUTE = "touchstone.lws.members";
     /** Request attribute: the {@link Fault} that fired on the request, by its term. */
     public static final String FAULT_ATTRIBUTE = "touchstone.lws.fault";
+    /** Request attribute: the bound ({@link #bound}) that refused the request, {@code storage}. */
+    public static final String LIMIT_ATTRIBUTE = "touchstone.lws.limit";
 
     /**
      * Faults a client session arms (CLIENT-TESTING.md section 6.2, OBSERVATION.md section 6.2):
@@ -426,6 +428,9 @@ public final class RefLwsServer implements AutoCloseable {
     static final int DELIVERY_ATTEMPTS = 3;
     /** Consecutive failed deliveries before a subscription is deactivated (the webhook MAYs). */
     static final int MAX_DELIVERY_FAILURES = 5;
+    /** The bounds on what a patch may make: one document, and all the storage holds ({@link #bound}). */
+    private volatile long maxDocument = Long.MAX_VALUE;
+    private volatile long maxStorage = Long.MAX_VALUE;
     private final ObjectMapper mapper = new ObjectMapper();
     private volatile String grantsEtag = newEtag();
     private volatile String requestsEtag = newEtag();
@@ -460,6 +465,8 @@ public final class RefLwsServer implements AutoCloseable {
         volatile String owner;
         volatile Instant modified = now();
         volatile ObjectNode linkset;
+        /** The stored linkset's length as JSON: kept, since the storage is measured on every write. */
+        volatile long linksetSize;
         /** Types the client declared: {@link #linkTypes}, and {@code <> a} in Turtle content. */
         volatile Set<String> declaredTypes = Set.of();
         /**
@@ -502,13 +509,43 @@ public final class RefLwsServer implements AutoCloseable {
         Node(boolean container) {
             this.container = container;
         }
+
+        void linkset(ObjectNode stored) {
+            linkset = stored;
+            linksetSize = stored == null ? 0 : stored.toString().length();
+        }
+
+        /** What it holds of a client's: content, linkset, description, and what its headers declared. */
+        long bytes() {
+            long held = (bytes == null ? 0 : bytes.length) + linksetSize + description.length + length(contentType);
+            for (String type : declaredTypes) {
+                held += type.length();
+            }
+            for (String type : linkTypes) {
+                held += type.length();
+            }
+            for (var links : declaredLinks.entrySet()) {
+                held += links.getKey().length();
+                for (String target : links.getValue()) {
+                    held += target.length();
+                }
+            }
+            return held;
+        }
     }
 
     /** One page of a container, as an opaque page URL names it. */
     private record PageRef(String path, int page) {
     }
 
-    /** How much a storage holds: its resources, grants, requests and subscriptions, and their bytes. */
+    private static long length(String s) {
+        return s == null ? 0 : s.length();
+    }
+
+    /**
+     * How much a storage holds: its resources, grants, requests and subscriptions, and the bytes of
+     * them all, linksets, description resources and the redirects that moves leave included.
+     */
     public record Usage(int resources, long bytes) {
     }
 
@@ -877,17 +914,44 @@ public final class RefLwsServer implements AutoCloseable {
         return out;
     }
 
-    /** What the storage holds now, not counting its root and the decoy. */
+    /**
+     * Bounds what clients can make the storage hold through a patch, whose result can be far larger
+     * than the request: a document of at most {@code document} bytes, in a storage of at most
+     * {@code storage}. A patch past either is answered 507, and the request carries
+     * {@link #LIMIT_ATTRIBUTE}. What a request brings itself is for the host to bound, which sees it first.
+     */
+    public void bound(long document, long storage) {
+        maxDocument = document;
+        maxStorage = storage;
+    }
+
+    /** How large a document that takes {@code now} bytes may become, by {@link #bound}. */
+    private long room(long now) {
+        return maxStorage == Long.MAX_VALUE ? maxDocument
+                : Math.max(0, Math.min(maxDocument, maxStorage - usage().bytes() + now));
+    }
+
+    /** What the storage holds now. Its root and the decoys are not counted as resources, nor the decoys' bytes. */
     public Usage usage() {
         int resources = grants.size() + requests.size() + subscriptions.size();
         long bytes = 0;
         for (var e : store.entrySet()) {
-            if (e.getKey().equals(STORAGE_PATH) || isDecoy(e.getKey())) {
+            if (isDecoy(e.getKey())) {
                 continue;
             }
-            resources++;
-            byte[] b = e.getValue().bytes;
-            bytes += b == null ? 0 : b.length;
+            if (!e.getKey().equals(STORAGE_PATH)) {
+                resources++;
+            }
+            bytes += e.getValue().bytes();
+        }
+        for (Subscription s : subscriptions.values()) {
+            bytes += length(s.id()) + length(s.subscriber()) + length(s.client()) + length(s.inbox()) + length(s.expires());
+            for (String topic : s.topics()) {
+                bytes += topic.length();
+            }
+        }
+        for (var moved : redirects.entrySet()) {
+            bytes += moved.getKey().length() + moved.getValue().length();
         }
         for (Record r : grants.values()) {
             bytes += r.document().toString().length();
@@ -2103,10 +2167,11 @@ public final class RefLwsServer implements AutoCloseable {
                     }
                     ObjectNode rendered = linksetDocument(request, path, node);
                     JsonNode patched;
+                    long room = room(node.linksetSize);
                     try (InputStream in = Content.Source.asInputStream(request)) {
-                        patched = JsonPatch.apply(rendered, mapper.readTree(in.readAllBytes()));
+                        patched = JsonPatch.apply(rendered, mapper.readTree(in.readAllBytes()), room);
                     } catch (JsonPatch.Failure e) {
-                        status(request, response, callback, e.status());
+                        patchFailed(request, response, callback, e);
                         return;
                     } catch (Exception e) {
                         status(request, response, callback, 400);
@@ -2131,7 +2196,7 @@ public final class RefLwsServer implements AutoCloseable {
                     String uri = absolute(request, path);
                     ObjectNode own = ownContext(patched, uri);
                     if (broken(Defect.SERVER_LINKS_DROPPED_BY_PATCH) && (own == null || !own.has("type") || !own.has("up"))) {
-                        node.linkset = (ObjectNode) patched;
+                        node.linkset((ObjectNode) patched);
                         node.serverLinksDropped = true;
                         node.linksetEtag = newEtag();
                         status(request, response, callback, 204);
@@ -2195,13 +2260,13 @@ public final class RefLwsServer implements AutoCloseable {
                     if (destination != null) {
                         moved = move(request, path, node, destination);
                     }
-                    node.linkset = (ObjectNode) patched;
+                    node.linkset((ObjectNode) patched);
                     if (!moved.equals(path)) {
                         // A new identifier: the link context is anchored at it (section 8.6).
                         own.put("anchor", absolute(request, moved));
                     }
                     if (destination != null && broken(Defect.MOVE_DROPS_LINKS)) {
-                        node.linkset = null;
+                        node.linkset(null);
                         node.declaredLinks = Map.of();
                     }
                     node.linksetEtag = newEtag();
@@ -2268,7 +2333,7 @@ public final class RefLwsServer implements AutoCloseable {
                         own.remove("type");
                         READ_ONLY_RELATIONS.forEach(own::remove);
                     }
-                    node.linkset = (ObjectNode) replacement;
+                    node.linkset((ObjectNode) replacement);
                     node.linksetEtag = newEtag();
                     node.indexed = Instant.now();
                     response.getHeaders().put(HttpHeader.ETAG, node.linksetEtag);
@@ -2916,6 +2981,7 @@ public final class RefLwsServer implements AutoCloseable {
                 return;
             }
             JsonNode patched;
+            long room = room(node.bytes == null ? 0 : node.bytes.length);
             try {
                 JsonNode operations = mapper.readTree(body);
                 if (broken(Defect.PATCH_NOT_ATOMIC) && operations != null && operations.isArray()) {
@@ -2932,17 +2998,23 @@ public final class RefLwsServer implements AutoCloseable {
                         }
                     }
                 } else {
-                    patched = JsonPatch.apply(target, operations);
+                    patched = JsonPatch.apply(target, operations, room);
                 }
             } catch (JsonPatch.Failure e) {
-                status(request, response, callback, e.status());
+                patchFailed(request, response, callback, e);
                 return;
             } catch (Exception e) {
                 // The patch document is not JSON.
                 status(request, response, callback, 400);
                 return;
             }
-            node.bytes = mapper.writeValueAsBytes(patched);
+            byte[] result = mapper.writeValueAsBytes(patched);
+            if (result.length > Math.max(room, node.bytes == null ? 0 : node.bytes.length)) {
+                // The patch was measured in characters, before escapes and UTF-8 were written.
+                tooLarge(request, response, callback);
+                return;
+            }
+            node.bytes = result;
             node.contentType = "application/json";
             touch(path, node);
             if (!broken(Defect.UPDATES_NOT_ANNOUNCED)) {
@@ -2951,6 +3023,20 @@ public final class RefLwsServer implements AutoCloseable {
             response.setStatus(204);
             response.getHeaders().put(HttpHeader.ETAG, node.etag);
             callback.succeeded();
+        }
+
+        /** Answers a patch that did not apply: 507 when it is a {@link #bound} that refused it. */
+        private void patchFailed(Request request, Response response, Callback callback, JsonPatch.Failure failure) {
+            if (failure.status() == 507) {
+                tooLarge(request, response, callback);
+            } else {
+                status(request, response, callback, failure.status());
+            }
+        }
+
+        private void tooLarge(Request request, Response response, Callback callback) {
+            request.setAttribute(LIMIT_ATTRIBUTE, "storage");
+            status(request, response, callback, 507);
         }
 
         // ---- delete ----
@@ -3047,6 +3133,8 @@ public final class RefLwsServer implements AutoCloseable {
                 linksetRefs.remove(node.linksetToken);
             }
             if (node != null && node.container) {
+                pageRefs.values().removeIf(page -> page.path().equals(path));
+                pageTokens.values().removeIf(token -> !pageRefs.containsKey(token));
                 for (String child : List.copyOf(node.children)) {
                     removeRecursively(request, child);
                 }

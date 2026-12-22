@@ -409,8 +409,11 @@ to §7:
    page and the API. It never appears in protocol URLs or in recorded exchanges.
    Protocol traffic is protected by the session's own tokens, as any storage is.
 2. **Bounded everything:**
-   - Requests: a body of at most 1 MiB, and a per-session request rate limit.
-   - Storage: per-session caps on resources and on total bytes.
+   - Requests: a body of at most 1 MiB, and a per-session request rate limit, with another for the
+     session API (D-0140).
+   - Storage: per-session caps on resources and on total bytes, which count everything a client can
+     store, and hold for what a JSON Patch makes, not only for what it brings (D-0140).
+   - Tokens: an expired one is forgotten after ten minutes, and the oldest beyond 1,000 (D-0140).
    - The traffic log: a cap on exchanges and on the body text they hold, and on the URLs the
      ledger remembers, so that a client sending endless made-up URLs gains nothing (C6).
    - Sessions:
