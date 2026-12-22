@@ -6,14 +6,21 @@ import java.io.StringWriter;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
+import com.ebremer.touchstone.core.report.RunRecords;
+import com.ebremer.touchstone.core.results.Outcome;
+import com.ebremer.touchstone.core.results.RunResult;
 import com.ebremer.touchstone.fixtures.ReferenceScenario;
 import com.ebremer.touchstone.fixtures.as.RefAuthorizationServer;
 import com.ebremer.touchstone.fixtures.lws.RefLwsServer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
 
@@ -243,6 +250,62 @@ class RunCommandTest {
                 assertThat(out.toString()).contains("catalog").contains(catalog.toString());
                 assertNoStackTraceAndNoReports(out);
             }
+        }
+    }
+
+    /**
+     * Ctrl-C and SIGTERM end a run early (D-0150): it deletes what it made on the target and writes its reports
+     * before the process exits, with the signal's own code. A process of its own, since only one can be told to exit.
+     */
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "Process.destroy kills there, and no shutdown hook runs")
+    void aRunToldToExitCleansUpAndWritesItsReports() throws Exception {
+        try (ReferenceScenario scenario = ReferenceScenario.start(ReferenceScenario.Kind.SECURED)) {
+            Map<String, String> properties = new HashMap<>(scenario.properties());
+            // Two tests at a time, so the run is far from over when it is told to exit.
+            properties.put("parallelism", "2");
+            Path targets = targetsFile(scenario.storageBaseUri(), properties, String.join(", ", scenario.capabilities()));
+            Path runs = tmp.resolve("runs");
+            Path stdout = tmp.resolve("stdout.txt");
+            Path stderr = tmp.resolve("stderr.txt");
+            Process process = new ProcessBuilder(
+                    Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                    "-cp", System.getProperty("java.class.path"),
+                    TouchstoneCli.class.getName(), "run",
+                    "--target", "ref",
+                    "--targets", targets.toString(),
+                    "--definitions", "../definitions",
+                    "--catalog", "../catalog",
+                    "--report-dir", runs.toString())
+                    .redirectOutput(stdout.toFile()).redirectError(stderr.toFile()).start();
+            try {
+                // The run root, and the containers of its first tests: the run is at work on the target.
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(90);
+                while (scenario.storage().residue().size() < 3) {
+                    assertThat(process.isAlive()).as("the run is going (process stderr: %s)", stderr).isTrue();
+                    assertThat(System.nanoTime()).as("the run reaches its target in time").isLessThan(deadline);
+                    Thread.sleep(20);
+                }
+
+                process.destroy();
+
+                assertThat(process.waitFor(30, TimeUnit.SECONDS)).as("the process exits").isTrue();
+            } finally {
+                process.destroyForcibly();
+            }
+            assertThat(process.exitValue()).as("SIGTERM's own code, which is no verdict").isEqualTo(143);
+            assertThat(scenario.storage().residue()).as("what the run left on the target").isEmpty();
+            assertThat(Files.readString(stderr)).contains("is ending early").doesNotContain("may have left touchstone-run-");
+            Path runDir;
+            try (var dirs = Files.list(runs)) {
+                runDir = dirs.findFirst().orElseThrow();
+            }
+            assertThat(runDir.resolve("report.md")).exists();
+            assertThat(runDir.resolve("earl.ttl")).exists();
+            RunResult ended = RunRecords.load(runDir);
+            assertThat(ended.count(Outcome.FAILED)).isZero();
+            assertThat(ended.results()).filteredOn(t -> t.outcome() == Outcome.CANT_TELL).isNotEmpty()
+                    .allSatisfy(t -> assertThat(t.reason()).contains("touchstone was told to exit"));
         }
     }
 

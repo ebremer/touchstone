@@ -167,10 +167,57 @@ class DriveCommandTest {
         }
     }
 
+    /**
+     * A client's JSON can hold half a surrogate pair, escaped, which is no character and which UTF-8 cannot
+     * write. The results are written all the same, with the half as the client sent it.
+     */
+    @Test
+    void halfASurrogatePairFromTheClientDoesNotLoseTheResults(@TempDir Path tmp) throws Exception {
+        int port = freePort();
+        URI service = URI.create("http://localhost:" + port + "/touchstone/clients");
+        try (ClientLab lab = ClientLab.start(ClientLabConfig.defaults(service, "127.0.0.1", port),
+                DefinitionLoader.loadClientRules(Path.of("..", "definitions"), CatalogRepository.load(Path.of("..", "catalog"))))) {
+            String java = Path.of(System.getProperty("java.home"), "bin", "java").toString().replace("\\", "/");
+            String classpath = System.getProperty("java.class.path").replace("\\", "/");
+            Path registry = tmp.resolve("adapters.yaml");
+            Files.writeString(registry, "services:\n  here: " + service + "\nclients:\n  half:\n    command: [\"" + java
+                    + "\", \"-cp\", \"" + classpath + "\", \"" + HalfSurrogateAdapter.class.getName() + "\"]\n");
+            StringWriter stdout = new StringWriter();
+            StringWriter stderr = new StringWriter();
+            CommandLine cmd = new CommandLine(new TouchstoneCli());
+            cmd.setOut(new PrintWriter(stdout));
+            cmd.setErr(new PrintWriter(stderr));
+            Path out = tmp.resolve("results");
+            int code = cmd.execute("drive", "--registry", registry.toString(), "--client", "half",
+                    "--definitions", "../definitions", "--catalog", "../catalog", "--out", out.toString());
+            assertThat(code).as(stdout + "\n" + stderr).isEqualTo(TouchstoneCli.HARNESS_ERROR);
+            assertThat(stderr.toString()).contains("nothing was tested").contains("half a pair");
+            JsonNode results = new ObjectMapper().readTree(out.resolve("results.json").toFile());
+            assertThat(results.path("rules")).isNotEmpty().anySatisfy(
+                    r -> assertThat(r.path("drive").path("reason").asText()).contains("half a pair: \ud800."));
+            // The other two are written after it, and are whole.
+            assertThat(Files.readString(out.resolve("earl.ttl"))).contains("earl:");
+            assertThat(Files.readString(out.resolve("junit.xml"))).contains("</testsuite");
+        }
+    }
+
+    /** An adapter whose client never gets as far as a request, and says why with half a surrogate pair. */
+    public static final class HalfSurrogateAdapter {
+
+        public static void main(String[] args) throws Exception {
+            UnconfigurableAdapter.answer("half a pair: \\ud800.");
+        }
+    }
+
     /** An adapter whose client never gets as far as a request. */
     public static final class UnconfigurableAdapter {
 
         public static void main(String[] args) throws Exception {
+            answer("no storage library");
+        }
+
+        /** Fails every operation with {@code message}, which goes into the JSON as it is. */
+        static void answer(String message) throws Exception {
             System.out.println("{\"hello\": {\"protocol\": \"touchstone-driver/1\", \"client\": {\"name\": \"broken\"},"
                     + " \"auth\": [\"bearer\"], \"operations\": [\"discover_storage\"]}}");
             java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));
@@ -178,7 +225,7 @@ class DriveCommandTest {
                 JsonNode request = new ObjectMapper().readTree(line);
                 System.out.println("{\"id\": " + request.get("id") + (request.get("op").asText().equals("shutdown")
                         ? ", \"ok\": true, \"result\": {}}"
-                        : ", \"ok\": false, \"error\": {\"kind\": \"internal\", \"message\": \"no storage library\"}}"));
+                        : ", \"ok\": false, \"error\": {\"kind\": \"internal\", \"message\": \"" + message + "\"}}"));
                 if (request.get("op").asText().equals("shutdown")) {
                     return;
                 }
