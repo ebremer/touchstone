@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.ebremer.touchstone.fixtures.Refs;
 import com.ebremer.touchstone.fixtures.client.RefLwsClient.Agent;
 import com.ebremer.touchstone.fixtures.client.RefLwsClient.Flaw;
 import com.ebremer.touchstone.fixtures.client.RefLwsClient.Login;
@@ -129,7 +130,7 @@ final class RefHttp {
             if (l == null) {
                 throw new IllegalStateException(url + " answered " + status + " without a Location");
             }
-            return url.resolve(l);
+            return Refs.resolve(url, l);
         }
 
         String etag() {
@@ -171,7 +172,7 @@ final class RefHttp {
                         if (r.find()) {
                             for (String each : r.group(1).trim().split("\\s+")) {
                                 if (each.equalsIgnoreCase(rel)) {
-                                    return url.resolve(m.group(1));
+                                    return Refs.resolve(url, m.group(1));
                                 }
                             }
                         }
@@ -188,7 +189,7 @@ final class RefHttp {
             if (first.isTextual()) {
                 flawShown = true;
                 try {
-                    raw("GET", description.url().resolve(first.asText()), null, null, null, "application/ld+json", Map.of());
+                    raw("GET", Refs.resolve(description.url(), first.asText()), null, null, null, "application/ld+json", Map.of());
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new IOException(e);
@@ -199,7 +200,7 @@ final class RefHttp {
         for (JsonNode s : json.readTree(description.body()).path("service")) {
             JsonNode types = s.path("type");
             for (JsonNode t : types.isArray() ? types : json.createArrayNode().add(types)) {
-                out.putIfAbsent(t.asText(), description.url().resolve(s.path("serviceEndpoint").asText()));
+                out.putIfAbsent(t.asText(), Refs.resolve(description.url(), s.path("serviceEndpoint").asText()));
             }
         }
         return out;
@@ -239,7 +240,7 @@ final class RefHttp {
         }
         Matcher realmParam = REALM.matcher(challenge);
         String realm = realmParam.find() ? realmParam.group(1) : null;
-        Discovery found = discover(url, r.url().resolve(metadata.group(1)));
+        Discovery found = discover(url, Refs.resolve(r.url(), metadata.group(1)));
         if (found == null) {
             return r;
         }
@@ -413,7 +414,7 @@ final class RefHttp {
         String path = i.getRawPath() == null ? "" : i.getRawPath().replaceAll("/$", "");
         Reply metadata = send("GET", i.resolve("/.well-known/lws-configuration" + path), null, null, null,
                 "application/json", Map.of());
-        URI endpoint = metadata.url().resolve(json.readTree(metadata.body()).path("token_endpoint").asText());
+        URI endpoint = Refs.resolve(metadata.url(), json.readTree(metadata.body()).path("token_endpoint").asText());
         tokenEndpoints.put(issuer, endpoint);
         return endpoint;
     }

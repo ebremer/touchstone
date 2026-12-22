@@ -234,7 +234,7 @@ final class RunSession implements AutoCloseable {
         String where = "POST " + parent + " as alice answered 201 with Location " + location + ", ";
         URI created;
         try {
-            created = parent.resolve(location);
+            created = References.resolve(parent, location);
         } catch (IllegalArgumentException e) {
             return new Created(null, Http.trace(req, resp), where + "which is not a URL");
         }
@@ -552,7 +552,12 @@ final class RunSession implements AutoCloseable {
                 JsonNode endpoint = s.path("serviceEndpoint");
                 String value = endpoint.isTextual() ? endpoint.asText() : endpoint.path("id").asText(null);
                 if (value != null) {
-                    return storage.resolve(value).toString();
+                    try {
+                        return References.resolve(storage, value).toString();
+                    } catch (IllegalArgumentException e) {
+                        throw Unresolvable.cantTell("the storage description at " + storage + " gives its " + type
+                                + " the serviceEndpoint " + value + ", which is not a URL");
+                    }
                 }
             }
         }
@@ -764,7 +769,7 @@ final class RunSession implements AutoCloseable {
             URI member;
             String leftAlone;
             try {
-                member = container.resolve(id);
+                member = References.resolve(container, id);
                 leftAlone = leftAlone(member, container, auth);
             } catch (IllegalArgumentException e) {
                 member = null;

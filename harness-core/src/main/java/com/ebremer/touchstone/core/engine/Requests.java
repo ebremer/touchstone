@@ -112,15 +112,23 @@ final class Requests {
         } catch (IllegalArgumentException e) {
             throw Unresolvable.cantTell("not a URL: " + expanded);
         }
-        return uri.isAbsolute() ? uri : scope.run().target().baseUrl().resolve(uri);
+        return uri.isAbsolute() ? uri : References.resolve(scope.run().target().baseUrl(), expanded);
     }
 
-    /** {@code ifMatch: current}: HEAD the URL as the same identity and send the ETag it returns, if any. */
+    /**
+     * {@code ifMatch: current}: HEAD the URL as the same identity and send the ETag it returns, if any. A
+     * HEAD refused for now has not said whether there is one, and without it the step would send a
+     * request its definition did not mean (section 4.5).
+     */
     private static String currentEtag(URI url, String identity, Scope scope) {
         List<Map.Entry<String, String>> headers = new ArrayList<>();
         scope.authorization(identity, url).forEach((k, v) -> headers.add(Http.header(k, v)));
         try {
             Resp head = scope.run().send(new Req("HEAD", url, List.copyOf(headers), null, null));
+            if (RateLimits.isRefusal(head.status())) {
+                throw Unresolvable.cantTell("ifMatch: current needs a HEAD of " + url + ", which answered " + head.status()
+                        + " even after waiting as asked (EXECUTION.md section 4.5)");
+            }
             return head.first("ETag");
         } catch (IOException e) {
             throw Unresolvable.cantTell("ifMatch: current needs a HEAD of " + url + ", which failed: " + e);

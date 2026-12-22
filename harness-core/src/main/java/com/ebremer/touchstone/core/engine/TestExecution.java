@@ -226,7 +226,7 @@ final class TestExecution {
         URI created = null;
         String refusal;
         try {
-            created = parent.resolve(location);
+            created = References.resolve(parent, location);
             refusal = run.reach().refusal(created, parent);
         } catch (IllegalArgumentException e) {
             refusal = "it is not a URL";
@@ -311,8 +311,17 @@ final class TestExecution {
                 end(RateLimits.isRefusal(resp.status()) ? Outcome.CANT_TELL : Outcome.INAPPLICABLE, label + ": " + why);
                 return false;
             }
+            URI granted;
+            try {
+                granted = References.resolve(URI.create(service), location);
+            } catch (IllegalArgumentException e) {
+                String why = "the access grant service answered 201 with Location " + location + ", which is not a URL";
+                steps.add(new StepResult(label, Http.trace(req, resp), List.of(), why));
+                end(Outcome.CANT_TELL, label + ": " + why);
+                return false;
+            }
             steps.add(new StepResult(label, Http.trace(req, resp), List.of(), null));
-            cleanups.push(new Cleanup(URI.create(service).resolve(location), "alice", URI.create(service)));
+            cleanups.push(new Cleanup(granted, "alice", URI.create(service)));
         }
         return true;
     }

@@ -4,8 +4,12 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.StreamReadFeature;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
@@ -24,7 +28,14 @@ public final class Templates {
         JsonNode resolve(String expression);
     }
 
-    static final ObjectMapper JSON = new ObjectMapper();
+    /**
+     * Reads what a server sent, strictly: text after the value, or an object with one member twice, is
+     * no JSON to judge (EXECUTION.md section 7.8). Jackson by itself stops at the end of the value and keeps
+     * the last of two members, and so would pass both.
+     */
+    static final ObjectMapper JSON = JsonMapper.builder(JsonFactory.builder()
+            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private static final Pattern EXPRESSION = Pattern.compile("\\$\\{([^}]*)}");
     private static final Pattern WHOLE = Pattern.compile("^\\$\\{([^}]*)}$");
 

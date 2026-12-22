@@ -88,6 +88,73 @@ class HostileResponsesTest {
         assertThat(failed.steps().getLast().trace().responseBody()).startsWith("abab");
     }
 
+    /** A Location that is no URL is the server's mistake, found in the step that asked for it. */
+    @Test
+    void aLocationThatIsNoUrlFailsTheStepThatReceivedIt() throws Exception {
+        String post = """
+                {"request": {"method": "POST", "url": "${target.baseUrl}grants"},
+                 "response": {"statusCode": 201, "location": {"capture": "grant"}}}""";
+        TestResult result = run(e -> {
+            if (!e.getRequestURI().getPath().equals("/grants")) {
+                return false;
+            }
+            StubTarget.answer(e, 201, Map.of("Location", "/grants/{1}"), null);
+            return true;
+        }, Map.of(), post).results().getFirst();
+
+        assertThat(result.outcome()).isEqualTo(Outcome.FAILED);
+        assertThat(result.steps().getLast().trace().responseHeaders().values()).contains(List.of("/grants/{1}"));
+        assertThat(result.steps().getLast().assertions().getLast()).satisfies(a -> {
+            assertThat(a.description()).isEqualTo("Location");
+            assertThat(a.actual()).isEqualTo("/grants/{1}");
+        });
+    }
+
+    @Test
+    void whatIsNotOneJsonValueIsNotJson() throws Exception {
+        String json = """
+                {"request": {"method": "GET", "url": "${test.container}?%s"},
+                 "response": {"statusCode": 200, "json": [{"pointer": "/a", "equals": 1}]}}""";
+        Map<String, String> bodies = Map.of("good", "{\"a\": 1}\n", "text-after", "{\"a\": 1} <html>",
+                "two", "{\"a\": 1}{\"a\": 1}", "twice", "{\"a\": 2, \"a\": 1}");
+        List<String> names = List.of("good", "text-after", "two", "twice");
+        RunResult run = run(e -> {
+            if (!e.getRequestMethod().equals("GET")) {
+                return false;
+            }
+            StubTarget.answer(e, 200, Map.of(), bodies.get(e.getRequestURI().getQuery()));
+            return true;
+        }, Map.of(), names.stream().map(json::formatted).toArray(String[]::new));
+
+        assertThat(run.results()).extracting(TestResult::outcome)
+                .containsExactly(Outcome.PASSED, Outcome.FAILED, Outcome.FAILED, Outcome.FAILED);
+    }
+
+    /** Without the ETag, the step would send a request its definition did not mean. */
+    @Test
+    void ifMatchCurrentCannotTellWhenItsHeadIsRefused() throws Exception {
+        List<String> puts = new java.util.concurrent.CopyOnWriteArrayList<>();
+        String put = """
+                {"request": {"method": "PUT", "url": "${target.baseUrl}doc", "ifMatch": "current", "body": "x",
+                             "contentType": "text/plain"}, "response": {"statusCode": 204}}""";
+        for (int status : new int[] {503, 200}) {
+            puts.clear();
+            TestResult result = run(e -> {
+                if (!e.getRequestURI().getPath().equals("/doc")) {
+                    return false;
+                }
+                if (e.getRequestMethod().equals("PUT")) {
+                    puts.add(String.valueOf(e.getRequestHeaders().getFirst("If-Match")));
+                }
+                boolean head = e.getRequestMethod().equals("HEAD");
+                StubTarget.answer(e, head ? status : 204, head && status == 200 ? Map.of("ETag", "\"1\"") : Map.of(), null);
+                return true;
+            }, Map.of(), put).results().getFirst();
+            assertThat(result.outcome()).isEqualTo(status == 503 ? Outcome.CANT_TELL : Outcome.PASSED);
+            assertThat(puts).isEqualTo(status == 503 ? List.of() : List.of("\"1\""));
+        }
+    }
+
     /** The timeout covers the answer to its last byte, not only its headers (EXECUTION.md section 4.2). */
     @Test
     void aBodyThatStallsOrTricklesEndsAtTheTimeout() throws Exception {

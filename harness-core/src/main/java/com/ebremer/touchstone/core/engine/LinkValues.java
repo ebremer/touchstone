@@ -89,11 +89,7 @@ final class LinkValues {
     }
 
     static String resolve(URI base, String reference) {
-        try {
-            return base == null ? reference : base.resolve(reference).toString();
-        } catch (IllegalArgumentException e) {
-            return reference;
-        }
+        return base == null ? reference : References.resolve(base.toString(), reference);
     }
 
     /**
