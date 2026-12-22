@@ -434,7 +434,9 @@ final class RunSession implements AutoCloseable {
      * since 0.20.0): as alice, with {@code application/cid} alone and no fallback, as the
      * precondition steps it replaced read it. Computed on first use and kept for the run, like a
      * derived variable. {@code body} is null when the answer is not a 200 whose body is a JSON
-     * object, and {@code problem} then says why: such a storage advertises nothing.
+     * object, and {@code problem} then says why: such a storage advertises nothing. A 429 or 503
+     * that waiting did not overcome is no answer, so what the storage advertises is then unknown, and
+     * the tests that ask cannot tell (section 4.5, D-0144).
      */
     record AdvertisedDescription(String url, JsonNode body, String problem) {
     }
@@ -444,6 +446,11 @@ final class RunSession implements AutoCloseable {
         return derive("storage.description.advertised", () -> {
             Resp resp = fetch("the storage description", get(URI.create(storage), MediaTypes.STORAGE_DESCRIPTION,
                     scope.authorization("alice", URI.create(storage))));
+            if (RateLimits.isRefusal(resp.status())) {
+                throw Unresolvable.cantTell("the storage description at " + storage + " answered " + resp.status()
+                        + " even after waiting as asked, so what the storage advertises is unknown"
+                        + " (EXECUTION.md section 4.5)");
+            }
             if (resp.status() != 200) {
                 return new AdvertisedDescription(storage, null,
                         "answered " + resp.status() + " to Accept: " + MediaTypes.STORAGE_DESCRIPTION);

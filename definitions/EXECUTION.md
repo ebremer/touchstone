@@ -263,7 +263,9 @@ any `hierarchy` entry:
 
 - It reads `${storage}` as alice with `Accept: ${media.storageDescription}` alone, with no
   fallback media type, once per run (the result is kept, as a derived variable's is). If the
-  answer is not 200, or its body is not a JSON object, the storage advertises nothing.
+  answer is not 200, or its body is not a JSON object, the storage advertises nothing. A 429 or
+  503 still there after waiting (section 4.5) is no answer: what the storage advertises is then
+  unknown, and the test is *cantTell* (D-0144).
 - Each item under `service` is advertised when the description's `service` member is an array
   with an element whose `type` has the item's value; under `capability`, likewise in
   `capability`. An item that is an object names its type in `type` and one more member, which
@@ -273,7 +275,8 @@ any `hierarchy` entry:
   nothing else is sent for it, and its container is deleted (section 10).
 
 This is what a precondition step reading the description with `${media.storageDescription}`
-did: it reads the same document and judges it the same way. A transport failure is *cantTell*.
+did: it reads the same document and judges it the same way, refusals included (section 4.5). A
+transport failure is *cantTell*.
 
 `prereqs.hierarchy` declares the resources a test needs before its first step, and the
 access to grant on them. The engine realises them, so the test's steps are only the
