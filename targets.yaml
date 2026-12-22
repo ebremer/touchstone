@@ -3,7 +3,7 @@
 #
 # What a target may declare is in definitions/EXECUTION.md section 5: capabilities
 # (Authentication, HarnessIssuedTokens, ReachableFixtures, SamlTrust) and properties such as
-# cidUrl.<name>, fixtures.baseUrl, timeout and parallelism. Credentials never go in this file.
+# cidUrl.<name>, fixtures.baseUrl, timeout, maxBody and parallelism. Credentials never go in this file.
 #
 # Start the local reference server first:
 #   mvn -pl harness-fixtures exec:java -Dexec.args=4711

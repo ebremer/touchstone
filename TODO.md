@@ -86,10 +86,11 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   **Done** 2026-12-22 (`Challenges`, `TestExecution`; the reference client had the same pattern): a quoted value is
   read without the stack, any error in a test ends that test alone, as cantTell, and the answer that caused it is in
   its record. `HostileResponsesTest`.
-- [ ] **A response body that stalls hangs the run for good.** The timeout in `core/engine/Http.java:98` ends at the
+- [x] **A response body that stalls hangs the run for good.** The timeout in `core/engine/Http.java:98` ends at the
   headers: with a 2 s timeout, a server that sent one byte of body still held the run after 25 s. The body has no size
   limit either (111). `EXECUTION.md` 4.2 gives every request a timeout. Fix: a deadline and a limit for the whole
-  exchange.
+  exchange. → **Done** 2026-12-22 (D-0143; `Http`): the timeout runs to the last byte, and a body is read up to 16 MiB
+  (target property `maxBody`). `HostileResponsesTest`.
 - [x] **RDF comparisons can use another test's base.** `core/engine/JsonLdGraphs.java:54` shares one `JsonLdOptions`,
   on which Jena sets the base for each parse. With 8 threads, 4,867 of 32,000 parses resolved relative IRIs against
   another document's base: a false MUST failure, now and then. Fix: new options for each parse. → **Done** 2026-12-22

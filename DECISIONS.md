@@ -7130,3 +7130,15 @@ has servers check `Origin` for this reason.
   reverse proxy that passes the public name on. It gets 421, and the log names the setting. docs/mcp.md has the command.
 
 It is no substitute for authentication: a hosted endpoint still needs what DESIGN.md 7.5 asks for. `McpEndpointGuardTest`; MCP 14 green.
+
+### D-0143 — a request's timeout covers its whole answer, and an answer has a largest size (proposed)
+2026-12-22. From the review of 22 December (TODO.md), at Erich's request. EXECUTION.md 4.2 gives every request a 30 s timeout. The engine's
+ended when the headers were in, so a server that stalled in the middle of a body held the run for good, and one that never stopped
+sending could take all its memory.
+
+- The timeout now runs to the last byte of the body. A body that is not complete by then is a timeout, so cantTell, as before.
+- A body is read up to 16 MiB. Past that the engine closes the connection and has no answer to judge: cantTell, not failed, since
+  no specification bounds a representation. The target property `maxBody`, in MiB, changes it, as `timeout` changes the other.
+- 16 MiB because sixteen tests run at once, and the largest body a definition asks for is under 1 MiB. **For Erich to review**: the number.
+
+The format stays 0.22.0. `HostileResponsesTest`.

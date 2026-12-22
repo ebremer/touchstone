@@ -61,8 +61,10 @@ did not have, and the report lists it.
 - `cannot create the test container: ...` or `prerequisite: create x: POST ... answered
   N, not 201`: setting up the test failed. The tests about creating resources report that
   failure themselves.
-- A transport error or timeout: the connection failed, or a response took longer than 30
+- A transport error or timeout: the connection failed, or a response was not complete after 30
   seconds (the target property `timeout` changes it). Nothing is retried.
+- `the response body is larger than the 16 MiB the engine reads`: the target property `maxBody`
+  changes the limit.
 - `the server answered 429 Too Many Requests ...` or `... 503 Service Unavailable ...`: see
   the next section.
 - `${storage}: GET ... as alice answered N with no Link whose rel is

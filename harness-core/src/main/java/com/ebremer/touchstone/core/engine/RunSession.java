@@ -104,7 +104,8 @@ final class RunSession implements AutoCloseable {
         this.runId = runId;
         long seconds = Long.parseLong(target.properties().getOrDefault("timeout", "30"));
         this.tracing = tracing;
-        this.http = new Http(Duration.ofSeconds(seconds), tracing);
+        long maxBody = Long.parseLong(target.properties().getOrDefault("maxBody", String.valueOf(Http.DEFAULT_MAX_BODY_MIB)));
+        this.http = new Http(Duration.ofSeconds(seconds), maxBody << 20, tracing);
         this.rateLimits = RateLimits.forTarget(target);
         this.adapter = ProvisioningAdapters.forTarget(target);
         this.reach = new Reach(target);

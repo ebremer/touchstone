@@ -247,7 +247,11 @@ the test's `as`, else alice. There is no other difference.
 
 Tests are independent and MAY run in parallel. Within a test nothing runs in parallel
 except the fetches of one `connegEquivalent`. Every request has a 30 s timeout, unless
-the target configuration sets another. Redirects are never followed: a 3xx is the
+the target configuration sets another, and it covers the exchange: a response that is not
+complete by then, body included, is a timeout. A response body larger than the engine reads
+(16 MiB, unless the target configuration sets another limit) is not read to its end; the engine
+then has no answer to judge, as after a transport error, and the test is *cantTell* (D-0143).
+Redirects are never followed: a 3xx is the
 response under test. Nothing is retried, except a step that polls (section 4.4) and a request
 the server refuses for now with 429 or 503 (section 4.5).
 
@@ -759,7 +763,9 @@ passes:
 - **Redaction.** Traces keep method, URL, status and headers. Strip `Authorization`,
   `Cookie`, `Set-Cookie`, `DPoP` and `Proxy-Authorization` values, and every
   `subject_token`, `access_token`, `refresh_token` and `id_token` in bodies, forms and
-  query strings, before anything leaves the engine. Keep `WWW-Authenticate`, which is
+  query strings, before anything leaves the engine. The same in the values of the other
+  headers, where a `Location` or a `Link` may carry a query, and any JWT anywhere, whatever
+  it is called. Keep the rest of `WWW-Authenticate`, which is
   the evidence a 401 test exists to capture (D-0044).
 - **Untrusted input.** Target responses are untrusted input. JSON-LD contexts named in
   responses are resolved only from the bundled set, never fetched (D-0026). Only
