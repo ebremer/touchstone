@@ -70,7 +70,7 @@ public final class RunJob {
         return result;
     }
 
-    /** Why a failed run has no result, or which reports of a complete one could not be written; else null. */
+    /** Why a failed run has no result; of a complete one, that it was cancelled, or which reports are missing; else null. */
     public String problem() {
         return problem;
     }
@@ -79,7 +79,7 @@ public final class RunJob {
         this.completed = completed;
     }
 
-    /** @param problem what went wrong with its reports, or null */
+    /** @param problem that it was cancelled, or what went wrong with its reports, or null */
     void complete(RunResult result, String problem) {
         this.result = result;
         this.completed = result.results().size();

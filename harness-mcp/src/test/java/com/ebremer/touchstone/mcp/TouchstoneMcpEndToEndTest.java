@@ -106,7 +106,8 @@ class TouchstoneMcpEndToEndTest {
      * every tool advertised the protocol's worst case: not read-only, destructive, open-world.
      * The two tools that send traffic to a target keep that; the nine that only read the
      * catalog, the definitions and recorded runs say so. The three client-session tools only
-     * read too, but from a service elsewhere: read-only, and open-world.
+     * read too, but from a service elsewhere: read-only, and open-world. Cancelling a run changes
+     * something, but deletes only what the run itself made: neither read-only nor destructive.
      */
     @Test
     void toolsDeclareWhetherTheyChangeAnything() {
@@ -119,17 +120,18 @@ class TouchstoneMcpEndToEndTest {
             Map<String, ToolAnnotations> hints = client.listTools().tools().stream()
                     .collect(Collectors.toMap(Tool::name, Tool::annotations));
 
-            assertThat(hints).hasSize(14);
+            assertThat(hints).hasSize(15);
             // The driving tools exist in the stdio profile only (CLIENT-TESTING.md section 14.3).
             assertThat(hints.keySet()).doesNotContainAnyElementsOf(Set.of("list_driven_clients", "drive_client",
                     "get_drive", "drive_rule", "client_operation", "start_task", "arm_fault", "stop_driven_client"));
             Set<String> drivesTheTarget = Set.of("start_run", "run_one");
             Set<String> readsAClientSession = Set.of("get_client_session", "get_client_findings", "get_client_exchange");
             hints.forEach((tool, a) -> {
-                boolean readOnly = !drivesTheTarget.contains(tool);
+                boolean drives = drivesTheTarget.contains(tool);
+                boolean readOnly = !drives && !tool.equals("cancel_run");
                 assertThat(a.readOnlyHint()).as("%s readOnlyHint", tool).isEqualTo(readOnly);
-                assertThat(a.destructiveHint()).as("%s destructiveHint", tool).isEqualTo(!readOnly);
-                assertThat(a.idempotentHint()).as("%s idempotentHint", tool).isEqualTo(readOnly);
+                assertThat(a.destructiveHint()).as("%s destructiveHint", tool).isEqualTo(drives);
+                assertThat(a.idempotentHint()).as("%s idempotentHint", tool).isEqualTo(!drives);
                 assertThat(a.openWorldHint()).as("%s openWorldHint", tool)
                         .isEqualTo(!readOnly || readsAClientSession.contains(tool));
             });

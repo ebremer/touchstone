@@ -4,6 +4,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +16,7 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import com.ebremer.touchstone.core.catalog.Requirement;
 import com.ebremer.touchstone.core.definitions.TestDefinition;
@@ -24,6 +27,7 @@ import com.ebremer.touchstone.core.exec.Target;
 import com.ebremer.touchstone.core.report.Reports;
 import com.ebremer.touchstone.core.report.RunDirs;
 import com.ebremer.touchstone.core.report.RunRecords;
+import com.ebremer.touchstone.core.results.Outcome;
 import com.ebremer.touchstone.core.results.Redaction;
 import com.ebremer.touchstone.core.results.RunResult;
 import com.ebremer.touchstone.core.results.TestResult;
@@ -34,9 +38,11 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Tracks async runs (DESIGN.md paragraph 6: start_run returns a run_id immediately, the
- * job runs on a virtual-thread executor, progress streams out). Results are held in
- * memory and persisted under {@code runs/<id>/} so they survive and can be diffed later.
+ * job runs on a virtual-thread executor, progress streams out). Results are persisted under
+ * {@code runs/<id>/} so they survive and can be diffed later, and the latest are held in memory.
  * Single instance, node-local — the design's stated deployment (paragraph 6).
+ *
+ * <p>An agent starts runs, so how many go at once is limited, and one can be cancelled (D-0151).
  *
  * <p>When the server stops, the runs that are going end early and delete what they created on
  * their targets (D-0149): {@link #stop} tells them, and {@link #close} waits for them.
@@ -60,6 +66,17 @@ public final class RunStore implements AutoCloseable {
      */
     private static final Duration STOP_WAIT = Duration.ofSeconds(20);
 
+    /** The runs that go at once, start_run's and run_one's together: each sends its target as much as it may. */
+    private static final int MAX_RUNNING = 4;
+
+    /**
+     * The finished runs held in memory, with every exchange of theirs. An older one is read from its
+     * directory when it is asked for; one that has none, having failed or been unable to write it, is forgotten.
+     */
+    private static final int MAX_HELD = 20;
+
+    private static final String CANCELLED = "the run was cancelled";
+
     /** A run under way, of start_run or run_one: how to end it, and when it has ended. */
     private record Running(String runId, String targetId, RunStop stop, CountDownLatch ended) {
     }
@@ -69,8 +86,10 @@ public final class RunStore implements AutoCloseable {
     private final TestDefinitions definitions;
     private final ExecutorService executor;
     private final ConcurrentMap<String, RunJob> jobs = new ConcurrentHashMap<>();
-    /** These three are guarded by this. */
+    /** These four are guarded by this. */
     private final Set<Running> running = new HashSet<>();
+    /** The finished runs in {@link #jobs}, the oldest first. */
+    private final Deque<RunJob> held = new ArrayDeque<>();
     private long stoppedAt;
     private boolean stopping;
 
@@ -101,12 +120,15 @@ public final class RunStore implements AutoCloseable {
                         log.debug("progress notification failed (client may have detached): {}", e.toString());
                     }
                 }, RunTracing.NONE, run.stop());
-                job.complete(result, writeReports(result));
+                String reports = writeReports(result);
+                String cancelled = cancelled(result);
+                job.complete(result, cancelled == null ? reports : reports == null ? cancelled : cancelled + "; " + reports);
             } catch (RuntimeException | Error e) {
                 // An Error too: a job nobody marks as failed is running for ever.
                 log.warn("run {} failed", runId, e);
                 job.fail(why(e));
             } finally {
+                hold(job);
                 end(run);
             }
         });
@@ -120,6 +142,36 @@ public final class RunStore implements AutoCloseable {
             return Engine.runOne(target, definitions.definitions(), test, run.stop());
         } finally {
             end(run);
+        }
+    }
+
+    /**
+     * Tells a run to end early, clean up its target and write its reports, and returns at once. A run that is
+     * over stays as it is.
+     */
+    public void cancel(String runId) {
+        Optional<Running> going;
+        synchronized (this) {
+            going = running.stream().filter(run -> run.runId().equals(runId)).findFirst();
+        }
+        going.ifPresent(run -> {
+            log.info("ending run {} against {}: it was cancelled", runId, run.targetId());
+            run.stop().request(CANCELLED);
+        });
+    }
+
+    /** What to say of a run that was cancelled before all its tests had ended, or null when it was not. */
+    private static String cancelled(RunResult result) {
+        long unended = result.results().stream().filter(test -> test.outcome() == Outcome.CANT_TELL
+                && test.reason() != null && test.reason().contains(CANCELLED)).count();
+        return unended == 0 ? null : CANCELLED + ": " + unended + " of its " + result.results().size()
+                + " tests had not ended, and are cantTell";
+    }
+
+    private synchronized void hold(RunJob finished) {
+        held.addLast(finished);
+        while (held.size() > MAX_HELD) {
+            jobs.remove(held.removeFirst().runId());
         }
     }
 
@@ -149,6 +201,11 @@ public final class RunStore implements AutoCloseable {
     private synchronized Running begin(String runId, Target target) {
         if (stopping) {
             throw new IllegalStateException("the server is stopping, so no run can start");
+        }
+        if (running.size() >= MAX_RUNNING) {
+            throw new IllegalStateException(running.size() + " runs are going, and no more can start until one ends: "
+                    + running.stream().map(run -> run.runId() + " against " + run.targetId()).sorted()
+                            .collect(Collectors.joining(", ")) + ". Wait for one, or end one of start_run's with cancel_run");
         }
         Running run = new Running(runId, target.id(), new RunStop(), new CountDownLatch(1));
         running.add(run);
