@@ -29,10 +29,10 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 ## 2026-12-22 — a full code review, at `214bb58`
 
 Reviewed: the six Java modules, the definitions' tooling, the kits and adapters, the workflows, the target-server
-scripts and the docs. Not reviewed: whether each definition and catalog entry says what its draft says. The Go, PHP,
-C#, Swift, Kotlin and C++ kits, the workflows and the target-server scripts were read, not run. None of these items
-was already open here or decided in `DECISIONS.md`. Each item was reproduced on loopback, with a stub or a scratch
-instance, unless it says *(read)*, which means found by reading the code only. Nothing has been fixed yet.
+scripts and the docs. Not reviewed: whether each definition and catalog entry says what its draft says. The Kotlin
+kit, the workflows and the target-server scripts were read, not run. None of these items was already open here or
+decided in `DECISIONS.md`. Each item was reproduced on loopback, with a stub or a scratch instance, unless it says
+*(read)*, which means found by reading the code only. Nothing has been fixed yet.
 
 All six modules' tests pass at this commit, as do the ten checks of `tools/definitions/check.py`, and
 `check_published.py` finds all nine catalogs current. Paths are shortened: `core/`, `fixtures/`, `clients/`,
@@ -220,18 +220,18 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 ### Starter kits and adapters
 
 - [ ] **The Java and Rust kits let the client's prints onto stdout**, which breaks the adapter; D-0107 says every
-  runner routes them to stderr. Java: `System.setOut(System.err)`, as Kotlin does. Go and C++ cover only part
-  *(read)*.
+  runner routes them to stderr. Java: `System.setOut(System.err)`, as Kotlin does. Go and C++ cover only part: a Go
+  package's own `log.New(os.Stdout, …)` and C++'s `printf` still reach it.
 - [ ] **A client's failure can end the adapter:** an `Error` in Java, a `CancelledError` in Python, a floating
   rejected promise in JavaScript. `PROTOCOL.md` 3 says the adapter reports it and keeps running.
 - [ ] **On Node 24 and later the JavaScript kit splits a request at a raw U+2028**, because `readline` does
   (`kits/js/adapter-runner.mjs:29`), and the adapter is broken. The kit's CI uses Node 22, where it does not happen;
   Factoidal's job uses 24. Fix: split on `\n` by hand.
 - [ ] **An invalid error `kind`, or `http` without a valid status, breaks the adapter** in seven kits, and the status
-  in Rust; JavaScript and Python check them. Reproduced in Java and Rust, *(read)* in Kotlin, Go, C#, PHP, Swift and
-  C++. Fix: send `internal`.
-- [ ] **The Go kit panics on a nil `*Error`** *(read)*: `kits/go/runner.go:232` guards against it, then calls
-  `err.Error()`. **The C# kit ends on a result it cannot serialize**, such as NaN *(read)*.
+  in Rust; JavaScript and Python check them. Reproduced with `http` and status 0, as for a request that got no
+  response, in all but Kotlin *(read)*; an unknown `kind` *(read)*. Fix: send `internal`.
+- [ ] **The Go kit panics on a nil `*Error`**, which a successful operation can return: `kits/go/runner.go:232` guards
+  against it, then calls `err.Error()`. **The C# kit ends on a result it cannot serialize**, such as NaN.
 - [ ] **`check_kits.py` cannot see a missing operation:** it looks for a substring, so `read` is found in
   `read_linkset`. With `read`, `update` and `patch` taken out of the JavaScript kit, it reported none of them.
 - [ ] **Factoidal's adapter:** access documents with `permission` (D-0130) are answered `invalidArguments`, not
