@@ -7248,7 +7248,7 @@ The format stays 0.22.0: no definition changes. `ReportsTest`, `RunStopTest`, `R
 - **An unset one may still be missing.** The client-session tools need neither, and a client that starts the server over stdio chooses its working directory. The log says so.
 - **Definitions without a catalog** are refused too, set or not: section 2 of EXECUTION.md has them checked against it.
 
-The format stays 0.22.0. The tests for this are written, and not run yet (TODO.md).
+The format stays 0.22.0. `RunCommandTest`, `StartupDirectoriesTest`.
 
 ### D-0151 — an MCP client's runs are limited and can be cancelled; the reference server keeps a client's links and takes one request at a time (proposed)
 2026-12-22. From the same review (TODO.md).
@@ -7273,4 +7273,20 @@ The format stays 0.22.0. The tests for this are written, and not run yet (TODO.m
 - **One request at a time,** under one lock, from the check of the token on. That makes conditional writes atomic, and reads as well, which 9.2 asks for. The session
   service looked up an inbox's name on the thread that answered the request; it now does so on another, so a slow name server holds up nobody.
 
-The format stays 0.22.0. No test was written or run for this yet (TODO.md).
+The format stays 0.22.0. `RunStoreTest`, `DriverToolsTest`, `TouchstoneMcpEndToEndTest`, `RefLwsServerTest`, `LinkFieldTest`.
+
+### D-0152 — the reference server: which JSON a patch may change, what is no IRI, and one entity tag for each representation (proposed)
+2026-12-22. From the same review (TODO.md). Each was wrong by an RFC the core draft cites, or answered 500. No definition changes.
+
+- **JSON Patch applies by media type:** `application/json` or a `+json` type, whose content is one JSON text. Anything else is 415, which was the rule, but a `text/plain` body that
+  began with a number was patched. The resource keeps its media type; every patch made it `application/json`. An empty resource of a JSON type is still patched as `{}`.
+- **What is no IRI is passed over.** A type in Turtle content that `java.net.URI` refuses, such as `<http://example.org/%zz>`, names no type. The content is the client's and is stored
+  as it is, so a 400 would refuse data over an index the client may not use. The same goes for the target of a `Link`.
+- **Each representation has an entity tag of its own** (RFC 9110 section 8.8.1): a container as JSON-LD, plain JSON and Turtle, each page of each, and the storage description, which
+  shared one with the root's listing. A 304 compares the tag of what the request would get, and says `Vary` as the 200 does.
+- **`If-Match` on a write takes any of them** while the resource is unchanged. All say the same of its state, which is what the client wants to be sure of, and it may have read
+  any of them. That goes for a linkset read as `application/linkset` too, whose tag a `PATCH` refused.
+- **A listing's validators change with what it says.** A member's change gives its container a new `Last-Modified`, as it did an ETag; the container's own `modified` stays, since the
+  container was not modified. A member added, removed or moved changes that `modified`, which the grandparent lists, so the grandparent's validators change as well, and no further up.
+
+The format stays 0.22.0. `RefLwsServerTest`.

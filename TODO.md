@@ -179,7 +179,7 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   exception that quotes it. `TargetRegistryTest`, `AdapterRegistryTest`.
 - [x] **`touchstone drive` loses its results to half a surrogate pair** *(read)*, which `"\ud800"` in a client's JSON is:
   `Files.writeString` refuses it (`cli/DriveCommand.java:129`), as it did for a run's reports. Fix: write the bytes.
-  → **Done** 2026-12-22: `results.json` is written as `run.json` is, which escapes it again. `DriveCommandTest`, not run yet.
+  → **Done** 2026-12-22: `results.json` is written as `run.json` is, which escapes it again. `DriveCommandTest`.
 
 ### The MCP server
 
@@ -191,25 +191,25 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   `mcp/definitions/TestDefinitions.java`): the server starts, and runs without checking the requirement IRIs. The CLI
   refuses since D-0148; the MCP server documents an unset one, so tell unset from mistyped. → **Done** 2026-12-22
   (D-0150): one that is set must be there and hold something, and definitions need a catalog.
-  `StartupDirectoriesTest`, not run yet.
+  `StartupDirectoriesTest`.
 - [x] **`run_one` and `get_trace` leave out the test's reason**, so an inapplicable test comes back with no steps and
-  no explanation (`mcp/dto/Dtos.java`, `TraceDto`). → **Done** 2026-12-22: `reason` in both. Not tested yet.
+  no explanation (`mcp/dto/Dtos.java`, `TraceDto`). → **Done** 2026-12-22: `reason` in both. `RunStoreTest`.
 - [x] **Stopping the server abandons its runs.** On SIGTERM the run root stays on the target and no report is written
   (`HarnessConfig.java:33`). Fix: signal the runs, and wait a bounded time for their clean-up. → **Done** 2026-12-22
   (D-0149; `RunStop`, `Engine`, `RunStore`): the runs end early, delete what they created and write their reports, and
   the server waits up to 20 s for them; `run_one` too. `RunStopTest`, `RunStoreTest`, `TouchstoneMcpStdioTest`.
 - [x] **Server text without the untrusted label** *(read)*: `get_failures`, `get_report` and the `report://` resources
   carry values the server sent, and only the trace tools say so (DESIGN.md 7.3). → **Done** 2026-12-22 (D-0151): each
-  says so. Not tested yet.
+  says so. `RunStoreTest`, `TouchstoneMcpEndToEndTest`.
 - [x] **Runs are never evicted, limited or cancellable** *(read)*: `RunStore.jobs` keeps every trace, and any number
   of runs can start at once. → **Done** 2026-12-22 (D-0151; `RunStore`, `cancel_run`): four at once, the latest twenty
-  in memory. Not tested yet.
+  in memory. `RunStoreTest`.
 - [ ] **A connected client holds the HTTP server's exit for 30 s**: the event stream it keeps open counts as an active request
   (`spring.lifecycle.timeout-per-shutdown-phase`). Runs no longer wait for it (D-0149). Fix: end the streams first.
 - [x] **Small ones:** a large `page` overflows `get_failures` (`RunTools.java:156`); stopping a client during its
   drive job ends in a `NullPointerException` (`mcp/driver/DrivenSessions.java:207`), and nothing stops two jobs from
   using one `DriveSession` at once *(read)*. → **Done** 2026-12-22 (D-0151; `DriveSession`, `DrivenSessions`): the
-  drive ends as `STOPPED`, and a session drives one rule at a time. Not tested yet.
+  drive ends as `STOPPED`, and a session drives one rule at a time. `DriverToolsTest`.
 
 ### The driver and the client-session service
 
@@ -225,9 +225,10 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   (`clients/Outbound.java:110`); Jetty keeps one destination for each inbox host for the life of the service.
 - [ ] **The session page** *(read)* offers "Start task" for the third decoy's rule on a service with no second origin,
   which the API refuses with 409, and has no text for the `extensions` trap (`static/session.js`).
-- [ ] **The driver's tests write everything at DEBUG.** `harness-driver` has no `logback-test.xml`: 800,000 lines and
+- [x] **The driver's tests write everything at DEBUG.** `harness-driver` has no `logback-test.xml`: 800,000 lines and
   297 MB when half done, and the same three twins take 75 s, against 34 s at WARN. All 61 twins pass in under a minute
-  in 8 processes. Fix: add the file, and run the twins in parallel.
+  in 8 processes. Fix: add the file, and run the twins in parallel. → **Done** 2026-12-22: `DriverSelfTest` drives its
+  twins side by side, and all of it takes 66 s.
 
 ### The reference server and its authorization server
 
@@ -237,23 +238,24 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   nor the `GET` has the link. A PUT with `Prefer: set-linkset` answers `Preference-Applied: set-linkset` and changes
   neither the linkset nor its ETag (`fixtures/lws/RefLwsServer.java:2720`, `2803`). Core 9.3 says the server MUST
   replace it. `RefLwsServerTest` checks only the header. → **Done** 2026-12-22 (D-0151; `LinkField`, `RefLwsServer`).
-  Not tested yet.
+  `RefLwsServerTest`, `LinkFieldTest`.
 - [ ] **A definition that reads the linkset** after a create with a `Link` header, and after a combined update: nothing
   tests that a server keeps those links. Its verdicts are for Erich to review (D-0069 has two servers keep them only when
   asked to with `Prefer`).
 - [x] **Conditional writes are not atomic.** Of four PUTs at once with the same `If-Match`, more than one succeeded in
   213 of 300 rounds; concurrent PATCHes that all answered 204 lost members in 199 of 200; a create in a container
   being deleted can leave an orphan. Fix: check and change under one lock. → **Done** 2026-12-22 (D-0151), reads too.
-  Not tested yet.
-- [ ] **A Turtle literal of a few thousand characters makes its resource and the container's listing answer 500**:
-  `TURTLE_STATEMENT` (327) overflows the stack. Fix: possessive quantifiers.
-- [ ] **An IRI `java.net.URI` refuses, in a `Link` or in Turtle, gives 500 after the change is half made** (3682,
-  3709): the resource exists but is not listed.
-- [ ] **PATCH turns any resource into `application/json`** (2946), `application/ld+json` included, and patches a
-  `text/plain` body that starts with a number.
-- [ ] **Validators:** a member's change does not renew its container's `Last-Modified`, nor a child container's the
+  `RefLwsServerTest`: four PUTs at once, and PATCHes, and a create in a container being deleted.
+- [x] **A Turtle literal of a few thousand characters makes its resource and the container's listing answer 500**:
+  `TURTLE_STATEMENT` (327) overflows the stack. Fix: possessive quantifiers. → **Done** 2026-12-22, a long list of types too.
+- [x] **An IRI `java.net.URI` refuses, in a `Link` or in Turtle, gives 500 after the change is half made** (3682,
+  3709): the resource exists but is not listed. → **Done** 2026-12-22 (D-0152): it is passed over.
+- [x] **PATCH turns any resource into `application/json`** (2946), `application/ld+json` included, and patches a
+  `text/plain` body that starts with a number. → **Done** 2026-12-22 (D-0152).
+- [x] **Validators:** a member's change does not renew its container's `Last-Modified`, nor a child container's the
   grandparent's ETag, so a changed listing gets 304; the storage description and the root's listing share one strong
-  ETag; a later page's own ETag gets 200, and page 1's gets 304 (1555–1650, 2862).
+  ETag; a later page's own ETag gets 200, and page 1's gets 304 (1555–1650, 2862). → **Done** 2026-12-22 (D-0152),
+  and each media type of a listing has an ETag of its own.
 - [ ] **RFC 9110 on reads and writes:** `HEAD` with `Range` gives 206, an unknown range unit 416, a stale `If-Range`
   206; an `If-Match` list never matches, nor does an `If-None-Match` list or weak tag on `GET` (1557, 1622, 2824).
 - [ ] **OpenID Connect:** a token is issued though the subject's document has another `id`, and though `aud` leaves
@@ -274,7 +276,8 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   (`fixtures/client/RefHttp.java:601`); *(read)* `verify_notification` always reports no activities
   (`RefAdapter.java:663`), and `RefInbox` accepts a signature that does not cover `content-digest`.
 - [ ] **Small ones:** an unquoted `rel=type` on a create makes a data resource, not a container (2677); `Allow` is the
-  same for every resource (1261); *(read)* a recursive `DELETE` announces only the top container (3013).
+  same for every resource (1261), so a text resource offers the PATCH it answers with 415; *(read)* a recursive
+  `DELETE` announces only the top container (3013).
 - [ ] **Dead code** *(read)*: `SelfIssuedVerifier`, `SelfIssuedCredentials` and `IdentityDocumentHost` are used only
   by `SelfIssuedNegativeMatrixTest`, which therefore tests nothing that runs; `FixtureServers` is empty. Point the
   matrix at `SubjectTokens`.
@@ -326,16 +329,16 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   never binds (no definition has one). An interrupted run no longer waits for its remaining tests (D-0149).
 - [x] **Ctrl-C leaves a `touchstone run` on its target** *(read)*: the CLI has no shutdown hook, so the run root stays and
   no report is written, as was so for the MCP server. Fix: request the run's `RunStop` and wait, as `RunStore` does.
-  → **Done** 2026-12-22 (D-0150; `ExitGuard`): the run ends early, cleans up and writes its reports. `RunCommandTest`,
-  not run yet.
+  → **Done** 2026-12-22 (D-0150; `ExitGuard`): the run ends early, cleans up and writes its reports.
+  `RunCommandTest`.
 - [x] **Tests for D-0150 and for `drive`'s results:** a `touchstone run` told to exit with SIGTERM, as `TouchstoneMcpStdioTest`
   does it for the server; a catalog that is set and not there, definitions without a catalog, and neither set; half a
-  surrogate pair in a client's answer. → **Written** 2026-12-22, and not run: `RunCommandTest`,
+  surrogate pair in a client's answer. → **Done** 2026-12-22: `RunCommandTest`,
   `StartupDirectoriesTest`, `DriveCommandTest`.
-- [ ] **Run every suite, and write the tests for D-0151,** before its branch is merged. None was run on D-0150 or D-0151,
+- [x] **Run every suite, and write the tests for D-0151,** before its branch is merged. None was run on D-0150 or D-0151,
   which were only compiled. To write: `cancel_run`, a fifth run, a twenty-first finished one, the reason of an inapplicable
   test and the labels; a client stopped during its drive, and a second drive in its session; a `Link` header in the
-  linkset after a create and after a combined PUT; four PUTs at once with one `If-Match`, and PATCHes at once.
+  linkset after a create and after a combined PUT; four PUTs at once with one `If-Match`, and PATCHes at once. → **Done** 2026-12-22: every suite passes.
 
 ### Docs that disagree with the code
 
