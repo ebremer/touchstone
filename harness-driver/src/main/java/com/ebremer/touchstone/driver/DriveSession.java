@@ -106,23 +106,38 @@ public final class DriveSession implements AutoCloseable {
         String problem = configure(client, auth, options);
         Adapter verifier = null;
         Inbox inbox = null;
-        if (problem == null && options.areas().contains("notifications") && hello.implementsOperation("verify_notification")) {
-            verifier = launcher.start();
-            problem = configure(verifier.connection(), auth, options);
-            inbox = new Inbox(options.inboxHost(), options.inboxPort(), options.inboxPublicBase(), verifier.connection(),
-                    options.operationTimeout());
-        }
-        JsonNode storage = null;
-        if (problem == null) {
-            Reply found = client.call("discover_storage", JSON.createObjectNode().put("url", session.storage().toString()),
-                    options.operationTimeout());
-            if (found.ok()) {
-                storage = found.result();
-            } else {
-                problem = "discover_storage ended in " + found.error().describe();
+        try {
+            if (problem == null && options.areas().contains("notifications") && hello.implementsOperation("verify_notification")) {
+                verifier = launcher.start();
+                problem = configure(verifier.connection(), auth, options);
+                inbox = new Inbox(options.inboxHost(), options.inboxPort(), options.inboxPublicBase(), verifier.connection(),
+                        options.operationTimeout());
             }
+            JsonNode storage = null;
+            if (problem == null) {
+                Reply found = client.call("discover_storage", JSON.createObjectNode().put("url", session.storage().toString()),
+                        options.operationTimeout());
+                if (found.ok()) {
+                    storage = found.result();
+                } else {
+                    problem = "discover_storage ended in " + found.error().describe();
+                }
+            }
+            return new DriveSession(main, verifier, inbox, session, options, auth, problem, storage);
+        } catch (RuntimeException e) {
+            // Nobody gets a session to close; the caller closes the main adapter.
+            stop(verifier, inbox);
+            throw e;
         }
-        return new DriveSession(main, verifier, inbox, session, options, auth, problem, storage);
+    }
+
+    private static void stop(Adapter verifier, Inbox inbox) {
+        if (verifier != null) {
+            verifier.close();
+        }
+        if (inbox != null) {
+            inbox.close();
+        }
     }
 
     public Hello hello() {
@@ -260,12 +275,7 @@ public final class DriveSession implements AutoCloseable {
     public void close() {
         closed = true;
         main.close();
-        if (verifier != null) {
-            verifier.close();
-        }
-        if (inbox != null) {
-            inbox.close();
-        }
+        stop(verifier, inbox);
     }
 
     /**

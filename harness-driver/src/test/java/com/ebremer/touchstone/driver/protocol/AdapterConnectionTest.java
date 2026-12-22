@@ -123,6 +123,44 @@ class AdapterConnectionTest {
         }
     }
 
+    /** A write to an adapter that reads nothing more waits, so it has to have the operation's timeout too. */
+    @Test
+    void anAdapterThatStopsReadingIsBrokenAndClosingDoesNotWaitForIt() throws Exception {
+        java.util.concurrent.CountDownLatch reads = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch closed = new java.util.concurrent.CountDownLatch(1);
+        java.io.OutputStream full = new java.io.OutputStream() {
+            @Override
+            public void write(int b) throws IOException {
+                try {
+                    reads.await();
+                } catch (InterruptedException e) {
+                    throw new IOException(e);
+                }
+            }
+
+            @Override
+            public void close() {
+                closed.countDown();
+            }
+        };
+        try (PipedOutputStream out = new PipedOutputStream()) {
+            PipedInputStream in = new PipedInputStream(out, 1 << 16);
+            out.write(HELLO.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            AdapterConnection c = new AdapterConnection(in, full, ProtocolSchema.instance(), SHORT);
+            org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
+                assertThatThrownBy(() -> c.call("read", args("url", "https://s.test/a"), Duration.ofMillis(200)))
+                        .isInstanceOf(BrokenAdapterException.class).hasMessageContaining("did not read the request read");
+                assertThat(c.isBroken()).isTrue();
+                c.close();
+                c.close();
+            });
+            assertThat(closed.getCount()).as("closed only once the write has ended").isEqualTo(1);
+            reads.countDown();
+            assertThat(closed.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
     @Test
     void aRequestOutsideTheProtocolIsTheDriversDefectNotTheAdapters() throws Exception {
         try (Scripted adapter = new Scripted()) {

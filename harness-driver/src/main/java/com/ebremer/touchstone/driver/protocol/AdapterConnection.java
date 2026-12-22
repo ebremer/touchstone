@@ -7,8 +7,13 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -24,7 +29,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  *
  * <p>Everything the adapter writes is untrusted (CLIENT-TESTING.md section 14.3): a line is at most
  * 16 MiB, every line is checked against the protocol schema, and a response must come within the
- * operation's timeout. Anything else makes the adapter {@linkplain BrokenAdapterException broken},
+ * operation's timeout, which also covers reading the request. Anything else makes the adapter {@linkplain BrokenAdapterException broken},
  * and the connection is unusable from then on. Nothing an adapter writes is ever run.
  */
 public class AdapterConnection implements AutoCloseable {
@@ -39,6 +44,12 @@ public class AdapterConnection implements AutoCloseable {
     private static final Object EOF = new Object();
 
     private final OutputStream toAdapter;
+    /**
+     * Writes to the adapter's stdin, and closes it: a write to an adapter that has stopped reading waits
+     * until its process ends, and closing the stream waits for the write, so no caller may do either itself.
+     */
+    private final ExecutorService writer = Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().daemon().name("adapter-stdin").factory());
     private final BlockingQueue<Object> lines = new LinkedBlockingQueue<>();
     private final ProtocolSchema schema;
     private final Hello hello;
@@ -57,12 +68,18 @@ public class AdapterConnection implements AutoCloseable {
         this.schema = schema;
         Thread reader = Thread.ofVirtual().name("adapter-stdout").unstarted(() -> readLines(fromAdapter));
         reader.start();
-        JsonNode first = next(helloWithin, "its hello");
-        String problem = schema.checkHello(first);
-        if (problem != null) {
-            throw breaks("its hello " + problem);
+        try {
+            JsonNode first = next(helloWithin, helloWithin, "its hello");
+            String problem = schema.checkHello(first);
+            if (problem != null) {
+                throw breaks("its hello " + problem);
+            }
+            this.hello = Hello.of(first);
+        } catch (RuntimeException e) {
+            // No caller gets a connection to close.
+            writer.shutdown();
+            throw e;
         }
-        this.hello = Hello.of(first);
     }
 
     public Hello hello() {
@@ -86,13 +103,7 @@ public class AdapterConnection implements AutoCloseable {
             // The driver's own request, built from a rule's drive: a defect in the rule or the driver.
             throw new IllegalArgumentException(op + ": " + problem);
         }
-        try {
-            toAdapter.write((JSON.writeValueAsString(request) + "\n").getBytes(StandardCharsets.UTF_8));
-            toAdapter.flush();
-        } catch (IOException e) {
-            throw breaks("its stdin closed (" + e.getMessage() + ")");
-        }
-        JsonNode line = next(timeout, "the response to " + op);
+        JsonNode line = exchange(request.toString(), timeout, op);
         problem = schema.checkResponse(line);
         if (problem != null) {
             throw breaks("its response to " + op + " " + problem);
@@ -116,13 +127,7 @@ public class AdapterConnection implements AutoCloseable {
         if (broken != null) {
             throw new BrokenAdapterException(broken);
         }
-        try {
-            toAdapter.write((line + "\n").getBytes(StandardCharsets.UTF_8));
-            toAdapter.flush();
-        } catch (IOException e) {
-            throw breaks("its stdin closed (" + e.getMessage() + ")");
-        }
-        JsonNode reply = next(timeout, "the response to " + line);
+        JsonNode reply = exchange(line, timeout, line);
         String problem = schema.checkResponse(reply);
         if (problem != null) {
             throw breaks("its response to " + line + " " + problem);
@@ -135,19 +140,51 @@ public class AdapterConnection implements AutoCloseable {
         return broken != null;
     }
 
+    /** Closes the adapter's stdin, once a write under way has ended, and does not wait for that. */
     @Override
     public void close() {
         try {
-            toAdapter.close();
-        } catch (IOException ignored) {
-            // The adapter is going away either way.
+            writer.execute(() -> {
+                try {
+                    toAdapter.close();
+                } catch (IOException ignored) {
+                    // The adapter is going away either way.
+                }
+            });
+        } catch (RejectedExecutionException ignored) {
+            // Closed before.
         }
+        writer.shutdown();
     }
 
-    private JsonNode next(Duration timeout, String waitingFor) {
+    /** Writes a line and takes the next one the adapter writes, both within {@code timeout}. */
+    private JsonNode exchange(String line, Duration timeout, String what) {
+        long started = System.nanoTime();
+        byte[] bytes = (line + "\n").getBytes(StandardCharsets.UTF_8);
+        try {
+            writer.submit(() -> {
+                toAdapter.write(bytes);
+                toAdapter.flush();
+                return null;
+            }).get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (ExecutionException e) {
+            throw breaks("its stdin closed (" + e.getCause().getMessage() + ")");
+        } catch (RejectedExecutionException e) {
+            throw breaks("its stdin closed (the connection was closed)");
+        } catch (TimeoutException e) {
+            throw breaks("it did not read the request " + what + " within " + timeout.toSeconds() + " s");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw breaks("interrupted while sending " + what);
+        }
+        return next(timeout, timeout.minusNanos(System.nanoTime() - started), "the response to " + what);
+    }
+
+    /** The next line, waiting for what is {@code left} of {@code timeout}. */
+    private JsonNode next(Duration timeout, Duration left, String waitingFor) {
         Object line;
         try {
-            line = lines.poll(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            line = lines.poll(left.toMillis(), TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw breaks("interrupted while waiting for " + waitingFor);
