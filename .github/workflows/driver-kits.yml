@@ -9,6 +9,7 @@ on:
   push:
     branches: [master]
     paths:
+      - 'pom.xml'
       - 'driver/**'
       - 'tools/driver/**'
       - 'harness-driver/**'
@@ -17,12 +18,17 @@ on:
       - '.github/workflows/driver-kits.yml'
   pull_request:
     paths:
+      - 'pom.xml'
       - 'driver/**'
       - 'tools/driver/**'
       - 'harness-driver/**'
       - 'harness-cli/**'
       - 'harness-core/**'
       - '.github/workflows/driver-kits.yml'
+
+# What the jobs' token may do: read this repository.
+permissions:
+  contents: read
 
 jobs:
   kit:

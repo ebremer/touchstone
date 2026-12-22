@@ -9,8 +9,8 @@ Usage:
     python clause_hash.py --check  catalog/lws10-core.ttl [more.ttl ...]
 
 --update fills in entries whose clauseHash is the literal "PENDING".
---check recomputes every hash and exits 1 on any mismatch — the drift alarm
-that will run against spec re-fetches (Phase 1) and in CI.
+--check recomputes every hash and exits 1 on any mismatch, or on a clauseText with no
+clauseHash after it. tools/definitions/check.py runs it, and so does CI.
 
 The parser relies on the catalog's controlled layout: a triple-quoted
 touchstone:clauseText immediately followed by touchstone:clauseHash.
@@ -26,6 +26,8 @@ PAIR = re.compile(
     r'touchstone:clauseHash\s+")(?P<hash>[^"]*)(")',
     re.DOTALL,
 )
+
+TEXT = re.compile(r"touchstone:clauseText\s")
 
 
 def normalize(text: str) -> str:
@@ -70,6 +72,10 @@ def main() -> int:
             print(f"{name}: {updated} of {total} hashes filled in")
         else:
             print(f"{name}: {total} clauses checked")
+            texts = len(TEXT.findall(source))
+            if texts != total:
+                mismatches += 1
+                print(f"{name}: {texts} clauseText, but {total} with a clauseHash after it")
     return 1 if mismatches else 0
 
 

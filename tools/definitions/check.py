@@ -1,4 +1,4 @@
-"""Run every check on definitions/, in order (definitions/README.md, "Validating").
+"""Run every check on definitions/ and what goes with it, in order (definitions/README.md, "Validating").
 
     python tools/definitions/check.py            check everything; exit 1 if anything fails
     python tools/definitions/check.py --write    also regenerate vocab.yamlld, COVERAGE.md and the driver protocol's schema
@@ -14,6 +14,7 @@ from _paths import HERE
 
 WRITE = "--write" in sys.argv
 GEN = [] if WRITE else ["--check"]
+CATALOGS = sorted(str(p) for p in (HERE.parent.parent / "catalog").glob("*.ttl"))
 STEPS = [
     ("YAML 1.2 parse and JSON-LD in safe mode", ["node", "validate_ld.js"]),
     ("YAML 1.1 reads the same", [sys.executable, "portable_yaml.py"]),
@@ -26,6 +27,8 @@ STEPS = [
      [sys.executable, "../driver/gen_schema.py", *GEN]),
     ("driver protocol schema accepts and rejects", ["node", "../driver/check_schema.js"]),
     ("driver starter kits name every operation", [sys.executable, "../driver/check_kits.py"]),
+    ("catalog clauses match their hashes",
+     [sys.executable, "../extractor/clause_hash.py", "--check", *CATALOGS]),
 ]
 
 failed, ran = [], 0

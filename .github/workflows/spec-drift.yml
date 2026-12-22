@@ -11,6 +11,10 @@ on:
     - cron: '17 6 * * 1'
   workflow_dispatch:
 
+# What the jobs' token may do: read this repository.
+permissions:
+  contents: read
+
 jobs:
   published:
     runs-on: ubuntu-latest
