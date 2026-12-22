@@ -95,7 +95,7 @@ class RunDirsTest {
         RunResult run = new RunResult("ref", "http://localhost:4711/", "b8910c47", "2026-08-21T19:32:47Z",
                 List.of(ReportTestData.test("core/one", Outcome.PASSED, ReportTestData.REQ_A)));
 
-        Path dir = Reports.writeAll(run, List.of(), tmp);
+        Path dir = Reports.writeAll(run, List.of(), tmp).directory();
 
         assertThat(dir.getFileName()).hasToString("2026-08-21T193247Z-b8910c47");
         assertThat(dir.resolve("run.json")).exists();

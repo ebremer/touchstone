@@ -207,9 +207,12 @@ final class RunCommand implements Callable<Integer> {
             out.println("NOT conformant: " + run.mustFailures().size() + " MUST test(s) failed or ended cantTell");
         }
 
-        Path runDir = Reports.writeAll(run, catalog, reportDir);
-        out.println("reports: " + runDir
-                + " (run.json, report.json, report.md, report.html, report.pdf, earl.ttl, junit.xml)");
+        Reports.Bundle reports = Reports.writeAll(run, catalog, reportDir);
+        out.println("reports: " + reports.directory() + " (" + String.join(", ", reports.written()) + ")");
+        if (reports.problem() != null) {
+            // The run has its verdict, and the exit code says it, whatever became of one format (D-0149).
+            err.println(reports.problem());
+        }
 
         return run.conformant() ? 0 : 1;
     }

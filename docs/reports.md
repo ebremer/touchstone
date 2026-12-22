@@ -31,6 +31,12 @@ Windows included.
 The four `report.*` files are rendered from one model, so they always agree on the
 verdict.
 
+Each file is written on its own. If one cannot be, the others still are, and the run says which
+one is missing and why; its verdict and exit code stay as they are. A report can hold what the
+server sent, and not every format has a way to write every character: `junit.xml` shows `�` for a
+control character that XML does not allow, and `report.pdf` a space or `?` for one its fonts do not have.
+`run.json` keeps them as they were.
+
 The bundle does not say when each request was sent or how long it took. For that, send the run as a
 [trace](traces.md).
 
