@@ -179,7 +179,7 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   exception that quotes it. `TargetRegistryTest`, `AdapterRegistryTest`.
 - [x] **`touchstone drive` loses its results to half a surrogate pair** *(read)*, which `"\ud800"` in a client's JSON is:
   `Files.writeString` refuses it (`cli/DriveCommand.java:129`), as it did for a run's reports. Fix: write the bytes.
-  → **Done** 2026-12-22: `results.json` is written as `run.json` is, which escapes it again. Not tested yet.
+  → **Done** 2026-12-22: `results.json` is written as `run.json` is, which escapes it again. `DriveCommandTest`, not run yet.
 
 ### The MCP server
 
@@ -190,22 +190,26 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 - [x] **A catalog or definitions directory that is not there counts as empty here too** (`mcp/config/Catalog.java`,
   `mcp/definitions/TestDefinitions.java`): the server starts, and runs without checking the requirement IRIs. The CLI
   refuses since D-0148; the MCP server documents an unset one, so tell unset from mistyped. → **Done** 2026-12-22
-  (D-0150): one that is set must be there and hold something, and definitions need a catalog. Not tested yet.
-- [ ] **`run_one` and `get_trace` leave out the test's reason**, so an inapplicable test comes back with no steps and
-  no explanation (`mcp/dto/Dtos.java`, `TraceDto`).
+  (D-0150): one that is set must be there and hold something, and definitions need a catalog.
+  `StartupDirectoriesTest`, not run yet.
+- [x] **`run_one` and `get_trace` leave out the test's reason**, so an inapplicable test comes back with no steps and
+  no explanation (`mcp/dto/Dtos.java`, `TraceDto`). → **Done** 2026-12-22: `reason` in both. Not tested yet.
 - [x] **Stopping the server abandons its runs.** On SIGTERM the run root stays on the target and no report is written
   (`HarnessConfig.java:33`). Fix: signal the runs, and wait a bounded time for their clean-up. → **Done** 2026-12-22
   (D-0149; `RunStop`, `Engine`, `RunStore`): the runs end early, delete what they created and write their reports, and
   the server waits up to 20 s for them; `run_one` too. `RunStopTest`, `RunStoreTest`, `TouchstoneMcpStdioTest`.
-- [ ] **Server text without the untrusted label** *(read)*: `get_failures`, `get_report` and the `report://` resources
-  carry values the server sent, and only the trace tools say so (DESIGN.md 7.3).
-- [ ] **Runs are never evicted, limited or cancellable** *(read)*: `RunStore.jobs` keeps every trace, and any number
-  of runs can start at once.
+- [x] **Server text without the untrusted label** *(read)*: `get_failures`, `get_report` and the `report://` resources
+  carry values the server sent, and only the trace tools say so (DESIGN.md 7.3). → **Done** 2026-12-22 (D-0151): each
+  says so. Not tested yet.
+- [x] **Runs are never evicted, limited or cancellable** *(read)*: `RunStore.jobs` keeps every trace, and any number
+  of runs can start at once. → **Done** 2026-12-22 (D-0151; `RunStore`, `cancel_run`): four at once, the latest twenty
+  in memory. Not tested yet.
 - [ ] **A connected client holds the HTTP server's exit for 30 s**: the event stream it keeps open counts as an active request
   (`spring.lifecycle.timeout-per-shutdown-phase`). Runs no longer wait for it (D-0149). Fix: end the streams first.
-- [ ] **Small ones:** a large `page` overflows `get_failures` (`RunTools.java:156`); stopping a client during its
+- [x] **Small ones:** a large `page` overflows `get_failures` (`RunTools.java:156`); stopping a client during its
   drive job ends in a `NullPointerException` (`mcp/driver/DrivenSessions.java:207`), and nothing stops two jobs from
-  using one `DriveSession` at once *(read)*.
+  using one `DriveSession` at once *(read)*. → **Done** 2026-12-22 (D-0151; `DriveSession`, `DrivenSessions`): the
+  drive ends as `STOPPED`, and a session drives one rule at a time. Not tested yet.
 
 ### The driver and the client-session service
 
@@ -229,13 +233,18 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 
 The oracle must not do what the drafts forbid, since no definition is tried against a better one.
 
-- [ ] **A client's `Link` headers never reach the linkset.** After a create with `rel="license"`, neither the linkset
+- [x] **A client's `Link` headers never reach the linkset.** After a create with `rel="license"`, neither the linkset
   nor the `GET` has the link. A PUT with `Prefer: set-linkset` answers `Preference-Applied: set-linkset` and changes
   neither the linkset nor its ETag (`fixtures/lws/RefLwsServer.java:2720`, `2803`). Core 9.3 says the server MUST
-  replace it. `RefLwsServerTest` checks only the header. Consider a definition that reads the linkset afterwards.
-- [ ] **Conditional writes are not atomic.** Of four PUTs at once with the same `If-Match`, more than one succeeded in
+  replace it. `RefLwsServerTest` checks only the header. → **Done** 2026-12-22 (D-0151; `LinkField`, `RefLwsServer`).
+  Not tested yet.
+- [ ] **A definition that reads the linkset** after a create with a `Link` header, and after a combined update: nothing
+  tests that a server keeps those links. Its verdicts are for Erich to review (D-0069 has two servers keep them only when
+  asked to with `Prefer`).
+- [x] **Conditional writes are not atomic.** Of four PUTs at once with the same `If-Match`, more than one succeeded in
   213 of 300 rounds; concurrent PATCHes that all answered 204 lost members in 199 of 200; a create in a container
-  being deleted can leave an orphan. Fix: check and change under one lock.
+  being deleted can leave an orphan. Fix: check and change under one lock. → **Done** 2026-12-22 (D-0151), reads too.
+  Not tested yet.
 - [ ] **A Turtle literal of a few thousand characters makes its resource and the container's listing answer 500**:
   `TURTLE_STATEMENT` (327) overflows the stack. Fix: possessive quantifiers.
 - [ ] **An IRI `java.net.URI` refuses, in a `Link` or in Turtle, gives 500 after the change is half made** (3682,
@@ -259,7 +268,8 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 - [ ] **The renaming deployment:** moved A→B→A, the linkset is 404; moved A→B→C, the first name is 404, not 301 (2590,
   2644).
 - [ ] **Headers too large to send:** a 900 KB link accepted into a linkset makes every `GET` of its resource 500, and
-  so does a 6.6 KB type filter in the search (3280, 3996).
+  so does a 6.6 KB type filter in the search (3280, 3996). Since D-0151 a create's `Link` header can do it too, with
+  several hundred short relative links.
 - [ ] **The reference client:** `read` corrupts binary bodies, which pass through a UTF-8 string
   (`fixtures/client/RefHttp.java:601`); *(read)* `verify_notification` always reports no activities
   (`RefAdapter.java:663`), and `RefInbox` accepts a signature that does not cover `content-digest`.
@@ -316,10 +326,16 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   never binds (no definition has one). An interrupted run no longer waits for its remaining tests (D-0149).
 - [x] **Ctrl-C leaves a `touchstone run` on its target** *(read)*: the CLI has no shutdown hook, so the run root stays and
   no report is written, as was so for the MCP server. Fix: request the run's `RunStop` and wait, as `RunStore` does.
-  → **Done** 2026-12-22 (D-0150; `ExitGuard`): the run ends early, cleans up and writes its reports. Not tested yet.
-- [ ] **Tests for D-0150 and for `drive`'s results:** a `touchstone run` told to exit with SIGTERM, as `TouchstoneMcpStdioTest`
+  → **Done** 2026-12-22 (D-0150; `ExitGuard`): the run ends early, cleans up and writes its reports. `RunCommandTest`,
+  not run yet.
+- [x] **Tests for D-0150 and for `drive`'s results:** a `touchstone run` told to exit with SIGTERM, as `TouchstoneMcpStdioTest`
   does it for the server; a catalog that is set and not there, definitions without a catalog, and neither set; half a
-  surrogate pair in a client's answer. The three changes were compiled, and no test was run on them.
+  surrogate pair in a client's answer. → **Written** 2026-12-22, and not run: `RunCommandTest`,
+  `StartupDirectoriesTest`, `DriveCommandTest`.
+- [ ] **Run every suite, and write the tests for D-0151,** before its branch is merged. None was run on D-0150 or D-0151,
+  which were only compiled. To write: `cancel_run`, a fifth run, a twenty-first finished one, the reason of an inapplicable
+  test and the labels; a client stopped during its drive, and a second drive in its session; a `Link` header in the
+  linkset after a create and after a combined PUT; four PUTs at once with one `If-Match`, and PATCHes at once.
 
 ### Docs that disagree with the code
 

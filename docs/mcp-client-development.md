@@ -160,7 +160,7 @@ Ask the agent to call `list_driven_clients`. It should list `my-client` and `loc
 
 1. **Drive the whole session.** `drive_client` with `clientId: "my-client"` starts a session and drives
    every rule in the background. It returns a `driveId` at once, and sends progress notifications.
-   `get_drive` with that id says how it stands: `status` (`RUNNING`, `COMPLETE` or `FAILED`), the rules
+   `get_drive` with that id says how it stands: `status` (`RUNNING`, `COMPLETE`, `STOPPED` or `FAILED`), the rules
    driven of the total, the verdict, a count of the drives' notes, and every drive that stopped or never
    started, with the reason. Give `areas` (`core`, `authentication`, `notifications`, `index`) or
    `rules` to drive fewer.

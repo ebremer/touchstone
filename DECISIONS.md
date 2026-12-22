@@ -7248,4 +7248,29 @@ The format stays 0.22.0: no definition changes. `ReportsTest`, `RunStopTest`, `R
 - **An unset one may still be missing.** The client-session tools need neither, and a client that starts the server over stdio chooses its working directory. The log says so.
 - **Definitions without a catalog** are refused too, set or not: section 2 of EXECUTION.md has them checked against it.
 
-The format stays 0.22.0. No test covers this yet (TODO.md).
+The format stays 0.22.0. The tests for this are written, and not run yet (TODO.md).
+
+### D-0151 — an MCP client's runs are limited and can be cancelled; the reference server keeps a client's links and takes one request at a time (proposed)
+2026-12-22. From the same review (TODO.md).
+
+**The MCP server.**
+- **At most four runs go at once,** `run_one`'s included, and another is refused with the names of those going. Each run sends its target up to sixteen tests' traffic at a time, and
+  any number could be started. Four is a guess at what one agent needs; it is a constant, not a setting.
+- **The latest twenty finished runs stay in memory.** An older one is read from its bundle, as after a restart. One without a bundle, having failed or been unable to write it, is forgotten.
+- **`cancel_run`, a tool of ours.** DESIGN.md 6 does not list it, and 7.3 asks for few tools that change anything. This one only ends a run that `start_run` began, by the
+  early end of D-0149, so all it deletes is what that run made. It is marked not read-only and not destructive. A cancelled run is `COMPLETE`, its `problem` says that it was
+  cancelled, and it is not conformant, as any run that ended early.
+- **What quotes the server says so:** `get_failures` and `get_report` have the `untrustedNote` of a trace, and `report://` starts with it as a Turtle comment, since a client may
+  show an agent the text alone (DESIGN.md 7.3). That resource is therefore one line longer than `earl.ttl`.
+- **A driven session does one thing at a time.** Drives and operations take turns, a second background drive is refused, and stopping the client ends the drive as `STOPPED`.
+
+**The reference server.**
+- **A client's `Link` headers go into the linkset** on a create, and replace it on a PUT with `Prefer: set-linkset` (core 9.1 and 9.3); reads then carry them, as 9.2 asks of
+  every link of the linkset. The client's types are in it too, after LWS's own, which 8.1.2 allows. Before, the index alone knew of them.
+- **Left out** are links of the server's relations (`type` apart, as above), which 9.1 has a client not override, and a container's paging relations, which its reads carry as their
+  own. They are left out silently, as 9.1 asks for no refusal. A `describedby` link is one of them; the index still finds it, which `type-search-relations-not-enumerated` needs.
+- **The linkset is then the only source:** once a client writes it, a link it takes away is gone from the index too. It was not, when a header had given it.
+- **One request at a time,** under one lock, from the check of the token on. That makes conditional writes atomic, and reads as well, which 9.2 asks for. The session
+  service looked up an inbox's name on the thread that answered the request; it now does so on another, so a slow name server holds up nobody.
+
+The format stays 0.22.0. No test was written or run for this yet (TODO.md).
