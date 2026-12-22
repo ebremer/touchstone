@@ -1,0 +1,14 @@
+<configuration>
+  <!-- Without a configuration Logback logs everything at DEBUG: Jetty and the client's HTTP calls
+       printed some 1.6 million lines while the twins were driven, which took longer than driving
+       them. Warnings are what a test run needs to show. -->
+  <appender name="console" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level %logger{24} - %msg%n</pattern>
+    </encoder>
+  </appender>
+  <root level="WARN">
+    <appender-ref ref="console"/>
+  </root>
+</configuration>
