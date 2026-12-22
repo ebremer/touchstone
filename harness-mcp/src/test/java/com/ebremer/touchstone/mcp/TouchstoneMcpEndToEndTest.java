@@ -35,6 +35,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Phase 5 acceptance (DESIGN.md section 9): a real MCP client can start a run, watch progress,
@@ -227,6 +228,18 @@ class TouchstoneMcpEndToEndTest {
             ReadResourceResult earl = client.readResource(new ReadResourceRequest("report://" + runId + "/earl"));
             String earlText = ((TextResourceContents) earl.contents().get(0)).text();
             assertThat(earlText).contains("earl:Assertion").contains("earl:TestSubject");
+
+            // a run id names a run, and never a way to another directory
+            Path outside = Files.createDirectory(work.resolve("outside"));
+            Files.writeString(outside.resolve("report.md"), "not for agents");
+            Files.writeString(outside.resolve("earl.ttl"), "not for agents");
+            CallToolResult refused = client.callTool(new CallToolRequest("get_report", Map.of("runId", "../outside")));
+            assertThat(refused.isError()).isTrue();
+            assertThat(refused.toString()).contains("no report bundle").doesNotContain("not for agents");
+            for (String id : List.of("..%2Foutside", "../outside")) {
+                assertThatThrownBy(() -> client.readResource(new ReadResourceRequest("report://" + id + "/earl"))).as(id)
+                        .hasMessageNotContaining("not for agents");
+            }
 
             // the triage prompt guides the agent through the tools
             GetPromptResult triage = client.getPrompt(new GetPromptRequest("triage_run", Map.of("run_id", runId)));

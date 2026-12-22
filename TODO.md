@@ -32,7 +32,7 @@ Reviewed: the six Java modules, the definitions' tooling, the kits and adapters,
 scripts and the docs. Not reviewed: whether each definition and catalog entry says what its draft says. The Kotlin
 kit, the workflows and the target-server scripts were read, not run. None of these items was already open here or
 decided in `DECISIONS.md`. Each item was reproduced on loopback, with a stub or a scratch instance, unless it says
-*(read)*, which means found by reading the code only. Nothing has been fixed yet.
+*(read)*, which means found by reading the code only. The first section is fixed; the rest is open.
 
 All six modules' tests pass at this commit, as do the ten checks of `tools/definitions/check.py`, and
 `check_published.py` finds all nine catalogs current. Paths are shortened: `core/`, `fixtures/`, `clients/`,
@@ -72,9 +72,11 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   reaches it on loopback: with both set to `evil.example`, `initialize` and `start_run` worked
   (`mcp/config/HarnessConfig.java`). D-0046 decided the loopback bind only. Fix: allowed hosts and origins, with the
   MCP SDK's transport security validator. → **Done** 2026-12-22 (D-0142).
-- [ ] **A run id can leave the runs directory.** `get_report` with `runId: "../outside"` returned a report file from
+- [x] **A run id can leave the runs directory.** `get_report` with `runId: "../outside"` returned a report file from
   outside `runs/` (`core/report/RunDirs.java:112`). Only the bundle's fixed file names can be read. Fix: accept only a
-  run id's form, and check that the path stays inside.
+  run id's form, and check that the path stays inside. → **Done** 2026-12-22: an id is compared with the names in the
+  runs directory and never made part of a path, so bundles with older names stay readable. The EARL resource
+  (`mcp/mcp/McpResources.java`) had the same hole a second time.
 
 ### Verdicts that are wrong, or lost
 

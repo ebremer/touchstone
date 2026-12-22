@@ -106,4 +106,30 @@ class RunDirsTest {
         assertThat(dir.resolve("report.md")).exists();
         assertThat(dir.resolve("report.pdf")).exists();
     }
+
+    @Test
+    void aRunIsFoundByItsIdOrItsWholeName() throws Exception {
+        Path runs = Files.createDirectories(tmp.resolve("runs"));
+        Path stamped = Files.createDirectory(runs.resolve("2026-08-21T193247Z-b8910c47"));
+        Path bare = Files.createDirectory(runs.resolve("b8910c47"));
+        Files.writeString(runs.resolve("2026-08-21T193247Z-afile"), "not a run");
+        assertThat(RunDirs.locate(runs, "2026-08-21T193247Z-b8910c47")).contains(stamped);
+        assertThat(RunDirs.locate(runs, "b8910c47")).contains(bare);
+        Files.delete(bare);
+        assertThat(RunDirs.locate(runs, "b8910c47")).contains(stamped);
+        assertThat(RunDirs.locate(runs, "afile")).isEmpty();
+        assertThat(RunDirs.locate(tmp.resolve("none"), "b8910c47")).isEmpty();
+    }
+
+    /** An agent can ask for a run by any id, and none of them is a way out of the runs directory. */
+    @Test
+    void anIdNeverLeadsOutOfTheRunsDirectory() throws Exception {
+        Path runs = Files.createDirectories(tmp.resolve("runs"));
+        Files.createDirectories(runs.resolve("2026-08-21T193247Z-b8910c47/inner"));
+        Path outside = Files.createDirectory(tmp.resolve("outside"));
+        for (String id : new String[] {"../outside", "..", ".", "./b8910c47", outside.toString(), "b8910c47/../../outside",
+                "2026-08-21T193247Z-b8910c47/inner", "..\\outside", "", " ", "/", "a\0b"}) {
+            assertThat(RunDirs.locate(runs, id)).as(id).isEmpty();
+        }
+    }
 }

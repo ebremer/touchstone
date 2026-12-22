@@ -33,10 +33,9 @@ public class McpResources {
     public ReadResourceResult earlReport(String runId) {
         Path earl = RunDirs.locate(props.runs(), runId)
                 .map(dir -> dir.resolve("earl.ttl"))
-                .orElseGet(() -> props.runs().resolve(runId).resolve("earl.ttl"));
-        if (!Files.isRegularFile(earl)) {
-            throw new IllegalArgumentException("no EARL report for run '" + runId + "' (has it completed?)");
-        }
+                .filter(Files::isRegularFile)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "no EARL report for run '" + runId + "' (has it completed?)"));
         try {
             String text = Files.readString(earl);
             return new ReadResourceResult(List.of(

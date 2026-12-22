@@ -103,27 +103,24 @@ public final class RunDirs {
      * then looks for the one ending {@code -<runId>}. Nothing renames anything: an old run
      * keeps its old name and stays readable.
      *
+     * <p>The id can come from an agent, so it is compared with the names in {@code runsDir} and
+     * never made part of a path: {@code ../elsewhere} is the name of nothing there.
+     *
      * @return the directory, or empty when no run by that id has been written
      */
     public static Optional<Path> locate(Path runsDir, String runId) {
-        if (runId == null || runId.isBlank()) {
-            return Optional.empty();
-        }
-        Path exact = runsDir.resolve(runId);
-        if (Files.isDirectory(exact)) {
-            return Optional.of(exact);
-        }
-        if (!Files.isDirectory(runsDir)) {
+        if (runId == null || runId.isBlank() || !Files.isDirectory(runsDir)) {
             return Optional.empty();
         }
         String suffix = "-" + runId;
         try (Stream<Path> entries = Files.list(runsDir)) {
             return entries
+                    .filter(p -> p.getFileName().toString().equals(runId) || p.getFileName().toString().endsWith(suffix))
                     .filter(Files::isDirectory)
-                    .filter(p -> p.getFileName().toString().endsWith(suffix))
-                    // Ids are unique, so this is a tie-break that should never be needed;
-                    // newest wins if one ever is.
-                    .max(Comparator.comparing(p -> p.getFileName().toString()));
+                    // The bare id wins. Ids are unique, so the rest is a tie-break that should
+                    // never be needed; newest wins if one ever is.
+                    .max(Comparator.comparing((Path p) -> p.getFileName().toString().equals(runId))
+                            .thenComparing(p -> p.getFileName().toString()));
         } catch (IOException e) {
             throw new UncheckedIOException("cannot list run directory " + runsDir, e);
         }
