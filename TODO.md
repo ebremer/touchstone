@@ -136,9 +136,12 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 
 ### Reports and redaction
 
-- [ ] **Response headers are redacted by name only.** A JWT in a `WWW-Authenticate` description, or `?access_token=`
+- [x] **Response headers are redacted by name only.** A JWT in a `WWW-Authenticate` description, or `?access_token=`
   in a `Location`, stays in the trace (`core/results/Redaction.java:59`; DESIGN.md 7.2). Fix: scrub the values as
-  bodies are scrubbed.
+  bodies are scrubbed. → **Done** 2026-12-22 (`Redaction`): the values of headers, of the checks on them, and of the
+  reasons that quote them are scrubbed for credential parameters and JWTs, and so is a JWT in the request URL. Two
+  more in the same place: a quote inside a credential member no longer ends its redaction, and a body made to be slow
+  to redact is not. Not caught: an opaque token in a header, outside a named parameter. `RedactionTest`.
 - [ ] **A binary body makes `junit.xml` invalid.** `core/report/JUnitXmlReport.java:77` keeps characters XML forbids.
   The client service's JUnit uses the same code.
 - [ ] **A DEL character (U+007F) in a body stops the PDF**, and with it the run's exit: `core/report/PdfReport.java`

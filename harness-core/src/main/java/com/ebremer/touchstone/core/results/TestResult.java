@@ -23,6 +23,10 @@ public record TestResult(
         long durationMillis,
         @JsonAlias("skipReason") String reason) {
 
+    public TestResult {
+        reason = Redaction.redactText(reason);
+    }
+
     /** True when a failure of this test decides conformance. */
     public boolean decidesConformance() {
         return level == null || "MUST".equals(level);

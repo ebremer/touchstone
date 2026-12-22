@@ -43,14 +43,25 @@ public final class Redaction {
             "access_token|refresh_token|id_token|subject_token|actor_token|requested_token"
             + "|client_secret|client_assertion|assertion|code|device_code|password|token";
 
-    /** {@code "access_token": "..."} in a JSON body, capturing the name and the quoting. */
+    /**
+     * {@code "access_token": "..."} in a JSON body, capturing the name and the quoting. An escaped quote
+     * is part of the value, and a value the body ends in the middle of is one all the same.
+     */
     private static final Pattern JSON_MEMBER = Pattern.compile(
-            "(\"(?:" + CREDENTIAL_NAMES + ")\"\\s*:\\s*\")([^\"]*)(\")",
-            Pattern.CASE_INSENSITIVE);
+            "(\"(?:" + CREDENTIAL_NAMES + ")\"\\s*:\\s*\")([^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+)(\"?)",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
     /** {@code access_token=...} in a form body or a query string. */
     private static final Pattern PARAM = Pattern.compile(
             "((?:^|[?&])(?:" + CREDENTIAL_NAMES + ")=)([^&\\s]*)",
+            Pattern.CASE_INSENSITIVE);
+
+    /**
+     * The same in a URL inside other text, such as a {@code Link}, where the URL's delimiter ends the
+     * value too. In a fragment as well, which is where OAuth's implicit grant puts a token.
+     */
+    private static final Pattern PARAM_IN_TEXT = Pattern.compile(
+            "([?&#](?:" + CREDENTIAL_NAMES + ")=)([^&\\s<>\"',;]*)",
             Pattern.CASE_INSENSITIVE);
 
     private Redaction() {
@@ -62,29 +73,49 @@ public final class Redaction {
         }
         Map<String, List<String>> out = new LinkedHashMap<>();
         headers.forEach((name, values) ->
-                out.put(name, SENSITIVE.contains(name.toLowerCase(Locale.ROOT)) ? List.of(REDACTED) : values));
+                out.put(name, SENSITIVE.contains(name.toLowerCase(Locale.ROOT)) ? List.of(REDACTED)
+                        : values.stream().map(Redaction::redactText).toList()));
         return Map.copyOf(out);
     }
 
     /**
-     * A request URI with any credential-bearing query parameter blanked. Applied to the
-     * trace's URI, which is otherwise reproduced verbatim in every report.
+     * Text a server had a hand in that is no body: a header field, or the engine's sentence that quotes
+     * one. A credential in it, such as a token in a {@code Location}'s query or a JWT in a challenge's
+     * description, is blanked, and the rest stays, since it is the evidence.
+     */
+    public static String redactText(String text) {
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+        return redactJwts(replace(PARAM_IN_TEXT, text));
+    }
+
+    /**
+     * A request URI with any credential-bearing query parameter blanked, and any JWT in it.
+     * Applied to the trace's URI, which is otherwise reproduced verbatim in every report.
      */
     public static URI redactUri(URI uri) {
-        if (uri == null || uri.getRawQuery() == null) {
+        if (uri == null) {
             return uri;
         }
-        String redacted = replace(PARAM, uri.toString());
+        // Percent-encoded where a JWT was: a path may not hold a bracket, though a query may.
+        String redacted = redactJwts(uri.getRawQuery() == null ? uri.toString() : replace(PARAM, uri.toString()),
+                "%5BREDACTED%5D");
         return redacted.equals(uri.toString()) ? uri : URI.create(redacted);
     }
 
     /**
-     * A compact JWS or JWE: a base64url JSON header (which always starts {@code eyJ}), then two
-     * or more dot-separated base64url parts, the last possibly empty (an unsecured JWT). Access
+     * What a compact JWS or JWE looks like: a base64url JSON header (which always starts {@code eyJ}),
+     * then two or more dot-separated base64url parts, the last possibly empty (an unsecured JWT). Access
      * tokens, ID Tokens and self-issued credentials all have this shape, whatever they are
      * called, so shape is the second net under the names.
+     *
+     * <p>The pattern takes whole runs of base64url characters, each only once, and
+     * {@link #redactJwts} then looks for the {@code eyJ}: a pattern that began with it would read
+     * the rest of the run again from every one a body repeats.
      */
-    private static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]{2,}(?:\\.[A-Za-z0-9_-]*){2,4}");
+    private static final Pattern DOTTED = Pattern.compile(
+            "(?<![A-Za-z0-9_-])([A-Za-z0-9_-]++)(?:\\.[A-Za-z0-9_-]*+){2,4}+");
 
     /**
      * A check on a credential-bearing member: its description names the member by JSON pointer,
@@ -118,11 +149,33 @@ public final class Redaction {
                 && !value.equals("absent") && !value.equals("nothing") && !value.startsWith("a value at ")) {
             return REDACTED;
         }
-        return redactJwts(value);
+        return redactText(value);
     }
 
     private static String redactJwts(String text) {
-        return JWT.matcher(text).replaceAll(Matcher.quoteReplacement(REDACTED));
+        return redactJwts(text, REDACTED);
+    }
+
+    private static String redactJwts(String text, String replacement) {
+        if (!text.contains("eyJ")) {
+            return text;
+        }
+        Matcher m = DOTTED.matcher(text);
+        StringBuilder out = new StringBuilder();
+        int copied = 0;
+        int from = 0;
+        while (from < text.length() && m.find(from)) {
+            int jwt = m.group(1).indexOf("eyJ");
+            if (jwt < 0 || m.end(1) - (m.start(1) + jwt) < 5) {
+                // Its first part is no JWT header; the next one may be.
+                from = m.end(1);
+                continue;
+            }
+            out.append(text, copied, m.start(1) + jwt).append(replacement);
+            copied = m.end();
+            from = m.end();
+        }
+        return copied == 0 ? text : out.append(text, copied, text.length()).toString();
     }
 
     public static String truncate(String body) {
