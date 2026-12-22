@@ -188,7 +188,7 @@ against the servers, and each step of each), `summary.md` and `results.json`.
   does not advertise (notifications, type search, access requests and grants) is not applicable, and does not count.
 - **Exit status:** `0` when every combination works, `1` when one does not, `2` when the run could not be made, or
   not against every target: one that does not build, start or answer is left out, and `summary.md` says so.
-- **Time.** The scenario takes a few minutes for all 77 combinations, the servers' starting a few more. The clients
+- **Time.** The scenario takes a few minutes for all 88 combinations, the servers' starting a few more. The clients
   image took 3½ minutes to build on a large cloud VM with nothing cached (eleven toolchains).
 - `--keep`, `--no-build`, `--no-cache` and `--project` (default `lws-local-interop`) are as for `run-all.sh`.
 - `--client-source <dir>` builds the clients from a local lws-client checkout instead of the commit

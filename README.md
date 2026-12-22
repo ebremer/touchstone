@@ -56,8 +56,8 @@ and `CLAUDE.md` (session ground rules) before working on this repo.
 | `harness-driver` | the client driver ([harness-driver/README.md](harness-driver/README.md)): drives an LWS client through a client session, through an adapter that speaks `touchstone-driver/1` ([driver/PROTOCOL.md](driver/PROTOCOL.md)) — no Spring |
 | `harness-cli` | picocli front end (`run`, `coverage`, `diff`, `drive`, `driver check`); `run --otlp-endpoint` sends a run as an OpenTelemetry trace ([docs/traces.md](docs/traces.md)) |
 | `harness-mcp` | Spring AI MCP server over the core engine, with read-only tools over a client session; on stdio, also the tools that drive a client |
-| `catalog/` | requirements catalog (Turtle), 6 spec modules, versioned per spec draft |
-| `driver/` | the driver protocol `touchstone-driver/1` and its schema, starter kits for adapters in ten languages (`kits/`) and the failing clients that test them (`kit-tests/`), and the adapters Touchstone keeps for clients (`adapters/`: Factoidal's) |
+| `catalog/` | requirements catalog (Turtle), 9 spec modules, versioned per spec draft |
+| `driver/` | the driver protocol `touchstone-driver/1` and its schema, starter kits for adapters in ten languages (`kits/`) and the failing clients that test them (`kit-tests/`), and the adapters Touchstone keeps for clients (`adapters/`: Factoidal's and SAI-JS's) |
 | `adapters.yaml` | the registered client adapters and client-session services that `touchstone drive` and the MCP driving tools may use |
 | `definitions/` | the tests: YAML-LD definitions (format 0.22.0), their execution contract and schema, and the client rules (`lws10/clients/`, `OBSERVATION.md`); mirror and extend lws-test-suite, and export to its JSON-LD (D-0047, D-0051, D-0053) |
 | `tools/` | catalog extraction and spec-drift tooling (`extractor/`); checks and generators for `definitions/` (`definitions/`); the driver protocol's schema generator and checks (`driver/`) |
@@ -98,7 +98,7 @@ targetservers/run-all.sh                # or: targetservers/run-all.sh css lwsd
 ```
 
 It builds the harness and every server implementation in `targetservers/` (Halcyon,
-lws-server, sparq-lws-core, the Community Solid Server, lws-drupal, lwsd and Factoidal) from source,
+lws-server, sparq-lws-core, the Community Solid Server, lws-drupal, lwsd, Factoidal and SAI-JS) from source,
 starts them on a private Docker network with keys and a fixture host made for the run, tests
 each, and writes the reports, `summary.md` and a requirements matrix to
 `targetservers/runs/<UTC time>/`. See `targetservers/README.md`.
