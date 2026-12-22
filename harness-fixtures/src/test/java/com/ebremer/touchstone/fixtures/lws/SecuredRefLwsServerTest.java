@@ -67,6 +67,24 @@ class SecuredRefLwsServerTest {
                 .contains("\"authorization_servers\":[\"" + issuer.issuer() + "\"]");
     }
 
+    /** RFC 9068 section 4: "reject tokens carrying any other value", so an ID Token is no access token. */
+    @Test
+    void aTokenThatDoesNotSayItIsAnAccessTokenIsRefused() throws Exception {
+        com.nimbusds.jwt.JWTClaimsSet claims = com.nimbusds.jwt.SignedJWT.parse(tokens.valid("alice")).getJWTClaimsSet();
+        for (String type : new String[] {"at+jwt", "application/at+jwt", "AT+JWT", "JWT", "id_token+jwt", "", null}) {
+            var header = new com.nimbusds.jose.JWSHeader.Builder(com.nimbusds.jose.JWSAlgorithm.RS256)
+                    .keyID(issuer.currentKey().getKeyID());
+            if (type != null) {
+                header.type(new com.nimbusds.jose.JOSEObjectType(type));
+            }
+            var token = new com.nimbusds.jwt.SignedJWT(header.build(), claims);
+            token.sign(new com.nimbusds.jose.crypto.RSASSASigner(issuer.currentKey()));
+            HttpResponse<Void> r = get(aliceContainer, token.serialize());
+            boolean says = type != null && type.toLowerCase(java.util.Locale.ROOT).endsWith("at+jwt");
+            assertThat(r.statusCode()).as("typ " + type).isEqualTo(says ? 200 : 401);
+        }
+    }
+
     @Test
     void validOwnerTokenGrantsAccess() throws Exception {
         assertThat(get(aliceContainer, tokens.valid("alice")).statusCode()).isEqualTo(200);

@@ -59,6 +59,8 @@ final class SubjectTokens {
     private static final String LWS = "https://www.w3.org/ns/lws#";
     private static final String SAML = "urn:oasis:names:tc:SAML:2.0:assertion";
     private static final long SKEW = 60;
+    /** Longer than any did:key of the two kinds taken here, and short enough to decode. */
+    private static final int MAX_DID_KEY = 100;
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /** A token that must not be exchanged; the message goes into {@code error_description}. */
@@ -89,6 +91,15 @@ final class SubjectTokens {
     }
 
     Subject verify(String token, String type, String audience) throws Invalid {
+        try {
+            return verified(token, type, audience);
+        } catch (RuntimeException e) {
+            // What a library makes of a malformed token is the client's error, not this server's.
+            throw new Invalid("the subject token cannot be read: " + e.getMessage());
+        }
+    }
+
+    private Subject verified(String token, String type, String audience) throws Invalid {
         return switch (type) {
             case JWT -> {
                 SignedJWT jwt = parse(token);
@@ -127,17 +138,31 @@ final class SubjectTokens {
     private Subject didKey(String token, SignedJWT jwt, String audience) throws Invalid {
         JWTClaimsSet c = selfIssued(jwt, audience);
         String did = c.getSubject();
+        // The did:key method's value is multibase, and z says base58btc: without it the identifier is another, or none.
+        if (!did.startsWith("did:key:z") || did.length() > MAX_DID_KEY) {
+            throw new Invalid("the subject is not the did:key of a P-256 or an Ed25519 key");
+        }
         String kid = jwt.getHeader().getKeyID();
         String method = did + "#" + did.substring("did:key:".length());
         if (kid == null || !(kid.equals(method) || (did + "#" + kid).equals(method))) {
             throw new Invalid("the kid names no verification method of the DID document " + did + " derives");
         }
-        byte[] decoded = Base58.decode(did.substring("did:key:z".length()));
+        byte[] decoded;
+        try {
+            decoded = Base58.decode(did.substring("did:key:z".length()));
+        } catch (IllegalArgumentException e) {
+            throw new Invalid("the did:key is not base58btc: " + e.getMessage());
+        }
         if (decoded.length == 35 && (decoded[0] & 0xff) == 0x80 && decoded[1] == 0x24) {
             ECKey key = decompressP256(Arrays.copyOfRange(decoded, 2, 35));
             requireAlgorithm(jwt, JWSAlgorithm.ES256);
             verifyEc(jwt, key);
         } else if (decoded.length == 34 && (decoded[0] & 0xff) == 0xed && decoded[1] == 0x01) {
+            // The header says how the token is signed (RFC 7515 section 4.1.1), so one that names another
+            // algorithm does not verify. EdDSA is RFC 8037's name, Ed25519 RFC 9864's.
+            if (!JWSAlgorithm.Ed25519.equals(jwt.getHeader().getAlgorithm())) {
+                requireAlgorithm(jwt, JWSAlgorithm.EdDSA);
+            }
             SelfIssuedJwt.Parsed parsed = SelfIssuedJwt.parse(token);
             if (!SelfIssuedJwt.verifyEdDsa(parsed, DidKey.publicKeyFromDid(did))) {
                 throw new Invalid("the signature does not verify with the key the did:key names");
@@ -280,14 +305,22 @@ final class SubjectTokens {
             throw new Invalid("an ID Token needs iss and sub");
         }
         Object azp = c.getClaim("azp");
-        if (!(azp instanceof String)) {
+        if (!(azp instanceof String client)) {
             throw new Invalid("the ID Token names no azp, so the client it was issued to is unknown");
+        }
+        // OpenID suite section 4, and OpenID Connect Core section 3.1.3.7, which section 5 has a verifier follow.
+        if (c.getAudience() == null || !c.getAudience().contains(client)) {
+            throw new Invalid("aud does not include the client " + client + " that azp names");
         }
         times(c);
         if (c.getAudience() == null || !c.getAudience().contains(audience)) {
             throw new Invalid("aud does not include this authorization server");
         }
         JsonNode doc = fetch(subject, "application/ld+json, application/cid+json, application/json");
+        // Section 5: "with an id value equal to the subject identifier".
+        if (!subject.equals(doc.path("id").asText())) {
+            throw new Invalid("the controlled identifier document at " + subject + " names another id");
+        }
         boolean named = false;
         for (JsonNode service : doc.path("service")) {
             if (hasType(service.path("type"), "OpenIdProvider") && issuer.equals(service.path("serviceEndpoint").asText())) {
@@ -324,7 +357,7 @@ final class SubjectTokens {
         } else {
             throw new Invalid("unsupported key type " + key.getKeyType());
         }
-        return new Subject(subject, (String) azp);
+        return new Subject(subject, client);
     }
 
     private static boolean hasType(JsonNode type, String wanted) {
@@ -405,9 +438,32 @@ final class SubjectTokens {
         if (nameId == null || nameId.isEmpty()) {
             throw new Invalid("the assertion names no subject");
         }
-        NodeList data = assertion.getElementsByTagNameNS(SAML, "SubjectConfirmationData");
-        String recipient = data.getLength() == 0 ? issuer : ((Element) data.item(0)).getAttribute("Recipient");
-        return new Subject(nameId, recipient.isEmpty() ? issuer : recipient);
+        return new Subject(nameId, recipient(subject, now));
+    }
+
+    /**
+     * The LWS client identifier, which a SAML token has in the Recipient of a SubjectConfirmationData (SAML
+     * suite section 4). A confirmation out of its period confirms nothing any more (SAML Core section 2.4.1.2).
+     */
+    private static String recipient(Element subject, long now) throws Invalid {
+        String problem = "no SubjectConfirmationData names a Recipient, so the client the assertion was issued to is unknown";
+        for (Node n = subject.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (!(n instanceof Element e) || !SAML.equals(e.getNamespaceURI()) || !"SubjectConfirmation".equals(e.getLocalName())) {
+                continue;
+            }
+            Element data = child(e, "SubjectConfirmationData");
+            String recipient = data == null ? "" : data.getAttribute("Recipient").trim();
+            if (recipient.isEmpty()) {
+                continue;
+            }
+            if ((data.hasAttribute("NotBefore") && instant(data.getAttribute("NotBefore")) > now + SKEW)
+                    || (data.hasAttribute("NotOnOrAfter") && instant(data.getAttribute("NotOnOrAfter")) <= now - SKEW)) {
+                problem = "the confirmation of the assertion's subject is outside its validity period";
+                continue;
+            }
+            return recipient;
+        }
+        throw new Invalid(problem);
     }
 
     private static Document xml(String token) throws Exception {
