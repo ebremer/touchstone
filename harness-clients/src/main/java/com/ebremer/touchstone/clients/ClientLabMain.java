@@ -17,7 +17,8 @@ import com.ebremer.touchstone.core.definitions.InvalidDefinitionsException;
  * rules are read from the definitions directory, and checked against the catalog, at start; a
  * rule that fails the checks stops the service (exit code 2). Behind a reverse proxy, proxy the public base path
  * and {@code /.well-known/lws-configuration} followed by it, keeping the paths, and pass
- * {@code --trust-forwarded-for} when the proxy sets X-Forwarded-For. {@code --allow-private-inboxes} lets
+ * {@code --trust-forwarded-for} when the proxy replaces X-Forwarded-For with the address of its connection; behind one
+ * that passes on what a client sent, anyone could dodge the limit per address. {@code --allow-private-inboxes} lets
  * notifications go to http URLs and private addresses, such as a client's inbox on the same
  * machine: for local development only, never on a public service. {@code --proxy-targets} names a
  * target registry of real servers deployed behind the service, which proxy sessions front

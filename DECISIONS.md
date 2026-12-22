@@ -7290,3 +7290,47 @@ The format stays 0.22.0. `RunStoreTest`, `DriverToolsTest`, `TouchstoneMcpEndToE
   container was not modified. A member added, removed or moved changes that `modified`, which the grandparent lists, so the grandparent's validators change as well, and no further up.
 
 The format stays 0.22.0. `RefLwsServerTest`.
+
+### D-0153 — what a stuck adapter, a failed set-up and a stranger's preflights may cost the driver and the client service (proposed)
+2026-12-22. From the same review (TODO.md).
+
+**The driver.**
+- **The operation's timeout covers reading the request as well as answering it** (`driver/PROTOCOL.md` section 2 now says so). A write to an adapter that had stopped reading waited for
+  good, and so did closing its stdin. The adapter is broken when the time is up, and is then stopped as any other. `/1` stays: no adapter that answers in time is affected.
+- **Set-up that fails stops all it started,** the adapter that verifies deliveries and the inbox included.
+
+**The client service.**
+- **CORS preflights have a rate limit of their own,** as large as the requests'. They had none. One limit for both would let a stranger who knows a storage's URL use up what the client may
+  send, and would halve what a client in a browser may.
+- **What no rule judges has a tenth of the traffic log at most,** and drops its own oldest beyond that: preflights, and requests a bound refused. The rate limit alone would not have been
+  enough, since a refused request was recorded too, however many came.
+- **What is left:** a stranger who knows a storage's URL can still send ordinary requests at the rate limit. They are answered 401, and are judged and logged as the client's, since
+  nothing tells the two apart. At 20 a second they fill the log in about four minutes.
+- **`--trust-forwarded-for` needs a proxy that replaces the header.** D-0084 says so and vulcan does so, but the documentation asked only for one that sets it. The service still takes the
+  first entry; taking the last would make a proxy that appends safe as well, if that is wanted.
+
+The format stays 0.22.0. `AdapterConnectionTest`, `DriverSelfTest`, `RecorderTest`, `ClientLabTest`.
+
+### D-0154 — the reference server refuses the credentials and tokens its specifications refuse (proposed)
+2026-12-22. From the same review (TODO.md). Each was accepted, or answered 500. No definition changes, and every token the harness or a client session makes was right already.
+
+- **An ID Token** is refused when the subject's document has another `id`, or none (OpenID suite section 5), and when `aud` leaves out the client that `azp` names (section 4, and OpenID
+  Connect Core 3.1.3.7).
+- **An access token** says that it is one: `typ` is `at+jwt` or `application/at+jwt`, and "any other value" is refused, as RFC 9068 section 4 has a resource server do. A missing `typ` is too.
+- **An Ed25519 credential** names EdDSA (RFC 8037) or Ed25519 (RFC 9864) in its header. **A `did:key`** is multibase, so one without its `z` is not the identifier of its key.
+- **A SAML assertion** names its client in the `Recipient` of a `SubjectConfirmationData` (SAML suite section 4) that is within its own period (SAML Core 2.4.1.2). Without one, the server
+  took the identity provider for the client. The method of the confirmation is not checked, since the suite does not name one.
+- **A malformed token request** gets `invalid_request` in JSON (RFC 6749 section 5.2; RFC 8693 section 2.2.2 for the subject token), and never a 500.
+
+No definition tests a real server for the first of these (TODO.md). The format stays 0.22.0. `SubjectTokensTest`, `SecuredRefLwsServerTest`.
+
+### D-0155 — the drift check fails on a requirement the catalog does not have (proposed)
+2026-12-22. From the same review (TODO.md). Five of the nine documents are editor's drafts without a dated version, so only their text shows that they moved, and `check_drift.py` failed
+only when a clause was gone or changed. A new MUST was printed as information, and `check_published.py` dropped that.
+
+- **Every BCP 14 keyword must be in a catalogued clause.** One that is not fails the check, whether it came in a block of its own or in a sentence added to a block the catalog knows, which
+  was not even printed.
+- **One sentence is exempt:** the one that says how to read the keywords, word for word, which every document has.
+- **A check that could not run** makes `check_published.py` exit 2, not 1, and says why.
+
+All nine catalogs pass, against their snapshots and against the live documents of 22 December.

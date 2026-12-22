@@ -24,11 +24,13 @@ requirements never enter the catalog unreviewed.
   exits non-zero on mismatch.
 - `check_drift.py --spec <spec.html> <catalog.ttl>...` — the "spec moved" alarm
   (DESIGN.md §8): re-extracts the given draft and fails (exit 1) if any stored
-  clause no longer appears; uncatalogued normative blocks are reported as info.
+  clause no longer appears, or if a BCP 14 keyword is in no stored clause: a new
+  requirement, in a block of its own or added to one the catalog knows (D-0155).
   Run it against a fresh fetch of the editor's draft to detect churn.
 - `check_published.py [--fetch-dir DIR] <catalog.ttl>...` — the scheduled half of
   that alarm: for each catalog, fetches the document's latest version from `/TR/`,
   reports a newer dated version or a change of maturity (a Discontinued Draft, say)
   than the baseline in the catalog's `this-version` header, and runs `check_drift.py`
-  against it. Exit 1 when anything moved, 2 when a document could not be fetched. CI
+  against it. An editor's draft that is not on `/TR/` yet has only that check. Exit 1
+  when anything moved, 2 when a document could not be fetched or checked. CI
   runs it weekly (`.github/workflows/spec-drift.yml`, D-0057).

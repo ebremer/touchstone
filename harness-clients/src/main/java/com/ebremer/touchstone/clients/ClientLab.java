@@ -479,7 +479,7 @@ public final class ClientLab implements AutoCloseable {
             json(response, callback, 200, body);
         }
 
-        /** The client's address: the first X-Forwarded-For entry behind a proxy that sets it, else the connection's. */
+        /** The client's address: the first X-Forwarded-For entry behind a proxy that replaces the header, else the connection's. */
         private String address(Request request) {
             return config.trustForwardedFor() && request.getHeaders().get("X-Forwarded-For") != null
                     ? request.getHeaders().get("X-Forwarded-For").split(",")[0].trim()
