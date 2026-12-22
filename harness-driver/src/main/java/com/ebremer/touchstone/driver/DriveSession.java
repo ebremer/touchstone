@@ -142,8 +142,9 @@ public final class DriveSession implements AutoCloseable {
 
     /**
      * Runs one rule's drive (OBSERVATION.md section 12, step 3 of *Running*): configures the client
-     * again if a drive reconfigured it, creates the drive's container through it, runs the drive,
-     * and waits for the session's deliveries.
+     * again if a drive reconfigured it, or if it only takes a token, which the last drive may have had
+     * the session refuse; creates the drive's container through it, runs the drive, and waits for
+     * the session's deliveries.
      */
     public DriveNote drive(RuleDefinition rule) throws IOException, InterruptedException {
         if (problem != null) {
@@ -171,8 +172,17 @@ public final class DriveSession implements AutoCloseable {
         }
         AdapterConnection client = main.connection();
         try {
-            if (reconfigured) {
+            boolean bearer = auth.path("type").asText().equals("bearer");
+            if (reconfigured || bearer) {
+                if (bearer) {
+                    auth.put("token", session.token("alice"));
+                }
                 String again = configure(client, auth, options);
+                if (again == null && bearer && verifier != null) {
+                    synchronized (verifier.connection()) {
+                        again = configure(verifier.connection(), auth, options);
+                    }
+                }
                 if (again != null) {
                     return DriveNote.notStarted(rule.name(), "configuring the client again failed: " + again);
                 }
@@ -187,7 +197,9 @@ public final class DriveSession implements AutoCloseable {
             DriveNote note = runner.run(rule, container.result().path("location").asText(), inboxUrl);
             reconfigured = rule.drive().stream().anyMatch(s -> "configure".equals(s.op()));
             session.settleDeliveries(Duration.ofSeconds(10));
-            return note;
+            String unverified = inbox == null ? null : inbox.unverified();
+            return unverified == null || note.status() != DriveNote.Status.COMPLETED ? note
+                    : DriveNote.stopped(rule.name(), 0, "a notification got no verdict: " + unverified);
         } catch (BrokenAdapterException e) {
             broken = e.getMessage();
             return DriveNote.stopped(rule.name(), 0, e.getMessage());

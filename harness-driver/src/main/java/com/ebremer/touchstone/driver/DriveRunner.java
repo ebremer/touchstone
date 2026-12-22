@@ -117,7 +117,8 @@ final class DriveRunner {
             }
             for (Map.Entry<String, String> c : step.capture().entrySet()) {
                 JsonNode value = reply.result().at(c.getValue());
-                if (value.isMissingNode()) {
+                // An adapter may write an absent member as null (driver/PROTOCOL.md section 4).
+                if (value.isMissingNode() || value.isNull()) {
                     return DriveNote.stopped(rule.name(), i, c.getValue() + " selects nothing in the result of " + step.op());
                 }
                 bound.put(c.getKey(), value);

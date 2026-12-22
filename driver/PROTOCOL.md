@@ -39,8 +39,9 @@ drives it against a session, by hand or from its own test suite.
 - The adapter handles one request at a time, in the order received. The driver never sends a
   second request before the first is answered.
 - On end of input (stdin closed) the adapter exits with status 0.
-- A line is at most 16 MiB. The driver treats a longer line, a line that is not JSON, or a
-  response with an unknown `id` as a broken adapter: it stops the adapter and ends that client's
+- A line is at most 16 MiB, and one JSON object: nothing follows it on the line, and no object in
+  it has a member twice. The driver treats a longer line, a line that is not JSON in this sense, or
+  a response with an unknown `id` as a broken adapter: it stops the adapter and ends that client's
   drive. Nothing an adapter writes is ever run, evaluated or used as a path.
 
 ## 3. Messages
@@ -239,8 +240,11 @@ The driver hosts the inbox a client subscribes with (`subscribe`'s `inbox`), and
 delivery on unchanged: the method, the inbox URL as it was registered, every header field with all
 its values (`{"name": ["value", …]}`), and the body in base64. The adapter verifies it the way the
 client verifies a notification, and returns the verified notification, or a `verification` error.
-The driver answers the delivery `202` when it verified and `401` when it did not, so the session
-sees the client's own verdict as the inbox's answer.
+The driver answers the delivery `202` when it verified and `401` when it ended in a `verification`
+error, so the session sees the client's own verdict as the inbox's answer. Any other error, such as
+`internal` or `unsupported`, is no verdict: the driver closes the delivery's connection without an
+answer, and notes that the drive stopped. An adapter therefore reports as `verification` every
+reason for which the client refuses a notification, a key it could not fetch or find included.
 
 `trustedStorages`, when present, is never empty; absent, any storage is accepted. An activity is
 `{"id"?, "types", "object", "objectTypes"}`.

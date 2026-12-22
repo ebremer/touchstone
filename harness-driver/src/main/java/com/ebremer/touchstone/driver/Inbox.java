@@ -5,6 +5,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.ebremer.touchstone.driver.protocol.AdapterConnection;
 import com.ebremer.touchstone.driver.protocol.BrokenAdapterException;
@@ -25,7 +26,9 @@ import org.eclipse.jetty.util.Callback;
  * The inbox the driver hosts for the client it drives (driver/PROTOCOL.md section 5.2): every path
  * under {@code /inbox/} takes webhook notifications. It passes each delivery unchanged to the
  * adapter's {@code verify_notification}, and answers 202 when the client verified it and 401 when
- * it did not, so the session sees the client's own verdict as the inbox's answer.
+ * it did not, so the session sees the client's own verdict as the inbox's answer. An adapter that ends
+ * in any other error has given no verdict, and a delivery then gets no answer: a 401 would say that the
+ * client found the notification forged.
  *
  * <p>It binds loopback by default (CLIENT-TESTING.md section 14.3); a session on a public service
  * needs it at a public https URL, which the operator gives as {@code publicBase}.
@@ -42,6 +45,8 @@ public final class Inbox implements AutoCloseable {
     private final Duration timeout;
     private final URI publicBase;
     private final AtomicInteger received = new AtomicInteger();
+    /** Why a delivery since the last {@link #unverified} got no verdict, or null. */
+    private final AtomicReference<String> unverified = new AtomicReference<>();
 
     /**
      * @param host       the address to bind, such as 127.0.0.1
@@ -69,6 +74,11 @@ public final class Inbox implements AutoCloseable {
     /** The inbox base the session reaches, ending in {@code /inbox/}. */
     public URI base() {
         return publicBase;
+    }
+
+    /** Why a delivery got no verdict from the client since this was last asked, or null when each did. */
+    String unverified() {
+        return unverified.getAndSet(null);
     }
 
     /** Deliveries received so far. */
@@ -109,18 +119,25 @@ public final class Inbox implements AutoCloseable {
                 values.add(field.getValue());
             }
             args.put("bodyBase64", Base64.getEncoder().encodeToString(body));
-            int status;
+            String problem;
             try {
                 Reply verdict;
                 synchronized (verifier) {
                     verdict = verifier.call("verify_notification", args, timeout);
                 }
-                status = verdict.ok() ? 202 : 401;
+                if (verdict.ok() || verdict.error().kind().equals("verification")) {
+                    response.setStatus(verdict.ok() ? 202 : 401);
+                    callback.succeeded();
+                    return true;
+                }
+                problem = "verify_notification ended in " + verdict.error().describe();
             } catch (BrokenAdapterException e) {
-                status = 503;
+                problem = e.getMessage();
             }
-            response.setStatus(status);
-            callback.succeeded();
+            unverified.compareAndSet(null, problem);
+            // No status would be true, so none is sent: the connection ends.
+            request.getConnectionMetaData().getConnection().getEndPoint().close();
+            callback.failed(new java.io.IOException(problem));
             return true;
         }
     }

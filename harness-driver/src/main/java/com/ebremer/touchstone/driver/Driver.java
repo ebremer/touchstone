@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.ebremer.touchstone.core.definitions.ClientRules;
 import com.ebremer.touchstone.core.definitions.RuleDefinition;
@@ -70,14 +71,33 @@ public final class Driver {
      * @param pageWithKey the session page with its key, which opens it: for the operator only
      * @param results     the session's results (CLIENT-TESTING.md section 4.4)
      * @param notes       how each rule's drive went, in manifest order
+     * @param setUpProblem why the client could not be set up, or null when it was
      */
     public record Report(Hello.ClientUnderTest client, String sessionId, String pageWithKey, JsonNode results,
-            List<DriveNote> notes, String earl, String junit) {
+            List<DriveNote> notes, String setUpProblem, String earl, String junit) {
 
         /** Whether a MUST rule failed or could not be decided. */
         public boolean mustFailed() {
             JsonNode v = results.path("verdict");
             return v.path("mustFailed").asInt() > 0 || v.path("mustCantTell").asInt() > 0;
+        }
+
+        /**
+         * Why the drive says nothing about the client, or null when it does: the client could not be set
+         * up, or no rule in scope was tried.
+         */
+        public String nothingTested() {
+            if (setUpProblem != null) {
+                return "the client could not be set up: " + setUpProblem;
+            }
+            Set<String> inScope = notes.stream().map(DriveNote::rule).collect(Collectors.toSet());
+            for (JsonNode r : results.path("rules")) {
+                if (inScope.contains(r.path("rule").asText())
+                        && Set.of("passed", "failed", "cantTell").contains(r.path("outcome").asText())) {
+                    return null;
+                }
+            }
+            return notes.isEmpty() ? "no rule is in scope" : "no rule in scope was tried";
         }
 
         /** The results with each rule's note beside it, as the driver's JSON report. */
@@ -128,7 +148,7 @@ public final class Driver {
         }
         SessionClient session = driven.session();
         return new Report(driven.hello().client(), session.id(), session.pageWithKey(), session.results(), notes,
-                session.export("earl"), session.export("junit"));
+                driven.setUpProblem(), session.export("earl"), session.export("junit"));
     }
 
     /** The rules of the areas in scope, and of the names chosen when some are, in manifest order. */

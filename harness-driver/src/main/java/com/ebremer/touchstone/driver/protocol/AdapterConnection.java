@@ -10,8 +10,12 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.StreamReadFeature;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
@@ -28,7 +32,10 @@ public class AdapterConnection implements AutoCloseable {
     /** The longest line an adapter may write (section 2). */
     public static final int MAX_LINE = 16 * 1024 * 1024;
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    /** A line is one JSON object and nothing else, and no object has a member twice (section 2). */
+    private static final ObjectMapper JSON = JsonMapper.builder(JsonFactory.builder()
+            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private static final Object EOF = new Object();
 
     private final OutputStream toAdapter;
