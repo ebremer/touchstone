@@ -279,9 +279,10 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 - [ ] **Headers too large to send:** a 900 KB link accepted into a linkset makes every `GET` of its resource 500, and
   so does a 6.6 KB type filter in the search (3280, 3996). Since D-0151 a create's `Link` header can do it too, with
   several hundred short relative links.
-- [ ] **The reference client:** `read` corrupts binary bodies, which pass through a UTF-8 string
+- [x] **The reference client:** `read` corrupts binary bodies, which pass through a UTF-8 string
   (`fixtures/client/RefHttp.java:601`); *(read)* `verify_notification` always reports no activities
-  (`RefAdapter.java:663`), and `RefInbox` accepts a signature that does not cover `content-digest`.
+  (`RefAdapter.java:663`), and `RefInbox` accepts a signature that does not cover `content-digest`. → **Done**
+  2026-12-22 (D-0158): `RefAdapterTest`.
 - [ ] **Small ones:** an unquoted `rel=type` on a create makes a data resource, not a container (2677); `Allow` is the
   same for every resource (1261), so a text resource offers the PATCH it answers with 415; *(read)* a recursive
   `DELETE` announces only the top container (3013).
@@ -291,21 +292,26 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 
 ### Starter kits and adapters
 
-- [ ] **The Java and Rust kits let the client's prints onto stdout**, which breaks the adapter; D-0107 says every
+- [x] **The Java and Rust kits let the client's prints onto stdout**, which breaks the adapter; D-0107 says every
   runner routes them to stderr. Java: `System.setOut(System.err)`, as Kotlin does. Go and C++ cover only part: a Go
-  package's own `log.New(os.Stdout, …)` and C++'s `printf` still reach it.
-- [ ] **A client's failure can end the adapter:** an `Error` in Java, a `CancelledError` in Python, a floating
-  rejected promise in JavaScript. `PROTOCOL.md` 3 says the adapter reports it and keeps running.
-- [ ] **On Node 24 and later the JavaScript kit splits a request at a raw U+2028**, because `readline` does
+  package's own `log.New(os.Stdout, …)` and C++'s `printf` still reach it. → **Done** 2026-12-22 (D-0156), Go and C++
+  included: `driver/kit-tests/`. What is still not caught is in the decision.
+- [x] **A client's failure can end the adapter:** an `Error` in Java, a `CancelledError` in Python, a floating
+  rejected promise in JavaScript. `PROTOCOL.md` 3 says the adapter reports it and keeps running. → **Done** 2026-12-22
+  (D-0156).
+- [x] **On Node 24 and later the JavaScript kit splits a request at a raw U+2028**, because `readline` does
   (`kits/js/adapter-runner.mjs:29`), and the adapter is broken. The kit's CI uses Node 22, where it does not happen;
-  Factoidal's job uses 24. Fix: split on `\n` by hand.
-- [ ] **An invalid error `kind`, or `http` without a valid status, breaks the adapter** in seven kits, and the status
+  Factoidal's job uses 24. Fix: split on `\n` by hand. → **Done** 2026-12-22 (D-0156), and CI runs the kit on both.
+- [x] **An invalid error `kind`, or `http` without a valid status, breaks the adapter** in seven kits, and the status
   in Rust; JavaScript and Python check them. Reproduced with `http` and status 0, as for a request that got no
-  response, in all but Kotlin *(read)*; an unknown `kind` *(read)*. Fix: send `internal`.
-- [ ] **The Go kit panics on a nil `*Error`**, which a successful operation can return: `kits/go/runner.go:232` guards
-  against it, then calls `err.Error()`. **The C# kit ends on a result it cannot serialize**, such as NaN.
-- [ ] **`check_kits.py` cannot see a missing operation:** it looks for a substring, so `read` is found in
-  `read_linkset`. With `read`, `update` and `patch` taken out of the JavaScript kit, it reported none of them.
+  response, in all but Kotlin *(read)*; an unknown `kind` *(read)*. Fix: send `internal`. → **Done** 2026-12-22
+  (D-0156), in every kit.
+- [x] **The Go kit panics on a nil `*Error`**, which a successful operation can return: `kits/go/runner.go:232` guards
+  against it, then calls `err.Error()`. **The C# kit ends on a result it cannot serialize**, such as NaN. → **Done**
+  2026-12-22 (D-0156), and Kotlin, which wrote a bare NaN.
+- [x] **`check_kits.py` cannot see a missing operation:** it looks for a substring, so `read` is found in
+  `read_linkset`. With `read`, `update` and `patch` taken out of the JavaScript kit, it reported none of them. →
+  **Done** 2026-12-22: each of the 778 declarations, taken out alone, is reported.
 - [ ] **Factoidal's adapter:** access documents with `permission` (D-0130) are answered `invalidArguments`, not
   `unsupported`; a malformed 200 is reported as `http` 200, not `protocol`; a linkset that is not JSON breaks the
   schema. Its README still says 57 rules passed, and that it writes policies.
@@ -322,15 +328,17 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   information and exits 0, and `check_published.py:140` drops that output, for the OAuth, access, ODRL, index and
   webhook drafts. Fix: fail, or at least print, when there are new normative blocks. → **Done** 2026-12-22
   (D-0155): it fails, and also on a requirement added to a paragraph the catalog knows.
-- [ ] **`run-all.sh` and `interop-all.sh` can exit 1, "not conformant", when a target could not be run** *(read)*,
-  stop before the later targets, and leave the servers running. Fix: a trap that exits 2 and tears down.
+- [x] **`run-all.sh` and `interop-all.sh` can exit 1, "not conformant", when a target could not be run** *(read)*,
+  stop before the later targets, and leave the servers running. Fix: a trap that exits 2 and tears down. → **Done**
+  2026-12-22 (D-0157), and the later targets are tested. Tried with a stand-in for `docker`, not with the servers.
 - [ ] **The Action's artifact has a fixed name** *(read)*, so a matrix, or using the Action twice in a workflow, fails
   on the second upload (`action.yml:153`). Fix: an `artifact-name` input.
-- [ ] **`COVERAGE.md`'s client table is one short:** `gen_coverage.py:285` has no column for `untried`, so the MUST
-  row says 81 and its columns add up to 80.
-- [ ] **Small ones** *(read)*: no workflow sets `permissions`; `driver-kits.yml` does not run when the root `pom.xml`
+- [x] **`COVERAGE.md`'s client table is one short:** `gen_coverage.py:285` has no column for `untried`, so the MUST
+  row says 81 and its columns add up to 80. → **Done** 2026-12-22 (D-0158).
+- [x] **Small ones** *(read)*: no workflow sets `permissions`; `driver-kits.yml` does not run when the root `pom.xml`
   changes; `clause_hash.py --check` runs nowhere (it passes); no enforcer rule keeps Spring out of `harness-core`;
-  `run-all.sh` leaves `local.env`, with its database password, readable by others.
+  `run-all.sh` leaves `local.env`, with its database password, readable by others. → **Done** 2026-12-22 (D-0157,
+  D-0158), all five.
 - [ ] **Engine, small ones** *(read)*: two runs at once of a target with `ReachableFixtures` want the same port; a
   registry with an id twice keeps the last silently; a `timeout` that is not a number gives a bare
   `NumberFormatException`; the lint counts a `capture` inside `some`, `every` or `none` as bound, which the engine
@@ -350,13 +358,15 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 
 ### Docs that disagree with the code
 
-- [ ] **Counts:** `definitions/README.md:42` says 220 definitions (273); `docs/mcp-client-development.md:30` 58 client
+- [x] **Counts:** `definitions/README.md:42` says 220 definitions (273); `docs/mcp-client-development.md:30` 58 client
   rules (60); `README.md:59` 6 spec modules (9 catalogs); `tools/definitions/README.md:25` 55 negative controls (71);
   `harness-clients/README.md` eleven tasks and 25 inapplicable rules (12 and 26); `targetservers/README.md:188` 77
-  combinations.
-- [ ] **Versions and lists:** `docs/mcp.md:170` says format 0.19.0 (0.22.0). The `access` module is missing from
+  combinations. → **Done** 2026-12-22, and some more: the retired manifests without a successor (3, not 2), the target
+  servers (8, not 7), the rules without a task, and the drafts `docs/index.md` and `docs/getting-started.md` name.
+- [x] **Versions and lists:** `docs/mcp.md:170` says format 0.19.0 (0.22.0). The `access` module is missing from
   `action.yml:25`, `docs/cli.md:46`, `docs/mcp.md:101` and `docs/distribution.md:72`. `README.md:60` and
-  `CLIENT-TESTING.md:960` name Factoidal's adapter only.
+  `CLIENT-TESTING.md:960` name Factoidal's adapter only. → **Done** 2026-12-22, `docs/writing-tests.md` and three more
+  pages included.
 - [x] **`--trust-forwarded-for`:** the README, `docs/testing-a-client.md:335` and `ClientLabMain` ask only that the
   proxy *sets* `X-Forwarded-For`. It must replace it (D-0084), or anyone can dodge the limit per address. → **Done**
   2026-12-22: all three say that it must replace it, and why.

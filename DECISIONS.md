@@ -7334,3 +7334,39 @@ only when a clause was gone or changed. A new MUST was printed as information, a
 - **A check that could not run** makes `check_published.py` exit 2, not 1, and says why.
 
 All nine catalogs pass, against their snapshots and against the live documents of 22 December.
+
+### D-0156 — what a starter kit's runner outlives, and how that is tested (proposed)
+2026-12-22. From the same review (TODO.md). `driver/PROTOCOL.md` section 3 has an adapter report a failure and keep running, and D-0107 has every runner send the client's prints to
+stderr. Not every kit did either, and the stubs, which never print or fail, could not show it. The protocol does not change.
+
+- **What the client writes to stdout goes to stderr in all ten kits:** in Go, C++ and Rust at the level of the file descriptor or handle, so that `printf` and a package's own logger are caught.
+- **Any failure of the client is an error of that operation:** a Java `Error`, a Python `CancelledError`, a JavaScript promise nobody waits for, a Go nil `*Error` (which is success).
+- **What the protocol does not allow becomes `internal`:** an unknown error kind, `http` without a valid status, a result that is not JSON. The review had the last of these for C# only; Kotlin
+  wrote a bare `NaN` too.
+- **The JavaScript kit splits lines at `\n` alone,** since `readline` in Node.js 24 also splits at U+2028, which JSON allows in a string.
+- **`driver/kit-tests/`** has a client for each kit that does all this, and `tools/driver/check_runner.py` checks what comes back. CI runs both beside the stub's check, and the JavaScript ones on
+  Node.js 22 and 24. They are apart from `kits/`, which is what a client's developers copy.
+- **`check_kits.py` looks for an operation where a kit declares it,** in its runner and in its interface, not for its name anywhere.
+
+**Still not caught,** and so the client's to avoid: a writer that took the real stdout before the runner started (Java, Python, C#), `process.stdout` in JavaScript, `STDOUT` and
+`php://stdout` in PHP, C code called from Go, and on Windows C code called from Rust.
+
+### D-0157 — a target that could not be run is not one that does not conform (proposed)
+2026-12-22. From the same review (TODO.md). `run-all.sh` and `interop-all.sh` stopped at the first server that did not build, start or answer, exited 1, which means "not conformant", and left the others
+running.
+
+- **Such a target is left out and the rest are tested.** The exit status is then 2, whatever the others' verdicts, and `summary.md` names each target without a verdict and says why.
+- **1 needs a verdict:** a run that ended with one, or a scenario that wrote its results. A JVM that does not start and a script that breaks also exit with 1.
+- **Whatever ends a run takes the containers down,** an interrupt included, unless `--keep` was given.
+- **What holds a secret is its owner's alone to read:** `local.env`, `targets.yaml` and `interop.json`. A mount without Unix permissions, as Windows drives in WSL are by default, ignores this.
+
+### D-0158 — the reference client's inbox, and four checks that ran nowhere (proposed)
+2026-12-22. From the same review (TODO.md). No definition or rule changes.
+
+- **The reference inbox refuses a signature that does not cover `content-digest`,** one of the components the webhook suite requires. It compared the body with the header's digest, which
+  anyone may have written if the signature leaves it out. The reference client also returns a binary body as it came, and names the activity of a notification it verified.
+- **`harness-core` stays Spring-free by the enforcer** (`ban-spring`), as Tomcat stays off `harness-mcp`'s classpath.
+- **`check.py` checks the catalog's clause hashes,** so CI does. A clause with no hash after it fails as well.
+- **COVERAGE.md's client table has a column for *untried*,** and generating it fails when a row does not add up. The reason that column gives is now that no task asks a client for what the requirement
+  is about. It was the session's one origin, which went with the metadata-origin check when that got its own rule (D-0126).
+- **Workflows** ask for `contents: read` alone, and the starter kits' also runs when the root `pom.xml` changes.
