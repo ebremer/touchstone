@@ -7171,3 +7171,48 @@ request for b named a URL that had drawn no 401 since the one for a.
   answered once. It is found at its next token request.
 
 No rule changes, and the format stays 0.22.0. `RecorderTest`.
+
+### D-0146 — JSON is one value with no member twice, for a server's bodies, a client's and an adapter's lines (proposed)
+2026-12-22. From the same review (TODO.md). EXECUTION.md 7.8 fails a body that does not parse, and did not say what parsing is. The engine's parser
+stopped at the end of the first value, so `{"a": 1} <html>` passed every `json` expectation, and of a member named twice it took the last.
+
+- Text after the value does not parse: RFC 8259 section 2 defines a JSON text as one value with whitespace around it. This only makes the engine do
+  what the contract said.
+- A member named twice does not parse either. RFC 8259 section 4 only says that names SHOULD be unique, but also that software receiving such an
+  object behaves unpredictably. A verdict that depends on which one the engine happened to read says nothing about what the server's clients will read. **For
+  Erich to review**: this fails a server for something its drafts leave to a SHOULD of RFC 8259. The reference sends no such body; whether another server that
+  has been tested does was not checked.
+- The client rules' `json` terms follow, since OBSERVATION.md section 5 has them as in EXECUTION.md 7.8.
+- `driver/PROTOCOL.md` section 2 asks the same of an adapter's lines, and a line that breaks it is a broken adapter, as any line that is not JSON.
+
+The format stays 0.22.0. `HostileResponsesTest`, `ObservedTest`, `AdapterConnectionTest`.
+
+### D-0147 — a notification the client reached no verdict on gets no answer (proposed)
+2026-12-22. From the same review. The driver's inbox answered 401 whenever `verify_notification` ended in an error, whatever its kind. An adapter that
+could not verify anything, and said so with `internal` or `unsupported`, therefore "refused" each forged notification and passed the
+four MUST rules about them.
+
+- Only a `verification` error is a refusal, and is answered 401 (driver/PROTOCOL.md 5.2).
+- Anything else closes the connection without an answer. The delivery's status is 0, which no `statusCode` matches, so it is a trial of no rule. A
+  503 would not do: the forgery rules pass on any 3xx, 4xx or 5xx, since an inbox that refuses may use any of them.
+- The drive is noted as stopped, with the adapter's error, and the rule stays untested unless other traffic tried it.
+- **What it asks of adapters:** one that reports a forgery as something else, such as `transport` for a key it could not fetch, has to report `verification`.
+  PROTOCOL.md now says so. Until it does, its rules are untested, not failed.
+
+The protocol stays `touchstone-driver/1`. `DriverSelfTest`.
+
+### D-0148 — smaller clarifications from the review of 22 December (proposed)
+2026-12-22. Each makes the contract say what the code now does, where it said nothing or the code did something else.
+
+- **References** are resolved by RFC 3986 section 5.2, as EXECUTION.md section 8 already said. `java.net.URI` follows RFC 2396, so `<?page=2>; rel="next"` on `/search`
+  led to `/?page=2`. The engine and the reference have a resolver each, tried against the examples of section 5.4, so that neither hides a mistake of the other.
+- **A `Location` that is no URI reference** fails the step that received it (EXECUTION.md 7.3). It ended the test as "the engine failed", cantTell.
+- **A signature algorithm the engine cannot verify** is cantTell (7.9), and EdDSA is one it can. An Ed25519 key was read as an RSA one, so a server that signs with it failed.
+- **`ifMatch: current`** whose HEAD is still refused with 429 or 503 is cantTell (section 6), as any other request of the engine is (4.5). It sent the request without `If-Match`.
+- **A client that only takes a token** gets a new one before each drive (OBSERVATION.md section 12). The first `tokenExpired` task had the session refuse the only one, and with
+  it every later drive.
+- **`lostCreateResponse` in a proxy session** waits for a POST the server answers with 201 (OBSERVATION.md section 11), as section 6.2 has it for the session's own storage.
+- **No verdict is exit 2** (docs/cli.md), as D-0048 has it: also for a catalog or definitions directory that is not there, which `run` and `coverage` took for an empty one,
+  and for a drive that tested nothing, which exited 0.
+
+The format stays 0.22.0.

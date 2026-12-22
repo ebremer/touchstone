@@ -99,43 +99,60 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   `RunSession.java:425` reads anything but 200 as "advertises nothing", and keeps it for the run. `EXECUTION.md` 4.5
   says cantTell; 4.3 says "not 200". Fix both, with a decision. → **Done** 2026-12-22 (D-0144; `RunSession`): cantTell
   once waiting has not helped, and any other answer than 200 still advertises nothing. `AdvertisesTest`.
-- [ ] **References are resolved by RFC 2396, not RFC 3986.** With `java.net.URI`, `?page=2` against `/search` gives
+- [x] **References are resolved by RFC 2396, not RFC 3986.** With `java.net.URI`, `?page=2` against `/search` gives
   `/?page=2`, and an empty reference gives the directory; a link with `anchor=""` is dropped. A server that pages with
   `<?page=2>; rel="next"` is misjudged. `LinkValues.java:91`, `Evaluator.java:108`, `RunSession.java:225`, `526`,
   `702`, `Paging.java:115`, `TestExecution.java:218`; the reference, its client and `clients/` have the same pattern
-  *(read)*. Fix: one RFC 3986 resolver, such as Jena's IRIx.
-- [ ] **A server that signs with EdDSA fails.** `core/engine/Jwts.java:110` takes any key that is not EC for RSA, so a
+  *(read)*. Fix: one RFC 3986 resolver, such as Jena's IRIx. → **Done** 2026-12-22 (D-0148; `References` in the engine
+  and the client service, `Refs` in the reference): RFC 3986 section 5.2, against the examples of section 5.4.
+  `ReferencesTest`, `RefsTest`.
+- [x] **A server that signs with EdDSA fails.** `core/engine/Jwts.java:110` takes any key that is not EC for RSA, so a
   valid Ed25519 signature is "not verified". `resignWithUnknownKey` (94) throws for ES384 and EdDSA tokens, which ends
-  as cantTell, and so as non-conformant.
-- [ ] **A malformed `Location` is "the engine failed", without its trace** (`Evaluator.java:108`), where it should
-  fail the step that received it.
-- [ ] **JSON with text after it passes as JSON.** `{"a":1} <html>` parses, and so do duplicate members
+  as cantTell, and so as non-conformant. → **Done** 2026-12-22 (D-0148; `Jwts`): EdDSA, ES384 and ES512 are verified,
+  and a token can be signed again with an unknown key of each; an algorithm the engine cannot verify, such as ES256K,
+  is cantTell. `EnginePartsTest`.
+- [x] **A malformed `Location` is "the engine failed", without its trace** (`Evaluator.java:108`), where it should
+  fail the step that received it. → **Done** 2026-12-22 (D-0148; `Evaluator`, EXECUTION.md 7.3): the step fails, with
+  its exchange. So does a paged listing whose `next` link is no URL. `HostileResponsesTest`.
+- [x] **JSON with text after it passes as JSON.** `{"a":1} <html>` parses, and so do duplicate members
   (`core/engine/Templates.java:27`); `EXECUTION.md` 7.8 says a body that does not parse fails. The driver reads its
-  adapters' lines the same way *(read)*. Fix: `FAIL_ON_TRAILING_TOKENS`, strict duplicate detection.
-- [ ] **`ifMatch: current` after a 429 or 503 sends no `If-Match`** *(read)*: `core/engine/Requests.java:113` ignores
-  the status of its `HEAD`. It should be cantTell.
+  adapters' lines the same way *(read)*. Fix: `FAIL_ON_TRAILING_TOKENS`, strict duplicate detection. → **Done**
+  2026-12-22 (D-0146; `Templates`, `AdapterConnection`, EXECUTION.md 7.8, PROTOCOL.md 2). `HostileResponsesTest`,
+  `AdapterConnectionTest`.
+- [x] **`ifMatch: current` after a 429 or 503 sends no `If-Match`** *(read)*: `core/engine/Requests.java:113` ignores
+  the status of its `HEAD`. It should be cantTell. → **Done** 2026-12-22 (D-0148; `Requests`, EXECUTION.md 6):
+  cantTell. `HostileResponsesTest`.
 - [x] **A correct client with two requests in flight fails a MUST rule.** Every token request clears all the 401s
   before it (`clients/Recorder.java:185`), so after 401(a), 401(b), token(a), 401(c), token(b),
   `client-token-after-discovery-checks` fails. The code does what `OBSERVATION.md` 4.10 says, so the contract changes
   too: remove only the URL that the token request names. → **Done** 2026-12-22 (D-0145; `Recorder`, OBSERVATION.md
   4.10): a token request answers one 401 of the URL it names and leaves the others. `RecorderTest`.
-- [ ] **A URL that `java.net.URI` refuses goes unrecorded.** A query with `{`, `|` or `%zz` gets a 500 and no log
+- [x] **A URL that `java.net.URI` refuses goes unrecorded.** A query with `{`, `|` or `%zz` gets a 500 and no log
   entry, so nothing judges it (`ClientLab.java:1313`, `1353`, `Recorder.java:233`); a create has already been done by
-  then *(read)*. Fix: parse tolerantly, and always record the exchange.
-- [ ] **An adapter that cannot verify notifications passes the four forgery MUST rules.** `driver/Inbox.java:116`
+  then *(read)*. Fix: parse tolerantly, and always record the exchange. → **Done** 2026-12-22 (`Recorder.parse`): a
+  character that may not be in a URL is read percent-encoded, the log keeps the URL as it was sent, and an answer the
+  ledger cannot read is still recorded. `ClientLabTest`, `ProxyRulesSelfTest`.
+- [x] **An adapter that cannot verify notifications passes the four forgery MUST rules.** `driver/Inbox.java:116`
   answers 401 for any error, `internal` and `unsupported` included. `PROTOCOL.md` 5.2 gives 401 to a notification that
-  did not verify. Fix: only `verification` is a refusal; anything else stops the drive.
-- [ ] **A client that only takes a bearer token loses every drive after the first `tokenExpired` task**, which expires
-  the session's one token (`driver/DriveSession.java:277`). Fix: a new token and `configure` before each drive.
-- [ ] **`"etag": null` from an adapter is bound as a value** (`driver/DriveRunner.java:120`), so the PUT goes out
-  without `If-Match` and the client fails `client-put-conditional`. `PROTOCOL.md` 4 says null means absent.
-- [ ] **`touchstone drive` exits 0 when nothing was tested**: with a misspelt `--rule`, or an adapter whose
-  `configure` fails (`cli/DriveCommand.java:112`). `docs/cli.md` says 2 is "no verdict".
-- [ ] **A mistyped directory counts as empty** *(read)*. `coverage --definitions typo` reports 0 covered and exits 0
+  did not verify. Fix: only `verification` is a refusal; anything else stops the drive. → **Done** 2026-12-22 (D-0147;
+  `Inbox`, `DriveSession`, PROTOCOL.md 5.2): only a `verification` error is answered 401; after any other the delivery
+  gets no answer and the drive is noted as stopped. `DriverSelfTest`.
+- [x] **A client that only takes a bearer token loses every drive after the first `tokenExpired` task**, which expires
+  the session's one token (`driver/DriveSession.java:277`). Fix: a new token and `configure` before each drive. →
+  **Done** 2026-12-22 (D-0148; `DriveSession`, OBSERVATION.md 12). `DriverSelfTest`.
+- [x] **`"etag": null` from an adapter is bound as a value** (`driver/DriveRunner.java:120`), so the PUT goes out
+  without `If-Match` and the client fails `client-put-conditional`. `PROTOCOL.md` 4 says null means absent. → **Done**
+  2026-12-22 (`DriveRunner`): the capture selects nothing, and the drive stops there. `DriverSelfTest`.
+- [x] **`touchstone drive` exits 0 when nothing was tested**: with a misspelt `--rule`, or an adapter whose
+  `configure` fails (`cli/DriveCommand.java:112`). `docs/cli.md` says 2 is "no verdict". → **Done** 2026-12-22
+  (D-0148; `DriveCommand`, `Driver.Report.nothingTested`, docs/cli.md): exit 2, with the reason. `DriveCommandTest`.
+- [x] **A mistyped directory counts as empty** *(read)*. `coverage --definitions typo` reports 0 covered and exits 0
   (`cli/CoverageCommand.java:64`), which `CoverageCommandTest` relies on; `run --catalog typo` skips the requirement
-  check (`cli/RunCommand.java:125`). Fix: exit 2.
-- [ ] **In a proxy session `lostCreateResponse` is spent on a POST the server refused** (`ProxySession.java:291`).
-  `OBSERVATION.md` 6.2 says a POST that creates.
+  check (`cli/RunCommand.java:125`). Fix: exit 2. → **Done** 2026-12-22 (D-0148; `RunCommand`, `CoverageCommand`):
+  exit 2, and so for a catalog directory that holds no requirement. `RunCommandTest`, `CoverageCommandTest`.
+- [x] **In a proxy session `lostCreateResponse` is spent on a POST the server refused** (`ProxySession.java:291`).
+  `OBSERVATION.md` 6.2 says a POST that creates. → **Done** 2026-12-22 (D-0148; `ProxySession`, OBSERVATION.md 11): it
+  waits for a POST the server answers with 201. `ProxyRulesSelfTest`.
 
 ### Reports and redaction
 
@@ -160,6 +177,9 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 
 - [ ] **A failed run is "still running", with no reason.** `RunJob.error()` has no reader: `get_run` says FAILED and
   not why, and `get_failures` says to poll until COMPLETE, for ever (`mcp/tool/RunTools.java:262`).
+- [ ] **A catalog or definitions directory that is not there counts as empty here too** (`mcp/config/Catalog.java`,
+  `mcp/definitions/TestDefinitions.java`): the server starts, and runs without checking the requirement IRIs. The CLI
+  refuses since D-0148; the MCP server documents an unset one, so tell unset from mistyped.
 - [ ] **`run_one` and `get_trace` leave out the test's reason**, so an inapplicable test comes back with no steps and
   no explanation (`mcp/dto/Dtos.java`, `TraceDto`).
 - [ ] **Stopping the server abandons its runs.** On SIGTERM the run root stays on the target and no report is written
