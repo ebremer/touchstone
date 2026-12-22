@@ -41,11 +41,12 @@ final class Paging {
     }
 
     /**
+     * @param identity  the step's identity, whose credentials the next pages are asked with
      * @param first     the step's request, whose URL the first page's links resolve against
      * @param firstResp its response, page 1
      * @param max       the most pages to read, page 1 included
      */
-    static Read read(RunSession run, Map<String, String> authorization, String accept, Req first, Resp firstResp,
+    static Read read(Scope scope, String identity, String accept, Req first, Resp firstResp,
                      int max) throws IOException {
         JsonNode root = firstResp.status() == 200 ? object(firstResp) : null;
         if (root == null || !root.path("items").isArray()) {
@@ -72,13 +73,19 @@ final class Paging {
                 return new Read(pages, null, AssertionResult.failed("page " + number,
                         "a rel=next link to a page not read yet", "rel=next names " + next + ", already read"), null);
             }
+            Map<String, String> authorization;
+            try {
+                authorization = scope.authorization(identity, URI.create(next));
+            } catch (Unresolvable e) {
+                return new Read(pages, null, null, "page " + number + " was not read: " + e.getMessage());
+            }
             List<Map.Entry<String, String>> headers = new ArrayList<>();
             if (accept != null) {
                 headers.add(Http.header("Accept", accept));
             }
             authorization.forEach((k, v) -> headers.add(Http.header(k, v)));
             Req get = new Req("GET", URI.create(next), List.copyOf(headers), null, null);
-            Resp resp = run.send(get);
+            Resp resp = scope.run().send(get);
             pages.add(new Page(get, resp));
             if (RateLimits.isRefusal(resp.status())) {
                 return new Read(pages, null, null, "page " + number + " (" + next + ") answered " + resp.status()

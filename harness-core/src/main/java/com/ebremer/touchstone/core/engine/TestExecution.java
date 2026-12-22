@@ -37,8 +37,8 @@ final class TestExecution {
     private static final Logger LOG = LoggerFactory.getLogger(TestExecution.class);
     private static final List<String> ACTIONS = List.of("read", "modify", "create", "delete");
 
-    /** A location to DELETE at test end, and who created it. */
-    private record Cleanup(URI uri, String identity) {
+    /** A location to DELETE at test end, who created it, and the URL the request that created it went to. */
+    private record Cleanup(URI uri, String identity, URI from) {
     }
 
     private final RunSession run;
@@ -184,7 +184,7 @@ final class TestExecution {
             }
             headers.add(Http.header("Link", LinkValues.serialize(links)));
         }
-        scope.authorization("alice").forEach((k, v) -> headers.add(Http.header(k, v)));
+        scope.authorization("alice", parent).forEach((k, v) -> headers.add(Http.header(k, v)));
         byte[] body;
         String text;
         if (entry.has("bodyURL")) {
@@ -214,8 +214,23 @@ final class TestExecution {
             end(Outcome.CANT_TELL, label + ": " + why);
             return null;
         }
+        URI created = null;
+        String refusal;
+        try {
+            created = parent.resolve(location);
+            refusal = run.reach().refusal(created, parent);
+        } catch (IllegalArgumentException e) {
+            refusal = "it is not a URL";
+        }
+        if (refusal != null) {
+            String why = "POST " + parent + " as alice answered 201 with Location " + location
+                    + ", which cannot be the new resource: " + refusal;
+            steps.add(new StepResult(label, Http.trace(req, resp), List.of(), why));
+            end(Outcome.CANT_TELL, label + ": " + why);
+            return null;
+        }
         steps.add(new StepResult(label, Http.trace(req, resp), List.of(), null));
-        return parent.resolve(location);
+        return created;
     }
 
     /**
@@ -268,7 +283,7 @@ final class TestExecution {
             String text = body.toString();
             List<Map.Entry<String, String>> headers = new ArrayList<>();
             headers.add(Http.header("Content-Type", RunSession.LWS_PROFILE));
-            scope.authorization("alice").forEach((k, v) -> headers.add(Http.header(k, v)));
+            scope.authorization("alice", URI.create(service)).forEach((k, v) -> headers.add(Http.header(k, v)));
             Req req = new Req("POST", URI.create(service), List.copyOf(headers), text.getBytes(StandardCharsets.UTF_8), text);
             Resp resp;
             try {
@@ -288,7 +303,7 @@ final class TestExecution {
                 return false;
             }
             steps.add(new StepResult(label, Http.trace(req, resp), List.of(), null));
-            cleanups.push(new Cleanup(URI.create(service).resolve(location), "alice"));
+            cleanups.push(new Cleanup(URI.create(service).resolve(location), "alice", URI.create(service)));
         }
         return true;
     }
@@ -357,7 +372,7 @@ final class TestExecution {
             Paging.Read paged = null;
             if (step.readsPages()) {
                 try {
-                    paged = Paging.read(run, scope.authorization(identity),
+                    paged = Paging.read(scope, identity,
                             Templates.expand(step.request().path("accept").asText(null), scope),
                             req, resp, step.pages());
                 } catch (IOException e) {
@@ -412,7 +427,7 @@ final class TestExecution {
                 }
                 continue;
             }
-            evaluation.cleanup().forEach(uri -> cleanups.push(new Cleanup(uri, identity)));
+            evaluation.cleanup().forEach(uri -> cleanups.push(new Cleanup(uri, identity, req.uri())));
             record(label, sent);
             steps.add(new StepResult(label, Http.trace(req, resp), evaluation.results(), null));
             if (paged != null) {
@@ -477,9 +492,16 @@ final class TestExecution {
     private void deleteLeftovers() {
         while (!cleanups.isEmpty()) {
             Cleanup c = cleanups.pop();
+            // A Location is the server's word: one that names anything but a new resource is not followed.
+            String refusal = run.reach().refusal(c.uri(), c.from());
+            if (refusal != null) {
+                LOG.warn("test {}: {}, named as created by a request to {}, is left as it is: {}", test.id(), c.uri(),
+                        c.from(), refusal);
+                continue;
+            }
             try {
                 List<Map.Entry<String, String>> headers = new ArrayList<>();
-                scope.authorization(c.identity()).forEach((k, v) -> headers.add(Http.header(k, v)));
+                scope.authorization(c.identity(), c.uri()).forEach((k, v) -> headers.add(Http.header(k, v)));
                 int status = run.send(new Req("DELETE", c.uri(), List.copyOf(headers), null, null)).status();
                 if (status / 100 != 2 && status != 404 && status != 410) {
                     LOG.warn("test {}: {} left on the target: DELETE answered {}", test.id(), c.uri(), status);

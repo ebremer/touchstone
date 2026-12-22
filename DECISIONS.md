@@ -7033,3 +7033,36 @@ Verified: `TraceExportTest` (both protocols, through both variables, with an end
 refuses them) and the CLI's 26 tests; the packaged jar with the real variables; and the Action's own step, run with a
 `docker` that records its arguments: nothing added without `OTEL_*`, each by name with them, and the exit codes as before.
 The Action itself has not run on GitHub with this change.
+
+### D-0139 — a run deletes only what it created, and sends its tokens only to the target (proposed)
+2026-12-22. From the review of that day (TODO.md), at Erich's request. The engine followed any URL the server named. A server under
+`/data/` that answered the first POST with `Location: /` had `DELETE /` sent to it at the end of the run, with `Depth: infinity`; and
+an id in a listing took alice's token, and a `DELETE`, to another server.
+
+**The rule** (EXECUTION.md 4.1 to 4.3, 4.6, 5.2 and 10; `Reach`):
+- An identity acts only on the target's origins: that of the URL it is registered by, that of the storage root its description
+  names (D-0099), and those a new target property, `origins`, lists. A step that would act as alice anywhere else is not sent, and
+  the test is *cantTell*, not *failed*: the server may be right to span two origins, and the operator can say that it does.
+- A `Location` is something the run created only if it is on one of those origins and is neither the URL the request went to, the
+  registered URL, the run root, nor above one of them. For the run root anything else is exit code 2; for a test's container and
+  prerequisites it is *cantTell*; for a `cleanup: true` or a grant it is left, and logged.
+- A listed member is deleted only if it can also be such a thing and is in the container by more than the listing: by its path, or
+  by its own `rel="up"` link, which the core has every resource but the root carry. A server may name its resources as it
+  likes, so the path alone cannot be the test.
+
+**Why the operator names further origins, and the server does not.** The URL of a service, or of the storage in a `Link`, is as much the server's
+word as a `Location`. The likely mistake is a server under test on localhost that builds its links from its production name, and there
+the word is exactly what is wrong. The registry is the boundary (DESIGN.md 7.1), so what widens it goes there. The storage root stays
+the exception D-0099 made: naming it is what registering by the storage asks of the description.
+
+**What it changes for real servers: nothing found.** In the 339 recorded runs under `targetservers/runs` and `runs`, all of some 397,000
+`Location`, `Link` and `serviceEndpoint` URLs are on the origin of the request, and all 53,253 resources created are below the container they were
+created in. Traces hold only the first 2,048 characters of a body, so a listing's later ids were not seen.
+
+**Not caught:** a `Location` that names an existing resource beside the run root (`/data/photos/` for a run in `/data/`). It is where a new
+container could be, and nothing in the answer tells them apart.
+
+No definition changes, so the format stays 0.22.0. `ReachTest`, `CleanupTest`; core 176, fixtures 34 and client sessions 124 green.
+
+**For Erich to review:** *cantTell* for a server that spans origins without the operator having said so; it makes the run
+non-conformant, with a reason that names the property.

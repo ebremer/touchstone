@@ -40,13 +40,14 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 
 ### First: what can hurt a server or a user
 
-- [ ] **Clean-up deletes whatever the server names, with alice's token.** `core/engine/RunSession.java:225` takes any
+- [x] **Clean-up deletes whatever the server names, with alice's token.** `core/engine/RunSession.java:225` takes any
   `Location` as the run root or a test container, and the end of the run sends it `DELETE` with `Depth: infinity`: a
   server under `/data/` that answered `Location: /` was sent `DELETE /`, twice. `deleteMembers` (702) follows a
   listing's ids anywhere: another origin was sent `HEAD` and `DELETE` with alice's bearer token, and a resource
   outside the run root was sent `DELETE`. Fix: refuse a `Location` or member that is on another origin, or that is the
   parent, an ancestor or the registered URL; send credentials only to the target's origin. *(Read)*: the same goes for
-  `cleanup: true` (`TestExecution.java:218`, `291`) and for the `rel="next"` pages `Paging` follows.
+  `cleanup: true` (`TestExecution.java:218`, `291`) and for the `rel="next"` pages `Paging` follows. → **Done** 2026-12-22
+  (D-0139), those included. Still possible: a `Location` that names an existing resource beside the run root.
 - [ ] **One client session can take down the client-session service.** JSON Patch `copy`
   (`fixtures/lws/JsonPatch.java:66`) can double a document with each operation, and `clients/ClientLab.java:546`
   checks the storage limit before the patch, counting only the request's own bytes. A 782-byte patch made a 29.9 MB

@@ -150,6 +150,11 @@ final class Credentials {
 
     // ------------------------------------------------------------------ access tokens (5.2)
 
+    /** Whether a request made as {@code name} carries no credential whatever the target is. */
+    boolean isAnonymous(String name) {
+        return identity(name).kind().equals(IdentityDefinition.NO_CREDENTIAL);
+    }
+
     /**
      * The access token a request made as {@code name} carries, or empty for none: anonymous,
      * and alice or bob on a target that does not enforce authentication.

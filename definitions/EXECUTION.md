@@ -218,7 +218,8 @@ Before any test, the engine creates the run root. It POSTs to `${target.baseUrl}
 alice with `Link: <https://www.w3.org/ns/lws#Container>; rel="type"`, with no body and no
 Content-Type. The result is `${run.root}`. The engine MAY also send a `Slug` header, as
 an unstandardised hint that makes run roots recognisable. That is operations, not
-conformance (D-0040). If creation fails, the run stops with exit code 2; no test was run.
+conformance (D-0040). If creation fails, or the `Location` cannot be a new container (section
+10), the run stops with exit code 2; no test was run.
 
 ### 4.2 A test
 
@@ -226,7 +227,8 @@ conformance (D-0040). If creation fails, the run stops with exit code 2; no test
    identities it uses require, the outcome is *inapplicable*, no request is sent, and
    the report names the missing capability.
 2. **Test container.** POST to `${run.root}` as alice, in the same way as the run root.
-   The Location becomes `${test.container}`. A failure is *cantTell*.
+   The Location becomes `${test.container}`. A failure is *cantTell*, and so is a `Location`
+   that cannot be a new container (section 10).
 3. **Prerequisites**, if the test declares any (section 4.3).
 4. **Steps** run strictly in order, each fully evaluated before the next is sent. The
    first failing expectation ends the test:
@@ -285,7 +287,8 @@ exchanges it examines. Entries are processed in order, always as alice:
      (since 0.6.0), a `Link` built from them as in section 6.
 
    The response must be 201 with a `Location`, which, resolved against the request URL,
-   is bound to the variable that `container` or `dataResource` names. Anything else
+   is bound to the variable that `container` or `dataResource` names. Anything else, a
+   `Location` that cannot be a new resource (section 10) included,
    ends the test as *cantTell*, naming the entry. Creation is what other tests examine;
    here it is setup, and a setup failure is not a finding.
 4. **Grant.** For `authorization`, the engine groups the actions by assignee, in the
@@ -387,7 +390,8 @@ model", with page URIs in `Link` headers that are dereferenced to retrieve the n
    last page read has a `Link` whose rel is `next` (parsed as in section 7, item 4, against that
    page's URL) and fewer than M pages have been read, GET its target as the step's identity, with
    the step's `accept`, if any, as `Accept`, and nothing else. A 429 or 503 is waited out as in
-   section 4.5.
+   section 4.5. A next page the identity cannot be sent to (section 5.2) is not read, and ends
+   the test *cantTell*.
 3. Evaluate the step's expectations against page 1, as for any step, except `json`: it reads page
    1's JSON object with its `items` replaced by the items of every page read, in order. An item's
    `id` from a later page is first resolved against that page's URL, since `equalsIri` resolves
@@ -442,6 +446,13 @@ exactly as `vocab.yamlld` defines it.
   until its `exp` plus 60 s has passed, provided that is at most 600 s away.
 
 An identity that cannot be produced makes the test *inapplicable*.
+
+**Where an identity acts** (D-0139). Every identity but `anonymous` acts on the target's origins
+only: that of the URL the target is registered by, that of the storage root its description
+names (section 4.1), and those the target's `origins` property lists. Most URLs a test uses are
+the server's own words (a `Location`, a `Link`, a service endpoint), and one that names another
+server must not send alice's token there. No request is sent to such a URL as an identity, nor
+with an `Authorization` of the definition's own, and the test is *cantTell*, naming the URL.
 
 ### 5.3 SubjectCredential
 
@@ -592,7 +603,8 @@ passes:
    type or, since 0.18.0, a media variable: `${media.lws}` expects `application/ld+json`, and a
    test about the profile parameter checks the `Content-Type` header with `otherHeaders`.
 3. **`location`.** `Location` must be present. Its value, resolved against the request
-   URL, is captured. With `cleanup: true` it is also registered for deletion (section 10).
+   URL, is captured. With `cleanup: true` it is also registered for deletion, if it can be a
+   new resource (section 10).
 4. **`linkHeaders`.** Parse every `Link` field line per RFC 8288 section 3:
    comma-separated link-values, quoted parameters, space-separated relation lists.
    Resolve targets against the request URL, and ignore values whose `anchor` does not
@@ -736,6 +748,14 @@ passes:
 - **At run end.** Do the same for `${run.root}`. If the server refuses recursive delete
   (it is a MAY), delete bottom-up by listing. Cleanup failures are logged with the URL
   left behind and never change an outcome (D-0027).
+- **Only what the run created** (D-0139). A `Location` can be a new resource only if it is on one
+  of the target's origins (section 5.2) and is neither the URL the request was sent to, nor the
+  URL the target is registered by, nor `${run.root}`, nor above one of them by its path. Paths
+  are compared with their escapes decoded and their dot segments resolved, and a query does not
+  tell two URLs apart unless the registered URL has one. Any other `Location` is not deleted. A
+  member of a listing is deleted only if it can be a new resource in the same sense and is in
+  the container by more than the listing: its path is below the container's, or its own
+  `rel="up"` link names the container. What is left is logged.
 - **Redaction.** Traces keep method, URL, status and headers. Strip `Authorization`,
   `Cookie`, `Set-Cookie`, `DPoP` and `Proxy-Authorization` values, and every
   `subject_token`, `access_token`, `refresh_token` and `id_token` in bodies, forms and

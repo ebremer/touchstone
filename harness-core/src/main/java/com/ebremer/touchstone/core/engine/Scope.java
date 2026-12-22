@@ -1,5 +1,6 @@
 package com.ebremer.touchstone.core.engine;
 
+import java.net.URI;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -171,10 +172,17 @@ final class Scope implements Templates.Resolver {
     }
 
     /**
-     * The Authorization header a request made as {@code identity} carries: empty for anonymous
-     * and on a target that does not enforce authentication (EXECUTION.md section 5.2).
+     * The Authorization header a request to {@code url} made as {@code identity} carries: empty for
+     * anonymous and on a target that does not enforce authentication (EXECUTION.md section 5.2).
+     * An identity acts only on the target's origins, so for any other URL the test cannot tell:
+     * its token is not sent there, and a request without one would be judged as if it had been.
      */
-    Map<String, String> authorization(String identity) {
+    Map<String, String> authorization(String identity, URI url) {
+        if (!run.reach().admits(url) && !run.credentials().isAnonymous(identity)) {
+            throw Unresolvable.cantTell(url + " is not on an origin of the target, so no request is sent there as "
+                    + identity + " (EXECUTION.md section 5.2); if it is part of the target, name its origin in the"
+                    + " target's " + Reach.ORIGINS + " property");
+        }
         Optional<String> token = tokens.get(identity);
         if (token == null) {
             token = run.credentials().accessToken(identity, this);

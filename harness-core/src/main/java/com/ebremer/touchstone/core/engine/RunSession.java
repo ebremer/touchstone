@@ -87,6 +87,7 @@ final class RunSession implements AutoCloseable {
     private final RunTracing tracing;
     private final RateLimits rateLimits;
     private final Credentials credentials;
+    private final Reach reach;
     private final ProvisioningAdapter adapter;
     private final Map<String, Lazy<?>> derived = new ConcurrentHashMap<>();
     private final Scope runScope;
@@ -106,6 +107,7 @@ final class RunSession implements AutoCloseable {
         this.http = new Http(Duration.ofSeconds(seconds), tracing);
         this.rateLimits = RateLimits.forTarget(target);
         this.adapter = ProvisioningAdapters.forTarget(target);
+        this.reach = new Reach(target);
         this.credentials = new Credentials(this);
         this.runScope = new Scope(this, null);
     }
@@ -127,12 +129,14 @@ final class RunSession implements AutoCloseable {
             s.fixtures = FixtureHost.startFor(s);
             if (target.baseUrl() == null) {
                 s.target = target.withBaseUrl(s.storageRoot());
+                s.reach.registered(s.target.baseUrl());
             }
             Created root = s.createContainer(s.target.baseUrl(), "touchstone-run-" + runId, s.runScope);
             if (root.uri() == null) {
                 throw new ProvisioningException("cannot create the run root: " + root.failure());
             }
             s.runRoot = root.uri();
+            s.reach.keep(s.runRoot);
             return s;
         } catch (Unresolvable e) {
             s.close();
@@ -157,6 +161,10 @@ final class RunSession implements AutoCloseable {
 
     RunTracing tracing() {
         return tracing;
+    }
+
+    Reach reach() {
+        return reach;
     }
 
     ProvisioningAdapter adapter() {
@@ -209,7 +217,7 @@ final class RunSession implements AutoCloseable {
         // Not standardised, and nothing depends on it: a hint that makes a run root
         // recognisable in the storage it was left in (D-0040).
         headers.add(Http.header("Slug", slug));
-        scope.authorization("alice").forEach((k, v) -> headers.add(Http.header(k, v)));
+        scope.authorization("alice", parent).forEach((k, v) -> headers.add(Http.header(k, v)));
         Req req = new Req("POST", parent, List.copyOf(headers), null, null);
         Resp resp;
         try {
@@ -222,7 +230,20 @@ final class RunSession implements AutoCloseable {
             return new Created(null, Http.trace(req, resp), "POST " + parent + " as alice answered "
                     + resp.status() + (location == null ? " without a Location" : "") + ", not 201");
         }
-        return new Created(parent.resolve(location), Http.trace(req, resp), null);
+        String where = "POST " + parent + " as alice answered 201 with Location " + location + ", ";
+        URI created;
+        try {
+            created = parent.resolve(location);
+        } catch (IllegalArgumentException e) {
+            return new Created(null, Http.trace(req, resp), where + "which is not a URL");
+        }
+        // The run works in what it created and deletes it at the end, so a Location that cannot be
+        // that ends it here; whatever the server did create stays where it is (D-0139).
+        String refusal = reach.refusal(created, parent);
+        if (refusal != null) {
+            return new Created(null, Http.trace(req, resp), where + "which cannot be the new container: " + refusal);
+        }
+        return new Created(created, Http.trace(req, resp), null);
     }
 
     /**
@@ -237,7 +258,7 @@ final class RunSession implements AutoCloseable {
             Resp resp = fetch("the storage description", get(storage, STORAGE_DESCRIPTION, Map.of()));
             if (resp.status() == 401) {
                 resp = fetch("the storage description",
-                        get(storage, STORAGE_DESCRIPTION, runScope.authorization("alice")));
+                        get(storage, STORAGE_DESCRIPTION, runScope.authorization("alice", storage)));
             }
             String root = endpoint(json("the storage description", resp, storage.toString()), "StorageRoot", storage);
             if (root == null) {
@@ -271,7 +292,7 @@ final class RunSession implements AutoCloseable {
                 throw Unresolvable.cantTell("${storage} is derived from ${test.container}, which is not bound");
             }
             URI uri = URI.create(container);
-            Resp resp = fetch("${storage}", get(uri, CONTAINER, scope.authorization("alice")));
+            Resp resp = fetch("${storage}", get(uri, CONTAINER, scope.authorization("alice", uri)));
             for (LinkValues.Link link : LinkValues.parse(resp.header("Link"), uri)) {
                 if (link.hasRel(LWS + "storage")) {
                     return link.target();
@@ -399,7 +420,7 @@ final class RunSession implements AutoCloseable {
         String storage = storage(scope);
         JsonNode description = derive("storage.description", () -> json("the storage description",
                 fetch("the storage description", get(URI.create(storage), STORAGE_DESCRIPTION,
-                        scope.authorization("alice"))), storage));
+                        scope.authorization("alice", URI.create(storage)))), storage));
         String endpoint = endpoint(description, type, URI.create(storage));
         if (endpoint == null) {
             throw Unresolvable.inapplicable("the storage description at " + storage + " advertises no " + type);
@@ -421,7 +442,7 @@ final class RunSession implements AutoCloseable {
         String storage = storage(scope);
         return derive("storage.description.advertised", () -> {
             Resp resp = fetch("the storage description", get(URI.create(storage), MediaTypes.STORAGE_DESCRIPTION,
-                    scope.authorization("alice")));
+                    scope.authorization("alice", URI.create(storage))));
             if (resp.status() != 200) {
                 return new AdvertisedDescription(storage, null,
                         "answered " + resp.status() + " to Accept: " + MediaTypes.STORAGE_DESCRIPTION);
@@ -638,10 +659,12 @@ final class RunSession implements AutoCloseable {
      * Deletes a container and everything in it (section 10): {@code Depth: infinity} with
      * {@code If-Match: current}, and, when the server refuses recursive delete (a MAY),
      * bottom-up by listing. Failures are logged with what was left behind, never thrown.
+     *
+     * @param container one the run created: {@link #createContainer} vouches for no other
      */
     void deleteContainer(URI container, Scope scope) {
         try {
-            Map<String, String> auth = scope.authorization("alice");
+            Map<String, String> auth = scope.authorization("alice", container);
             if (delete(container, auth, true)) {
                 return;
             }
@@ -659,7 +682,7 @@ final class RunSession implements AutoCloseable {
         try {
             List<Map.Entry<String, String>> headers = new ArrayList<>();
             auth.forEach((k, v) -> headers.add(Http.header(k, v)));
-            Resp head = send(new Req("HEAD", uri, List.copyOf(headers), null, null));
+            Resp head = head(uri, auth);
             if (head.status() == 404 || head.status() == 410) {
                 return true;
             }
@@ -675,6 +698,37 @@ final class RunSession implements AutoCloseable {
         } catch (IOException e) {
             return false;
         }
+    }
+
+    private Resp head(URI uri, Map<String, String> auth) throws IOException {
+        List<Map.Entry<String, String>> headers = new ArrayList<>();
+        auth.forEach((k, v) -> headers.add(Http.header(k, v)));
+        return send(new Req("HEAD", uri, List.copyOf(headers), null, null));
+    }
+
+    /**
+     * Why a member that {@code container} lists is not to be deleted with it, or null when it is
+     * (section 10). A listing is the server's word, and a wrong id in one could name anything. So
+     * the member must be something a run can have created, and must be in the container by more
+     * than the listing: its URL is below the container's, or, since a server may name its
+     * resources as it likes, its own {@code rel="up"} link names the container, as LWS Core has
+     * every resource but the root say.
+     */
+    private String leftAlone(URI member, URI container, Map<String, String> auth) {
+        String refusal = reach.refusal(member, container);
+        if (refusal != null || Reach.below(member, container)) {
+            return refusal;
+        }
+        try {
+            for (LinkValues.Link link : LinkValues.parse(head(member, auth).header("Link"), member)) {
+                if (link.hasRel("up") && Reach.same(URI.create(link.target()), container)) {
+                    return null;
+                }
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            return "whether it is in the container is unknown: " + e.getMessage();
+        }
+        return "its URL is not below the container's, and it has no rel=\"up\" link to the container";
     }
 
     private void deleteMembers(URI container, Map<String, String> auth, int depth) {
@@ -699,7 +753,19 @@ final class RunSession implements AutoCloseable {
             if (id == null) {
                 continue;
             }
-            URI member = container.resolve(id);
+            URI member;
+            String leftAlone;
+            try {
+                member = container.resolve(id);
+                leftAlone = leftAlone(member, container, auth);
+            } catch (IllegalArgumentException e) {
+                member = null;
+                leftAlone = "it is not a URL";
+            }
+            if (leftAlone != null) {
+                LOG.warn("run {}: {}, which {} lists, is left as it is: {}", runId, id, container, leftAlone);
+                continue;
+            }
             boolean isContainer = id.endsWith("/") || item.path("type").toString().contains("Container");
             if (isContainer && !delete(member, auth, true)) {
                 deleteMembers(member, auth, depth + 1);

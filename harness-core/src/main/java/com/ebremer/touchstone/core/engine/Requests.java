@@ -89,11 +89,17 @@ final class Requests {
         boolean ownAuthorization = false;
         for (JsonNode h : request.path("otherHeaders")) {
             String name = h.path("headerName").asText();
-            ownAuthorization |= name.equalsIgnoreCase("Authorization");
+            if (name.equalsIgnoreCase("Authorization")) {
+                ownAuthorization = true;
+                if (!scope.run().reach().admits(url)) {
+                    throw Unresolvable.cantTell(url + " is not on an origin of the target, so no credential is sent"
+                            + " there (EXECUTION.md section 5.2)");
+                }
+            }
             headers.add(Http.header(name, Templates.expand(h.path("headerValue").asText(), scope)));
         }
         if (!ownAuthorization) {
-            scope.authorization(identity).forEach((k, v) -> headers.add(Http.header(k, v)));
+            scope.authorization(identity, url).forEach((k, v) -> headers.add(Http.header(k, v)));
         }
         return new Req(method, url, List.copyOf(headers), body, bodyText);
     }
@@ -112,7 +118,7 @@ final class Requests {
     /** {@code ifMatch: current}: HEAD the URL as the same identity and send the ETag it returns, if any. */
     private static String currentEtag(URI url, String identity, Scope scope) {
         List<Map.Entry<String, String>> headers = new ArrayList<>();
-        scope.authorization(identity).forEach((k, v) -> headers.add(Http.header(k, v)));
+        scope.authorization(identity, url).forEach((k, v) -> headers.add(Http.header(k, v)));
         try {
             Resp head = scope.run().send(new Req("HEAD", url, List.copyOf(headers), null, null));
             return head.first("ETag");

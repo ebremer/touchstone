@@ -68,6 +68,7 @@ Tests never carry credentials. They name identities from
 | `didkey.jwk.<name>` | A P-256 private JWK. For `alice` or `bob`, the engine exchanges a CID-suite credential for that key's did:key subject for their token; for `didkey`, it pins the key the did:key-subject tests use. |
 | `fixtures.baseUrl`, `fixtures.bind` | With `ReachableFixtures`: the URL the server reaches the harness's fixture host at, and where the harness listens if that differs (`host:port`). |
 | `saml.idpKey`, `saml.idpCertificate` | With `SamlTrust`: the harness identity provider's RSA private JWK, and its PEM certificate if the server trusts it by certificate. |
+| `origins` | Further origins the server spans, such as `https://grants.example`, separated by spaces or commas. The harness sends alice's and bob's tokens, and deletes what it created, only on the origin of the `baseUrl` or `storage`, on that of the storage root the description names, and on these. |
 | `timeout` | Seconds before a request is abandoned. Default `30`. |
 | `parallelism` | How many tests run at once. Default `16`. |
 | `retryAfter.maxWait` | The longest `Retry-After`, in seconds, the harness waits for when a server answers 429 or 503. Default `30`. |
