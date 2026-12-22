@@ -36,6 +36,15 @@ class AdapterRegistryTest {
         assertThatThrownBy(() -> r.service("elsewhere")).hasMessageContaining("no service elsewhere");
     }
 
+    /** An adapter's environment may hold credentials, which the parser's own message would quote. */
+    @Test
+    void aRegistryThatDoesNotParseIsReportedByItsPlaceAlone(@TempDir Path tmp) throws IOException {
+        Path file = tmp.resolve("adapters.yaml");
+        Files.writeString(file, "clients:\n  mine:\n    environment: {KEY: \"SECRET}\n");
+        assertThatThrownBy(() -> AdapterRegistry.load(file)).hasMessageContaining("adapter registry").hasMessageContaining("line ")
+                .hasNoCause().message().doesNotContain("SECRET");
+    }
+
     @Test
     void aClientWithoutACommandIsRefused(@TempDir Path tmp) throws IOException {
         Path file = tmp.resolve("adapters.yaml");

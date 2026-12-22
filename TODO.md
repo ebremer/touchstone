@@ -144,9 +144,11 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 - [ ] **A DEL character (U+007F) in a body stops the PDF**, and with it the run's exit: `core/report/PdfReport.java`
   `wa()` keeps it, PDFBox refuses it, and `Reports.writeAll` throws. The CLI then exits 2 for a finished run, and the
   MCP server drops the run's result *(both read)*. Fix: drop it, and let no single report format fail the others.
-- [ ] **A registry that does not parse prints its secrets.** The YAML parser quotes the line, so an unclosed quote on
+- [x] **A registry that does not parse prints its secrets.** The YAML parser quotes the line, so an unclosed quote on
   a `token.alice` line puts the token in the MCP tool's error, and *(read)* in the CLI's stderr and the adapter
-  registry's (`core/exec/TargetRegistry.java:47`). Fix: report only the file, line and column.
+  registry's (`core/exec/TargetRegistry.java:47`). Fix: report only the file, line and column. → **Done** 2026-12-22
+  (`RegistryFile`, for both registries): the error names the file and the place, and neither the line nor the
+  exception that quotes it. `TargetRegistryTest`, `AdapterRegistryTest`.
 
 ### The MCP server
 
