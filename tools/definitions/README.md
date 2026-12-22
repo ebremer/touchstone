@@ -29,7 +29,7 @@ python check.py --write              # the same, but regenerate the generated fi
 | 7 | `export_dryrun.js` | The JSON-LD export loses nothing: each exported document gives the same canonical RDF as its YAML-LD source, minus the Touchstone-only terms. |
 | 8 | `../driver/gen_schema.py --check` | `driver/protocol.schema.json`, and harness-core's copy of it, are what the operation table of `driver/PROTOCOL.md` section 5 generates. |
 | 9 | `../driver/check_schema.js` | The driver protocol's schema compiles in strict mode, accepts the protocol's example lines and rejects the broken ones. |
-| 10 | `../driver/check_kits.py` | Every starter kit in `driver/kits/` has a README and names every operation of the protocol. |
+| 10 | `../driver/check_kits.py` | Every starter kit in `driver/kits/` has a README and declares every operation of the protocol, in its runner and in its interface. |
 
 The lint covers what the schema cannot:
 - unique names, and bound variables;
