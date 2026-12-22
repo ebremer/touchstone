@@ -5,7 +5,9 @@ import java.net.ServerSocket;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -22,6 +24,7 @@ import com.ebremer.touchstone.mcp.config.Targets;
 import com.ebremer.touchstone.mcp.config.TouchstoneProperties;
 import com.ebremer.touchstone.mcp.definitions.TestDefinitions;
 import com.ebremer.touchstone.mcp.dto.Dtos.RunStatusDto;
+import com.ebremer.touchstone.mcp.dto.Dtos.TraceDto;
 import com.ebremer.touchstone.mcp.tool.RunTools;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -147,6 +150,151 @@ class RunStoreTest {
         assertThatThrownBy(() -> store.startAsync(target("ref"), "core", all, RunStore.ProgressSink.NONE))
                 .hasMessageContaining("the server is stopping");
         assertThatThrownBy(() -> store.runOne(target("ref"), all.getFirst())).hasMessageContaining("the server is stopping");
+    }
+
+    @Test
+    void aCancelledRunCleansUpAndHasReportsThatSaySo() throws Exception {
+        RunStore store = store(work.resolve("runs"));
+        RunTools tools = new RunTools(targets, definitions, store);
+        CountDownLatch some = new CountDownLatch(1);
+        List<TestDefinition> all = definitions.select("core");
+        String runId = store.startAsync(slow(), "core", all, (done, total) -> some.countDown());
+        assertThat(some.await(60, TimeUnit.SECONDS)).isTrue();
+
+        assertThat(tools.cancelRun(runId).runId()).isEqualTo(runId);
+        RunStatusDto run = ended(tools, runId);
+
+        assertThat(run.status()).isEqualTo("COMPLETE");
+        assertThat(run.passed()).isPositive();
+        assertThat(run.cantTell()).isPositive();
+        assertThat(run.conformant()).isFalse();
+        assertThat(run.problem()).isEqualTo("the run was cancelled: " + run.cantTell() + " of its " + all.size()
+                + " tests had not ended, and are cantTell");
+        assertThat(server.residue()).isEmpty();
+        assertThat(tools.getReport(runId, null).content()).contains("the run was cancelled");
+        // A run that is over stays as it is, and one nobody started cannot be cancelled.
+        assertThat(tools.cancelRun(runId)).isEqualTo(run);
+        assertThatThrownBy(() -> tools.cancelRun("no-such-run")).hasMessageContaining("unknown run id");
+    }
+
+    @Test
+    void aFifthRunIsRefusedUntilOneOfTheFourHasEnded() throws Exception {
+        RunStore store = store(work.resolve("runs"));
+        RunTools tools = new RunTools(targets, definitions, store);
+        List<TestDefinition> one = definitions.select("getContainer");
+        List<CountDownLatch> holds = new ArrayList<>();
+        List<String> going = new ArrayList<>();
+        try {
+            for (int i = 0; i < 4; i++) {
+                CountDownLatch hold = new CountDownLatch(1);
+                holds.add(hold);
+                going.add(store.startAsync(target("ref"), "getContainer", one, (done, total) -> await(hold)));
+            }
+
+            for (var start : List.<org.assertj.core.api.ThrowableAssert.ThrowingCallable>of(
+                    () -> tools.startRun(null, null, "ref", "getContainer"), () -> tools.runOne("ref", "getContainer"))) {
+                assertThatThrownBy(start).hasMessageContaining("4 runs are going").hasMessageContaining("cancel_run")
+                        .hasMessageContaining(going.getFirst() + " against ref");
+            }
+
+            holds.getFirst().countDown();
+            assertThat(ended(tools, going.getFirst()).status()).isEqualTo("COMPLETE");
+            assertThat(eventually(() -> tools.runOne("ref", "getContainer")).outcome()).isEqualTo("passed");
+        } finally {
+            holds.forEach(CountDownLatch::countDown);
+        }
+        for (String runId : going) {
+            assertThat(ended(tools, runId).conformant()).isTrue();
+        }
+    }
+
+    /** The twenty latest stay in memory. An older one is read from its directory, or forgotten when it has none. */
+    @Test
+    void onlyTheLatestFinishedRunsAreHeldInMemory() throws Exception {
+        RunStore store = store(work.resolve("runs"));
+        RunTools tools = new RunTools(targets, definitions, store);
+        String failed = failedRun(tools);
+        String complete = tools.startRun(null, null, "ref", "getContainer").runId();
+        RunStatusDto before = ended(tools, complete);
+        RunJob held = store.get(complete).orElseThrow();
+        List<String> later = new ArrayList<>();
+        for (int i = 0; i < 18; i++) {
+            later.add(failedRun(tools));
+        }
+        assertThat(tools.getRun(failed).status()).isEqualTo("FAILED");
+        assertThat(store.get(complete)).containsSame(held);
+
+        failedRun(tools);
+        eventually(() -> {
+            assertThatThrownBy(() -> tools.getRun(failed)).hasMessageContaining("unknown run id");
+            return true;
+        });
+        failedRun(tools);
+        RunJob read = eventually(() -> {
+            RunJob job = store.get(complete).orElseThrow();
+            assertThat(job).isNotSameAs(held);
+            return job;
+        });
+
+        assertThat(read.status()).isEqualTo(RunStatus.COMPLETE);
+        assertThat(tools.getRun(complete).passed()).isEqualTo(before.passed()).isEqualTo(1);
+        assertThat(tools.getTrace(complete, "getContainer").steps()).isNotEmpty();
+        assertThat(later).allSatisfy(runId -> assertThat(tools.getRun(runId).status()).isEqualTo("FAILED"));
+    }
+
+    @Test
+    void anInapplicableTestSaysWhy() throws Exception {
+        RunTools tools = new RunTools(targets, definitions, store(work.resolve("runs")));
+        TraceDto one = tools.runOne("ref", "authz-server-metadata-well-known");
+        assertThat(one.outcome()).isEqualTo("inapplicable");
+        assertThat(one.reason()).contains("Authentication");
+        assertThat(one.steps()).isEmpty();
+
+        String runId = tools.startRun(null, null, "ref", "authz-server-metadata-well-known").runId();
+        ended(tools, runId);
+        assertThat(tools.getTrace(runId, "authz-server-metadata-well-known").reason()).isEqualTo(one.reason());
+        assertThat(tools.runOne("ref", "getContainer").reason()).isNull();
+    }
+
+    /** What quotes the server says that it does, and a page past the last is empty, however large its number. */
+    @Test
+    void failuresAndReportsSayThatTheyQuoteTheServer() throws Exception {
+        RunTools tools = new RunTools(targets, definitions, store(work.resolve("runs")));
+        String runId = tools.startRun(null, null, "ref", "getContainer").runId();
+        ended(tools, runId);
+
+        assertThat(tools.getFailures(runId, null, null).untrustedNote()).contains("untrusted input");
+        assertThat(tools.getReport(runId, "json").untrustedNote()).contains("untrusted input");
+        assertThat(tools.getFailures(runId, Integer.MAX_VALUE, Integer.MAX_VALUE).failures()).isEmpty();
+        assertThat(tools.getFailures(runId, 3, Integer.MAX_VALUE).failures()).isEmpty();
+    }
+
+    private static String failedRun(RunTools tools) throws Exception {
+        String runId = eventually(() -> tools.startRun(null, null, "gone", "getContainer").runId());
+        assertThat(ended(tools, runId).status()).isEqualTo("FAILED");
+        return runId;
+    }
+
+    private static void await(CountDownLatch hold) {
+        try {
+            hold.await(60, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** What {@code attempt} gives once it stops failing: a run says that it is over just before its place is free. */
+    private static <T> T eventually(Callable<T> attempt) throws Exception {
+        for (int i = 0; ; i++) {
+            try {
+                return attempt.call();
+            } catch (IllegalStateException | AssertionError e) {
+                if (i == 250) {
+                    throw e;
+                }
+                Thread.sleep(20);
+            }
+        }
     }
 
     /** One test at a time, so that a run of the core module is far from over when its first test is. */

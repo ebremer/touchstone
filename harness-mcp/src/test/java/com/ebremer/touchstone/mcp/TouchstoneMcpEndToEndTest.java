@@ -201,6 +201,7 @@ class TouchstoneMcpEndToEndTest {
 
             // page the failures — summaries only
             JsonNode failures = call(client, "get_failures", Map.of("runId", runId));
+            assertThat(failures.get("untrustedNote").asText()).contains("untrusted input");
             assertThat(failures.get("totalFailures").asInt()).isEqualTo(1);
             assertThat(failures.get("failures").get(0).get("testId").asText())
                     .isEqualTo("core/containers#getContainer");
@@ -231,6 +232,8 @@ class TouchstoneMcpEndToEndTest {
             ReadResourceResult earl = client.readResource(new ReadResourceRequest("report://" + runId + "/earl"));
             String earlText = ((TextResourceContents) earl.contents().get(0)).text();
             assertThat(earlText).contains("earl:Assertion").contains("earl:TestSubject");
+            // Its first line is a comment of the Turtle that says whose words these are.
+            assertThat(earlText.lines().findFirst().orElseThrow()).startsWith("# ").contains("untrusted input");
 
             // a run id names a run, and never a way to another directory
             Path outside = Files.createDirectory(work.resolve("outside"));
