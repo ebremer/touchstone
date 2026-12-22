@@ -5,8 +5,8 @@ import java.util.Map;
 
 /**
  * Tight structured summaries returned by the MCP tools (DESIGN.md paragraph 6: never dump
- * full reports into a response). SUT-derived content in traces is untrusted input to the
- * agent (paragraph 7.3) and is labelled as such.
+ * full reports into a response). What a server under test sent is untrusted input to the
+ * agent (paragraph 7.3), and an answer that carries any says so in its {@code untrustedNote}.
  */
 public final class Dtos {
 
@@ -48,7 +48,7 @@ public final class Dtos {
     /**
      * A run's status. {@code conformant} is the verdict of definitions/EXECUTION.md section 9:
      * no MUST test failed or ended cantTell. {@code problem} says why a FAILED run has no results, or
-     * which reports of a COMPLETE one are missing; null when nothing went wrong.
+     * that a COMPLETE one was cancelled, or which of its reports are missing; null when nothing went wrong.
      */
     public record RunStatusDto(
             String runId, String target, String selector, String status, String startedAt,
@@ -63,7 +63,7 @@ public final class Dtos {
 
     public record FailuresPage(
             String runId, int page, int pageSize, int totalFailures, int totalPages,
-            List<FailureSummary> failures) {
+            String untrustedNote, List<FailureSummary> failures) {
     }
 
     public record AssertionDetail(String description, boolean passed, String expected, String actual) {
@@ -79,8 +79,12 @@ public final class Dtos {
             String name, ExchangeDto exchange, List<AssertionDetail> assertions, String error) {
     }
 
+    /**
+     * One test's trace. {@code reason} is why it ended as it did where no step says so, as when it is
+     * inapplicable and has no steps; else null.
+     */
     public record TraceDto(
-            String runId, String testId, List<String> requirements, String outcome,
+            String runId, String testId, List<String> requirements, String outcome, String reason,
             String untrustedNote, List<StepTraceDto> steps) {
     }
 
@@ -101,7 +105,8 @@ public final class Dtos {
      * are always populated, so the caller can hand the file to whoever can open it.
      */
     public record ReportDto(
-            String runId, String format, String mediaType, String path, long bytes, String content) {
+            String runId, String format, String mediaType, String path, long bytes, String untrustedNote,
+            String content) {
     }
 
     /**

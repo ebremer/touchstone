@@ -243,7 +243,7 @@ and `--operation-timeout` (default `60`) is in seconds. It exits with `0` when e
 ## Exit codes
 
 Exit code `1` is always a verdict about what is under test: a server for `run`, a client for
-`drive`, an adapter for `driver check`. Exit code `2` always means there is no verdict. A CI job can therefore tell "the server does not conform" apart from
+`drive`, an adapter for `driver check`. Exit code `2` always means there is no verdict, and so does the code of a signal, such as `130` for Ctrl-C. A CI job can therefore tell "the server does not conform" apart from
 "the job is broken" by the exit code alone. Each command's `--help` lists its codes.
 
 | Code | `run` | `coverage` | `diff` | `drive` | `driver check` |
@@ -261,6 +261,12 @@ For `run`, the harness is misconfigured when:
 
 The run could not start on the target when the server is unreachable, or when it refused
 to create the run root.
+
+Ended by Ctrl-C or `SIGTERM`, `run` exits with `130` or `143` instead, which is no verdict either. It
+starts no more tests, deletes what it created on the target and writes the reports, in which each
+test that had not ended is `cantTell` because the run was stopped. That usually takes a few seconds,
+and `run` waits up to 20 s for it. Killed before that, as `docker stop` does after 10 s unless told
+otherwise, or with `SIGKILL`, it can leave a `touchstone-run-…` container on the target.
 
 In every case that exits with `2`, the reason is printed on standard error and no report
 bundle is written:

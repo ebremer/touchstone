@@ -29,6 +29,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
@@ -85,7 +87,9 @@ class DriverSelfTest {
         assertThat(report.withNotes().at("/rules/0/drive/status").asText()).isNotEmpty();
     }
 
+    /** The twins are driven side by side: each has a session and an adapter of its own, and mostly waits for them. */
     @ParameterizedTest
+    @Execution(ExecutionMode.CONCURRENT)
     @EnumSource(value = Flaw.class, names = "NONE", mode = EnumSource.Mode.EXCLUDE)
     void eachTwinFailsExactlyTheRulesAimedAtIt(Flaw flaw) throws Exception {
         Driver.Report report = Driver.drive(inProcess(flaw), service, RULES, Driver.Options.defaults().withoutPauses());

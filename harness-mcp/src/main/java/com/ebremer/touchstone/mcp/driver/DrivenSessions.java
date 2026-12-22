@@ -45,6 +45,8 @@ public class DrivenSessions implements DisposableBean {
         final String clientId;
         final SessionClient session;
         volatile DriveSession driving;
+        /** The latest drive of the whole session; guarded by this. */
+        private DriveJob job;
 
         Driven(String clientId, SessionClient session, DriveSession driving) {
             this.clientId = clientId;
@@ -63,6 +65,15 @@ public class DrivenSessions implements DisposableBean {
         /** The running client, or null once it was stopped. */
         public DriveSession driving() {
             return driving;
+        }
+
+        /** The running client, to be driven: a client can be stopped while a call is on its way to it. */
+        public DriveSession running() {
+            DriveSession d = driving;
+            if (d == null) {
+                throw new IllegalStateException("the client " + clientId + " was stopped in session " + session.id());
+            }
+            return d;
         }
     }
 
@@ -128,7 +139,7 @@ public class DrivenSessions implements DisposableBean {
     public ClientRules rules() {
         ClientRules r = rules;
         if (r == null) {
-            r = DefinitionLoader.loadClientRules(touchstone.definitions(), catalog.all());
+            r = DefinitionLoader.loadClientRules(touchstone.definitionsDir(), catalog.all());
             rules = r;
         }
         return r;
@@ -197,22 +208,43 @@ public class DrivenSessions implements DisposableBean {
         return known != null ? known.session : attach(registry(), session);
     }
 
-    /** Drives every rule in scope in the background; {@code progress} hears of each rule driven. */
+    /**
+     * Drives every rule in scope in the background; {@code progress} hears of each rule driven. A session
+     * has one such drive at a time, since two would drive the same rules in turns, and stopping its client
+     * ends it.
+     */
     public DriveJob startJob(Driven driven, List<RuleDefinition> selected, Consumer<DriveJob> progress) {
+        DriveSession driving = driven.running();
         DriveJob job = new DriveJob("drive-" + jobIds.incrementAndGet(), driven, selected.size());
+        synchronized (driven) {
+            if (driven.job != null && driven.job.status.equals("RUNNING")) {
+                throw new IllegalStateException(driven.job.id + " is still driving " + driven.clientId + " in session "
+                        + driven.session.id() + ": poll get_drive until it is not RUNNING, or end it with stop_driven_client");
+            }
+            driven.job = job;
+        }
         jobs.put(job.id, job);
         Thread.ofVirtual().name(job.id).start(() -> {
             try {
                 for (RuleDefinition rule : selected) {
-                    job.notes.add(driven.driving.drive(rule));
+                    DriveNote note = driving.drive(rule);
+                    job.notes.add(note);
                     progress.accept(job);
+                    if (driven.driving != driving
+                            && (note.status() != DriveNote.Status.COMPLETED || job.notes.size() < job.total)) {
+                        job.error = "the client was stopped";
+                        job.status = "STOPPED";
+                        return;
+                    }
                 }
                 job.status = "COMPLETE";
-            } catch (IOException | RuntimeException e) {
-                job.error = e.getMessage();
+            } catch (IOException | RuntimeException | Error e) {
+                // An Error too: a job nobody marks as failed is running for ever.
+                job.error = e.getMessage() == null ? e.toString() : e.getMessage();
                 job.status = "FAILED";
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+                job.error = "the drive was interrupted";
                 job.status = "FAILED";
             }
         });
@@ -223,7 +255,7 @@ public class DrivenSessions implements DisposableBean {
         return Optional.ofNullable(id == null ? null : jobs.get(id));
     }
 
-    /** Stops a driven client's adapters; its session stays readable by id. */
+    /** Stops a driven client's adapters, and with them a drive of its session; the session stays readable by id. */
     public Driven stop(String sessionId) {
         Driven d = find(sessionId).orElseThrow(() -> new IllegalArgumentException("this server drives no session " + sessionId));
         DriveSession driving = d.driving;

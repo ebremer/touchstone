@@ -7237,3 +7237,56 @@ stopping the MCP server left its runs' containers on their targets.
   written its reports 6 s after SIGTERM, on a busy machine, and the server exited after 31 s, since Spring gives open requests 30 s.
 
 The format stays 0.22.0: no definition changes. `ReportsTest`, `RunStopTest`, `RunStoreTest`, `TouchstoneMcpStdioTest`.
+
+### D-0150 — the CLI ends a run on Ctrl-C as the MCP server does, and that server refuses a directory that is not there (proposed)
+2026-12-22. What D-0148 and D-0149 had left to one of the two programs only.
+
+- **`touchstone run` told to exit** by Ctrl-C or SIGTERM ends its run early (EXECUTION.md 4.1), cleans up its target and writes its reports, for up to 20 s,
+  as D-0149 has it for the server. It exits with the signal's own code, 130 or 143, and not with the verdict's: such a run has not judged the server.
+- **A catalog or definitions directory that is set must be there** and hold something, or the MCP server does not start. A mistyped path gave it an empty catalog, and it
+  then ran the tests without checking the requirements they cite. The defaults are therefore no longer set in `application.yml`, where they looked like a choice.
+- **An unset one may still be missing.** The client-session tools need neither, and a client that starts the server over stdio chooses its working directory. The log says so.
+- **Definitions without a catalog** are refused too, set or not: section 2 of EXECUTION.md has them checked against it.
+
+The format stays 0.22.0. `RunCommandTest`, `StartupDirectoriesTest`.
+
+### D-0151 — an MCP client's runs are limited and can be cancelled; the reference server keeps a client's links and takes one request at a time (proposed)
+2026-12-22. From the same review (TODO.md).
+
+**The MCP server.**
+- **At most four runs go at once,** `run_one`'s included, and another is refused with the names of those going. Each run sends its target up to sixteen tests' traffic at a time, and
+  any number could be started. Four is a guess at what one agent needs; it is a constant, not a setting.
+- **The latest twenty finished runs stay in memory.** An older one is read from its bundle, as after a restart. One without a bundle, having failed or been unable to write it, is forgotten.
+- **`cancel_run`, a tool of ours.** DESIGN.md 6 does not list it, and 7.3 asks for few tools that change anything. This one only ends a run that `start_run` began, by the
+  early end of D-0149, so all it deletes is what that run made. It is marked not read-only and not destructive. A cancelled run is `COMPLETE`, its `problem` says that it was
+  cancelled, and it is not conformant, as any run that ended early.
+- **What quotes the server says so:** `get_failures` and `get_report` have the `untrustedNote` of a trace, and `report://` starts with it as a Turtle comment, since a client may
+  show an agent the text alone (DESIGN.md 7.3). That resource is therefore one line longer than `earl.ttl`.
+- **A driven session does one thing at a time.** Drives and operations take turns, a second background drive is refused, and stopping the client ends the drive as `STOPPED`.
+
+**The reference server.**
+- **A client's `Link` headers go into the linkset** on a create, and replace it on a PUT with `Prefer: set-linkset` (core 9.1 and 9.3); reads then carry them, as 9.2 asks of
+  every link of the linkset. The client's types are in it too, after LWS's own, which 8.1.2 allows. Before, the index alone knew of them.
+- **Left out** are links of the server's relations (`type` apart, as above), which 9.1 has a client not override, and a container's paging relations, which its reads carry as their
+  own. They are left out silently, as 9.1 asks for no refusal. A `describedby` link is one of them; the index still finds it, which `type-search-relations-not-enumerated` needs.
+- **The linkset is then the only source:** once a client writes it, a link it takes away is gone from the index too. It was not, when a header had given it.
+- **One request at a time,** under one lock, from the check of the token on. That makes conditional writes atomic, and reads as well, which 9.2 asks for. The session
+  service looked up an inbox's name on the thread that answered the request; it now does so on another, so a slow name server holds up nobody.
+
+The format stays 0.22.0. `RunStoreTest`, `DriverToolsTest`, `TouchstoneMcpEndToEndTest`, `RefLwsServerTest`, `LinkFieldTest`.
+
+### D-0152 — the reference server: which JSON a patch may change, what is no IRI, and one entity tag for each representation (proposed)
+2026-12-22. From the same review (TODO.md). Each was wrong by an RFC the core draft cites, or answered 500. No definition changes.
+
+- **JSON Patch applies by media type:** `application/json` or a `+json` type, whose content is one JSON text. Anything else is 415, which was the rule, but a `text/plain` body that
+  began with a number was patched. The resource keeps its media type; every patch made it `application/json`. An empty resource of a JSON type is still patched as `{}`.
+- **What is no IRI is passed over.** A type in Turtle content that `java.net.URI` refuses, such as `<http://example.org/%zz>`, names no type. The content is the client's and is stored
+  as it is, so a 400 would refuse data over an index the client may not use. The same goes for the target of a `Link`.
+- **Each representation has an entity tag of its own** (RFC 9110 section 8.8.1): a container as JSON-LD, plain JSON and Turtle, each page of each, and the storage description, which
+  shared one with the root's listing. A 304 compares the tag of what the request would get, and says `Vary` as the 200 does.
+- **`If-Match` on a write takes any of them** while the resource is unchanged. All say the same of its state, which is what the client wants to be sure of, and it may have read
+  any of them. That goes for a linkset read as `application/linkset` too, whose tag a `PATCH` refused.
+- **A listing's validators change with what it says.** A member's change gives its container a new `Last-Modified`, as it did an ETag; the container's own `modified` stays, since the
+  container was not modified. A member added, removed or moved changes that `modified`, which the grandparent lists, so the grandparent's validators change as well, and no further up.
+
+The format stays 0.22.0. `RefLwsServerTest`.

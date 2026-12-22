@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.locks.ReentrantLock;
 
 import com.ebremer.touchstone.core.definitions.DriveStep;
 import com.ebremer.touchstone.core.definitions.RuleDefinition;
@@ -25,12 +26,17 @@ import com.fasterxml.jackson.databind.node.TextNode;
  * open between calls, so that an agent can drive one rule, run one operation, start a task or arm
  * a fault, read the findings, and go on.
  *
+ * <p>One drive or operation runs at a time, and another waits its turn: a rule is judged by the traffic
+ * its drive causes, and one drive may configure the client anew. Closing waits for no turn, only for the
+ * operation that is under way.
+ *
  * <p>Opening it sets the client up as section 12's step 2 says: alice, with credentials the client
  * signs itself when it can, otherwise a token (D-0104), and the storage found through the client.
  */
 public final class DriveSession implements AutoCloseable {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String STOPPED = "the client was stopped";
 
     private final Adapter main;
     private final Adapter verifier;
@@ -44,8 +50,10 @@ public final class DriveSession implements AutoCloseable {
     private final Map<String, String> services = new LinkedHashMap<>();
     private final String root;
     private final DriveRunner runner;
+    private final ReentrantLock turn = new ReentrantLock(true);
     private boolean reconfigured;
-    private String broken;
+    private volatile String broken;
+    private volatile boolean closed;
 
     private DriveSession(Adapter main, Adapter verifier, Inbox inbox, SessionClient session, Driver.Options options,
             ObjectNode auth, String problem, JsonNode storage) {
@@ -147,6 +155,18 @@ public final class DriveSession implements AutoCloseable {
      * the session's deliveries.
      */
     public DriveNote drive(RuleDefinition rule) throws IOException, InterruptedException {
+        turn.lockInterruptibly();
+        try {
+            return driveInTurn(rule);
+        } finally {
+            turn.unlock();
+        }
+    }
+
+    private DriveNote driveInTurn(RuleDefinition rule) throws IOException, InterruptedException {
+        if (closed) {
+            return DriveNote.notStarted(rule.name(), STOPPED);
+        }
         if (problem != null) {
             return DriveNote.notStarted(rule.name(), "the client could not be set up: " + problem);
         }
@@ -202,7 +222,8 @@ public final class DriveSession implements AutoCloseable {
                     : DriveNote.stopped(rule.name(), 0, "a notification got no verdict: " + unverified);
         } catch (BrokenAdapterException e) {
             broken = e.getMessage();
-            return DriveNote.stopped(rule.name(), 0, e.getMessage());
+            // Closed under a drive, the adapter did as it was told, and broke nothing.
+            return DriveNote.stopped(rule.name(), 0, closed ? STOPPED : e.getMessage());
         }
     }
 
@@ -214,10 +235,14 @@ public final class DriveSession implements AutoCloseable {
         if (op.equals("shutdown")) {
             throw new IllegalArgumentException("shutdown is the driver's; close the driven session instead");
         }
-        if (broken != null) {
-            throw new BrokenAdapterException(broken);
-        }
+        turn.lock();
         try {
+            if (closed) {
+                throw new IllegalStateException(STOPPED);
+            }
+            if (broken != null) {
+                throw new BrokenAdapterException(broken);
+            }
             Reply r = main.connection().call(op, args, options.operationTimeout());
             if (op.equals("configure")) {
                 reconfigured = true;
@@ -226,11 +251,14 @@ public final class DriveSession implements AutoCloseable {
         } catch (BrokenAdapterException e) {
             broken = e.getMessage();
             throw e;
+        } finally {
+            turn.unlock();
         }
     }
 
     @Override
     public void close() {
+        closed = true;
         main.close();
         if (verifier != null) {
             verifier.close();

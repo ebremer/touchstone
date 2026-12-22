@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
@@ -16,6 +18,7 @@ import com.ebremer.touchstone.core.definitions.Definitions;
 import com.ebremer.touchstone.core.definitions.InvalidDefinitionsException;
 import com.ebremer.touchstone.core.definitions.TestDefinition;
 import com.ebremer.touchstone.core.engine.Engine;
+import com.ebremer.touchstone.core.engine.RunStop;
 import com.ebremer.touchstone.core.engine.RunTracing;
 import com.ebremer.touchstone.core.exec.ProvisioningException;
 import com.ebremer.touchstone.core.exec.Target;
@@ -39,7 +42,8 @@ import picocli.CommandLine.Spec;
         exitCodeList = {
                 "0:conformant: no MUST test failed or ended cantTell (SHOULD and MAY failures are advisory)",
                 "1:not conformant: a MUST test failed or ended cantTell",
-                "2:no verdict: the harness is misconfigured, or could not run against the target"})
+                "2:no verdict: the harness is misconfigured, or could not run against the target",
+                "130:no verdict: ended by Ctrl-C, after cleaning up the target (143: by SIGTERM)"})
 final class RunCommand implements Callable<Integer> {
 
     @Option(
@@ -163,8 +167,11 @@ final class RunCommand implements Callable<Integer> {
                     + " give --otlp-endpoint or OTEL_EXPORTER_OTLP_ENDPOINT");
             return TouchstoneCli.HARNESS_ERROR;
         }
-        try (TraceExport export = traces) {
-            int exit = run(target, catalog, definitions, selected, export == null ? RunTracing.NONE : export.tracing());
+        String runId = UUID.randomUUID().toString().substring(0, 8);
+        // The guard is closed last, so an exit waits for the reports and for the traces.
+        try (ExitGuard guard = new ExitGuard(runId, targetId, err); TraceExport export = traces) {
+            int exit = run(target, catalog, definitions, selected, runId,
+                    export == null ? RunTracing.NONE : export.tracing(), guard.stop());
             if (export != null) {
                 TraceExport.Summary sent = export.finish();
                 (sent.complete() ? out : err).println(sent.text());
@@ -174,12 +181,13 @@ final class RunCommand implements Callable<Integer> {
     }
 
     private int run(Target target, List<Requirement> catalog, Definitions definitions, List<TestDefinition> selected,
-                    RunTracing tracing) throws IOException {
+                    String runId, RunTracing tracing, RunStop stop) throws IOException {
         PrintWriter out = spec.commandLine().getOut();
         PrintWriter err = spec.commandLine().getErr();
         RunResult run;
         try {
-            run = Engine.run(target, definitions, selected, Engine.ProgressListener.NONE, tracing);
+            run = Engine.run(target, definitions, selected, runId, Instant.now().toString(), Engine.ProgressListener.NONE,
+                    tracing, stop);
         } catch (ProvisioningException e) {
             // The run never started: the target is unreachable, or it refused to create the run
             // root, typically with 401 because no credential for alice is configured. No test

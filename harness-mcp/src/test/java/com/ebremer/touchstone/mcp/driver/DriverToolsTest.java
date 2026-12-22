@@ -42,6 +42,7 @@ class DriverToolsTest {
 
     @TempDir
     static Path work;
+    private static TouchstoneProperties touchstone;
     private static ClientLab lab;
     private static URI service;
     private static DrivenSessions sessions;
@@ -59,7 +60,7 @@ class DriverToolsTest {
         Files.writeString(registry, "services:\n  here: " + service + "\nclients:\n  ref:\n    command: ["
                 + List.of(java, "-cp", System.getProperty("java.class.path").replace("\\", "/"), RefAdapter.class.getName())
                         .stream().map(s -> "\"" + s + "\"").collect(Collectors.joining(", ")) + "]\n");
-        TouchstoneProperties touchstone = new TouchstoneProperties(Path.of("..", "catalog"), Path.of("..", "definitions"),
+        touchstone = new TouchstoneProperties(Path.of("..", "catalog"), Path.of("..", "definitions"),
                 Path.of("..", "targets.yaml"), work.resolve("runs"));
         sessions = new DrivenSessions(new DriverProperties(registry, work.resolve("logs"), Duration.ofSeconds(60), null,
                 null, null), touchstone, new Catalog(touchstone));
@@ -131,6 +132,48 @@ class DriverToolsTest {
         assertThat(now.driven()).isEqualTo(2);
         assertThat(now.unfinished()).isEmpty();
         assertThat(now.verdict()).startsWith("no MUST failure");
+    }
+
+    /** In sessions of its own, which the other tests do not see. */
+    @Test
+    void aSessionHasOneDriveAtATimeAndStoppingItsClientEndsIt() throws Exception {
+        DrivenSessions own = new DrivenSessions(new DriverProperties(work.resolve("adapters.yaml"), work.resolve("logs-own"),
+                Duration.ofSeconds(60), null, null, null), touchstone, new Catalog(touchstone));
+        DriverTools driving = new DriverTools(own);
+        try {
+            DriverTools.DriveStatus started = driving.driveClient(null, null, "ref", null, List.of("core"), null);
+            assertThat(started.total()).isGreaterThan(10);
+            String session = started.session();
+            assertThat(until(driving, started.driveId(), now -> now.driven() > 0).status()).isEqualTo("RUNNING");
+
+            assertThatThrownBy(() -> driving.driveClient(null, null, "ref", session, List.of("core"), null))
+                    .hasMessageContaining(started.driveId() + " is still driving ref").hasMessageContaining("stop_driven_client");
+            assertThat(driving.stopDrivenClient(session).running()).isFalse();
+
+            DriverTools.DriveStatus over = until(driving, started.driveId(), now -> !now.status().equals("RUNNING"));
+            assertThat(over.status()).isEqualTo("STOPPED");
+            assertThat(over.error()).isEqualTo("the client was stopped");
+            assertThat(over.driven()).isLessThan(over.total());
+
+            // The session takes its client again, and drives on.
+            DriverTools.DriveStatus again = driving.driveClient(null, null, "ref", session, List.of("core"),
+                    List.of("client-page-urls-issued"));
+            assertThat(again.session()).isEqualTo(session);
+            assertThat(until(driving, again.driveId(), now -> !now.status().equals("RUNNING")).status()).isEqualTo("COMPLETE");
+        } finally {
+            own.destroy();
+        }
+    }
+
+    private static DriverTools.DriveStatus until(DriverTools driving, String driveId,
+            java.util.function.Predicate<DriverTools.DriveStatus> so) throws Exception {
+        DriverTools.DriveStatus now = driving.getDrive(driveId);
+        for (int i = 0; i < 3000 && !so.test(now); i++) {
+            Thread.sleep(10);
+            now = driving.getDrive(driveId);
+        }
+        assertThat(now).matches(so);
+        return now;
     }
 
     @Test

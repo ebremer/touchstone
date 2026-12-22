@@ -101,8 +101,8 @@ public class DriverTools {
     @McpTool(name = "drive_client",
             description = "Drive a registered client through every client rule's drive in a session, in the background: "
                     + "a new session marked driven unless one is named. Returns a drive id at once; get_drive reports "
-                    + "progress, and get_client_findings reads the findings by the session's id. Starts the client's "
-                    + "registered adapter on this machine.",
+                    + "progress, and get_client_findings reads the findings by the session's id. A session has one "
+                    + "such drive at a time. Starts the client's registered adapter on this machine.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false,
                     idempotentHint = false, openWorldHint = true))
     public DriveStatus driveClient(
@@ -126,8 +126,9 @@ public class DriverTools {
     }
 
     @McpTool(name = "get_drive",
-            description = "A background drive as it stands: how many rules it has driven, a count of the drives' notes, "
-                    + "each drive that stopped or never started and why, and the session's verdict.",
+            description = "A background drive as it stands: its status (RUNNING, COMPLETE, STOPPED with its client, or "
+                    + "FAILED), how many rules it has driven, a count of the drives' notes, each drive that stopped or "
+                    + "never started and why, and the session's verdict.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
                     idempotentHint = true, openWorldHint = true))
     public DriveStatus getDrive(@McpToolParam(description = "the drive id from drive_client") String driveId) {
@@ -146,7 +147,7 @@ public class DriverTools {
             throws IOException, InterruptedException {
         RuleDefinition definition = sessions.rule(rule);
         Driven driven = sessions.forClient(clientId, session, null);
-        DriveNote note = driven.driving().drive(definition);
+        DriveNote note = driven.running().drive(definition);
         JsonNode r = ruleResult(driven.session(), rule);
         return new RuleDriven(driven.session().id(), rule, note, r.path("outcome").asText(), r.path("trials").asLong(),
                 r.path("failed").asLong(), r.path("evidence").isObject() ? JSON.convertValue(r.get("evidence"), MAP) : null,
@@ -166,7 +167,7 @@ public class DriverTools {
             @McpToolParam(required = false, description = SESSION_PARAM) String session)
             throws IOException, InterruptedException {
         Driven driven = sessions.forClient(clientId, session, null);
-        DriveSession driving = driven.driving();
+        DriveSession driving = driven.running();
         if (driving.setUpProblem() != null) {
             throw new IllegalStateException("the client could not be set up: " + driving.setUpProblem());
         }
@@ -210,7 +211,8 @@ public class DriverTools {
     }
 
     @McpTool(name = "stop_driven_client",
-            description = "Stop the adapters of a client this server drives. Its session stays readable by id.",
+            description = "Stop the adapters of a client this server drives, which ends a background drive of its "
+                    + "session. The session stays readable by id.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
     public DrivenSession stopDrivenClient(@McpToolParam(description = "the session's id") String session) {
