@@ -47,13 +47,14 @@ public final class Dtos {
 
     /**
      * A run's status. {@code conformant} is the verdict of definitions/EXECUTION.md section 9:
-     * no MUST test failed or ended cantTell.
+     * no MUST test failed or ended cantTell. {@code problem} says why a FAILED run has no results, or
+     * which reports of a COMPLETE one are missing; null when nothing went wrong.
      */
     public record RunStatusDto(
             String runId, String target, String selector, String status, String startedAt,
             int completed, int total,
             long passed, long failed, long cantTell, long inapplicable,
-            boolean conformant, List<LevelCounts> byLevel) {
+            boolean conformant, List<LevelCounts> byLevel, String problem) {
     }
 
     public record FailureSummary(String testId, String level, String outcome, List<String> requirements,

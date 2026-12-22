@@ -99,7 +99,7 @@ Argument names are exactly as listed. Arguments in *italics* are optional.
 | `list_tests` | *`requirement`*, *`module`*, *`level`*, *`trait`* | Lists test metadata: id, label, level, type, manifest, requirements, the capabilities it `requires`, and traits. `module` takes the same selectors as `start_run`. |
 | `coverage` | *`module`* | Returns the requirements-by-tests coverage matrix per spec module and level, over the requirements a server run answers for; `notCounted` says how many bind only other roles. |
 | `start_run` | `targetId`, *`module`* | Starts a run in the background and returns its `runId` at once. `module` selects `all` (the default), a module (`core`, `auth`, `index`, `notifications`), a manifest (`core/containers`) or one test. |
-| `get_run` | `runId` | Returns status and progress, totals (passed, failed, cantTell, inapplicable), counts by test level, and the conformance verdict. |
+| `get_run` | `runId` | Returns the status (`RUNNING`, `COMPLETE` or `FAILED`) and progress, totals (passed, failed, cantTell, inapplicable), counts by test level, and the conformance verdict. `problem` says why a `FAILED` run has no results, or which reports of a `COMPLETE` one could not be written. |
 | `get_failures` | `runId`, *`page`*, *`pageSize`* | Returns paged summaries of the tests that failed or ended cantTell, MUST tests first: the test, its level and outcome, its requirements, the failing step and the reason. Pages hold 20 by default. |
 | `get_trace` | `runId`, `testId` | Returns one test's steps with the redacted HTTP exchange and each expectation's expected and actual values. `testId` is an id such as `core/containers#getContainer`, or a test's name. |
 | `run_one` | `targetId`, `testId` | Runs one test synchronously in a run of its own and returns its full trace. This is for the fix-and-verify loop. |
@@ -120,7 +120,14 @@ variable `TOUCHSTONE_CLIENTS_SESSION`) instead, and the tools read that session 
 
 Tools that take a target accept only a registered **id**. Runs are kept in memory and
 persisted under `runs/`, so `get_run`, `get_report` and `diff_runs` also work on runs
-from before a restart.
+from before a restart. A failed run leaves nothing there.
+
+When the server is stopped, with Ctrl-C, `SIGTERM` or by the client that started it, its runs
+end early. They start no more tests, delete what they created on their targets, and write their
+reports, in which each test that had not ended is `cantTell` because the server was stopped. That
+usually takes a few seconds, and the server waits up to 20 s for it. Over HTTP the server itself
+may exit later, since it also gives connected clients up to 30 s. Killed with `SIGKILL`, it can do
+none of this, and a `touchstone-run-…` container stays on the target.
 
 Every tool carries MCP annotations that tell a client whether to ask before calling it:
 - **`start_run` and `run_one`** are marked not read-only, destructive and open-world.
@@ -181,7 +188,8 @@ an operation may delete what it names.
 1. `coverage` or `list_requirements` gives an overview of what is tested.
 2. `start_run` with `targetId: ref` returns a `runId`. Give a `module` such as
    `core/containers` to run part of the suite.
-3. Poll `get_run` until `status` is `COMPLETE`. `start_run` sends one progress
+3. Poll `get_run` until `status` is no longer `RUNNING`. If it is `FAILED`, `problem` says
+   why, and there are no results to read. `start_run` sends one progress
    notification straight away, and sends later ones on a best-effort basis. Polling
    `get_run` is the reliable way to watch a run.
 4. `get_failures` pages through what failed, MUST tests first; `conformant` in `get_run`

@@ -28,7 +28,8 @@ public class McpPrompts {
         String text = """
                 Triage conformance run %s.
                 1. Call get_run("%s") for the pass/fail/skip counts by requirement level. \
-                MUST-level failures decide non-conformance; SHOULD/MAY are advisory.
+                MUST-level failures decide non-conformance; SHOULD/MAY are advisory. \
+                If its status is FAILED there are no results to triage: report its problem and stop.
                 2. Call get_failures("%s") to page the failed tests.
                 3. For each failure, call get_requirement(iri) to read the spec clause, then \
                 get_trace("%s", test_id) for the redacted request/response and expected-vs-actual.

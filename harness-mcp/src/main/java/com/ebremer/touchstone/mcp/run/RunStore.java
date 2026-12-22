@@ -2,22 +2,31 @@ package com.ebremer.touchstone.mcp.run;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import com.ebremer.touchstone.core.catalog.Requirement;
 import com.ebremer.touchstone.core.definitions.TestDefinition;
 import com.ebremer.touchstone.core.engine.Engine;
+import com.ebremer.touchstone.core.engine.RunStop;
+import com.ebremer.touchstone.core.engine.RunTracing;
 import com.ebremer.touchstone.core.exec.Target;
 import com.ebremer.touchstone.core.report.Reports;
 import com.ebremer.touchstone.core.report.RunDirs;
 import com.ebremer.touchstone.core.report.RunRecords;
+import com.ebremer.touchstone.core.results.Redaction;
 import com.ebremer.touchstone.core.results.RunResult;
+import com.ebremer.touchstone.core.results.TestResult;
 import com.ebremer.touchstone.mcp.config.TouchstoneProperties;
 import com.ebremer.touchstone.mcp.definitions.TestDefinitions;
 import org.slf4j.Logger;
@@ -28,8 +37,11 @@ import org.slf4j.LoggerFactory;
  * job runs on a virtual-thread executor, progress streams out). Results are held in
  * memory and persisted under {@code runs/<id>/} so they survive and can be diffed later.
  * Single instance, node-local — the design's stated deployment (paragraph 6).
+ *
+ * <p>When the server stops, the runs that are going end early and delete what they created on
+ * their targets (D-0149): {@link #stop} tells them, and {@link #close} waits for them.
  */
-public final class RunStore {
+public final class RunStore implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(RunStore.class);
 
@@ -42,11 +54,25 @@ public final class RunStore {
         };
     }
 
+    /**
+     * How long the runs get to clean up once the server is told to stop. Whoever stopped it may wait
+     * less and kill it: 10 s for Docker, 90 s for systemd.
+     */
+    private static final Duration STOP_WAIT = Duration.ofSeconds(20);
+
+    /** A run under way, of start_run or run_one: how to end it, and when it has ended. */
+    private record Running(String runId, String targetId, RunStop stop, CountDownLatch ended) {
+    }
+
     private final TouchstoneProperties props;
     private final List<Requirement> catalog;
     private final TestDefinitions definitions;
     private final ExecutorService executor;
     private final ConcurrentMap<String, RunJob> jobs = new ConcurrentHashMap<>();
+    /** These three are guarded by this. */
+    private final Set<Running> running = new HashSet<>();
+    private long stoppedAt;
+    private boolean stopping;
 
     public RunStore(TouchstoneProperties props, List<Requirement> catalog, TestDefinitions definitions,
                     ExecutorService executor) {
@@ -61,6 +87,7 @@ public final class RunStore {
         String runId = UUID.randomUUID().toString().substring(0, 8);
         String startedAt = Instant.now().toString();
         RunJob job = new RunJob(runId, target.id(), selector, startedAt, tests.size());
+        Running run = begin(runId, target);
         jobs.put(runId, job);
 
         executor.submit(() -> {
@@ -73,15 +100,103 @@ public final class RunStore {
                     } catch (RuntimeException e) {
                         log.debug("progress notification failed (client may have detached): {}", e.toString());
                     }
-                });
-                Reports.writeAll(result, catalog, props.runs());
-                job.complete(result);
-            } catch (RuntimeException e) {
+                }, RunTracing.NONE, run.stop());
+                job.complete(result, writeReports(result));
+            } catch (RuntimeException | Error e) {
+                // An Error too: a job nobody marks as failed is running for ever.
                 log.warn("run {} failed", runId, e);
-                job.fail(e.getMessage() == null ? e.toString() : e.getMessage());
+                job.fail(why(e));
+            } finally {
+                end(run);
             }
         });
         return runId;
+    }
+
+    /** One test in a run of its own, on the caller's time, and stopped with the server like any run. */
+    public TestResult runOne(Target target, TestDefinition test) {
+        Running run = begin("run_one " + test.id(), target);
+        try {
+            return Engine.runOne(target, definitions.definitions(), test, run.stop());
+        } finally {
+            end(run);
+        }
+    }
+
+    /** The run is over and has its results, so what became of its reports is only said beside them. */
+    private String writeReports(RunResult result) {
+        try {
+            return Reports.writeAll(result, catalog, props.runs()).problem();
+        } catch (RuntimeException | Error e) {
+            log.warn("run {}: no reports", result.runId(), e);
+            return "no report could be written: " + why(e);
+        }
+    }
+
+    /** What went wrong, with its causes. A server's own words can be in it, so credentials are taken out as in a trace. */
+    private static String why(Throwable e) {
+        StringBuilder out = new StringBuilder(e.getMessage() == null ? e.toString() : e.getMessage());
+        for (Throwable cause = e.getCause(); cause != null; cause = cause.getCause()) {
+            if (out.indexOf(cause.toString()) < 0) {
+                out.append(": ").append(cause);
+            }
+        }
+        return Redaction.redactText(out.toString());
+    }
+
+    // ---- stopping ----
+
+    private synchronized Running begin(String runId, Target target) {
+        if (stopping) {
+            throw new IllegalStateException("the server is stopping, so no run can start");
+        }
+        Running run = new Running(runId, target.id(), new RunStop(), new CountDownLatch(1));
+        running.add(run);
+        return run;
+    }
+
+    private synchronized void end(Running run) {
+        running.remove(run);
+        run.ended().countDown();
+    }
+
+    /** Tells every run to end and clean up, and lets no other start. Returns at once. */
+    public void stop() {
+        List<Running> going;
+        synchronized (this) {
+            if (stopping) {
+                return;
+            }
+            stopping = true;
+            stoppedAt = System.nanoTime();
+            going = List.copyOf(running);
+        }
+        for (Running run : going) {
+            log.info("the server is stopping: ending run {} against {}", run.runId(), run.targetId());
+            run.stop().request("the server was stopped");
+        }
+    }
+
+    /** Waits until the runs have cleaned up and written their reports, up to {@link #STOP_WAIT} after {@link #stop}. */
+    @Override
+    public void close() {
+        stop();
+        List<Running> going;
+        long deadline;
+        synchronized (this) {
+            going = List.copyOf(running);
+            deadline = stoppedAt + STOP_WAIT.toNanos();
+        }
+        try {
+            for (Running run : going) {
+                if (!run.ended().await(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)) {
+                    log.warn("run {} had not ended {} s after it was told to: it may have left touchstone-run-* on target {}",
+                            run.runId(), STOP_WAIT.toSeconds(), run.targetId());
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** A tracked job, or one reconstructed from a persisted run record. */

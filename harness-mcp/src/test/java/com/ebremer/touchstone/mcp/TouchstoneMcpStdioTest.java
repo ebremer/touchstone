@@ -22,6 +22,11 @@ import com.ebremer.touchstone.clients.ClientLab;
 import com.ebremer.touchstone.clients.ClientLabConfig;
 import com.ebremer.touchstone.core.catalog.CatalogRepository;
 import com.ebremer.touchstone.core.definitions.DefinitionLoader;
+import com.ebremer.touchstone.core.report.RunDirs;
+import com.ebremer.touchstone.core.report.RunRecords;
+import com.ebremer.touchstone.core.results.Outcome;
+import com.ebremer.touchstone.core.results.RunResult;
+import com.ebremer.touchstone.fixtures.ReferenceScenario;
 import com.ebremer.touchstone.fixtures.client.RefAdapter;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -194,6 +199,63 @@ class TouchstoneMcpStdioTest {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * A client stops a stdio server with SIGTERM, and kills it when it takes too long. Its runs end, delete
+     * what they made on the target, and leave their reports (D-0149).
+     */
+    @Test
+    void aServerThatIsStoppedEndsItsRunsAndCleansUpTheirTargets() throws Exception {
+        Path stderr = work.resolve("stderr-stopped.txt");
+        try (ReferenceScenario sut = ReferenceScenario.start(ReferenceScenario.Kind.SECURED)) {
+            StringBuilder targets = new StringBuilder("targets:\n  ref:\n    baseUrl: " + sut.storageBaseUri()
+                    + "\n    adapter: env\n    capabilities: [" + String.join(", ", sut.capabilities()) + "]\n    properties:\n"
+                    // Two at a time, so the run is far from over when the server is stopped.
+                    + "      parallelism: '2'\n");
+            sut.properties().forEach((k, v) -> targets.append("      ").append(k).append(": '").append(v).append("'\n"));
+            Files.writeString(work.resolve("targets.yaml"), targets);
+            Process process = new ProcessBuilder(
+                    Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                    "-cp", System.getProperty("java.class.path"),
+                    TouchstoneMcpApplication.class.getName(),
+                    "--spring.profiles.active=stdio",
+                    "--touchstone.catalog=" + Path.of("..", "catalog").toAbsolutePath(),
+                    "--touchstone.definitions=" + Path.of("..", "definitions").toAbsolutePath(),
+                    "--touchstone.targets=" + work.resolve("targets.yaml"),
+                    "--touchstone.runs=" + work.resolve("runs"),
+                    "--logging.file.name=" + work.resolve("touchstone-mcp-stopped.log"))
+                    .redirectError(stderr.toFile()).start();
+            String runId;
+            try (BufferedWriter in = process.outputWriter(StandardCharsets.UTF_8);
+                 BufferedReader out = process.inputReader(StandardCharsets.UTF_8)) {
+                send(in, Map.of("jsonrpc", "2.0", "id", 1, "method", "initialize", "params", Map.of(
+                        "protocolVersion", "2025-06-18", "capabilities", Map.of(),
+                        "clientInfo", Map.of("name", "stdio-stop-test", "version", "0"))));
+                assertThat(replyTo(1, out, stderr).path("id").asInt()).isEqualTo(1);
+                send(in, Map.of("jsonrpc", "2.0", "method", "notifications/initialized"));
+                runId = call(in, out, stderr, 2, "start_run", Map.of("targetId", "ref")).path("runId").asText();
+                JsonNode run;
+                int id = 3;
+                do {
+                    Thread.sleep(50);
+                    run = call(in, out, stderr, id++, "get_run", Map.of("runId", runId));
+                } while (run.path("completed").asInt() < 5);
+                assertThat(run.path("status").asText()).isEqualTo("RUNNING");
+                assertThat(sut.storage().residue()).as("the run is at work on the target").isNotEmpty();
+
+                process.destroy();
+                assertThat(process.waitFor(30, TimeUnit.SECONDS)).as("the server exits").isTrue();
+            } finally {
+                process.destroyForcibly();
+            }
+            assertThat(sut.storage().residue()).as("what the run left on the target").isEmpty();
+            RunResult stopped = RunRecords.load(RunDirs.locate(work.resolve("runs"), runId).orElseThrow());
+            assertThat(stopped.count(Outcome.PASSED)).isPositive();
+            assertThat(stopped.count(Outcome.FAILED)).isZero();
+            assertThat(stopped.results()).filteredOn(t -> t.outcome() == Outcome.CANT_TELL).isNotEmpty()
+                    .allSatisfy(t -> assertThat(t.reason()).contains("the server was stopped"));
         }
     }
 
