@@ -3,6 +3,7 @@ package com.ebremer.touchstone.cli;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -128,10 +129,11 @@ final class DriveCommand implements Callable<Integer> {
 
     private static void write(Path dir, Driver.Report report) throws IOException {
         Files.createDirectories(dir);
-        Files.writeString(dir.resolve("results.json"), new ObjectMapper().writerWithDefaultPrettyPrinter()
-                .writeValueAsString(report.withNotes()));
-        Files.writeString(dir.resolve("earl.ttl"), report.earl());
-        Files.writeString(dir.resolve("junit.xml"), report.junit());
+        // Not Files.writeString: it throws on half of a surrogate pair, which a client's JSON can escape on its own.
+        // Written to a file, as run.json is, Jackson escapes it again.
+        new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(dir.resolve("results.json").toFile(), report.withNotes());
+        Files.write(dir.resolve("earl.ttl"), report.earl().getBytes(StandardCharsets.UTF_8));
+        Files.write(dir.resolve("junit.xml"), report.junit().getBytes(StandardCharsets.UTF_8));
     }
 
     private void print(PrintWriter out, Driver.Report report, Path dir) {
