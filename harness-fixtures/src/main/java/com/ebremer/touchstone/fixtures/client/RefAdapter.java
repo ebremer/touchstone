@@ -338,7 +338,7 @@ public final class RefAdapter {
         out.put("notModified", false);
         String type = r.header("Content-Type");
         if (type == null || !textual(type)) {
-            out.putObject("body").put("base64", Base64.getEncoder().encodeToString(r.body().getBytes(StandardCharsets.UTF_8)));
+            out.putObject("body").put("base64", Base64.getEncoder().encodeToString(r.bytes()));
         } else {
             out.putObject("body").put("text", r.body());
         }
@@ -659,16 +659,21 @@ public final class RefAdapter {
         ObjectNode out = json.createObjectNode();
         out.put("storage", id.contains("#") ? id.substring(0, id.indexOf('#')) : id);
         out.put("keyid", id);
+        // The envelope's activity: one, or an array of those the storage sent together.
         ArrayNode activities = out.putArray("activities");
-        JsonNode note = json.readTree(body);
-        if (note != null && note.has("type") && note.has("object")) {
-            ObjectNode activity = activities.addObject();
-            if (note.hasNonNull("id")) {
-                activity.put("id", note.path("id").asText());
+        JsonNode sent = json.readTree(body).path("activity");
+        for (JsonNode a : sent.isArray() ? sent : List.of(sent)) {
+            JsonNode object = a.path("object");
+            String about = object.isObject() ? object.path("id").asText(null) : object.asText(null);
+            if (about == null) {
+                continue; // about no resource, which the protocol cannot report
             }
-            activity.set("types", strings(note.path("type")));
-            JsonNode object = note.path("object");
-            activity.put("object", object.isObject() ? object.path("id").asText() : object.asText());
+            ObjectNode activity = activities.addObject();
+            if (a.hasNonNull("id")) {
+                activity.put("id", a.path("id").asText());
+            }
+            activity.set("types", strings(a.path("type")));
+            activity.put("object", about);
             activity.set("objectTypes", strings(object.path("type")));
         }
         return out;
