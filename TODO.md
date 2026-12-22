@@ -26,6 +26,256 @@ python check_drift.py --spec /tmp/WD-lws10-core-20260821.html ../../catalog/lws1
 
 ---
 
+## 2026-12-22 — a full code review, at `214bb58`
+
+Reviewed: the six Java modules, the definitions' tooling, the kits and adapters, the workflows, the target-server
+scripts and the docs. Not reviewed: whether each definition and catalog entry says what its draft says. The Go, PHP,
+C#, Swift, Kotlin and C++ kits, the workflows and the target-server scripts were read, not run. None of these items
+was already open here or decided in `DECISIONS.md`. Each item was reproduced on loopback, with a stub or a scratch
+instance, unless it says *(read)*, which means found by reading the code only. Nothing has been fixed yet.
+
+All six modules' tests pass at this commit, as do the ten checks of `tools/definitions/check.py`, and
+`check_published.py` finds all nine catalogs current. Paths are shortened: `core/`, `fixtures/`, `clients/`,
+`driver/`, `cli/` and `mcp/` are the modules' main packages.
+
+### First: what can hurt a server or a user
+
+- [ ] **Clean-up deletes whatever the server names, with alice's token.** `core/engine/RunSession.java:225` takes any
+  `Location` as the run root or a test container, and the end of the run sends it `DELETE` with `Depth: infinity`: a
+  server under `/data/` that answered `Location: /` was sent `DELETE /`, twice. `deleteMembers` (702) follows a
+  listing's ids anywhere: another origin was sent `HEAD` and `DELETE` with alice's bearer token, and a resource
+  outside the run root was sent `DELETE`. Fix: refuse a `Location` or member that is on another origin, or that is the
+  parent, an ancestor or the registered URL; send credentials only to the target's origin. *(Read)*: the same goes for
+  `cleanup: true` (`TestExecution.java:218`, `291`) and for the `rel="next"` pages `Paging` follows.
+- [ ] **One client session can take down the client-session service.** JSON Patch `copy`
+  (`fixtures/lws/JsonPatch.java:66`) can double a document with each operation, and `clients/ClientLab.java:546`
+  checks the storage limit before the patch, counting only the request's own bytes. A 782-byte patch made a 29.9 MB
+  resource under the 16 MiB limit; with ten more operations, a JVM with a 1 GB heap collected garbage until it was
+  killed. All sessions share that JVM. Fix: limit the result's size inside `JsonPatch.apply`, and check the limit on
+  the result. The deployment answers only Erich's hosts (D-0098), but the service is open by default for whoever else
+  runs it.
+- [ ] **A session can also outgrow its limits slowly.** `RefLwsServer.usage()` (881) leaves out linksets, description
+  resources and *(read)* subscriptions: 30 MB of linksets were kept under the 16 MiB limit. `POST …/tokens/{name}` has
+  no rate limit and its tokens are never dropped (`clients/Session.java:79`): 300 of 300 were minted without a 429.
+  Fix: count them all; put the session API behind the rate limit; drop expired tokens.
+- [ ] **Credentials reach the client session's traffic log**, though the start page says they never do. A token
+  request that is not labelled `application/x-www-form-urlencoded` is logged raw (`ClientLab.java:1188`; `fetch` with
+  a string body sends `text/plain`). A session token in an unlisted query name or header (`?token=`, `X-Auth-Token`)
+  is logged raw, and reaches the results, the EARL and the JUnit (1360). In a proxy session, a token request sent
+  before the metadata is read is taken for a create in a container (`clients/ProxySession.java:394`), and the real
+  server's access token is logged. Fix: redact any token the session knows wherever it appears, any body sent to a
+  token or sign-in endpoint, and everything under the proxy's issuer.
+- [ ] **A web page can drive the MCP server.** The HTTP endpoint checks neither `Origin` nor `Host`, so DNS rebinding
+  reaches it on loopback: with both set to `evil.example`, `initialize` and `start_run` worked
+  (`mcp/config/HarnessConfig.java`). D-0046 decided the loopback bind only. Fix: allowed hosts and origins, with the
+  MCP SDK's transport security validator.
+- [ ] **A run id can leave the runs directory.** `get_report` with `runId: "../outside"` returned a report file from
+  outside `runs/` (`core/report/RunDirs.java:112`). Only the bundle's fixed file names can be read. Fix: accept only a
+  run id's form, and check that the path stays inside.
+
+### Verdicts that are wrong, or lost
+
+- [ ] **One response can lose a whole run.** A quoted `WWW-Authenticate` parameter of about 2,000 characters overflows
+  the stack (`core/engine/Challenges.java:29`), and `TestExecution.java:85` catches only `RuntimeException`, so the
+  run ends with no report. Fix: possessive quantifiers, and any `Throwable` in a test makes that test cantTell.
+- [ ] **A response body that stalls hangs the run for good.** The timeout in `core/engine/Http.java:98` ends at the
+  headers: with a 2 s timeout, a server that sent one byte of body still held the run after 25 s. The body has no size
+  limit either (111). `EXECUTION.md` 4.2 gives every request a timeout. Fix: a deadline and a limit for the whole
+  exchange.
+- [ ] **RDF comparisons can use another test's base.** `core/engine/JsonLdGraphs.java:54` shares one `JsonLdOptions`,
+  on which Jena sets the base for each parse. With 8 threads, 4,867 of 32,000 parses resolved relative IRIs against
+  another document's base: a false MUST failure, now and then. Fix: new options for each parse.
+- [ ] **A 429 or 503 on the storage description makes tests inapplicable, and the target conformant.**
+  `RunSession.java:425` reads anything but 200 as "advertises nothing", and keeps it for the run. `EXECUTION.md` 4.5
+  says cantTell; 4.3 says "not 200". Fix both, with a decision.
+- [ ] **References are resolved by RFC 2396, not RFC 3986.** With `java.net.URI`, `?page=2` against `/search` gives
+  `/?page=2`, and an empty reference gives the directory; a link with `anchor=""` is dropped. A server that pages with
+  `<?page=2>; rel="next"` is misjudged. `LinkValues.java:91`, `Evaluator.java:108`, `RunSession.java:225`, `526`,
+  `702`, `Paging.java:115`, `TestExecution.java:218`; the reference, its client and `clients/` have the same pattern
+  *(read)*. Fix: one RFC 3986 resolver, such as Jena's IRIx.
+- [ ] **A server that signs with EdDSA fails.** `core/engine/Jwts.java:110` takes any key that is not EC for RSA, so a
+  valid Ed25519 signature is "not verified". `resignWithUnknownKey` (94) throws for ES384 and EdDSA tokens, which ends
+  as cantTell, and so as non-conformant.
+- [ ] **A malformed `Location` is "the engine failed", without its trace** (`Evaluator.java:108`), where it should
+  fail the step that received it.
+- [ ] **JSON with text after it passes as JSON.** `{"a":1} <html>` parses, and so do duplicate members
+  (`core/engine/Templates.java:27`); `EXECUTION.md` 7.8 says a body that does not parse fails. The driver reads its
+  adapters' lines the same way *(read)*. Fix: `FAIL_ON_TRAILING_TOKENS`, strict duplicate detection.
+- [ ] **`ifMatch: current` after a 429 or 503 sends no `If-Match`** *(read)*: `core/engine/Requests.java:113` ignores
+  the status of its `HEAD`. It should be cantTell.
+- [ ] **A correct client with two requests in flight fails a MUST rule.** Every token request clears all the 401s
+  before it (`clients/Recorder.java:185`), so after 401(a), 401(b), token(a), 401(c), token(b),
+  `client-token-after-discovery-checks` fails. The code does what `OBSERVATION.md` 4.10 says, so the contract changes
+  too: remove only the URL that the token request names.
+- [ ] **A URL that `java.net.URI` refuses goes unrecorded.** A query with `{`, `|` or `%zz` gets a 500 and no log
+  entry, so nothing judges it (`ClientLab.java:1313`, `1353`, `Recorder.java:233`); a create has already been done by
+  then *(read)*. Fix: parse tolerantly, and always record the exchange.
+- [ ] **An adapter that cannot verify notifications passes the four forgery MUST rules.** `driver/Inbox.java:116`
+  answers 401 for any error, `internal` and `unsupported` included. `PROTOCOL.md` 5.2 gives 401 to a notification that
+  did not verify. Fix: only `verification` is a refusal; anything else stops the drive.
+- [ ] **A client that only takes a bearer token loses every drive after the first `tokenExpired` task**, which expires
+  the session's one token (`driver/DriveSession.java:277`). Fix: a new token and `configure` before each drive.
+- [ ] **`"etag": null` from an adapter is bound as a value** (`driver/DriveRunner.java:120`), so the PUT goes out
+  without `If-Match` and the client fails `client-put-conditional`. `PROTOCOL.md` 4 says null means absent.
+- [ ] **`touchstone drive` exits 0 when nothing was tested**: with a misspelt `--rule`, or an adapter whose
+  `configure` fails (`cli/DriveCommand.java:112`). `docs/cli.md` says 2 is "no verdict".
+- [ ] **A mistyped directory counts as empty** *(read)*. `coverage --definitions typo` reports 0 covered and exits 0
+  (`cli/CoverageCommand.java:64`), which `CoverageCommandTest` relies on; `run --catalog typo` skips the requirement
+  check (`cli/RunCommand.java:125`). Fix: exit 2.
+- [ ] **In a proxy session `lostCreateResponse` is spent on a POST the server refused** (`ProxySession.java:291`).
+  `OBSERVATION.md` 6.2 says a POST that creates.
+
+### Reports and redaction
+
+- [ ] **Response headers are redacted by name only.** A JWT in a `WWW-Authenticate` description, or `?access_token=`
+  in a `Location`, stays in the trace (`core/results/Redaction.java:59`; DESIGN.md 7.2). Fix: scrub the values as
+  bodies are scrubbed.
+- [ ] **A binary body makes `junit.xml` invalid.** `core/report/JUnitXmlReport.java:77` keeps characters XML forbids.
+  The client service's JUnit uses the same code.
+- [ ] **A DEL character (U+007F) in a body stops the PDF**, and with it the run's exit: `core/report/PdfReport.java`
+  `wa()` keeps it, PDFBox refuses it, and `Reports.writeAll` throws. The CLI then exits 2 for a finished run, and the
+  MCP server drops the run's result *(both read)*. Fix: drop it, and let no single report format fail the others.
+- [ ] **A registry that does not parse prints its secrets.** The YAML parser quotes the line, so an unclosed quote on
+  a `token.alice` line puts the token in the MCP tool's error, and *(read)* in the CLI's stderr and the adapter
+  registry's (`core/exec/TargetRegistry.java:47`). Fix: report only the file, line and column.
+
+### The MCP server
+
+- [ ] **A failed run is "still running", with no reason.** `RunJob.error()` has no reader: `get_run` says FAILED and
+  not why, and `get_failures` says to poll until COMPLETE, for ever (`mcp/tool/RunTools.java:262`).
+- [ ] **`run_one` and `get_trace` leave out the test's reason**, so an inapplicable test comes back with no steps and
+  no explanation (`mcp/dto/Dtos.java`, `TraceDto`).
+- [ ] **Stopping the server abandons its runs.** On SIGTERM the run root stays on the target and no report is written
+  (`HarnessConfig.java:33`). Fix: signal the runs, and wait a bounded time for their clean-up.
+- [ ] **Server text without the untrusted label** *(read)*: `get_failures`, `get_report` and the `report://` resources
+  carry values the server sent, and only the trace tools say so (DESIGN.md 7.3).
+- [ ] **Runs are never evicted, limited or cancellable** *(read)*: `RunStore.jobs` keeps every trace, and any number
+  of runs can start at once.
+- [ ] **Small ones:** a large `page` overflows `get_failures` (`RunTools.java:156`); stopping a client during its
+  drive job ends in a `NullPointerException` (`mcp/driver/DrivenSessions.java:207`), and nothing stops two jobs from
+  using one `DriveSession` at once *(read)*.
+
+### The driver and the client-session service
+
+- [ ] **Set-up that fails leaks a process.** If the inbox port is taken or `discover_storage` breaks, the verifier
+  adapter and the inbox stay up (`DriveSession.java:93`), and the MCP server is long-lived.
+- [ ] **An adapter that stops reading blocks the driver for good:** writing to its stdin has no timeout
+  (`driver/protocol/AdapterConnection.java:83`).
+- [ ] **`driver check` passes an adapter that ignores `shutdown`** *(read)*: it closes stdin before it waits
+  (`driver/AdapterChecker.java:140`).
+- [ ] **CORS preflights skip the rate limit** and are recorded, so anyone with a session's public id can push its real
+  traffic out of the log (`ClientLab.java:510`).
+- [ ] **Deliveries:** an inbox answer over 64 KiB counts as no answer, where the documentation says it is cut
+  (`clients/Outbound.java:110`); Jetty keeps one destination for each inbox host for the life of the service.
+- [ ] **The session page** *(read)* offers "Start task" for the third decoy's rule on a service with no second origin,
+  which the API refuses with 409, and has no text for the `extensions` trap (`static/session.js`).
+- [ ] **The driver's tests write everything at DEBUG.** `harness-driver` has no `logback-test.xml`: 800,000 lines and
+  297 MB when half done, and the same three twins take 75 s, against 34 s at WARN. All 61 twins pass in under a minute
+  in 8 processes. Fix: add the file, and run the twins in parallel.
+
+### The reference server and its authorization server
+
+The oracle must not do what the drafts forbid, since no definition is tried against a better one.
+
+- [ ] **A client's `Link` headers never reach the linkset.** After a create with `rel="license"`, neither the linkset
+  nor the `GET` has the link. A PUT with `Prefer: set-linkset` answers `Preference-Applied: set-linkset` and changes
+  neither the linkset nor its ETag (`fixtures/lws/RefLwsServer.java:2720`, `2803`). Core 9.3 says the server MUST
+  replace it. `RefLwsServerTest` checks only the header. Consider a definition that reads the linkset afterwards.
+- [ ] **Conditional writes are not atomic.** Of four PUTs at once with the same `If-Match`, more than one succeeded in
+  213 of 300 rounds; concurrent PATCHes that all answered 204 lost members in 199 of 200; a create in a container
+  being deleted can leave an orphan. Fix: check and change under one lock.
+- [ ] **A Turtle literal of a few thousand characters makes its resource and the container's listing answer 500**:
+  `TURTLE_STATEMENT` (327) overflows the stack. Fix: possessive quantifiers.
+- [ ] **An IRI `java.net.URI` refuses, in a `Link` or in Turtle, gives 500 after the change is half made** (3682,
+  3709): the resource exists but is not listed.
+- [ ] **PATCH turns any resource into `application/json`** (2946), `application/ld+json` included, and patches a
+  `text/plain` body that starts with a number.
+- [ ] **Validators:** a member's change does not renew its container's `Last-Modified`, nor a child container's the
+  grandparent's ETag, so a changed listing gets 304; the storage description and the root's listing share one strong
+  ETag; a later page's own ETag gets 200, and page 1's gets 304 (1555–1650, 2862).
+- [ ] **RFC 9110 on reads and writes:** `HEAD` with `Range` gives 206, an unknown range unit 416, a stale `If-Range`
+  206; an `If-Match` list never matches, nor does an `If-None-Match` list or weak tag on `GET` (1557, 1622, 2824).
+- [ ] **OpenID Connect:** a token is issued though the subject's document has another `id`, and though `aud` leaves
+  out the client, both MUSTs of the suite (`fixtures/as/SubjectTokens.java:275`). The CID suite has
+  `authn-cid-document-id-mismatch`; consider its OpenID counterpart.
+- [ ] **Tokens accepted too easily:** access tokens with `typ: JWT` or none, where RFC 9068 asks for `at+jwt`
+  (`fixtures/lws/TokenValidator.java:70`); an Ed25519 credential whose header says RS256, and a P-256 `did:key`
+  without its `z` (`SubjectTokens.java:135`); *(read)* a SAML assertion with no `Recipient`, or whose confirmation has
+  expired (409).
+- [ ] **A malformed token request gets an HTML 500**, such as `sub: did:key:` or `%zz` in the form
+  (`fixtures/as/RefAuthorizationServer.java:393`). RFC 6749 asks for a JSON error.
+- [ ] **The renaming deployment:** moved A→B→A, the linkset is 404; moved A→B→C, the first name is 404, not 301 (2590,
+  2644).
+- [ ] **Headers too large to send:** a 900 KB link accepted into a linkset makes every `GET` of its resource 500, and
+  so does a 6.6 KB type filter in the search (3280, 3996).
+- [ ] **The reference client:** `read` corrupts binary bodies, which pass through a UTF-8 string
+  (`fixtures/client/RefHttp.java:601`); *(read)* `verify_notification` always reports no activities
+  (`RefAdapter.java:663`), and `RefInbox` accepts a signature that does not cover `content-digest`.
+- [ ] **Small ones:** an unquoted `rel=type` on a create makes a data resource, not a container (2677); `Allow` is the
+  same for every resource (1261); *(read)* a recursive `DELETE` announces only the top container (3013).
+- [ ] **Dead code** *(read)*: `SelfIssuedVerifier`, `SelfIssuedCredentials` and `IdentityDocumentHost` are used only
+  by `SelfIssuedNegativeMatrixTest`, which therefore tests nothing that runs; `FixtureServers` is empty. Point the
+  matrix at `SubjectTokens`.
+
+### Starter kits and adapters
+
+- [ ] **The Java and Rust kits let the client's prints onto stdout**, which breaks the adapter; D-0107 says every
+  runner routes them to stderr. Java: `System.setOut(System.err)`, as Kotlin does. Go and C++ cover only part
+  *(read)*.
+- [ ] **A client's failure can end the adapter:** an `Error` in Java, a `CancelledError` in Python, a floating
+  rejected promise in JavaScript. `PROTOCOL.md` 3 says the adapter reports it and keeps running.
+- [ ] **On Node 24 and later the JavaScript kit splits a request at a raw U+2028**, because `readline` does
+  (`kits/js/adapter-runner.mjs:29`), and the adapter is broken. The kit's CI uses Node 22, where it does not happen;
+  Factoidal's job uses 24. Fix: split on `\n` by hand.
+- [ ] **An invalid error `kind`, or `http` without a valid status, breaks the adapter** in seven kits, and the status
+  in Rust; JavaScript and Python check them. Reproduced in Java and Rust, *(read)* in Kotlin, Go, C#, PHP, Swift and
+  C++. Fix: send `internal`.
+- [ ] **The Go kit panics on a nil `*Error`** *(read)*: `kits/go/runner.go:232` guards against it, then calls
+  `err.Error()`. **The C# kit ends on a result it cannot serialize**, such as NaN *(read)*.
+- [ ] **`check_kits.py` cannot see a missing operation:** it looks for a substring, so `read` is found in
+  `read_linkset`. With `read`, `update` and `patch` taken out of the JavaScript kit, it reported none of them.
+- [ ] **Factoidal's adapter:** access documents with `permission` (D-0130) are answered `invalidArguments`, not
+  `unsupported`; a malformed 200 is reported as `http` 200, not `protocol`; a linkset that is not JSON breaks the
+  schema. Its README still says 57 rules passed, and that it writes policies.
+- [ ] **The SAI adapter:** any failure that is not a fetch failure becomes `authentication`; a body that times out
+  becomes `internal`; a service without a `serviceEndpoint` breaks the schema. **CI does not check it**, though
+  `driver-kits.yml` says each adapter is checked.
+- [ ] **Small ones:** JavaScript and Python delete nulls inside documents, not only absent members; Python waits for
+  the client's threads after `shutdown`; five kits report the client's own invalid-argument exceptions as
+  `invalidArguments`; eight kits cannot send `problem`; the Java README does not say to change `mainClass` *(read)*.
+
+### CI, distribution and tools
+
+- [ ] **The weekly drift job does not report a new MUST in an editor's draft.** `check_drift.py` prints it as
+  information and exits 0, and `check_published.py:140` drops that output, for the OAuth, access, ODRL, index and
+  webhook drafts. Fix: fail, or at least print, when there are new normative blocks.
+- [ ] **`run-all.sh` and `interop-all.sh` can exit 1, "not conformant", when a target could not be run** *(read)*,
+  stop before the later targets, and leave the servers running. Fix: a trap that exits 2 and tears down.
+- [ ] **The Action's artifact has a fixed name** *(read)*, so a matrix, or using the Action twice in a workflow, fails
+  on the second upload (`action.yml:153`). Fix: an `artifact-name` input.
+- [ ] **`COVERAGE.md`'s client table is one short:** `gen_coverage.py:285` has no column for `untried`, so the MUST
+  row says 81 and its columns add up to 80.
+- [ ] **Small ones** *(read)*: no workflow sets `permissions`; `driver-kits.yml` does not run when the root `pom.xml`
+  changes; `clause_hash.py --check` runs nowhere (it passes); no enforcer rule keeps Spring out of `harness-core`;
+  `run-all.sh` leaves `local.env`, with its database password, readable by others.
+- [ ] **Engine, small ones** *(read)*: an interrupted run still waits for all its remaining tests
+  (`core/engine/Engine.java:118`); two runs at once of a target with `ReachableFixtures` want the same port; a
+  registry with an id twice keeps the last silently; a `timeout` that is not a number gives a bare
+  `NumberFormatException`; the lint counts a `capture` inside `some`, `every` or `none` as bound, which the engine
+  never binds (no definition has one).
+
+### Docs that disagree with the code
+
+- [ ] **Counts:** `definitions/README.md:42` says 220 definitions (273); `docs/mcp-client-development.md:30` 58 client
+  rules (60); `README.md:59` 6 spec modules (9 catalogs); `tools/definitions/README.md:25` 55 negative controls (71);
+  `harness-clients/README.md` eleven tasks and 25 inapplicable rules (12 and 26); `targetservers/README.md:188` 77
+  combinations.
+- [ ] **Versions and lists:** `docs/mcp.md:170` says format 0.19.0 (0.22.0). The `access` module is missing from
+  `action.yml:25`, `docs/cli.md:46`, `docs/mcp.md:101` and `docs/distribution.md:72`. `README.md:60` and
+  `CLIENT-TESTING.md:960` name Factoidal's adapter only.
+- [ ] **`--trust-forwarded-for`:** the README, `docs/testing-a-client.md:335` and `ClientLabMain` ask only that the
+  proxy *sets* `X-Forwarded-For`. It must replace it (D-0084), or anyone can dodge the limit per address.
+
 ## 2026-12-19 — a run as an OpenTelemetry trace (D-0136)
 
 - [x] `touchstone run --otlp-endpoint`: a run as one trace over OTLP, for Grafana Tempo and the like
