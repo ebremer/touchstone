@@ -153,7 +153,9 @@ no account, key or public address: everything a run needs is made for it.
   from scratch. Halcyon and lws-server take longest: without a way to mint an expired token,
   the expired-token test waits for a real one to expire.
 - **Exit status:** `0` when every target is conformant, `1` when every target was tested and one is not (the
-  Community Solid Server and sparq-lws-core, at their pinned commits), and `2` when a target could not be tested.
+  Community Solid Server and sparq-lws-core, at their pinned commits), and `2` when a target could not be tested. A
+  target that does not build, start or take its test data is left out, and `summary.md` says so; the others are still
+  tested. The servers stop however the run ends, unless it was given `--keep`.
 - **Time and space.** From a fresh clone, with nothing cached, it took 17 minutes on a large cloud VM (D-0096). The
   images take about 5 GB, and building them takes several times that again for base images and build cache.
 
@@ -184,7 +186,8 @@ against the servers, and each step of each), `summary.md` and `results.json`.
   `interop-<language>-<time>` in the target's `TS_BASE`, and deletes it at the end.
 - **What counts.** A combination works when every step the server offers passes. A step for a service the storage
   does not advertise (notifications, type search, access requests and grants) is not applicable, and does not count.
-- **Exit status:** `0` when every combination works, `1` when one does not, `2` when the run could not be made.
+- **Exit status:** `0` when every combination works, `1` when one does not, `2` when the run could not be made, or
+  not against every target: one that does not build, start or answer is left out, and `summary.md` says so.
 - **Time.** The scenario takes a few minutes for all 77 combinations, the servers' starting a few more. The clients
   image took 3½ minutes to build on a large cloud VM with nothing cached (eleven toolchains).
 - `--keep`, `--no-build`, `--no-cache` and `--project` (default `lws-local-interop`) are as for `run-all.sh`.
