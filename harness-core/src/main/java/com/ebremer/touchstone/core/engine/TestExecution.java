@@ -49,6 +49,10 @@ final class TestExecution {
     private URI container;
     private Outcome outcome = Outcome.PASSED;
     private String reason;
+    /** The thread the test runs on, until it only has to clean up; guarded by this. */
+    private Thread running;
+    private boolean cleaningUp;
+    private String stopped;
 
     TestExecution(RunSession run, TestDefinition test) {
         this.run = run;
@@ -64,19 +68,49 @@ final class TestExecution {
         }
     }
 
+    /**
+     * Ends the test at its next request or wait (section 4.1), unless it is over and cleaning up: that is
+     * left to finish, and so is the clean-up of the test ended here. May be called from any thread, at any time.
+     */
+    synchronized void stop(String why) {
+        if (cleaningUp || stopped != null) {
+            return;
+        }
+        stopped = why;
+        if (running != null) {
+            running.interrupt();
+        }
+    }
+
+    /** False when the test was stopped before it began. */
+    private synchronized boolean begin() {
+        running = Thread.currentThread();
+        return stopped == null;
+    }
+
+    /** From here on the test is not interrupted; true when it was stopped before. */
+    private synchronized boolean stoppedBeforeCleanup() {
+        cleaningUp = true;
+        if (stopped == null) {
+            return false;
+        }
+        Thread.interrupted();
+        return true;
+    }
+
     private TestResult runTest() {
         long start = System.nanoTime();
         Set<String> missing = run.missingCapabilities(test);
         if (!missing.isEmpty()) {
             return result(Outcome.INAPPLICABLE, "the target does not declare " + String.join(", ", missing), start);
         }
+        boolean stoppedEarly = false;
         try {
-            if (!traced("set up", this::setUp)) {
-                return result(outcome, reason, start);
-            }
-            for (StepDefinition step : test.steps()) {
-                if (!traced(step.label(), () -> step(step))) {
-                    break;
+            if (begin() && traced("set up", this::setUp)) {
+                for (StepDefinition step : test.steps()) {
+                    if (!traced(step.label(), () -> step(step))) {
+                        break;
+                    }
                 }
             }
         } catch (Unresolvable e) {
@@ -87,13 +121,17 @@ final class TestExecution {
             // must cost the test that met it, never the run and the results of every other test.
             engineFailed(e);
         } finally {
+            stoppedEarly = stoppedBeforeCleanup();
             try {
                 cleanup();
             } catch (RuntimeException | Error e) {
                 LOG.warn("test {}: cleaning up ended with an engine error", test.id(), e);
             }
         }
-        return result(outcome, reason, start);
+        // Whatever an interrupted test came to is not its verdict.
+        return stoppedEarly
+                ? result(Outcome.CANT_TELL, "the run was stopped before this test had ended: " + stopped, start)
+                : result(outcome, reason, start);
     }
 
     private void engineFailed(Throwable e) {
