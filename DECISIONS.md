@@ -7034,7 +7034,7 @@ refuses them) and the CLI's 26 tests; the packaged jar with the real variables; 
 `docker` that records its arguments: nothing added without `OTEL_*`, each by name with them, and the exit codes as before.
 The Action itself has not run on GitHub with this change.
 
-### D-0139 — a run deletes only what it created, and sends its tokens only to the target (proposed)
+### D-0139 — a run deletes only what it created, and sends its tokens only to the target (approved)
 2026-12-22. From the review of that day (TODO.md), at Erich's request. The engine followed any URL the server named. A server under
 `/data/` that answered the first POST with `Location: /` had `DELETE /` sent to it at the end of the run, with `Depth: infinity`; and
 an id in a listing took alice's token, and a `DELETE`, to another server.
@@ -7064,10 +7064,10 @@ container could be, and nothing in the answer tells them apart.
 
 No definition changes, so the format stays 0.22.0. `ReachTest`, `CleanupTest`; core 176, fixtures 34 and client sessions 124 green.
 
-**For Erich to review:** *cantTell* for a server that spans origins without the operator having said so; it makes the run
-non-conformant, with a reason that names the property.
+**Approved** by Erich on 2026-12-22, with D-0140 to D-0142. That includes *cantTell* for a server that spans origins without the
+operator having said so: it makes the run non-conformant, with a reason that names the property.
 
-### D-0140 — a client session's bounds hold for what a request makes, not only for what it brings (proposed)
+### D-0140 — a client session's bounds hold for what a request makes, not only for what it brings (approved)
 2026-12-22. From the same review, at Erich's request. CLIENT-TESTING.md 8.2 promises "bounded everything", and three things were not:
 - **A patch.** The storage limit was checked before a request, against its own size. A JSON Patch of 782 bytes, each `copy` doubling
   the document, made 29.9 MB; ten more operations took all the memory of the JVM the sessions share.
@@ -7091,7 +7091,7 @@ non-conformant, with a reason that names the property.
 
 The format stays 0.22.0. `JsonPatchTest`, `ClientLabTest`, `IssuedTokensTest`; fixtures 37, client sessions 129 and driver 83 green.
 
-### D-0141 — the traffic log finds a credential by what it is, not only by where it is (proposed)
+### D-0141 — the traffic log finds a credential by what it is, not only by where it is (approved)
 2026-12-22. From the same review, at Erich's request. The log hid the credential headers and the fields OAuth names, in a form labelled as
 one. So a token request that `fetch` had labelled `text/plain`, a token under `?token=` or `X-Auth-Token`, and a real server's
 token asked for before its metadata was read, were all kept as they came, and went on into the results and their exports. The start page
@@ -7115,7 +7115,7 @@ specification names, outside a sign-in endpoint. Nothing tells either from other
 
 `SecretsTest`, `ClientLabTest`, `ProxyRulesSelfTest`; client sessions 138 and driver 83 green.
 
-### D-0142 — the MCP endpoint answers only the hosts and origins its operator allows (proposed)
+### D-0142 — the MCP endpoint answers only the hosts and origins its operator allows (approved)
 2026-12-22. From the same review, at Erich's request. D-0046 bound the endpoint to loopback, which keeps other machines out but not the browser on
 this one: a page that points its own name at 127.0.0.1 (DNS rebinding) reached it, and could start runs. The MCP specification
 has servers check `Origin` for this reason.
