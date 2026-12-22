@@ -410,12 +410,13 @@ to §7:
    Protocol traffic is protected by the session's own tokens, as any storage is.
 2. **Bounded everything:**
    - Requests: a body of at most 1 MiB, and a per-session request rate limit, with another for the
-     session API (D-0140).
+     session API (D-0140) and another for CORS preflights (D-0153).
    - Storage: per-session caps on resources and on total bytes, which count everything a client can
      store, and hold for what a JSON Patch makes, not only for what it brings (D-0140).
    - Tokens: an expired one is forgotten after ten minutes, and the oldest beyond 1,000 (D-0140).
    - The traffic log: a cap on exchanges and on the body text they hold, and on the URLs the
-     ledger remembers, so that a client sending endless made-up URLs gains nothing (C6).
+     ledger remembers, so that a client sending endless made-up URLs gains nothing (C6). What no rule
+     judges, preflights and refused requests, has a tenth of the log at most (D-0153).
    - Sessions:
      - they expire after two idle hours, and after 24 hours at most;
      - a global cap on live sessions;

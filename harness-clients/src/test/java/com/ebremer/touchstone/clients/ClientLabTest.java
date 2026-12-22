@@ -303,6 +303,40 @@ class ClientLabTest {
         }
     }
 
+    /** A session's storage URL is public in what a client does, and a stranger who has it needs no token for a preflight. */
+    @Test
+    void preflightsHaveARateLimitOfTheirOwnAndDoNotPushOutTheTraffic() throws Exception {
+        int port = freePort();
+        String tightBase = "http://localhost:" + port + "/tc";
+        ClientLabConfig d = ClientLabConfig.defaults(URI.create(tightBase), "127.0.0.1", port);
+        ClientLabConfig tight = new ClientLabConfig(d.publicBase(), d.bindHost(), d.port(), false, 10, 2,
+                d.idleTimeout(), d.maxLifetime(), d.maxBodyBytes(), d.maxRecordedResponseBytes(), 40, d.maxResources(),
+                d.maxStorageBytes(), 8, 0.001, d.tokenLifetime(), d.indexLag(), d.maxDeliveries(), false);
+        try (ClientLab small = ClientLab.start(tight, TestRules.RULES)) {
+            JsonNode session = startSession(tightBase);
+            String storage = session.get("storage").asText();
+            String alice = session.at("/tokens/alice").asText();
+            assertThat(send("GET", storage, alice, null, null).statusCode()).isEqualTo(200);
+            HttpRequest preflight = HttpRequest.newBuilder(URI.create(storage))
+                    .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+                    .header("Origin", "https://app.test").header("Access-Control-Request-Method", "PUT").build();
+            for (int i = 0; i < 60; i++) {
+                HttpResponse<String> answer = HTTP.send(preflight, HttpResponse.BodyHandlers.ofString());
+                assertThat(answer.statusCode()).as("preflight " + i).isEqualTo(i < 8 ? 204 : 429);
+                assertThat(answer.headers().firstValue("Retry-After").isPresent()).isEqualTo(i >= 8);
+            }
+            // The client's own requests are counted apart, and what it did before is still there.
+            assertThat(send("GET", storage, alice, null, null).statusCode()).isEqualTo(200);
+            JsonNode log = exchanges(session, 0);
+            List<JsonNode> all = list(log.get("exchanges"));
+            assertThat(all).extracting(e -> e.get("method").asText() + " " + e.at("/annotations/role").asText())
+                    .containsExactly("GET container", "OPTIONS limited", "OPTIONS limited", "OPTIONS limited",
+                            "OPTIONS limited", "GET container");
+            assertThat(log.get("recorded").asLong()).isEqualTo(62);
+            assertThat(log.get("dropped").asLong()).isEqualTo(56);
+        }
+    }
+
     /** Whatever a client does with a credential, the log and the results show its fingerprint at most. */
     @Test
     void noCredentialReachesTheLogOrTheResults() throws Exception {

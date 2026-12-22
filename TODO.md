@@ -213,14 +213,17 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 
 ### The driver and the client-session service
 
-- [ ] **Set-up that fails leaks a process.** If the inbox port is taken or `discover_storage` breaks, the verifier
-  adapter and the inbox stay up (`DriveSession.java:93`), and the MCP server is long-lived.
-- [ ] **An adapter that stops reading blocks the driver for good:** writing to its stdin has no timeout
-  (`driver/protocol/AdapterConnection.java:83`).
+- [x] **Set-up that fails leaks a process.** If the inbox port is taken or `discover_storage` breaks, the verifier
+  adapter and the inbox stay up (`DriveSession.java:93`), and the MCP server is long-lived. → **Done**
+  2026-12-22 (D-0153): `setUpThatFailsStopsWhatItStarted`.
+- [x] **An adapter that stops reading blocks the driver for good:** writing to its stdin has no timeout
+  (`driver/protocol/AdapterConnection.java:83`). → **Done** 2026-12-22 (D-0153): the operation's timeout covers
+  it, and closing does not wait for it.
 - [ ] **`driver check` passes an adapter that ignores `shutdown`** *(read)*: it closes stdin before it waits
   (`driver/AdapterChecker.java:140`).
-- [ ] **CORS preflights skip the rate limit** and are recorded, so anyone with a session's public id can push its real
-  traffic out of the log (`ClientLab.java:510`).
+- [x] **CORS preflights skip the rate limit** and are recorded, so anyone with a session's public id can push its real
+  traffic out of the log (`ClientLab.java:510`). → **Done** 2026-12-22 (D-0153): a limit of their own, and a tenth of the
+  log at most for them and for refused requests, which were recorded without a limit too.
 - [ ] **Deliveries:** an inbox answer over 64 KiB counts as no answer, where the documentation says it is cut
   (`clients/Outbound.java:110`); Jetty keeps one destination for each inbox host for the life of the service.
 - [ ] **The session page** *(read)* offers "Start task" for the third decoy's rule on a service with no second origin,
@@ -256,17 +259,21 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   grandparent's ETag, so a changed listing gets 304; the storage description and the root's listing share one strong
   ETag; a later page's own ETag gets 200, and page 1's gets 304 (1555–1650, 2862). → **Done** 2026-12-22 (D-0152),
   and each media type of a listing has an ETag of its own.
+- [ ] **Definitions for two MUSTs of the OpenID suite** that no test covers: an ID Token whose subject's document has
+  another `id` (the CID suite has `authn-cid-document-id-mismatch`), and one whose `aud` leaves out the client. The
+  reference server refuses both since D-0154. New tests, so their verdicts are for Erich to review.
 - [ ] **RFC 9110 on reads and writes:** `HEAD` with `Range` gives 206, an unknown range unit 416, a stale `If-Range`
   206; an `If-Match` list never matches, nor does an `If-None-Match` list or weak tag on `GET` (1557, 1622, 2824).
-- [ ] **OpenID Connect:** a token is issued though the subject's document has another `id`, and though `aud` leaves
+- [x] **OpenID Connect:** a token is issued though the subject's document has another `id`, and though `aud` leaves
   out the client, both MUSTs of the suite (`fixtures/as/SubjectTokens.java:275`). The CID suite has
-  `authn-cid-document-id-mismatch`; consider its OpenID counterpart.
-- [ ] **Tokens accepted too easily:** access tokens with `typ: JWT` or none, where RFC 9068 asks for `at+jwt`
+  `authn-cid-document-id-mismatch`; consider its OpenID counterpart. → **Done** 2026-12-22 (D-0154), in the
+  reference server; the definitions have an item of their own, above.
+- [x] **Tokens accepted too easily:** access tokens with `typ: JWT` or none, where RFC 9068 asks for `at+jwt`
   (`fixtures/lws/TokenValidator.java:70`); an Ed25519 credential whose header says RS256, and a P-256 `did:key`
   without its `z` (`SubjectTokens.java:135`); *(read)* a SAML assertion with no `Recipient`, or whose confirmation has
-  expired (409).
-- [ ] **A malformed token request gets an HTML 500**, such as `sub: did:key:` or `%zz` in the form
-  (`fixtures/as/RefAuthorizationServer.java:393`). RFC 6749 asks for a JSON error.
+  expired (409). → **Done** 2026-12-22 (D-0154): `SubjectTokensTest`, `SecuredRefLwsServerTest`.
+- [x] **A malformed token request gets an HTML 500**, such as `sub: did:key:` or `%zz` in the form
+  (`fixtures/as/RefAuthorizationServer.java:393`). RFC 6749 asks for a JSON error. → **Done** 2026-12-22 (D-0154).
 - [ ] **The renaming deployment:** moved A→B→A, the linkset is 404; moved A→B→C, the first name is 404, not 301 (2590,
   2644).
 - [ ] **Headers too large to send:** a 900 KB link accepted into a linkset makes every `GET` of its resource 500, and
@@ -311,9 +318,10 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 
 ### CI, distribution and tools
 
-- [ ] **The weekly drift job does not report a new MUST in an editor's draft.** `check_drift.py` prints it as
+- [x] **The weekly drift job does not report a new MUST in an editor's draft.** `check_drift.py` prints it as
   information and exits 0, and `check_published.py:140` drops that output, for the OAuth, access, ODRL, index and
-  webhook drafts. Fix: fail, or at least print, when there are new normative blocks.
+  webhook drafts. Fix: fail, or at least print, when there are new normative blocks. → **Done** 2026-12-22
+  (D-0155): it fails, and also on a requirement added to a paragraph the catalog knows.
 - [ ] **`run-all.sh` and `interop-all.sh` can exit 1, "not conformant", when a target could not be run** *(read)*,
   stop before the later targets, and leave the servers running. Fix: a trap that exits 2 and tears down.
 - [ ] **The Action's artifact has a fixed name** *(read)*, so a matrix, or using the Action twice in a workflow, fails
@@ -349,8 +357,9 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 - [ ] **Versions and lists:** `docs/mcp.md:170` says format 0.19.0 (0.22.0). The `access` module is missing from
   `action.yml:25`, `docs/cli.md:46`, `docs/mcp.md:101` and `docs/distribution.md:72`. `README.md:60` and
   `CLIENT-TESTING.md:960` name Factoidal's adapter only.
-- [ ] **`--trust-forwarded-for`:** the README, `docs/testing-a-client.md:335` and `ClientLabMain` ask only that the
-  proxy *sets* `X-Forwarded-For`. It must replace it (D-0084), or anyone can dodge the limit per address.
+- [x] **`--trust-forwarded-for`:** the README, `docs/testing-a-client.md:335` and `ClientLabMain` ask only that the
+  proxy *sets* `X-Forwarded-For`. It must replace it (D-0084), or anyone can dodge the limit per address. → **Done**
+  2026-12-22: all three say that it must replace it, and why.
 
 ## 2026-12-19 — a run as an OpenTelemetry trace (D-0136)
 

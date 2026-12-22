@@ -1,11 +1,15 @@
 package com.ebremer.touchstone.driver;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.io.IOException;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.nio.file.Path;
@@ -14,13 +18,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.ebremer.touchstone.clients.ClientLab;
 import com.ebremer.touchstone.clients.ClientLabConfig;
 import com.ebremer.touchstone.core.catalog.CatalogRepository;
 import com.ebremer.touchstone.core.definitions.ClientRules;
 import com.ebremer.touchstone.core.definitions.DefinitionLoader;
+import com.ebremer.touchstone.driver.fakes.DeafAdapter;
 import com.ebremer.touchstone.driver.protocol.AdapterConnection;
+import com.ebremer.touchstone.driver.protocol.BrokenAdapterException;
 import com.ebremer.touchstone.driver.protocol.ProtocolSchema;
 import com.ebremer.touchstone.fixtures.client.RefAdapter;
 import com.ebremer.touchstone.fixtures.client.RefLwsClient.Flaw;
@@ -129,6 +137,92 @@ class DriverSelfTest {
             if (Set.of("client-put-conditional", "client-combined-update-prefer-set-linkset").contains(r.path("rule").asText())) {
                 assertThat(r.path("outcome").asText()).as(r.toPrettyString()).isEqualTo("passed");
             }
+        }
+    }
+
+    /** Writing to it would wait for good, and so would closing it (driver/PROTOCOL.md section 2). */
+    @Test
+    void anAdapterThatStopsReadingIsStoppedAfterTheOperationsTimeout() {
+        String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        AdapterLauncher launcher = AdapterLauncher.process(
+                List.of(java, "-cp", System.getProperty("java.class.path"), DeafAdapter.class.getName()),
+                null, Map.of(), Path.of("target", "adapter-logs", "deaf.log"));
+        Set<Long> before = children();
+        AdapterLauncher.Adapter adapter = launcher.start();
+        Set<Long> started = children();
+        started.removeAll(before);
+        assertTimeoutPreemptively(Duration.ofSeconds(60), () -> {
+            // More than a pipe holds.
+            var args = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode()
+                    .put("url", "https://s.test/" + "a".repeat(1 << 20));
+            assertThatThrownBy(() -> adapter.connection().call("read", args, Duration.ofSeconds(1)))
+                    .isInstanceOf(BrokenAdapterException.class).hasMessageContaining("did not read the request read within 1 s");
+            adapter.close();
+        });
+        assertThat(started).isNotEmpty().allSatisfy(pid -> assertThat(ProcessHandle.of(pid)
+                .map(p -> p.onExit().orTimeout(10, TimeUnit.SECONDS).join().isAlive()).orElse(false)).isFalse());
+    }
+
+    private static Set<Long> children() {
+        return ProcessHandle.current().children().map(ProcessHandle::pid)
+                .collect(java.util.stream.Collectors.toCollection(TreeSet::new));
+    }
+
+    /** The driver may run in a server that stays up, so what set-up started must not outlive its failure. */
+    @Test
+    void setUpThatFailsStopsWhatItStarted() throws Exception {
+        Driver.Options d = Driver.Options.defaults().withoutPauses();
+        Counted counted = new Counted(inProcess(Flaw.NONE));
+        try (ServerSocket taken = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            assertThatThrownBy(() -> DriveSession.open(counted, service, withInboxPort(d, taken.getLocalPort())))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("cannot start the driver's inbox");
+        }
+        assertThat(counted.started).hasValue(2);
+        assertThat(counted.running).hasValue(0);
+
+        int inbox = freePort();
+        Counted breaking = new Counted(inProcess(Flaw.NONE, line -> line.contains("\"storageRoot\"") ? "not JSON" : line));
+        assertThatThrownBy(() -> DriveSession.open(breaking, service, withInboxPort(d, inbox)))
+                .isInstanceOf(BrokenAdapterException.class).hasMessageContaining("not JSON");
+        assertThat(breaking.started).hasValue(2);
+        assertThat(breaking.running).hasValue(0);
+        try (ServerSocket free = new ServerSocket()) {
+            free.setReuseAddress(true);
+            free.bind(new InetSocketAddress("127.0.0.1", inbox));
+        }
+    }
+
+    private static Driver.Options withInboxPort(Driver.Options o, int port) {
+        return new Driver.Options(o.areas(), o.rules(), o.operationTimeout(), o.inboxHost(), port, null, o.pauses());
+    }
+
+    /** Counts the adapters a launcher started, and those not closed yet. */
+    private static final class Counted implements AdapterLauncher {
+        private final AdapterLauncher launcher;
+        private final AtomicInteger started = new AtomicInteger();
+        private final AtomicInteger running = new AtomicInteger();
+
+        Counted(AdapterLauncher launcher) {
+            this.launcher = launcher;
+        }
+
+        @Override
+        public Adapter start() {
+            Adapter a = launcher.start();
+            started.incrementAndGet();
+            running.incrementAndGet();
+            return new Adapter() {
+                @Override
+                public AdapterConnection connection() {
+                    return a.connection();
+                }
+
+                @Override
+                public void close() {
+                    a.close();
+                    running.decrementAndGet();
+                }
+            };
         }
     }
 

@@ -503,7 +503,7 @@
       latest = await call('GET', '/results');
       showResults(latest);
       $('counts').textContent = body.recorded + ' recorded'
-        + (body.dropped ? ', the oldest ' + body.dropped + ' dropped' : '') + '.';
+        + (body.dropped ? ', ' + body.dropped + ' older ones dropped' : '') + '.';
       if (Date.now() - said > 8000) {
         status.textContent = 'Session ' + api.split('/').pop() + ' is live.';
       }

@@ -26,7 +26,7 @@ java -jar harness-clients/target/touchstone-clients.jar \
 | `--public-base` | `http://localhost:<port>/touchstone/clients` | The service's public URL: a path, no trailing slash. Every URL a session hands out starts with it. |
 | `--bind` | `127.0.0.1` | The interface to listen on. |
 | `--port` | `18090` | The port. |
-| `--trust-forwarded-for` | off | Take the client's address from `X-Forwarded-For`, for the per-address session limit. Only behind a proxy that sets it. |
+| `--trust-forwarded-for` | off | Take the client's address from `X-Forwarded-For`, for the per-address session limit. Only behind a proxy that *replaces* the header with the connection's address, such as nginx's `proxy_set_header X-Forwarded-For $remote_addr`. The service takes the first entry, so behind a proxy that passes on or appends to what a client sent, anyone can pick an address and dodge the limit. |
 | `--definitions` | `definitions` | The definitions directory; the client rules are under `lws10/clients/`. |
 | `--catalog` | `catalog` | The requirements catalog the rules cite. |
 | `--allow-private-inboxes` | off | Deliver notifications to http URLs and private addresses, such as an inbox on the same machine. For local development only: never on a public service. |
@@ -280,8 +280,8 @@ the self-test leaves it off, because one server test needs a linkset that refuse
 | idle timeout / maximum lifetime | 2 hours / 24 hours |
 | request body | 1 MiB (`413`) |
 | resources / bytes per storage | 500 / 16 MiB (`507`) |
-| requests | a burst of 200, then 20 a second (`429`) |
-| exchanges kept | 5,000, and 8 KiB of body text each on average, about 40 million characters; older ones are dropped and counted |
+| requests | a burst of 200, then 20 a second (`429`); CORS preflights as many again |
+| exchanges kept | 5,000, and 8 KiB of body text each on average, about 40 million characters; older ones are dropped and counted. Preflights and requests a bound refused have a tenth of that at most |
 | URLs the ledger remembers | 10,000 in each of its maps; a URL first seen beyond that is not remembered |
 | access token lifetime | 1 hour |
 

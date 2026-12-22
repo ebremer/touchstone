@@ -70,6 +70,9 @@ final class Recorder {
     /** The most the log holds, in characters (size(Exchange)): {@link #CHARS_PER_EXCHANGE} for each exchange it may keep. */
     private final long maxSize;
     private long size;
+    /** How many of the log's exchanges no rule judges, and the characters they take. */
+    private int asides;
+    private long asidesSize;
     private long nextSeq = 1;
     private long dropped;
     private final AtomicLong issues = new AtomicLong();
@@ -353,19 +356,55 @@ final class Recorder {
     }
 
     /**
-     * Appends an exchange, numbering it, and drops the oldest beyond the capacity. {@code build}
-     * runs under the log's lock, so exchanges are judged one at a time, in the order they are
-     * numbered.
+     * Appends an exchange, numbering it, and drops the oldest beyond the capacity. What no rule judges
+     * (#judged) has a tenth of the log at most, and beyond that drops its own oldest: anyone who knows a
+     * storage's URL can send such requests without end, and they must not push out the client's.
+     * {@code build} runs under the log's lock, so exchanges are judged one at a time, in the order they
+     * are numbered.
      */
     synchronized Exchange append(java.util.function.LongFunction<Exchange> build) {
         Exchange e = build.apply(nextSeq++);
         log.addLast(e);
         size += size(e);
+        if (aside(e)) {
+            asides++;
+            asidesSize += size(e);
+            while (asides > 1 && (asides > capacity / 10 || asidesSize > maxSize / 10)) {
+                Iterator<Exchange> oldest = log.iterator();
+                Exchange first = oldest.next();
+                while (!aside(first)) {
+                    first = oldest.next();
+                }
+                oldest.remove();
+                forget(first);
+            }
+        }
         while (log.size() > capacity || (size > maxSize && log.size() > 1)) {
-            size -= size(log.removeFirst());
-            dropped++;
+            forget(log.removeFirst());
         }
         return e;
+    }
+
+    /** Takes an exchange just removed from the log out of its counts. */
+    private void forget(Exchange e) {
+        size -= size(e);
+        dropped++;
+        if (aside(e)) {
+            asides--;
+            asidesSize -= size(e);
+        }
+    }
+
+    /**
+     * Whether rules judge exchanges of {@code role}: not a preflight, which the browser sends rather than the
+     * client's code, nor a request a session bound refused, which no server saw (OBSERVATION.md section 3).
+     */
+    static boolean judged(String role) {
+        return !role.equals("preflight") && !role.equals("limited");
+    }
+
+    private static boolean aside(Exchange e) {
+        return e.annotations() != null && e.annotations().role() != null && !judged(e.annotations().role());
     }
 
     /** About how much of the log an exchange takes, in characters: its bodies' text, and a kilobyte for the rest. */

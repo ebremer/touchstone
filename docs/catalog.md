@@ -131,21 +131,20 @@ curl -sL -o /tmp/lws10-core.html https://www.w3.org/TR/lws10-core/
 python tools/extractor/check_drift.py --spec /tmp/lws10-core.html catalog/lws10-core.ttl
 ```
 
-It re-extracts the draft and fails (exit `1`) if any catalogued clause no longer appears
-or any section anchor no longer resolves. It also lists new normative blocks the catalog
-does not hold. Run against the snapshot the catalog is based on, it passes:
+It re-extracts the draft and fails (exit `1`) if any catalogued clause no longer appears,
+if any section anchor no longer resolves, or if the draft has a MUST, SHOULD or MAY that no
+catalogued clause holds, which it lists. Run against the snapshot the catalog is based on, it passes:
 
 ```text
 catalog entries checked: 153; spec normative blocks: 154; section anchors checked: 153
-info: 1 uncatalogued normative block(s):
-  [conformance] The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, SHOULD, and SHOULD NOT...
-no drift: every catalog clause still appears in the spec, and every section anchor resolves
+no drift: every catalog clause still appears in the spec, the spec has no other, and every section anchor resolves
 ```
 
 A scheduled CI job, `Spec drift` (`.github/workflows/spec-drift.yml`), does this every
 week for all nine documents. `tools/extractor/check_published.py` fetches each document's
 latest version from `/TR/`, and fails when W3C serves a newer dated version than the one
-the catalog is baselined on, or when a catalogued clause has changed:
+the catalog is baselined on, or when the drift check fails. The five documents that are still
+editor's drafts have no dated version, so for them the drift check is the only sign:
 
 ```sh
 python tools/extractor/check_published.py catalog/lws10-*.ttl

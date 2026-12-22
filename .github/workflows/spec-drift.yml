@@ -3,8 +3,9 @@ name: Spec drift
 # The catalog is baselined on dated W3C drafts, and those drafts move. CI's other jobs
 # check the repository against itself, so the 21 September 2026 core draft went unnoticed
 # until someone looked (D-0047). This job fetches the latest version of every catalogued
-# document from /TR/ each week and fails when W3C has published a newer one or a
-# catalogued clause has changed (D-0057).
+# document from /TR/ each week and fails when W3C has published a newer one, a
+# catalogued clause has changed (D-0057), or the text has a requirement the catalog
+# does not (D-0155), which is how an editor's draft shows that it moved.
 on:
   schedule:
     - cron: '17 6 * * 1'

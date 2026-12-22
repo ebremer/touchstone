@@ -394,6 +394,10 @@ public final class RefAuthorizationServer implements AutoCloseable {
             Map<String, String> form;
             try (InputStream in = Content.Source.asInputStream(request)) {
                 form = parseForm(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            } catch (IllegalArgumentException e) {
+                // RFC 6749 section 5.2: a request that is otherwise malformed is invalid_request, in JSON.
+                error(response, callback, "invalid_request", "the body is not a form: " + e.getMessage());
+                return;
             }
             if (!TOKEN_EXCHANGE.equals(form.get("grant_type"))) {
                 error(response, callback, "unsupported_grant_type", "only token exchange is supported");
@@ -468,6 +472,7 @@ public final class RefAuthorizationServer implements AutoCloseable {
         }
     }
 
+    /** @throws IllegalArgumentException for a percent-encoding that is none, such as {@code %zz} */
     static Map<String, String> parseForm(String body) {
         Map<String, String> out = new LinkedHashMap<>();
         for (String pair : body.split("&")) {

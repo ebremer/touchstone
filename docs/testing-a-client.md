@@ -309,9 +309,10 @@ targets.
 - A request body is at most 1 MiB, and so is the document a JSON Patch makes. A storage holds at
   most 500 resources and 16 MiB, linksets, description resources and subscriptions included. What
   goes past is refused with `413` or `507`, and shows in the log as *limited*.
-- A session takes a burst of 200 requests, then 20 a second, and the session API as many again of
-  its own. The answer to more is `429` with `Retry-After: 1`.
-- The traffic log keeps the latest 5,000 exchanges, with bodies cut to 64 KiB each.
+- A session takes a burst of 200 requests, then 20 a second. CORS preflights, and requests to the
+  session API, may each be as many again. The answer to more is `429` with `Retry-After: 1`.
+- The traffic log keeps the latest 5,000 exchanges, with bodies cut to 64 KiB each. Preflights and
+  refused requests take up at most a tenth of it, so they do not push out what your client did.
 - An address may start 20 sessions an hour.
 - Some obligations are invisible to a server, such as not assuming that search shows a write at
   once. Touchstone has no rules for those.
@@ -335,7 +336,10 @@ for proxy mode; the
 shows how to register one. Behind a reverse proxy, give the public URL with `--public-base`, forward
 the base path, and `/.well-known/lws-configuration` and `/.well-known/oauth-protected-resource`
 followed by it, and add
-`--trust-forwarded-for` when the proxy sets `X-Forwarded-For`. The proxy must leave the
+`--trust-forwarded-for` when the proxy *replaces* `X-Forwarded-For` with the address of its
+connection, as nginx's `proxy_set_header X-Forwarded-For $remote_addr` does. Do not add it behind a
+proxy that passes on or appends to the header a client sent: the service takes the first entry, so
+anyone could dodge the limit on sessions per address. The proxy must leave the
 `Access-Control-*` headers alone, since the service answers CORS itself. The
 [harness-clients README](https://github.com/ebremer/touchstone/blob/master/harness-clients/README.md)
 has the options and the bounds.

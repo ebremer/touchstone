@@ -8,8 +8,8 @@ document's latest-version URL (https://www.w3.org/TR/<shortname>/) and compares:
 
 - the dated version W3C now serves as latest, and its maturity (Working Draft,
   Discontinued Draft, Candidate Recommendation, ...), against the baseline; and
-- every catalogued clause and section anchor against the latest text, with the
-  same check check_drift.py makes.
+- every catalogued clause and section anchor against the latest text, and the text
+  against the catalog for a requirement it does not have, as check_drift.py does.
 
 A catalog baselined on an editor's draft that W3C has not published (its header names
 "#   editors-draft: <url>" and "#   shortname: <name>" instead of a this-version) is checked
@@ -42,6 +42,15 @@ def fetch(url: str) -> str:
     request = urllib.request.Request(url, headers={"User-Agent": "touchstone-spec-drift"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read().decode("utf-8")
+
+
+def drift(spec: Path, catalog: Path):
+    """check_drift.py's exit code, 2 when it did not finish, and what it said."""
+    ran = subprocess.run(
+        [sys.executable, str(HERE / "check_drift.py"), "--spec", str(spec), str(catalog)],
+        capture_output=True, text=True, encoding="utf-8")
+    code = 2 if ran.stderr.strip() or ran.returncode not in (0, 1) else ran.returncode
+    return code, "  " + (ran.stdout + ran.stderr).strip().replace("\n", "\n  ")
 
 
 def main() -> int:
@@ -98,12 +107,11 @@ def main() -> int:
             spec = HERE / "build" / f"{shortname}.html"
             spec.parent.mkdir(exist_ok=True)
             spec.write_text(html, encoding="utf-8")
-        drift = subprocess.run(
-            [sys.executable, str(HERE / "check_drift.py"), "--spec", str(spec), str(catalog)],
-            capture_output=True, text=True, encoding="utf-8")
-        if drift.returncode != 0:
-            moved = True
-            print("  " + drift.stdout.strip().replace("\n", "\n  "))
+        code, said = drift(spec, catalog)
+        moved |= code == 1
+        broken |= code == 2
+        if code != 0:
+            print(said)
     if broken:
         return 2
     if moved:
@@ -134,13 +142,11 @@ def check_editors_draft(catalog: Path, draft: str, shortname: str, fetch_dir) ->
     spec = (fetch_dir / f"{shortname}.html") if fetch_dir else HERE / "build" / f"{shortname}.html"
     spec.parent.mkdir(parents=True, exist_ok=True)
     spec.write_text(html, encoding="utf-8")
-    drift = subprocess.run(
-        [sys.executable, str(HERE / "check_drift.py"), "--spec", str(spec), str(catalog)],
-        capture_output=True, text=True, encoding="utf-8")
-    if drift.returncode != 0:
-        print(f"{shortname}: the editor's draft moved")
-        print("  " + drift.stdout.strip().replace("\n", "\n  "))
-        return 1
+    code, said = drift(spec, catalog)
+    if code != 0:
+        print(f"{shortname}: " + ("the editor's draft moved" if code == 1 else "the editor's draft could not be checked"))
+        print(said)
+        return code
     print(f"{shortname}: current (editor's draft {draft}, not published on /TR)")
     return 0
 

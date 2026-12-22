@@ -38,6 +38,8 @@ drives it against a session, by hand or from its own test suite.
   which the driver keeps as the adapter's log.
 - The adapter handles one request at a time, in the order received. The driver never sends a
   second request before the first is answered.
+- The adapter has the operation's timeout, 60 seconds unless the driver is told otherwise, to read a
+  request and to answer it. The driver treats one that takes longer, or that stops reading, as broken.
 - On end of input (stdin closed) the adapter exits with status 0.
 - A line is at most 16 MiB, and one JSON object: nothing follows it on the line, and no object in
   it has a member twice. The driver treats a longer line, a line that is not JSON in this sense, or

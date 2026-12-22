@@ -479,7 +479,7 @@ public final class ClientLab implements AutoCloseable {
             json(response, callback, 200, body);
         }
 
-        /** The client's address: the first X-Forwarded-For entry behind a proxy that sets it, else the connection's. */
+        /** The client's address: the first X-Forwarded-For entry behind a proxy that replaces the header, else the connection's. */
         private String address(Request request) {
             return config.trustForwardedFor() && request.getHeaders().get("X-Forwarded-For") != null
                     ? request.getHeaders().get("X-Forwarded-For").split(",")[0].trim()
@@ -508,15 +508,16 @@ public final class ClientLab implements AutoCloseable {
             String origin = request.getHeaders().get(HttpHeader.ORIGIN);
             Pending pending = new Pending(s, request, url, at, started, server);
 
-            if (method.equals("OPTIONS") && request.getHeaders().get("Access-Control-Request-Method") != null) {
+            boolean preflight = method.equals("OPTIONS") && request.getHeaders().get("Access-Control-Request-Method") != null;
+            if (!(preflight ? s.preflightBucket : s.bucket).tryTake()) {
+                response.getHeaders().put(HttpHeader.RETRY_AFTER, "1");
+                refuse(pending, response, callback, origin, 429, "rate");
+                return;
+            }
+            if (preflight) {
                 preflight(request, response, origin);
                 pending.complete(response.getStatus(), response.getHeaders(), null, 0, "preflight", null);
                 callback.succeeded();
-                return;
-            }
-            if (!s.bucket.tryTake()) {
-                response.getHeaders().put(HttpHeader.RETRY_AFTER, "1");
-                refuse(pending, response, callback, origin, 429, "rate");
                 return;
             }
             long declared = request.getLength();
@@ -1220,7 +1221,7 @@ public final class ClientLab implements AutoCloseable {
             Object subject = request.getAttribute(RefLwsServer.SUBJECT_ATTRIBUTE);
             String method = request.getMethod();
             String essence = essence(requestType);
-            boolean judged = !role.equals("preflight") && !role.equals("limited");
+            boolean judged = Recorder.judged(role);
             boolean repeat = judged && session.recorder.repeats(url, method + "\n" + essence + "\n" + digest(requestBody));
             Object members = request.getAttribute(RefLwsServer.MEMBERS_ATTRIBUTE);
             Object fault = request.getAttribute(RefLwsServer.FAULT_ATTRIBUTE);

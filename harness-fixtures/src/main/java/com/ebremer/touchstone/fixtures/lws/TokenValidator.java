@@ -16,7 +16,8 @@ import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 
 /**
  * Validates RFC 9068 access tokens the way a compliant LWS storage server must
- * (core WD authorization §): RS256 only (so {@code alg=none} is rejected), signature
+ * (core WD authorization §): {@code typ} says it is one (RFC 9068 section 4), RS256 only
+ * (so {@code alg=none} is rejected), signature
  * verified against the authorization server's {@code jwks_uri}, and {@code iss} /
  * {@code aud} / {@code exp} / {@code nbf} checked — {@code aud} must include the storage
  * URI. Returns the authenticated subject, or throws {@link InvalidTokenException}.
@@ -66,9 +67,10 @@ public final class TokenValidator {
         this.audience = audience;
         this.unchecked = Set.copyOf(unchecked);
         this.processor = new DefaultJWTProcessor<>();
-        // RFC 9068 access tokens carry typ=at+jwt; the default verifier only allows JWT.
+        // RFC 9068 section 4: a resource server verifies that typ is one of these two, and rejects a token
+        // with any other, so that no other JWT of the issuer, such as an ID Token, passes for an access token.
         processor.setJWSTypeVerifier(new DefaultJOSEObjectTypeVerifier<>(
-                new JOSEObjectType("at+jwt"), JOSEObjectType.JWT, null));
+                new JOSEObjectType("at+jwt"), new JOSEObjectType("application/at+jwt")));
         processor.setJWSKeySelector(new JWSVerificationKeySelector<>(JWSAlgorithm.RS256, jwks));
         DefaultJWTClaimsVerifier<SecurityContext> claims = new DefaultJWTClaimsVerifier<>(
                 unchecked.contains(Check.AUDIENCE) ? null : audience,

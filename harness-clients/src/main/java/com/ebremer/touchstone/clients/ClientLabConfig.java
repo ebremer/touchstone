@@ -12,7 +12,7 @@ import java.time.Duration;
  * @param bindHost the interface to listen on, normally the loopback one behind a reverse proxy
  * @param port the port to listen on; 0 picks a free one
  * @param trustForwardedFor whether X-Forwarded-For names the client's address, as it does behind
- *     a reverse proxy that sets it; otherwise the connection's address is used
+ *     a reverse proxy that replaces it; otherwise the connection's address is used
  * @param maxSessions live sessions at once
  * @param sessionsPerAddressPerHour sessions one address may start in an hour
  * @param idleTimeout a session with no request for this long ends
