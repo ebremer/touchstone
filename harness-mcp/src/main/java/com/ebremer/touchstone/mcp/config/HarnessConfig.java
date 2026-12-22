@@ -6,13 +6,24 @@ import java.util.concurrent.Executors;
 import com.ebremer.touchstone.mcp.definitions.TestDefinitions;
 import com.ebremer.touchstone.mcp.run.RunStore;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 
 /** Wires the harness-core services the MCP tools sit on top of. */
 @Configuration
-@EnableConfigurationProperties({TouchstoneProperties.class, ClientSessionProperties.class, DriverProperties.class})
+@EnableConfigurationProperties({TouchstoneProperties.class, ClientSessionProperties.class, DriverProperties.class,
+        McpEndpointProperties.class})
 public class HarnessConfig {
+
+    /** Ahead of everything else that answers over HTTP; over stdio there is no server to put it in. */
+    @Bean
+    FilterRegistrationBean<McpEndpointGuard> mcpEndpointGuard(McpEndpointProperties allowed) {
+        FilterRegistrationBean<McpEndpointGuard> guard = new FilterRegistrationBean<>(new McpEndpointGuard(allowed));
+        guard.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return guard;
+    }
 
     @Bean
     Catalog catalog(TouchstoneProperties props) {

@@ -68,10 +68,10 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   server's access token is logged. Fix: redact any token the session knows wherever it appears, any body sent to a
   token or sign-in endpoint, and everything under the proxy's issuer. → **Done** 2026-12-22 (D-0141). Still open: such a
   token request is judged as a create in a container, since the role is inferred as before.
-- [ ] **A web page can drive the MCP server.** The HTTP endpoint checks neither `Origin` nor `Host`, so DNS rebinding
+- [x] **A web page can drive the MCP server.** The HTTP endpoint checks neither `Origin` nor `Host`, so DNS rebinding
   reaches it on loopback: with both set to `evil.example`, `initialize` and `start_run` worked
   (`mcp/config/HarnessConfig.java`). D-0046 decided the loopback bind only. Fix: allowed hosts and origins, with the
-  MCP SDK's transport security validator.
+  MCP SDK's transport security validator. → **Done** 2026-12-22 (D-0142).
 - [ ] **A run id can leave the runs directory.** `get_report` with `runId: "../outside"` returned a report file from
   outside `runs/` (`core/report/RunDirs.java:112`). Only the bundle's fixed file names can be read. Fix: accept only a
   run id's form, and check that the path stays inside.

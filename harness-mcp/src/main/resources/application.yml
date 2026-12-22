@@ -29,6 +29,12 @@ touchstone:
   clients:
     services:
       - http://localhost:18090/touchstone/clients
+  # The Host and Origin values the endpoint answers over HTTP. Listening on loopback does not keep
+  # web pages out (DNS rebinding), so by default both must name this machine's loopback interface, on
+  # any port. A list here replaces that; "name:*" is any port. D-0142.
+  # mcp:
+  #   allowed-hosts: ["mcp.example.org"]
+  #   allowed-origins: ["https://app.example.org"]
 
 server:
   port: 9090

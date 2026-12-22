@@ -7114,3 +7114,19 @@ the format stays 0.22.0.
 specification names, outside a sign-in endpoint. Nothing tells either from other text.
 
 `SecretsTest`, `ClientLabTest`, `ProxyRulesSelfTest`; client sessions 138 and driver 83 green.
+
+### D-0142 — the MCP endpoint answers only the hosts and origins its operator allows (proposed)
+2026-12-22. From the same review, at Erich's request. D-0046 bound the endpoint to loopback, which keeps other machines out but not the browser on
+this one: a page that points its own name at 127.0.0.1 (DNS rebinding) reached it, and could start runs. The MCP specification
+has servers check `Origin` for this reason.
+
+- `touchstone.mcp.allowed-hosts` and `touchstone.mcp.allowed-origins` say what is answered. By default that is `127.0.0.1`,
+  `localhost` and `[::1]`, on any port, over `http` for an origin. A list replaces its default, and an empty one means the default, since the SDK
+  would take an empty list of hosts for "do not check".
+- The check is the MCP SDK's own validator (421 for a host, 403 for an origin), in a servlet filter ahead of everything rather than in the
+  transport's builder: it then holds whichever HTTP transport `spring.ai.mcp.server.protocol` names.
+- A request without `Origin` is answered: clients that are no browser send none.
+- **What it can break:** a client that reaches the server by another name, such as `host.docker.internal`, or through a
+  reverse proxy that passes the public name on. It gets 421, and the log names the setting. docs/mcp.md has the command.
+
+It is no substitute for authentication: a hosted endpoint still needs what DESIGN.md 7.5 asks for. `McpEndpointGuardTest`; MCP 14 green.

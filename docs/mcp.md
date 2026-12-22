@@ -202,6 +202,20 @@ in traces are truncated.
   If you expose it with `--server.address=...`, put something in front of it that
   authenticates callers. The design calls for an OAuth2 resource server for hosted use,
   and that is not built yet.
+- **No web pages.** Listening on loopback does not keep a web page out: a page can point a name of
+  its own at `127.0.0.1`, and your browser then sends its requests to the server. So the server
+  answers only requests whose `Host` is `127.0.0.1`, `localhost` or `[::1]`, on any port, and whose
+  `Origin`, if they have one, is `http` on one of those. Others get `421` or `403`, and a line in the
+  server's log. For another name, such as `host.docker.internal` from a container or the public name of
+  a hosted server, list what to answer instead:
+
+  ```sh
+  java -jar harness-mcp/target/harness-mcp-0.1.0-SNAPSHOT.jar \
+    --touchstone.mcp.allowed-hosts='127.0.0.1:*,localhost:*,host.docker.internal:*' \
+    --touchstone.mcp.allowed-origins=https://app.example.org
+  ```
+
+  `:*` is any port. Each list replaces its default.
 - **Targets by id only.** No tool accepts a URL. The set of reachable servers is whatever
   `targets.yaml` lists. The client tools take a session's address, but read only sessions of
   the services `touchstone.clients.services` lists, and never repeat the key in an answer or

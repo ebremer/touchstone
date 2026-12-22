@@ -73,7 +73,9 @@ pull request. No tool writes to `definitions/`.
 
 **Rule:** the MCP server listens on `127.0.0.1` by default.
 
-Its tools are unauthenticated and can start runs. To host it, set `server.address`
+Its tools are unauthenticated and can start runs. A web page can reach a loopback address through
+the browser (DNS rebinding), so the server also refuses any `Host` or `Origin` that is not loopback.
+To host it, set `server.address` and `touchstone.mcp.allowed-hosts`
 explicitly, and put an authenticating layer in front of it. The design calls for a Spring
 Security OAuth2 resource server; that does not exist yet.
 
