@@ -18,8 +18,8 @@ spring:
 
 # Harness locations (DESIGN.md paragraph 7.1: targets are pre-registered here, never passed to tools).
 touchstone:
-  catalog: catalog
-  definitions: definitions
+  # catalog and definitions are not set here: they default to the directories of those names where the
+  # server is started, which may be missing, while a directory that is set must be there (D-0150).
   targets: targets.yaml
   runs: runs
   # The client-session services the read-only client tools may read (CLIENT-TESTING.md phase C7),

@@ -128,7 +128,7 @@ public class DrivenSessions implements DisposableBean {
     public ClientRules rules() {
         ClientRules r = rules;
         if (r == null) {
-            r = DefinitionLoader.loadClientRules(touchstone.definitions(), catalog.all());
+            r = DefinitionLoader.loadClientRules(touchstone.definitionsDir(), catalog.all());
             rules = r;
         }
         return r;

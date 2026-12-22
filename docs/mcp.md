@@ -21,7 +21,10 @@ server with an AI assistant.
 Build once from the repository root, then start the jar from there. The server reads
 `catalog/`, `definitions/` and `targets.yaml` from the working directory, and writes run
 bundles to `runs/`. It loads and lints the definitions at startup: a server that starts can
-run every test it lists, and definitions that cannot be run stop it from starting.
+run every test it lists, and definitions that cannot be run stop it from starting. So does a
+catalog or definitions directory that you set and that is not there, or that holds nothing, and so
+do definitions without a catalog to check them against. With neither directory set nor present, the
+server starts without requirements and tests, which is enough to read client sessions.
 
 ```sh
 ./mvnw -q clean install -DskipTests
