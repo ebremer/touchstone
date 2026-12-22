@@ -82,14 +82,23 @@ final class TestExecution {
         } catch (Unresolvable e) {
             outcome = e.outcome();
             reason = e.getMessage();
-        } catch (RuntimeException e) {
-            outcome = Outcome.CANT_TELL;
-            reason = "the engine failed: " + e;
-            LOG.warn("test {} ended with an engine error", test.id(), e);
+        } catch (RuntimeException | Error e) {
+            // An Error too, such as a StackOverflowError: what one server answer does to the engine
+            // must cost the test that met it, never the run and the results of every other test.
+            engineFailed(e);
         } finally {
-            cleanup();
+            try {
+                cleanup();
+            } catch (RuntimeException | Error e) {
+                LOG.warn("test {}: cleaning up ended with an engine error", test.id(), e);
+            }
         }
         return result(outcome, reason, start);
+    }
+
+    private void engineFailed(Throwable e) {
+        end(Outcome.CANT_TELL, "the engine failed: " + e);
+        LOG.warn("test {} ended with an engine error", test.id(), e);
     }
 
     /** Runs part of the test in a span of its own, which says what came of it; false when the test ends with it. */
@@ -103,7 +112,7 @@ final class TestExecution {
             } catch (Unresolvable e) {
                 span.result(e.outcome(), e.getMessage(), steps.subList(before, steps.size()));
                 throw e;
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | Error e) {
                 span.failed(e);
                 throw e;
             }
@@ -417,6 +426,12 @@ final class TestExecution {
                 record(label, sent);
                 steps.add(new StepResult(label, Http.trace(req, resp), List.of(), e.getMessage()));
                 end(e.outcome(), "step '" + step.label() + "': " + e.getMessage());
+                return false;
+            } catch (RuntimeException | Error e) {
+                // The report has to show the answer the engine could not judge.
+                record(label, sent);
+                steps.add(new StepResult(label, Http.trace(req, resp), List.of(), "the engine failed: " + e));
+                engineFailed(e);
                 return false;
             }
             if (!evaluation.passed() && step.polls() && System.nanoTime() < deadline) {

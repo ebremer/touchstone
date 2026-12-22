@@ -26,7 +26,12 @@ final class Challenges {
     }
 
     private static final String TOKEN = "[!#$%&'*+.^_`|~0-9A-Za-z-]+";
-    private static final Pattern PARAM = Pattern.compile("^(" + TOKEN + ")\\s*=\\s*(" + TOKEN + "|\"(?:[^\"\\\\]|\\\\.)*\")$");
+    /**
+     * A quoted-string is possessive throughout: what it has read it never gives back, so the matcher
+     * keeps nothing on the stack per character, and no value a server sends can exhaust it.
+     */
+    private static final Pattern PARAM = Pattern.compile("^(" + TOKEN + ")\\s*=\\s*(" + TOKEN
+            + "|\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\")$", Pattern.DOTALL);
     private static final Pattern SCHEME_AND_REST = Pattern.compile("^(" + TOKEN + ")(?:\\s+(.*))?$", Pattern.DOTALL);
 
     private Challenges() {

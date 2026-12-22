@@ -59,7 +59,8 @@ final class RefHttp {
     private static final Pattern RESOURCE_METADATA = Pattern.compile("(?i)\\bresource_metadata\\s*=\\s*\"([^\"]*)\"");
     private static final Pattern REALM = Pattern.compile("(?i)(?:^|[\\s,])realm\\s*=\\s*\"([^\"]*)\"");
     /** An auth-param of a challenge (RFC 7235 section 2.1): its name, and a token or quoted-string value. */
-    private static final Pattern AUTH_PARAM = Pattern.compile("([A-Za-z0-9_.!#$%&'*+^`|~-]+)\\s*=\\s*(?:\"(?:[^\"\\\\]|\\\\.)*\"|[^\\s,]*)");
+    private static final Pattern AUTH_PARAM = Pattern.compile(
+            "([A-Za-z0-9_.!#$%&'*+^`|~-]+)\\s*=\\s*(?:\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|[^\\s,]*)");
     /** The auth-params of a Bearer challenge that RFC 6750, RFC 9728 and the LWS OAuth Profile define. */
     private static final Set<String> KNOWN_PARAMS = Set.of("realm", "scope", "error", "error_description", "error_uri",
             "resource_metadata");

@@ -80,9 +80,12 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 
 ### Verdicts that are wrong, or lost
 
-- [ ] **One response can lose a whole run.** A quoted `WWW-Authenticate` parameter of about 2,000 characters overflows
+- [x] **One response can lose a whole run.** A quoted `WWW-Authenticate` parameter of about 2,000 characters overflows
   the stack (`core/engine/Challenges.java:29`), and `TestExecution.java:85` catches only `RuntimeException`, so the
-  run ends with no report. Fix: possessive quantifiers, and any `Throwable` in a test makes that test cantTell.
+  run ends with no report. Fix: possessive quantifiers, and any `Throwable` in a test makes that test cantTell. →
+  **Done** 2026-12-22 (`Challenges`, `TestExecution`; the reference client had the same pattern): a quoted value is
+  read without the stack, any error in a test ends that test alone, as cantTell, and the answer that caused it is in
+  its record. `HostileResponsesTest`.
 - [ ] **A response body that stalls hangs the run for good.** The timeout in `core/engine/Http.java:98` ends at the
   headers: with a 2 s timeout, a server that sent one byte of body still held the run after 25 s. The body has no size
   limit either (111). `EXECUTION.md` 4.2 gives every request a timeout. Fix: a deadline and a limit for the whole
