@@ -126,11 +126,11 @@ hex digits of their SHA-256. It is annotated with:
 - the rules it was a trial of, and how each judged it.
 
 A rule's outcome is *passed* once a request has tried it and none failed it, *failed* with the
-first failing request kept as evidence, or *untested*. Eleven rules need a task. Three take the
+first failing request kept as evidence, or *untested*. Twelve rules need a task. Three take the
 developer's word for what the client is about to do: create a container, delete one with its
-contents, or update a resource's content and metadata in one request. Four arm a fault, which makes the session answer the next request it applies to once
-in a way a server may legally answer: refuse a linkset PUT it advertised, lose a create's
-answer, refuse an expired page of search results, or refuse an access token as expired. Four
+contents, or update a resource's content and metadata in one request. Five arm a fault, which makes the session answer the next request it applies to once
+in a way a server may legally answer: lose a create's answer, refuse an expired page of search
+results, or, in three of them, refuse an access token as expired. Four
 more make it forge its next notification, which the client's inbox must refuse. A developer starts a task on the session
 page, or a CI job through the API, then has the client do what the task says. Only MUST rules decide the verdict,
 which reads, for example, "no MUST failure in 12 MUST rules exercised, of 18 that apply".
@@ -237,7 +237,7 @@ with no session holding it is answered `503`, and forwarded nowhere. In a proxy 
   ([OBSERVATION.md](../definitions/OBSERVATION.md) section 11);
 - the proxy injects four faults alone: `methodNotAllowed`, `lostCreateResponse`, `pageGone` and
   `tokenExpired`;
-- 25 rules are inapplicable, since they need what only the session's own servers know. Their
+- 26 rules are inapplicable, since they need what only the session's own servers know. Their
   results say `"inapplicableBecause": "proxy"`, and starting their tasks gets `409`;
 - the session hands out no tokens or SAML assertions, and serves no storage or authorization
   server of its own.

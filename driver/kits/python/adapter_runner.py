@@ -120,7 +120,9 @@ class _Server:
             if not isinstance(result, dict):
                 raise TypeError(f"{op} returned {type(result).__name__}, not a dict")
             return {"id": request_id, "ok": True, "result": _without_none(result)}, False
-        except Exception as e:
+        except KeyboardInterrupt:
+            raise
+        except BaseException as e:  # asyncio.CancelledError and SystemExit are not Exceptions
             return _failure(request_id, e), False
 
     def _write(self, message: JsonObject) -> None:

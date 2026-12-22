@@ -152,8 +152,9 @@ write: a small program in the client's language that speaks
 [`touchstone-driver/1`]({% include src.html path="driver/PROTOCOL.md" %}), runs operations it is
 sent, such as "create this resource in that container", with the client, and reports what
 happened. Touchstone owns the protocol, a checker for it, and starter kits in ten languages, but
-not the adapters: the per-language code stays with the client. The one exception is Factoidal's,
-which Touchstone keeps until Factoidal's own adapter speaks the protocol. Each rule says how to
+not the adapters: the per-language code stays with the client. The exceptions are Factoidal's,
+which Touchstone keeps until Factoidal's own adapter speaks the protocol, and SAI-JS's, whose
+libraries have no LWS operations of their own. Each rule says how to
 make a client do what it judges, its `drive`, so a session runs unattended: Touchstone walks the
 client through every rule's drive, starts each task and arms each fault on the way. Driving changes nothing about the
 judging: the same rules judge the same traffic, and what an adapter reports never decides an

@@ -51,7 +51,8 @@ A few rules of the road:
 
 - The methods block. If your client is async, keep a runtime (tokio's `Runtime`, for example) in
   your adapter and `block_on` each call.
-- stdout carries protocol lines only. Log with `eprintln!`, never `println!`.
+- stdout carries protocol lines only. Log with `eprintln!`. `run` points stdout at stderr, so a stray
+  `println!` in your client goes to the log too.
 - Keep panics unwinding, the default. The runner reports a panic as `internal` and keeps running.
 
 ## 3. Build and check it

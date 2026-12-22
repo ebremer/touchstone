@@ -61,6 +61,7 @@ LTS_NOTES = {
     "authn-saml-invalid-signature": "As above.",
 }
 TS_NOTES = {
+    "core/create-in-missing-container-404": "None. The 9 November 2026 draft left the 404 to its table of status codes, without a keyword, so no requirement remains to test (D-0111).",
     "core/patch-merge-patch-baseline": "None. The 5 October 2026 draft made JSON Patch the baseline patch format in place of JSON Merge Patch; `core/data_resources#patch-json-patch-baseline` tests the new one.",
     "core/put-unconditional-428": "None. The 21 September 2026 draft removed the 428 MUST (\"Clients SHOULD use conditional requests\"), so this test failed conforming servers.",
 }
@@ -70,8 +71,8 @@ TS_NOTES = {
 #   permission    a MAY a client cannot break, whatever it sends;
 #   unobservable  an obligation whose keeping or breaking does not show in what a client sends;
 #   aggregate     the conformance class itself, which the session's verdict answers for;
-#   untried       an obligation the session never puts to the test, since it serves everything
-#                 from one origin and its own metadata is always right (D-0100).
+#   untried       an obligation the session never puts to the test, since none of its tasks asks a
+#                 client for what it is about.
 NOT_JUDGED = {
     "lws10-core/conformance-client-class": ("aggregate", "The client conformance class itself: the session's verdict, which only MUST rules decide, answers for it."),
     "lws10-core/oauth-profile-conformance": ("aggregate", "That a client conforms to the LWS OAuth Profile's client requirements: the session's verdict on the rules citing them answers for it, as for the conformance class."),
@@ -203,7 +204,7 @@ L.append(f"- **{len(rules)} client rules** (`clients/`, judged by client session
          f"{len(judged & client_side_ids)} of the {len(client_side_ids)} requirements that bind a client or a receiver; "
          f"the other {len(not_judged_ids)} are not judged, each for a reason section 4 gives: {kinds['permission']} "
          f"permissions a client cannot break, {kinds['unobservable']} obligations that do not show in what a client "
-         f"sends, {kinds['untried']} {'check' if kinds['untried'] == 1 else 'checks'} the session's one origin never puts to the test, and "
+         f"sends, {kinds['untried']} {'obligation' if kinds['untried'] == 1 else 'obligations'} no task of a session asks a client to meet, and "
          f"{kinds['aggregate']} clauses that define a conformance class, which the session's verdict answers for "
          f"(sections 4 and 5).")
 L.append(f"- **{len(cited)} catalog requirements** cited, {len(cited & server_side)} of the {len(server_side)} that bind a "
@@ -280,15 +281,18 @@ L.append("What a client session can judge: the inventory of CLIENT-TESTING.md se
 L.append("names the other roles of a clause that binds more than one; *Cited by* names the server tests that")
 L.append("cite it, as a premise or for its server half; *Judged by* names the client rules that cite it, or")
 L.append("says why none does: a permission a client cannot break, an obligation that does not show in what a")
-L.append("client sends (unobservable), or the conformance class itself (D-0087).")
+L.append("client sends (unobservable), one a session never asks a client to meet (untried), or the conformance")
+L.append("class itself (D-0087).")
 L.append("")
-L.append("| Level | Requirements | Judged by a client rule | Not judged: a permission | Not judged: unobservable | Not judged: the conformance class |")
-L.append("|---|---:|---:|---:|---:|---:|")
+L.append("| Level | Requirements | Judged by a client rule | Not judged: a permission | Not judged: unobservable | Not judged: untried | Not judged: the conformance class |")
+L.append("|---|---:|---:|---:|---:|---:|---:|")
 for lvl in ("MUST", "SHOULD", "MAY"):
     ids = [i for i in client_side_ids if catalog[i]["level"] == lvl]
     why = Counter(NOT_JUDGED[i.rsplit("/req/", 1)[1]][0] for i in ids if i not in judged)
-    L.append(f"| {lvl} | {len(ids)} | {sum(1 for i in ids if i in judged)} | {why['permission']} | {why['unobservable']} "
-             f"| {why['aggregate']} |")
+    by_rule = sum(1 for i in ids if i in judged)
+    cells = [len(ids), by_rule, why["permission"], why["unobservable"], why["untried"], why["aggregate"]]
+    assert len(ids) == sum(cells[1:]), f"the {lvl} row does not add up: a kind in NOT_JUDGED has no column"
+    L.append(f"| {lvl} | " + " | ".join(str(c) for c in cells) + " |")
 L.append("")
 L.append("| Requirement | Level | Also binds | Summary | Cited by | Judged by |")
 L.append("|---|---|---|---|---|---|")

@@ -101,7 +101,7 @@ Argument names are exactly as listed. Arguments in *italics* are optional.
 | `get_requirement` | `iri` | Returns one requirement in full, including the verbatim clause text, a link to its section, and the roles it binds. |
 | `list_tests` | *`requirement`*, *`module`*, *`level`*, *`trait`* | Lists test metadata: id, label, level, type, manifest, requirements, the capabilities it `requires`, and traits. `module` takes the same selectors as `start_run`. |
 | `coverage` | *`module`* | Returns the requirements-by-tests coverage matrix per spec module and level, over the requirements a server run answers for; `notCounted` says how many bind only other roles. |
-| `start_run` | `targetId`, *`module`* | Starts a run in the background and returns its `runId` at once. At most four runs go at once, `run_one`'s included. `module` selects `all` (the default), a module (`core`, `auth`, `index`, `notifications`), a manifest (`core/containers`) or one test. |
+| `start_run` | `targetId`, *`module`* | Starts a run in the background and returns its `runId` at once. At most four runs go at once, `run_one`'s included. `module` selects `all` (the default), a module (`core`, `auth`, `access`, `index`, `notifications`), a manifest (`core/containers`) or one test. |
 | `get_run` | `runId` | Returns the status (`RUNNING`, `COMPLETE` or `FAILED`) and progress, totals (passed, failed, cantTell, inapplicable), counts by test level, and the conformance verdict. `problem` says why a `FAILED` run has no results, or that a `COMPLETE` one was cancelled, or which of its reports could not be written. |
 | `cancel_run` | `runId` | Ends a run early, and returns its status at once. The run starts no more tests, deletes what it created on the target and writes its reports; poll `get_run` until it is not `RUNNING`. A run that is over stays as it is. |
 | `get_failures` | `runId`, *`page`*, *`pageSize`* | Returns paged summaries of the tests that failed or ended cantTell, MUST tests first: the test, its level and outcome, its requirements, the failing step and the reason. Pages hold 20 by default. |
@@ -188,7 +188,7 @@ an operation may delete what it names.
 | Prompt | Argument | Purpose |
 |---|---|---|
 | `triage_run` | `run_id` | Walks the agent through triage: counts, failures, the clause behind each failure, the trace, then grouping by root cause and proposing the smallest server fix. |
-| `draft_test` | `requirement_iri` | Drafts a YAML-LD test definition for one requirement. The prompt states the rules of format 0.19.0, among them naming the LWS media types by their variables, and that the draft must pass the definition checks, run green against the reference deployment and arrive as a pull request before it is committed. |
+| `draft_test` | `requirement_iri` | Drafts a YAML-LD test definition for one requirement. The prompt states the rules of format 0.22.0, among them naming the LWS media types by their variables, and that the draft must pass the definition checks, run green against the reference deployment and arrive as a pull request before it is committed. |
 
 ### Resources
 

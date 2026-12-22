@@ -36,7 +36,8 @@ You need CMake 3.24 or later and a C++17 compiler.
    with an `LwsDriverAdapter&`. The others answer `unsupported`, and the rules that need them stay
    untested, never failed.
 5. Be a thin, faithful wrapper. Never retry, fall back or fix anything up for your client: the point
-   is to see what your client sends. Log to stderr, never to stdout.
+   is to see what your client sends. Log to stderr. The runner points stdout at stderr, so a stray
+   `printf` or `std::cout` in your client goes to the log too.
 
 ## Check it, then drive it
 

@@ -43,7 +43,7 @@ touchstone run -t <targetId> [-m <selector>] [--targets <file>] [--definitions <
 | Option | Default | Meaning |
 |---|---|---|
 | `-t`, `--target` | (required) | Target id from the registry. Never a URL. |
-| `-m`, `--module` | `all` | What to run: `all`; a module, `core`, `auth`, `index` or `notifications`; a manifest, such as `core/containers` or `auth/oidc`; or one test, by id (`core/containers#getContainer`) or by name. |
+| `-m`, `--module` | `all` | What to run: `all`; a module, `core`, `auth`, `access`, `index` or `notifications`; a manifest, such as `core/containers` or `auth/oidc`; or one test, by id (`core/containers#getContainer`) or by name. |
 | `--targets` | `targets.yaml` | The target registry file. |
 | `--definitions` | `definitions` | The definitions directory, holding `lws10/` and `schema/`. |
 | `-c`, `--catalog` | `catalog` | The requirements catalog directory. |

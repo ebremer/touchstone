@@ -50,7 +50,7 @@ The examples call the CLI as `touchstone`. Either define an alias, for example
 
 ## Run against the open reference server
 
-Touchstone includes an in-memory LWS server that follows the 23 November 2026 Working
+Touchstone includes an in-memory LWS server that follows the 18 December 2026 Working
 Draft and the LWS OAuth Profile. Start it in its own terminal:
 
 ```sh
@@ -212,7 +212,7 @@ deletes the run's container, and logs a warning if the server refuses.
 
 The LWS server implementations Touchstone is run against are in the repository too, in
 [`targetservers/`]({% include src.html path="targetservers" kind="tree" %}): Halcyon,
-lws-server, sparq-lws-core, the Community Solid Server, lws-drupal, lwsd and Factoidal, each built from
+lws-server, sparq-lws-core, the Community Solid Server, lws-drupal, lwsd, Factoidal and SAI-JS, each built from
 source at a pinned commit. One script tests them all. It needs Docker, with its compose
 plugin, and nothing else, not even a JDK:
 

@@ -11,8 +11,8 @@ namespace lwsdriver {
 /// The protocol, so that your adapter is only your client (driver/PROTOCOL.md sections 2 and 3): it
 /// writes the hello, reads one request a line from stdin, calls the method of LwsDriverAdapter for
 /// its operation, and writes one response a line to stdout. stdout carries protocol lines only: log
-/// to stderr (std::cerr). While it serves, std::cout writes to stderr too, but printf and anything
-/// else writing to stdout would break the protocol.
+/// to stderr (std::cerr). From the moment it serves, stdout is stderr too, for std::cout, printf and
+/// anything else that writes to it, so a stray print cannot break the protocol.
 ///
 ///     int main() {
 ///         MyAdapter adapter;
@@ -86,8 +86,8 @@ std::vector<Operation> operations_of() {
 /// status: 0, or 1 when stdout broke.
 int serve(LwsDriverAdapter& adapter, const std::vector<Operation>& operations, std::istream& in, std::ostream& out);
 
-/// Serves the driver on stdin and stdout, in binary mode on Windows so that a line ends in "\n", with
-/// std::cout sent to stderr meanwhile.
+/// Serves the driver on stdin and stdout, in binary mode on Windows so that a line ends in "\n". What
+/// the process prints to stdout goes to stderr from then on.
 int serve_stdio(LwsDriverAdapter& adapter, const std::vector<Operation>& operations);
 
 /// Serves the driver on stdin and stdout with your adapter. Pass it as its own class, not as an

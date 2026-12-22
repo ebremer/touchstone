@@ -123,7 +123,25 @@ public enum AdapterRunner {
         ["id": id, "ok": true, "result": result]
     }
 
-    private static func failure(_ id: Any, _ e: AdapterError) -> [String: Any] {
+    /// The error kinds of section 4.2.
+    private static let kinds: Set<String> = [
+        "http", "authentication", "protocol", "verification", "transport", "invalidArguments", "unsupported", "internal",
+    ]
+
+    /// An error the protocol allows. One of an unknown kind, or with a status that is not an HTTP status,
+    /// is a bug in the adapter, and the driver would call the adapter broken for it: it becomes internal.
+    private static func allowed(_ e: AdapterError) -> AdapterError {
+        if !kinds.contains(e.kind) {
+            return internalError("\(e.kind) is not an error kind of \(protocolName): \(e.message)")
+        }
+        guard let status = e.status else {
+            return e.kind == "http" ? internalError("an http error has a status: \(e.message)") : e
+        }
+        return (100...599).contains(status) ? e : internalError("\(status) is not an HTTP status: \(e.message)")
+    }
+
+    private static func failure(_ id: Any, _ reported: AdapterError) -> [String: Any] {
+        let e = allowed(reported)
         var error: [String: Any] = ["kind": e.kind, "message": e.message.isEmpty ? e.kind : e.message]
         if let status = e.status {
             error["status"] = status

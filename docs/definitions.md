@@ -170,9 +170,10 @@ reference with one defect or a legal variant of it that does not do what a SHOUL
 fails against it.
 
 The definitions replaced the YAML test manifests Touchstone ran before, which followed the
-21 August 2026 draft. 31 of those 33 tests have a successor among the definitions. The
-other two have none: `core/put-unconditional-428` tested a requirement the September draft
-removed, and `core/patch-merge-patch-baseline` the JSON Merge Patch baseline that the 5 October
+21 August 2026 draft. 30 of those 33 tests have a successor among the definitions. The
+other three have none: `core/put-unconditional-428` tested a requirement the September draft
+removed, `core/create-in-missing-container-404` one that the 9 November draft left without a
+keyword, and `core/patch-merge-patch-baseline` the JSON Merge Patch baseline that the 5 October
 draft replaced with JSON Patch. [COVERAGE.md]({% include src.html path="definitions/COVERAGE.md" %}), table 2,
 maps each to its successor.
 

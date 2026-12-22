@@ -21,6 +21,8 @@
 # bob's, the SAML identity provider's, the CA's) stay in .local/<project>/; reports, the registry, a summary and a
 # requirements matrix go in runs/<UTC time>/.
 #
+# A target that does not build, start or take its test data is left out, and the others are still tested.
+#
 # Exit status: 0 when every target ran and is conformant, 1 when every target ran and one is not, 2 when a target
 # could not be run.
 set -euo pipefail
@@ -65,6 +67,8 @@ STATE=$HERE/.local/$PROJECT
 OUT=$HERE/runs/$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -p "$STATE" "$OUT/reports"
 log() { printf '\n== %s\n' "$*"; }
+# An empty file that only its owner reads, to put secrets in: an earlier run's may have been open to others.
+private() { ( umask 077; : > "$1" ); chmod 600 "$1"; }
 compose() {
   $DOCKER compose -p "$PROJECT" -f "$HERE/compose.yaml" -f "$HERE/compose.local.yaml" --env-file "$STATE/local.env" "$@"
 }
@@ -74,6 +78,40 @@ tool() {
   $DOCKER network inspect "$PROJECT" >/dev/null 2>&1 && net=$PROJECT
   $DOCKER run --rm -i --network "$net" --user "$(id -u):$(id -g)" -v "$HERE/tools:/tools:ro" -v "$STATE:/state" \
     "$NODE_IMAGE" node /tools/lws.mjs "$@"
+}
+
+# Whatever ends the script before its last line, a command that failed (set -e) or an interrupt, is a run that could not
+# be made: exit 2, and never the command's own status, which can be 1. What was started stops either way (--keep).
+STARTED=0
+VERDICT=
+finish() {
+  local rc=$?
+  trap - EXIT
+  [ -n "$VERDICT" ] || { rc=2; echo "the run could not be made: it stopped before its end, for the reason above" >&2; }
+  if [ $STARTED = 1 ]; then
+    $DOCKER rm -f "$PROJECT-touchstone" >/dev/null 2>&1 || true   # the harness, when the script was interrupted
+    if [ "$KEEP" = 1 ]; then
+      echo "the servers keep running; stop them with: $DOCKER compose -p $PROJECT down -v"
+    else
+      compose down -v --remove-orphans >/dev/null 2>&1 || true
+    fi
+  fi
+  exit $rc
+}
+trap finish EXIT
+trap 'exit 2' HUP INT TERM
+
+# The targets still in the run. Each stage leaves out those it fails for, and the others go on.
+RUNNABLE=("${TARGETS[@]}")
+NO_VERDICT=()
+no_verdict() { NO_VERDICT+=("$1: $2"); printf 'no verdict for %s: %s\n' "$1" "$2" >&2; }
+each() {   # <what it means when it fails> <command>: runs the command with each target, one after another
+  local t kept=()
+  for t in "${RUNNABLE[@]}"; do
+    if "$2" "$t"; then kept+=("$t"); else no_verdict "$t" "$1"; fi
+  done
+  RUNNABLE=("${kept[@]}")
+  [ ${#kept[@]} -gt 0 ] || { echo "no target is left to run against" >&2; exit 2; }
 }
 
 log "keys and settings ($STATE)"
@@ -92,6 +130,7 @@ fi
 fixtures_of() { ( TARGET=$1 TS_FIXTURES=; source "$HERE/$1/touchstone.env"; echo "${TS_FIXTURES:-$HTTP_FIXTURES}/$1" ); }
 # A target's URL: behind the router, unless it is tested at an origin of its own (TS_URL).
 url_of() { ( TARGET=$1 TS_URL=; source "$HERE/$1/touchstone.env"; echo "${TS_URL:-$ORIGIN/targets/$1}" ); }
+private "$STATE/local.env"   # it holds the database's password
 {
   echo "# Written by run-all.sh: the settings of compose.yaml and compose.local.yaml for project $PROJECT."
   echo "LWS_ORIGIN=$ORIGIN"
@@ -112,18 +151,27 @@ url_of() { ( TARGET=$1 TS_URL=; source "$HERE/$1/touchstone.env"; echo "${TS_URL
 if [ "$BUILD" = 1 ]; then
   log "building the harness ($PROJECT/touchstone) and the servers"
   $DOCKER build -q "${NOCACHE[@]}" -t "$PROJECT/touchstone" "$REPO" >/dev/null
-  compose build -q "${NOCACHE[@]}" router "${TARGETS[@]}"
+  compose build -q "${NOCACHE[@]}" router
+  build() { compose build -q "$1"; }
+  # Together, which is faster; and when that fails, one by one, from the layers already built, to see which it was.
+  compose build -q "${NOCACHE[@]}" "${TARGETS[@]}" || each "its image does not build" build
 fi
 
-log "starting ${TARGETS[*]}"
+log "starting ${RUNNABLE[*]}"
 compose down -v --remove-orphans >/dev/null 2>&1 || true
-compose up -d router fixtures "${TARGETS[@]}"
-for t in "${TARGETS[@]}"; do tool wait "$(url_of "$t")/" 900; done
+STARTED=1
+compose up -d router fixtures
+start() { compose up -d "$1"; }
+answers() { tool wait "$(url_of "$1")/" 900; }
+each "it did not start" start
+each "it does not answer" answers
 
 log "registry ($OUT/targets.yaml)"
+private "$OUT/targets.yaml"   # it holds the servers' signing keys
 echo "targets:" > "$OUT/targets.yaml"
-chmod 600 "$OUT/targets.yaml"   # it holds the servers' signing keys
-for t in "${TARGETS[@]}"; do
+# A target's entry, on stdout, once it has its keys, its token and the container the run goes in.
+entry_of() {
+  local t=$1
   TS_ISSUER= TS_STORAGE= TS_BASE= TS_REGISTER=baseUrl TS_WARMUP= TS_SAML=no TS_KEY_CMD=() TS_KEY_FORMAT=jwk TS_PROPERTIES=() TS_FIXTURES=
   TARGET=$t; source "$HERE/$t/touchstone.env"
   url=$(url_of "$t")
@@ -148,19 +196,32 @@ for t in "${TARGETS[@]}"; do
     props+=("saml.idpKey: '$(cat "$STATE/saml-idp.jwk")'")
   fi
   props+=("${TS_PROPERTIES[@]}")
-  tool ensure "$token" "$base"
+  tool ensure "$token" "$base" >&2
   # Registered by its storage, the target's run root goes where its storage description's StorageRoot service says,
   # which must then be $base; otherwise by $base itself (D-0099).
-  if [ "$TS_REGISTER" = storage ]; then entry="storage: '$url/$TS_STORAGE'"; else entry="baseUrl: '$base'"; fi
-  {
-    echo "  $t:"
-    echo "    $entry"
-    echo "    adapter: env"
-    echo "    capabilities: [$caps]"
-    echo "    properties:"
-    for p in "${props[@]}"; do echo "      $p"; done
-  } >> "$OUT/targets.yaml"
+  if [ "$TS_REGISTER" = storage ]; then at="storage: '$url/$TS_STORAGE'"; else at="baseUrl: '$base'"; fi
+  echo "  $t:"
+  echo "    $at"
+  echo "    adapter: env"
+  echo "    capabilities: [$caps]"
+  echo "    properties:"
+  for p in "${props[@]}"; do echo "      $p"; done
+}
+registered=()
+for t in "${RUNNABLE[@]}"; do
+  # Not in an "if": there set -e would not hold inside, and a step that fails would be passed over.
+  set +e
+  entry=$(set -e; entry_of "$t")
+  rc=$?
+  set -e
+  if [ $rc = 0 ]; then
+    printf '%s\n' "$entry" >> "$OUT/targets.yaml"
+    registered+=("$t")
+  else
+    no_verdict "$t" "no keys, no token or no container for its run"
+  fi
 done
+RUNNABLE=("${registered[@]}")
 
 # The harness reads its own fixture host back (the webhook sink), over HTTPS for some targets: it trusts the run's
 # CA too, through a copy of its JDK's trust store with the CA added.
@@ -171,7 +232,7 @@ if [ ! -s "$STATE/tls/harness-truststore" ]; then
 fi
 
 status=0
-for t in "${TARGETS[@]}"; do
+for t in "${RUNNABLE[@]}"; do
   log "Touchstone against $t"
   rc=0
   $DOCKER run --rm --network "$PROJECT" --network-alias harness --name "$PROJECT-touchstone" \
@@ -180,8 +241,14 @@ for t in "${TARGETS[@]}"; do
     "$PROJECT/touchstone" \
     run --target "$t" --targets /work/targets.yaml --report-dir /work/reports "${MODULE[@]}" > "$OUT/$t.log" 2>&1 || rc=$?
   grep -E 'passed, |conformant' "$OUT/$t.log" | tail -2 || true
-  case $rc in 0) ;; 1) [ $status = 2 ] || status=1 ;; *) status=2; echo "no verdict for $t (exit $rc): see $OUT/$t.log" ;; esac
+  # 0 and 1 are verdicts, which the log then gives too: a JVM that does not start also exits with 1.
+  if [ $rc -gt 1 ] || ! grep -q conformant "$OUT/$t.log"; then
+    no_verdict "$t" "the run ended with exit $rc, see $OUT/$t.log"
+  elif [ $rc = 1 ]; then
+    status=1
+  fi
 done
+[ ${#NO_VERDICT[@]} = 0 ] || status=2
 
 log "summary ($OUT/summary.md)"
 {
@@ -191,12 +258,15 @@ log "summary ($OUT/summary.md)"
   echo
   $DOCKER run --rm --network none --user "$(id -u):$(id -g)" -v "$HERE/tools:/tools:ro" -v "$OUT:/out" "$NODE_IMAGE" \
     node /tools/lws.mjs summary /out/reports
+  [ ${#NO_VERDICT[@]} = 0 ] || printf '\nNo verdict:\n\n'
+  for why in "${NO_VERDICT[@]}"; do echo "- $why"; done
 } > "$OUT/summary.md"
 cat "$OUT/summary.md"
 
 # The requirements matrix, one column per target, as the published conformance page has it.
 args=()
 for dir in "$OUT"/reports/*/; do
+  [ -f "$dir/run.json" ] || continue
   t=$(sed -n 's/.*"targetId" *: *"\([^"]*\)".*/\1/p' "$dir/run.json" | head -1)
   [ -n "$t" ] || continue
   name=$( (TARGET=$t; source "$HERE/$t/touchstone.env"; echo "$TS_NAME") )
@@ -211,10 +281,9 @@ if [ ${#args[@]} -gt 0 ]; then
 fi
 
 if [ "$KEEP" = 1 ]; then
-  echo "the servers keep running: $(compose port router 8080 | sed 's/^/router at http:\/\//')/targets/<name>/ (inside the"
-  echo "network they are http://router:8080/...); stop them with: $DOCKER compose -p $PROJECT down -v"
-else
-  compose down -v --remove-orphans >/dev/null 2>&1 || true
+  echo "the servers are at $(compose port router 8080 | sed 's/^/router at http:\/\//')/targets/<name>/ (inside the"
+  echo "network they are http://router:8080/...)"
 fi
 echo "results: $OUT"
+VERDICT=1
 exit $status

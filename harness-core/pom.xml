@@ -120,5 +120,33 @@
         </excludes>
       </resource>
     </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <!-- Every front end uses the engine, so it brings no framework of its own (DESIGN.md
+                 section 4): only harness-mcp has Spring. -->
+            <id>ban-spring</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>org.springframework*:*</exclude>
+                  </excludes>
+                  <searchTransitive>true</searchTransitive>
+                  <message>harness-core must stay Spring-free (CLAUDE.md, DESIGN.md section 4): what
+                    needs Spring belongs in harness-mcp.</message>
+                </bannedDependencies>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
   </build>
 </project>

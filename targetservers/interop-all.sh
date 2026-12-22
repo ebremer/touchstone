@@ -28,7 +28,10 @@
 # deletes it. The results go in runs/<UTC time>-interop/: results.json, summary.md and matrix.html (every client
 # against every server, and each step of each).
 #
-# Exit status: 0 when every combination works, 1 when one does not, 2 when the run could not be made.
+# A target that does not build, start or answer is left out, and the clients still run against the others.
+#
+# Exit status: 0 when every combination works, 1 when one does not, 2 when the run could not be made, or not against
+# every target.
 set -euo pipefail
 # Git Bash on Windows: Docker needs host paths in Windows form, and container paths such as /tools left alone.
 PWD_FORM=
@@ -75,6 +78,8 @@ STATE=$HERE/.local/$PROJECT
 OUT=$HERE/runs/$(date -u +%Y%m%dT%H%M%SZ)-interop
 mkdir -p "$STATE/interop" "$OUT"
 log() { printf '\n== %s\n' "$*"; }
+# An empty file that only its owner reads, to put secrets in: an earlier run's may have been open to others.
+private() { ( umask 077; : > "$1" ); chmod 600 "$1"; }
 # With --client-source, one more compose file gives the clients' build the checkout as its "source" context, which
 # clients/Dockerfile then uses instead of the commit it pins.
 EXTRA=()
@@ -116,6 +121,39 @@ agent_of() { ( TARGET=$1 TS_FIXTURES=; source "$HERE/$1/touchstone.env"; echo "$
 # A target's URL: behind the router, unless it is tested at an origin of its own (TS_URL).
 url_of() { ( TARGET=$1 TS_URL=; source "$HERE/$1/touchstone.env"; echo "${TS_URL:-$ORIGIN/targets/$1}" ); }
 
+# Whatever ends the script before its last line, a command that failed (set -e) or an interrupt, is a run that could not
+# be made: exit 2, and never the command's own status, which can be 1. What was started stops either way (--keep).
+STARTED=0
+VERDICT=
+finish() {
+  local rc=$?
+  trap - EXIT
+  [ -n "$VERDICT" ] || { rc=2; echo "the run could not be made: it stopped before its end, for the reason above" >&2; }
+  if [ $STARTED = 1 ]; then
+    $DOCKER rm -f "$PROJECT-scenario" >/dev/null 2>&1 || true   # the scenario, when the script was interrupted
+    if [ "$KEEP" = 1 ]; then
+      echo "the servers and the clients keep running; stop them with: $DOCKER compose -p $PROJECT down -v"
+    else
+      compose down -v --remove-orphans >/dev/null 2>&1 || true
+    fi
+  fi
+  exit $rc
+}
+trap finish EXIT
+trap 'exit 2' HUP INT TERM
+
+# The targets still in the run. Each stage leaves out those it fails for, and the others go on.
+RUNNABLE=("${TARGETS[@]}")
+LEFT_OUT=()
+each() {   # <what it means when it fails> <command>: runs the command with each target, one after another
+  local t kept=()
+  for t in "${RUNNABLE[@]}"; do
+    if "$2" "$t"; then kept+=("$t"); else LEFT_OUT+=("$t: $1"); echo "left out: $t, $1" >&2; fi
+  done
+  RUNNABLE=("${kept[@]}")
+  [ ${#kept[@]} -gt 0 ] || { echo "no target is left to run against" >&2; exit 2; }
+}
+
 log "keys and settings ($STATE)"
 tool keys /state
 for url in https://fixtures/interop/agent http://fixtures:18080/interop/agent; do
@@ -133,6 +171,7 @@ if [ ! -s "$STATE/tls/fixtures.pem" ]; then   # the run's CA, and its certificat
     rm -f fixtures.csr ext ca.srl'
 fi
 [ -s "$STATE/driver-token" ] || (umask 077; head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$STATE/driver-token")
+private "$STATE/local.env"   # it holds the database's password and the driver's token
 {
   echo "# Written by interop-all.sh: the settings of compose.yaml, compose.local.yaml and compose.interop.yaml."
   echo "LWS_ORIGIN=$ORIGIN"
@@ -145,22 +184,29 @@ fi
   echo "LWS_DRIVER_TOKEN=$(cat "$STATE/driver-token")"
   for t in "${ALL[@]}"; do echo "$(echo "$t" | tr 'a-z-' 'A-Z_')_OWNER=$(agent_of "$t")"; done
 } > "$STATE/local.env"
-chmod 600 "$STATE/local.env"
 
 if [ "$BUILD" = 1 ]; then
   log "building the servers and the clients (the first build of the clients takes a while: eleven toolchains)"
-  compose build -q "${NOCACHE[@]}" router clients "${TARGETS[@]}"
+  compose build -q "${NOCACHE[@]}" router clients
+  build() { compose build -q "$1"; }
+  # Together, which is faster; and when that fails, one by one, from the layers already built, to see which it was.
+  compose build -q "${NOCACHE[@]}" "${TARGETS[@]}" || each "its image does not build" build
 fi
 
-log "starting ${TARGETS[*]} and the clients"
+log "starting ${RUNNABLE[*]} and the clients"
 compose down -v --remove-orphans >/dev/null 2>&1 || true
-compose up -d router fixtures clients "${TARGETS[@]}"
-for t in "${TARGETS[@]}"; do tool wait "$(url_of "$t")/" 900; done
+STARTED=1
+compose up -d router fixtures clients
+start() { compose up -d "$1"; }
+answers() { tool wait "$(url_of "$1")/" 900; }
+each "it did not start" start
+each "it does not answer" answers
 tool wait http://clients:18095/mcp 300
 
 log "the run's configuration"
 labels() { $DOCKER image inspect -f "{{index .Config.Labels \"org.opencontainers.image.$2\"}}" "$PROJECT/$1" 2>/dev/null; }
 json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+private "$STATE/interop.json"   # it holds the agent's key and the driver's token
 {
   printf '{"driver": {"url": "http://clients:18095/mcp", "token": "%s"},\n' "$(cat "$STATE/driver-token")"
   printf ' "key": %s,\n' "$(cat "$STATE/alice.jwk")"
@@ -169,7 +215,7 @@ json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
   printf ' "lwsClient": {"version": "%s", "source": "%s"},\n' "$(labels clients revision | cut -c1-7)" "$(labels clients source)"
   printf ' "targets": ['
   sep=
-  for t in "${TARGETS[@]}"; do
+  for t in "${RUNNABLE[@]}"; do
     TS_ISSUER= TS_STORAGE= TS_BASE=
     TARGET=$t; source "$HERE/$t/touchstone.env"
     url=$(url_of "$t")
@@ -181,20 +227,23 @@ json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
   done
   printf '\n]}\n'
 } > "$STATE/interop.json"
-chmod 600 "$STATE/interop.json"
 
-log "every client against ${TARGETS[*]}"
+log "every client against ${RUNNABLE[*]}"
 status=0
-$DOCKER run --rm --network "$PROJECT" --user "$(id -u):$(id -g)" -v "$HERE/tools:/tools:ro" -v "$STATE:/state:ro" \
+$DOCKER run --rm --network "$PROJECT" --name "$PROJECT-scenario" --user "$(id -u):$(id -g)" -v "$HERE/tools:/tools:ro" -v "$STATE:/state:ro" \
   -v "$OUT:/out" "$NODE_IMAGE" node /tools/interop.mjs --config /state/interop.json --out /out "${LANGS[@]}" \
   > "$OUT/interop.log" 2>&1 || status=$?
 sed -n '/^# Every client/,$p' "$OUT/interop.log"
-[ $status -le 1 ] || { echo "the run could not be made (exit $status): see $OUT/interop.log"; tail -5 "$OUT/interop.log"; }
-
-if [ "$KEEP" = 1 ]; then
-  echo "the servers and the clients keep running; stop them with: $DOCKER compose -p $PROJECT down -v"
-else
-  compose down -v --remove-orphans >/dev/null 2>&1 || true
+# 0 and 1 say how the combinations went, and then there are results: Node.js also exits with 1 when the scenario breaks.
+if [ $status -gt 1 ] || [ ! -s "$OUT/results.json" ]; then
+  tail -5 "$OUT/interop.log"
+  echo "the scenario ended with exit $status: see $OUT/interop.log" >&2
+  exit 2
+fi
+if [ ${#LEFT_OUT[@]} -gt 0 ]; then
+  status=2
+  { printf '\nLeft out:\n\n'; for why in "${LEFT_OUT[@]}"; do echo "- $why"; done; } | tee -a "$OUT/summary.md"
 fi
 echo "results: $OUT"
+VERDICT=1
 exit $status

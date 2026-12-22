@@ -264,8 +264,8 @@ that no test creates.
 
 ### 9. It is larger and current
 
-There are 221 tests against 27 (101 in format 0.2.0), and the 27 counterparts follow the drafts
-of 30 November 2026:
+There are 273 tests against 27 (101 in format 0.2.0), and the 27 counterparts follow the drafts
+of 18 December 2026:
 - DELETE answers 204, where lws-test-suite expects 200;
 - PUT may answer 200 or 204;
 - discovery uses `rel="https://www.w3.org/ns/lws#storage"` and `application/cid`;

@@ -39,7 +39,7 @@ import org.eclipse.jetty.util.Callback;
  *   <li>the document it dereferences to has that identifier as its top-level id;</li>
  *   <li>its verificationMethod with the keyid, or the fragment, as id is the key;</li>
  *   <li>the HTTP Message Signature verifies with that key, over a base rebuilt from the inbox URL
- *       as subscribed, and the body has the Content-Digest the signature covers (RFC 9530).</li>
+ *       as subscribed, and it covers Content-Digest (RFC 9530), which is the body's.</li>
  * </ol>
  * Anything else is refused with a 401. With an inbox flaw it is a broken twin that skips one
  * check, accepts everything, or refuses everything. It is written apart from the storage's signer
@@ -236,7 +236,10 @@ public final class RefInbox implements AutoCloseable {
         if (method == null) {
             return "no verification method " + keyid;
         }
-        // The body has the digest the signature covers.
+        // The signature covers a digest, or nothing says who wrote the body, and it is the body's.
+        if (!components(params).contains("content-digest") && flaw != Flaw.INBOX_SKIPS_DIGEST_CHECK) {
+            return "the signature does not cover Content-Digest";
+        }
         String digest = header.apply("Content-Digest");
         String expected = "sha-256=:" + Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(body)) + ":";
         if (!expected.equals(digest == null ? null : digest.trim()) && flaw != Flaw.INBOX_SKIPS_DIGEST_CHECK) {

@@ -113,8 +113,13 @@ final class RefHttp {
         idTokens.put(as.cidUrl(), idToken);
     }
 
-    /** An answer, and what the client reads from it. */
-    record Reply(URI url, int status, Map<String, List<String>> headers, String body) {
+    /** An answer, and what the client reads from it; {@code bytes} is its body as it came. */
+    record Reply(URI url, int status, Map<String, List<String>> headers, byte[] bytes) {
+
+        /** The body as text, which it is only when its media type says so. */
+        String body() {
+            return new String(bytes, StandardCharsets.UTF_8);
+        }
 
         String header(String name) {
             for (Map.Entry<String, List<String>> e : headers.entrySet()) {
@@ -600,7 +605,7 @@ final class RefHttp {
             b.header("Accept", accept);
         }
         headers.forEach(b::header);
-        HttpResponse<String> r = http.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        HttpResponse<byte[]> r = http.send(b.build(), HttpResponse.BodyHandlers.ofByteArray());
         return new Reply(url, r.statusCode(), new LinkedHashMap<>(r.headers().map()), r.body());
     }
 }

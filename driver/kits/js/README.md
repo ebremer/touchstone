@@ -25,7 +25,8 @@ a class. It needs Node.js 18 or later, and nothing else.
    its own options, and return what it returns in the shape section 5 gives. Throw an `AdapterError`
    for an outcome that is not a result: `AdapterError.http(404, "...")` for a 404, `transport` when
    there was no response, `new AdapterError("verification", "...")` for a notification that fails
-   verification. The runner lists the methods you implement in the hello; the others answer
+   verification. Anything else your client throws answers `internal`, and a promise it leaves
+   floating and rejected goes to the log: the adapter keeps running. The runner lists the methods you implement in the hello; the others answer
    `unsupported`, and the rules that need them stay untested, never failed.
 4. Be a thin, faithful wrapper. Never retry, fall back or fix anything up for your client: the point
    is to see what your client sends.

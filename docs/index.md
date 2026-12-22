@@ -95,15 +95,15 @@ As of October 2026:
   container into pages, two move tests for a storage that moves less than it does, five for a
   storage that gives moved resources new URIs, one for a storage that batches notifications, and one
   for a storage that exposes metadata in its listings.
-- **Target servers:** the seven LWS server implementations Touchstone is run against (Halcyon,
-  lws-server, sparq-lws-core, the Community Solid Server, lws-drupal, lwsd and Factoidal), each built from
+- **Target servers:** the eight LWS server implementations Touchstone is run against (Halcyon,
+  lws-server, sparq-lws-core, the Community Solid Server, lws-drupal, lwsd, Factoidal and SAI-JS), each built from
   source into a container. One script builds and tests them all on one machine with nothing but
   Docker, and another tests every [lws-client](https://github.com/ebremer/lws-client) library
   against every one of them; see [Every known LWS server](getting-started.md#every-known-lws-server).
 - **Catalog baseline:** the catalog and the definitions follow the specifications as they
-  stood on 30 November 2026: the 23 November core Working Draft, the 16 November OpenID
-  Connect, CID and SAML ones, and the editor's drafts of the LWS OAuth Profile, the webhook
-  suite and the index services. A weekly CI job fails when W3C publishes a newer version
+  stood on 18 December 2026: that day's core Working Draft, the 3 December OpenID Connect one, the
+  16 November CID and SAML ones, and the editor's drafts of the LWS OAuth Profile, the access requests
+  and grants, the ODRL access profile, the webhook suite and the index services. A weekly CI job fails when W3C publishes a newer version
   (see [Requirements catalog](catalog.md#tracking-the-draft)). The did:key suite, which
   W3C discontinued on 29 September 2026 in favour of the CID suite, is retired (D-0058).
 
