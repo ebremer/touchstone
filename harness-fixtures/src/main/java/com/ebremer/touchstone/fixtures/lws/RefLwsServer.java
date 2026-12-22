@@ -1189,6 +1189,21 @@ public final class RefLwsServer implements AutoCloseable {
                 request.removeAttribute(CLIENT_ATTRIBUTE);
                 refuse = true;
             }
+            // One request at a time from here on, so that nothing changes between what a request
+            // checks and what it then does: of two PUTs with one If-Match the second gets 412, no
+            // PATCH loses another's change, nothing is created in a container that is being deleted,
+            // and a read never mixes two states ("Servers MUST ensure atomicity between the resource
+            // state and its metadata during reads", lws10-core section 9.2). Nothing in here waits
+            // for the network: the request's content has been read, and deliveries are sent by others.
+            synchronized (store) {
+                return dispatch(request, response, callback, path, method, subject, client, refuse);
+            }
+        }
+
+        /** Answers a request whose token has been checked. Called holding the store. */
+        private boolean dispatch(Request request, Response response, Callback callback, String target, String method,
+                                 String subject, String client, boolean refuse) throws Exception {
+            String path = target;
             // An opaque page URL stands for a container and a page of it; anything else under
             // the page prefix is unknown, and a page is only read.
             int page = 0;
@@ -1265,18 +1280,18 @@ public final class RefLwsServer implements AutoCloseable {
             boolean linkset = resourcePath != null;
             String describedPath = linkset ? null : descriptionSubject(path);
             boolean described = describedPath != null;
-            String target = linkset ? resourcePath : described ? describedPath : path;
+            String resource = linkset ? resourcePath : described ? describedPath : path;
             // The storage description is public: a client refused with a 401 finds the services
             // through it, and a webhook receiver finds the delivery signing key in it. The root
             // container's listing, served at the same URI for the LWS container types, is not.
             // Only on an explicit request for it, so an anonymous probe of the root without an
             // Accept still meets the challenge the engine discovers the authorization server by.
             String accept = request.getHeaders().get("Accept");
-            boolean description = target.equals(STORAGE_PATH) && !linkset && !described
+            boolean description = resource.equals(STORAGE_PATH) && !linkset && !described
                     && (method.equals("GET") || method.equals("HEAD"))
                     && namesDescription(accept);
             if (page == 0) {
-                Node addressed = store.get(target);
+                Node addressed = store.get(resource);
                 // With opaque page URLs a page number in the query names nothing.
                 boolean builtPage = traps.opaquePageUrls() && hasPageParameter(request);
                 role(request, linkset ? "linkset" : described ? "description" : description ? "storageDescription"
@@ -1297,8 +1312,8 @@ public final class RefLwsServer implements AutoCloseable {
                     case "DELETE" -> linkset || described ? "modify" : "delete";
                     default -> "modify";
                 };
-                Node node = store.get(target);
-                if (node == null ? subject == null : !allowed(action, node, absolute(request, target), subject, client)) {
+                Node node = store.get(resource);
+                if (node == null ? subject == null : !allowed(action, node, absolute(request, resource), subject, client)) {
                     if (subject == null) {
                         challenge(request, response, callback, null);
                     } else {
@@ -2270,6 +2285,7 @@ public final class RefLwsServer implements AutoCloseable {
                         node.linkset(null);
                         node.declaredLinks = Map.of();
                     }
+                    onlyTheLinksetSays(node);
                     node.linksetEtag = newEtag();
                     node.indexed = Instant.now();
                     response.getHeaders().put(HttpHeader.ETAG, node.linksetEtag);
@@ -2335,6 +2351,7 @@ public final class RefLwsServer implements AutoCloseable {
                         READ_ONLY_RELATIONS.forEach(own::remove);
                     }
                     node.linkset((ObjectNode) replacement);
+                    onlyTheLinksetSays(node);
                     node.linksetEtag = newEtag();
                     node.indexed = Instant.now();
                     response.getHeaders().put(HttpHeader.ETAG, node.linksetEtag);
@@ -2347,7 +2364,8 @@ public final class RefLwsServer implements AutoCloseable {
         /**
          * The linkset as served: the links the client stored, with the server's own added to the
          * resource's link context, the first: its up link, which is how a client moves it
-         * (section 9.6), and its LWS type. Neither is stored, so both always say what is so.
+         * (section 9.6), and its types, LWS's own first and then those the client's Link headers
+         * gave it. Neither is stored, so both always say what is so.
          */
         private ObjectNode linksetDocument(Request request, String path, Node node) {
             ObjectNode doc;
@@ -2381,7 +2399,9 @@ public final class RefLwsServer implements AutoCloseable {
             if (node.typeOverride != null) {
                 node.typeOverride.forEach(t -> type.addObject().put("href", t));
             } else {
+                // "type ... MAY have additional targets, managed by clients" (section 8.1.2).
                 type.addObject().put("href", LWS_NS + (node.container ? "Container" : "DataResource"));
+                new java.util.TreeSet<>(node.linkTypes).forEach(t -> type.addObject().put("href", t));
             }
             if (broken(Defect.LINKSET_CONTEXT_WITHOUT_ANCHOR)) {
                 own.remove("anchor");
@@ -2391,6 +2411,16 @@ public final class RefLwsServer implements AutoCloseable {
 
         /** The relations of the read-only server-managed links of a linkset (section 8.1.1). */
         private static final List<String> READ_ONLY_RELATIONS = List.of("linkset", "describedby", LWS_NS + "storage");
+
+        /**
+         * What a linkset written itself does to the links that Link headers gave its resource: they were
+         * in it, so what it says now is all there is of them, but for a relation it never held.
+         */
+        private void onlyTheLinksetSays(Node node) {
+            Map<String, Set<String>> kept = new java.util.HashMap<>(node.declaredLinks);
+            kept.keySet().retainAll(READ_ONLY_RELATIONS);
+            node.declaredLinks = Map.copyOf(kept);
+        }
 
         /** Whether a patched link context keeps the read-only links of the one served, all of them as they were. */
         private static boolean readOnlyLinksKept(JsonNode patched, JsonNode served) {
@@ -2773,20 +2803,23 @@ public final class RefLwsServer implements AutoCloseable {
                     child.clientLinkset = m.group(1);
                 }
             }
-            synchronized (store) {
-                childPath = traps.flatResourceUris()
-                        ? FLAT_PREFIX + UUID.randomUUID() + (isContainer ? "/" : "")
-                        : path + unique(path, slug, isContainer) + (isContainer ? "/" : "");
-                store.put(childPath, child);
-                // A name a moved resource left behind is a new resource's now, and so is its linkset's.
-                redirects.remove(childPath);
-                redirects.remove(linksetOf(childPath));
-            }
+            childPath = traps.flatResourceUris()
+                    ? FLAT_PREFIX + UUID.randomUUID() + (isContainer ? "/" : "")
+                    : path + unique(path, slug, isContainer) + (isContainer ? "/" : "");
+            // "Clients MAY provide initial user-managed metadata for the new resource by including one
+            // or more Link headers in the POST request" (section 9.1). It is read before the resource
+            // is stored, so that a request that fails here has made nothing.
+            String uri = absolute(request, childPath);
             if (!isContainer) {
                 child.linkTypes = linkTypes(request);
-                child.declaredTypes = declaredTypes(absolute(request, childPath), child);
-                child.declaredLinks = declaredLinks(request, absolute(request, childPath));
+                child.declaredTypes = declaredTypes(uri, child.linkTypes, child.contentType, child.bytes);
             }
+            child.declaredLinks = declaredLinks(request, uri);
+            child.linkset(sentLinkset(request, uri, isContainer));
+            store.put(childPath, child);
+            // A name a moved resource left behind is a new resource's now, and so is its linkset's.
+            redirects.remove(childPath);
+            redirects.remove(linksetOf(childPath));
             if (!broken(Defect.CREATED_NOT_LISTED)) {
                 parent.children.add(childPath);
             }
@@ -2852,26 +2885,37 @@ public final class RefLwsServer implements AutoCloseable {
                 callback.succeeded();
                 return;
             }
+            byte[] content;
             try (InputStream in = Content.Source.asInputStream(request)) {
-                node.bytes = in.readAllBytes();
+                content = in.readAllBytes();
             }
-            String contentType = request.getHeaders().get("Content-Type");
-            if (contentType != null) {
-                node.contentType = contentType;
-            }
+            String sentType = request.getHeaders().get("Content-Type");
+            String contentType = sentType != null ? sentType : node.contentType;
             // A PUT changes the content only, "with no default impact on the associated linkset";
             // its Link headers replace the client's links only in a combined update, which the
             // client asks for with Prefer: set-linkset (lws10-core section 9.3). The reference
             // supports combined updates on PUT, and says so with Preference-Applied (RFC 7240),
-            // unless Traps#noCombinedUpdates has it ignore the preference, as the draft allows.
+            // unless Traps#noCombinedUpdates has it ignore the preference, as the draft allows. "In this
+            // case, the server MUST interpret the provided Link headers as a replacement (for PUT)
+            // ... to the linkset, in addition to applying the content changes."
             boolean combined = !traps.noCombinedUpdates() && prefersSetLinkset(request);
             boolean reindexed = !broken(Defect.INDEX_STALE_AFTER_UPDATE);
+            // All of it is read before any of it is stored: the two change together, or not at all.
+            String uri = absolute(request, path);
+            Set<String> linkTypes = combined && reindexed ? linkTypes(request) : node.linkTypes;
+            Map<String, Set<String>> links = combined ? declaredLinks(request, uri) : null;
+            ObjectNode linkset = combined ? sentLinkset(request, uri, false) : null;
+            Set<String> types = declaredTypes(uri, linkTypes, contentType, content);
+            node.bytes = content;
+            node.contentType = contentType;
             if (combined && reindexed) {
-                node.linkTypes = linkTypes(request);
-                node.declaredLinks = declaredLinks(request, absolute(request, path));
+                node.linkTypes = linkTypes;
+                node.declaredLinks = links;
+                node.linkset(linkset);
+                node.linksetEtag = newEtag();
             }
             if (reindexed) {
-                node.declaredTypes = declaredTypes(absolute(request, path), node);
+                node.declaredTypes = types;
             }
             node.indexed = Instant.now();
             touch(path, node);
@@ -3400,6 +3444,10 @@ public final class RefLwsServer implements AutoCloseable {
             if (!broken(Defect.LINKSET_LINKS_NOT_IN_HEADERS)) {
                 response.getHeaders().add("Link", "<" + absolute(request, descriptionOf(path))
                         + ">; rel=\"describedby\"; type=\"" + TURTLE + "\"");
+                if (node.typeOverride == null && !node.serverLinksDropped) {
+                    new java.util.TreeSet<>(node.linkTypes)
+                            .forEach(t -> response.getHeaders().add("Link", "<" + t + ">; rel=\"type\""));
+                }
                 String uri = absolute(request, path);
                 ObjectNode stored = node.linkset;
                 if (stored != null) {
@@ -3760,11 +3808,10 @@ public final class RefLwsServer implements AutoCloseable {
         }
 
         /** A resource's declared types: those from Link headers, and those its Turtle content states. */
-        private Set<String> declaredTypes(String uri, Node node) {
-            Set<String> types = new LinkedHashSet<>(node.linkTypes);
-            if (node.contentType != null && node.contentType.toLowerCase(Locale.ROOT).startsWith("text/turtle")
-                    && node.bytes != null) {
-                java.util.regex.Matcher a = TURTLE_SELF_TYPE.matcher(new String(node.bytes, StandardCharsets.UTF_8));
+        private Set<String> declaredTypes(String uri, Set<String> linkTypes, String contentType, byte[] content) {
+            Set<String> types = new LinkedHashSet<>(linkTypes);
+            if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("text/turtle") && content != null) {
+                java.util.regex.Matcher a = TURTLE_SELF_TYPE.matcher(new String(content, StandardCharsets.UTF_8));
                 while (a.find()) {
                     java.util.regex.Matcher iri = java.util.regex.Pattern.compile("<([^>\\s]*)>").matcher(a.group(1));
                     while (iri.find()) {
@@ -3782,20 +3829,15 @@ public final class RefLwsServer implements AutoCloseable {
         /** The descriptive Link headers of a create or update, by relation (lower-cased if registered). */
         private java.util.Map<String, Set<String>> declaredLinks(Request request, String uri) {
             java.util.Map<String, Set<String>> out = new java.util.HashMap<>();
-            String links = String.join(", ", request.getHeaders().getValuesList("Link"));
-            java.util.regex.Matcher link = java.util.regex.Pattern
-                    .compile("<([^>]*)>\\s*((?:;[^,<]*)*)").matcher(links);
-            while (link.find()) {
-                java.util.regex.Matcher rel = java.util.regex.Pattern
-                        .compile("\\brel=\"?([^\";,]+)\"?").matcher(link.group(2));
-                if (!rel.find()) {
+            for (LinkField link : LinkField.parse(request.getHeaders().getValuesList("Link"))) {
+                String target = resolved(uri, link.target());
+                String anchor = link.parameter("anchor");
+                if (target == null || anchor != null && !uri.equals(resolved(uri, anchor))) {
                     continue;
                 }
-                for (String r : rel.group(1).trim().split("\\s+")) {
-                    String key = r.contains(":") ? r : r.toLowerCase(Locale.ROOT);
-                    if (!STRUCTURAL_RELATIONS.contains(key)) {
-                        out.computeIfAbsent(key, k -> new LinkedHashSet<>())
-                                .add(Refs.resolve(URI.create(uri), link.group(1)).toString());
+                for (String rel : link.relations()) {
+                    if (!STRUCTURAL_RELATIONS.contains(rel)) {
+                        out.computeIfAbsent(rel, k -> new LinkedHashSet<>()).add(target);
                     }
                 }
             }
@@ -3805,8 +3847,73 @@ public final class RefLwsServer implements AutoCloseable {
         }
 
         /**
+         * The linkset (RFC 9264 section 4.2) a create or a combined update gives a resource with its Link
+         * headers, or null when they hold no link of the client's own. "Server-managed metadata ... MUST
+         * NOT be overridden by client-provided links" (section 9.1): links of the server's relations are
+         * left out, whatever their anchor, and so are a container's paging links, which its reads carry.
+         * A target attribute is kept but for the internationalised ones, which the reference never writes;
+         * a link whose target or anchor is no URI reference is no link.
+         */
+        private ObjectNode sentLinkset(Request request, String uri, boolean container) {
+            // The resource's own context comes first, where a client looks for it.
+            Map<String, ObjectNode> contexts = new LinkedHashMap<>();
+            contexts.put(uri, mapper.createObjectNode().put("anchor", uri));
+            for (LinkField link : LinkField.parse(request.getHeaders().getValuesList("Link"))) {
+                String target = resolved(uri, link.target());
+                String anchor = link.parameter("anchor") == null ? uri : resolved(uri, link.parameter("anchor"));
+                if (target == null || anchor == null) {
+                    continue;
+                }
+                for (String rel : link.relations()) {
+                    // A link context cannot hold a relation called anchor: that member is the context's own.
+                    if (rel.equals("type") || rel.equals("up") || rel.equals("anchor") || READ_ONLY_RELATIONS.contains(rel)
+                            || container && PAGING_RELATIONS.contains(rel)) {
+                        continue;
+                    }
+                    ObjectNode described = mapper.createObjectNode().put("href", target);
+                    link.parameters().forEach((name, values) -> {
+                        if (name.equals("rel") || name.equals("rev") || name.equals("anchor") || name.equals("href")
+                                || name.endsWith("*")) {
+                            return;
+                        }
+                        if (name.equals("type") || name.equals("title") || name.equals("media")) {
+                            described.put(name, values.getFirst());
+                        } else {
+                            values.forEach(array(described, name)::add);
+                        }
+                    });
+                    array(contexts.computeIfAbsent(anchor, a -> mapper.createObjectNode().put("anchor", a)), rel).add(described);
+                }
+            }
+            if (contexts.size() == 1 && contexts.get(uri).size() == 1) {
+                return null;
+            }
+            ObjectNode linkset = mapper.createObjectNode();
+            ArrayNode all = linkset.putArray("linkset");
+            contexts.values().forEach(all::add);
+            return linkset;
+        }
+
+        private static final Set<String> PAGING_RELATIONS = Set.of("first", "prev", "next", "last");
+
+        /** The array {@code in} has under {@code name}, made when it has none. */
+        private static ArrayNode array(ObjectNode in, String name) {
+            return in.get(name) instanceof ArrayNode there ? there : in.putArray(name);
+        }
+
+        /** A URI reference resolved against {@code base}, or null when it is none. */
+        private static String resolved(String base, String reference) {
+            try {
+                return Refs.resolve(URI.create(base), reference).toString();
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+
+        /**
          * A resource's targets for a relation, from its Link headers and its linkset alike: the
-         * draft has every source of a relation treated the same (section 7.1).
+         * draft has every source of a relation treated the same (section 7.1). What the headers gave
+         * is in the linkset too, so each broken twin leaves out what came the one way.
          */
         private Set<String> relationTargets(String uri, Node node, String rel) {
             String key = rel.contains(":") ? rel : rel.toLowerCase(Locale.ROOT);
@@ -3816,8 +3923,8 @@ public final class RefLwsServer implements AutoCloseable {
                 }
                 return Set.of();
             }
-            Set<String> out = new LinkedHashSet<>(broken(Defect.LINK_HEADER_RELATIONS_NOT_INDEXED)
-                    ? Set.of() : node.declaredLinks.getOrDefault(key, Set.of()));
+            Set<String> sent = node.declaredLinks.getOrDefault(key, Set.of());
+            Set<String> out = new LinkedHashSet<>(sent);
             ObjectNode linkset = broken(Defect.LINKSET_RELATIONS_NOT_INDEXED) ? null : node.linkset;
             if (linkset != null) {
                 for (JsonNode entry : linkset.path("linkset")) {
@@ -3839,6 +3946,9 @@ public final class RefLwsServer implements AutoCloseable {
                         }
                     });
                 }
+            }
+            if (broken(Defect.LINK_HEADER_RELATIONS_NOT_INDEXED)) {
+                out.removeAll(sent);
             }
             return out;
         }

@@ -60,7 +60,9 @@ final class Outbound implements AutoCloseable {
         http.setMaxRequestsQueuedPerDestination(32);
         http.setUserAgentField(new HttpField(HttpHeader.USER_AGENT, "Touchstone client sessions (notifications)"));
         SocketAddressResolver dns = new SocketAddressResolver.Sync();
-        http.setSocketAddressResolver((host, port, context, promise) -> dns.resolve(host, port, context,
+        // On a thread of the client's: a delivery is sent while the storage answers the request that caused
+        // it, one request at a time, and a slow name server must not hold it up (D-0151).
+        http.setSocketAddressResolver((host, port, context, promise) -> http.getExecutor().execute(() -> dns.resolve(host, port, context,
                 new Promise<List<InetSocketAddress>>() {
                     @Override
                     public void succeeded(List<InetSocketAddress> addresses) {
@@ -81,7 +83,7 @@ final class Outbound implements AutoCloseable {
                     public void failed(Throwable x) {
                         promise.failed(x);
                     }
-                }));
+                })));
         try {
             http.start();
         } catch (Exception e) {
