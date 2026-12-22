@@ -69,6 +69,11 @@ final class Session {
     final java.util.Map<String, Identity> identities = new java.util.LinkedHashMap<>();
     final Recorder recorder;
     final TokenBucket bucket;
+    /**
+     * What browsers may ask before their requests: as many preflights as requests, and counted apart, so that
+     * neither a page's own nor a stranger's take from what the client may send.
+     */
+    final TokenBucket preflightBucket;
     final Judge judge;
     /**
      * The access tokens the session handed out, through its API or its token endpoint. Kept in
@@ -158,6 +163,7 @@ final class Session {
         recorder.metadataNames(storage::metadataNamesRequest);
         this.proxy = proxyTarget == null ? null : new ProxySession(proxyTarget, wellKnown, recorder);
         this.bucket = new TokenBucket(config.requestBurst(), config.requestsPerSecond());
+        this.preflightBucket = new TokenBucket(config.requestBurst(), config.requestsPerSecond());
         this.apiBucket = new TokenBucket(config.requestBurst(), config.requestsPerSecond());
         this.clientId = base + "/client";
         this.judge = new Judge(rules, Set.of(), unavailable(rules, proxy != null, config.secondOrigin() != null));

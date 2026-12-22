@@ -131,7 +131,7 @@ final class Judge {
     /** Judges one exchange against every rule in scope; returns the verdicts of the rules it was a trial of. */
     synchronized List<Verdict> judge(Observed x) {
         String role = x.annotations().role();
-        if (role.equals("preflight") || role.equals("limited")) {
+        if (!Recorder.judged(role)) {
             return List.of();
         }
         List<Verdict> out = new ArrayList<>();
