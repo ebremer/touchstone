@@ -7216,3 +7216,24 @@ The protocol stays `touchstone-driver/1`. `DriverSelfTest`.
   and for a drive that tested nothing, which exited 0.
 
 The format stays 0.22.0.
+
+### D-0149 — a run keeps its results when a report fails, says why it failed, and cleans up when it is stopped (proposed)
+2026-12-22. From the same review (TODO.md). A finished run could lose its verdict to one report format, a failed one was said to be running for ever, and
+stopping the MCP server left its runs' containers on their targets.
+
+- **A character a format cannot hold is replaced in that report.** A server's body can hold anything. `junit.xml` shows U+FFFD for what XML 1.0 section 2.2 leaves out,
+  and `report.pdf` a space or `?` for what its fonts do not draw. `run.json`, the evidence, keeps the character.
+- **Each report is written on its own.** One that fails is removed, since half a report reads as a whole one, and named with the reason: on stderr by the CLI, in
+  `problem` by `get_run`. The exit code stays the verdict's, because it is about the server and the run reached it. When no report at all can be written the CLI exits 2,
+  as before: a full disk or a wrong `--report-dir` is a broken job.
+- **A failed run says why** in `problem`, with credentials taken out as in a trace. The text can quote the server, and the tool's description says so (DESIGN.md 7.3).
+- **A run can be ended early** (EXECUTION.md 4.1), and the MCP server ends its runs when it is stopped. A test that had not ended is cantTell. *Untested* would be the
+  better word for one that never started, but the verdict of section 9 does not look at untested tests, so a run stopped after two passes would have read "conformant".
+  **For Erich to review**: the report of a stopped run therefore says "NOT CONFORMANT", as the report of a run whose target went away already does.
+- **A request under way gets 5 s to end** before it is cut off. Grants and subscriptions are not in the run's container, so one whose `Location` never
+  arrived could not be deleted. A create that takes longer than that may still leave one.
+- **The server waits up to 20 s** for the clean-up, then exits and logs the run it left. Docker kills after 10 s and systemd after 90 s unless told otherwise; the
+  runs are told before the web server shuts down, so they do not wait for its clients. That matters: with a client's event stream open, a run had cleaned up and
+  written its reports 6 s after SIGTERM, on a busy machine, and the server exited after 31 s, since Spring gives open requests 30 s.
+
+The format stays 0.22.0: no definition changes. `ReportsTest`, `RunStopTest`, `RunStoreTest`, `TouchstoneMcpStdioTest`.

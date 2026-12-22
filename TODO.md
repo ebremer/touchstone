@@ -32,7 +32,7 @@ Reviewed: the six Java modules, the definitions' tooling, the kits and adapters,
 scripts and the docs. Not reviewed: whether each definition and catalog entry says what its draft says. The Kotlin
 kit, the workflows and the target-server scripts were read, not run. None of these items was already open here or
 decided in `DECISIONS.md`. Each item was reproduced on loopback, with a stub or a scratch instance, unless it says
-*(read)*, which means found by reading the code only. The first section is fixed; the rest is open.
+*(read)*, which means found by reading the code only. What is ticked is fixed; the rest is open.
 
 All six modules' tests pass at this commit, as do the ten checks of `tools/definitions/check.py`, and
 `check_published.py` finds all nine catalogs current. Paths are shortened: `core/`, `fixtures/`, `clients/`,
@@ -162,32 +162,45 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   reasons that quote them are scrubbed for credential parameters and JWTs, and so is a JWT in the request URL. Two
   more in the same place: a quote inside a credential member no longer ends its redaction, and a body made to be slow
   to redact is not. Not caught: an opaque token in a header, outside a named parameter. `RedactionTest`.
-- [ ] **A binary body makes `junit.xml` invalid.** `core/report/JUnitXmlReport.java:77` keeps characters XML forbids.
-  The client service's JUnit uses the same code.
-- [ ] **A DEL character (U+007F) in a body stops the PDF**, and with it the run's exit: `core/report/PdfReport.java`
+- [x] **A binary body makes `junit.xml` invalid.** `core/report/JUnitXmlReport.java:77` keeps characters XML forbids.
+  The client service's JUnit uses the same code. → **Done** 2026-12-22 (D-0149; `JUnitXmlReport`): a character XML 1.0
+  cannot write becomes U+FFFD, in the client service's JUnit too. Half a surrogate pair, which `"\ud800"` in a
+  server's JSON is, stopped `junit.xml`, `report.html` and `report.md`, and no longer does. `ReportsTest`.
+- [x] **A DEL character (U+007F) in a body stops the PDF**, and with it the run's exit: `core/report/PdfReport.java`
   `wa()` keeps it, PDFBox refuses it, and `Reports.writeAll` throws. The CLI then exits 2 for a finished run, and the
-  MCP server drops the run's result *(both read)*. Fix: drop it, and let no single report format fail the others.
+  MCP server drops the run's result *(both read)*. Fix: drop it, and let no single report format fail the others. →
+  **Done** 2026-12-22 (D-0149; `PdfReport`, `Reports`, `RunCommand`, `RunStore`): it is drawn as a space, and each
+  report is written on its own. A run keeps its verdict and its exit code, and says which report is missing.
+  `ReportsTest`, `RunStoreTest`.
 - [x] **A registry that does not parse prints its secrets.** The YAML parser quotes the line, so an unclosed quote on
   a `token.alice` line puts the token in the MCP tool's error, and *(read)* in the CLI's stderr and the adapter
   registry's (`core/exec/TargetRegistry.java:47`). Fix: report only the file, line and column. → **Done** 2026-12-22
   (`RegistryFile`, for both registries): the error names the file and the place, and neither the line nor the
   exception that quotes it. `TargetRegistryTest`, `AdapterRegistryTest`.
+- [ ] **`touchstone drive` loses its results to half a surrogate pair** *(read)*, which `"\ud800"` in a client's JSON is:
+  `Files.writeString` refuses it (`cli/DriveCommand.java:129`), as it did for a run's reports. Fix: write the bytes.
 
 ### The MCP server
 
-- [ ] **A failed run is "still running", with no reason.** `RunJob.error()` has no reader: `get_run` says FAILED and
-  not why, and `get_failures` says to poll until COMPLETE, for ever (`mcp/tool/RunTools.java:262`).
+- [x] **A failed run is "still running", with no reason.** `RunJob.error()` has no reader: `get_run` says FAILED and
+  not why, and `get_failures` says to poll until COMPLETE, for ever (`mcp/tool/RunTools.java:262`). → **Done**
+  2026-12-22 (D-0149; `RunJob`, `RunTools`): `get_run` has a `problem`, and the tools that need results say that the
+  run failed, and why. An `Error` ends a job too, which left it running for ever. `RunStoreTest`.
 - [ ] **A catalog or definitions directory that is not there counts as empty here too** (`mcp/config/Catalog.java`,
   `mcp/definitions/TestDefinitions.java`): the server starts, and runs without checking the requirement IRIs. The CLI
   refuses since D-0148; the MCP server documents an unset one, so tell unset from mistyped.
 - [ ] **`run_one` and `get_trace` leave out the test's reason**, so an inapplicable test comes back with no steps and
   no explanation (`mcp/dto/Dtos.java`, `TraceDto`).
-- [ ] **Stopping the server abandons its runs.** On SIGTERM the run root stays on the target and no report is written
-  (`HarnessConfig.java:33`). Fix: signal the runs, and wait a bounded time for their clean-up.
+- [x] **Stopping the server abandons its runs.** On SIGTERM the run root stays on the target and no report is written
+  (`HarnessConfig.java:33`). Fix: signal the runs, and wait a bounded time for their clean-up. → **Done** 2026-12-22
+  (D-0149; `RunStop`, `Engine`, `RunStore`): the runs end early, delete what they created and write their reports, and
+  the server waits up to 20 s for them; `run_one` too. `RunStopTest`, `RunStoreTest`, `TouchstoneMcpStdioTest`.
 - [ ] **Server text without the untrusted label** *(read)*: `get_failures`, `get_report` and the `report://` resources
   carry values the server sent, and only the trace tools say so (DESIGN.md 7.3).
 - [ ] **Runs are never evicted, limited or cancellable** *(read)*: `RunStore.jobs` keeps every trace, and any number
   of runs can start at once.
+- [ ] **A connected client holds the HTTP server's exit for 30 s**: the event stream it keeps open counts as an active request
+  (`spring.lifecycle.timeout-per-shutdown-phase`). Runs no longer wait for it (D-0149). Fix: end the streams first.
 - [ ] **Small ones:** a large `page` overflows `get_failures` (`RunTools.java:156`); stopping a client during its
   drive job ends in a `NullPointerException` (`mcp/driver/DrivenSessions.java:207`), and nothing stops two jobs from
   using one `DriveSession` at once *(read)*.
@@ -295,11 +308,12 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 - [ ] **Small ones** *(read)*: no workflow sets `permissions`; `driver-kits.yml` does not run when the root `pom.xml`
   changes; `clause_hash.py --check` runs nowhere (it passes); no enforcer rule keeps Spring out of `harness-core`;
   `run-all.sh` leaves `local.env`, with its database password, readable by others.
-- [ ] **Engine, small ones** *(read)*: an interrupted run still waits for all its remaining tests
-  (`core/engine/Engine.java:118`); two runs at once of a target with `ReachableFixtures` want the same port; a
+- [ ] **Engine, small ones** *(read)*: two runs at once of a target with `ReachableFixtures` want the same port; a
   registry with an id twice keeps the last silently; a `timeout` that is not a number gives a bare
   `NumberFormatException`; the lint counts a `capture` inside `some`, `every` or `none` as bound, which the engine
-  never binds (no definition has one).
+  never binds (no definition has one). An interrupted run no longer waits for its remaining tests (D-0149).
+- [ ] **Ctrl-C leaves a `touchstone run` on its target** *(read)*: the CLI has no shutdown hook, so the run root stays and
+  no report is written, as was so for the MCP server. Fix: request the run's `RunStop` and wait, as `RunStore` does.
 
 ### Docs that disagree with the code
 

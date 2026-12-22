@@ -279,4 +279,5 @@ exception is a harness bug, not a verdict about the server.
 The exit code of `run` follows the verdict in the reports: only a MUST test that failed or
 ended cantTell makes it `1`. A run whose only failures are SHOULD or MAY tests exits `0`,
 and says how many there were. [Reports and verdicts](reports.md#the-verdict) explains the
-verdict.
+verdict. A report that could not be written does not change the exit code either: the run names it
+on stderr. Only when none could be, as on a full disk, does `run` exit with `2`.

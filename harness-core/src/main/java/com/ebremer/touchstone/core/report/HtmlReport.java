@@ -1,8 +1,11 @@
 package com.ebremer.touchstone.core.report;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.io.UncheckedIOException;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -38,7 +41,8 @@ public final class HtmlReport {
     }
 
     public static void write(RunResult run, List<Requirement> catalog, Path file) {
-        try (Writer out = Files.newBufferedWriter(file)) {
+        // Not Files.newBufferedWriter: it throws on half of a surrogate pair, which JSON can escape on its own.
+        try (Writer out = new OutputStreamWriter(new BufferedOutputStream(Files.newOutputStream(file)), StandardCharsets.UTF_8)) {
             FREEMARKER.getTemplate("report.ftl").process(model(run, catalog), out);
         } catch (IOException e) {
             throw new UncheckedIOException("cannot write HTML report " + file, e);

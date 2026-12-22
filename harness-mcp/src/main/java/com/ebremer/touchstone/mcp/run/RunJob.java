@@ -18,7 +18,7 @@ public final class RunJob {
     private volatile RunStatus status = RunStatus.RUNNING;
     private volatile int completed;
     private volatile RunResult result;
-    private volatile String error;
+    private volatile String problem;
 
     public RunJob(String runId, String targetId, String selector, String startedAt, int total) {
         this.runId = runId;
@@ -70,22 +70,25 @@ public final class RunJob {
         return result;
     }
 
-    public String error() {
-        return error;
+    /** Why a failed run has no result, or which reports of a complete one could not be written; else null. */
+    public String problem() {
+        return problem;
     }
 
     void progress(int completed) {
         this.completed = completed;
     }
 
-    void complete(RunResult result) {
+    /** @param problem what went wrong with its reports, or null */
+    void complete(RunResult result, String problem) {
         this.result = result;
         this.completed = result.results().size();
+        this.problem = problem;
         this.status = RunStatus.COMPLETE;
     }
 
-    void fail(String error) {
-        this.error = error;
+    void fail(String problem) {
+        this.problem = problem;
         this.status = RunStatus.FAILED;
     }
 }

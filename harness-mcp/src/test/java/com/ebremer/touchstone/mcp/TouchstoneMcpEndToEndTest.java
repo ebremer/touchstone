@@ -186,6 +186,7 @@ class TouchstoneMcpEndToEndTest {
             assertThat(run.get("passed").asInt()).isEqualTo(24);
             assertThat(run.get("failed").asInt()).isEqualTo(1);
             assertThat(run.get("conformant").asBoolean()).isFalse();
+            assertThat(run.get("problem").isNull()).as("%s", run).isTrue();
             assertThat(run.get("byLevel").get(0).get("level").asText()).isEqualTo("MUST");
             assertThat(run.get("byLevel").get(0).get("failed").asInt()).isEqualTo(1);
 

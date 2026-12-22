@@ -152,9 +152,9 @@ public final class PdfReport {
     }
 
     /**
-     * The text a Standard 14 font can render. Characters CP1252 has no code for become '?', and
-     * newlines and tabs become spaces so a multi-line failure detail stays on the line it was
-     * placed on rather than corrupting the content stream.
+     * The text a Standard 14 font can render. Characters CP1252 has no code for become '?'. Control
+     * characters become spaces: a newline or a tab, so a multi-line failure detail stays on the line it was
+     * placed on rather than corrupting the content stream, and DEL, which CP1252 encodes and no font draws.
      */
     static String wa(String s) {
         if (s == null) {
@@ -163,9 +163,7 @@ public final class PdfReport {
         StringBuilder out = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
-            if (ch == '\n' || ch == '\r' || ch == '\t') {
-                out.append(' ');
-            } else if (ch < 0x20) {
+            if (ch < 0x20 || ch == 0x7F) {
                 out.append(' ');
             } else if (WIN_ANSI.canEncode(ch)) {
                 out.append(ch);

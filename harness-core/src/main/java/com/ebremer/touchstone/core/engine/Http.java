@@ -79,6 +79,9 @@ final class Http {
     /** The largest response body read, in MiB, unless the target's {@code maxBody} property names another. */
     static final int DEFAULT_MAX_BODY_MIB = 16;
 
+    /** How long a request under way may still take once its thread is interrupted. */
+    private static final Duration GRACE = Duration.ofSeconds(5);
+
     private final HttpClient client;
     private final Duration timeout;
     private final long maxBody;
@@ -96,7 +99,14 @@ final class Http {
                 .build();
     }
 
+    /**
+     * Sends a request. On an interrupted thread none is sent; one that is under way when the thread is
+     * interrupted gets {@link #GRACE} to end, since a create that is cut off can leave a resource nobody knows of.
+     */
     Resp send(Req req) throws IOException, InterruptedException {
+        if (Thread.interrupted()) {
+            throw new InterruptedException();
+        }
         try (RunTracing.Traced span = tracing.request(req)) {
             try {
                 Resp resp = exchange(req);
@@ -126,21 +136,35 @@ final class Http {
         // The client's own timeout ends when the headers are in, and a server that then stalls would
         // hold the run for good. This one covers the exchange; cancelling closes the connection.
         CompletableFuture<HttpResponse<byte[]>> exchange = client.sendAsync(b.build(), head -> new Limited(maxBody));
+        long deadline = System.nanoTime() + timeout.toNanos();
+        boolean interrupted = false;
         try {
-            HttpResponse<byte[]> r = exchange.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
-            return new Resp(r.statusCode(), r.headers(), r.body() == null ? new byte[0] : r.body());
+            while (true) {
+                try {
+                    HttpResponse<byte[]> r = exchange.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+                    return new Resp(r.statusCode(), r.headers(), r.body() == null ? new byte[0] : r.body());
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                    deadline = Math.min(deadline, System.nanoTime() + GRACE.toNanos());
+                }
+            }
         } catch (TimeoutException e) {
             exchange.cancel(true);
+            if (interrupted) {
+                interrupted = false;
+                throw new InterruptedException();
+            }
             throw new HttpTimeoutException("no complete response within " + timeout.toSeconds() + " s");
-        } catch (InterruptedException e) {
-            exchange.cancel(true);
-            throw e;
         } catch (ExecutionException e) {
             switch (e.getCause()) {
                 case IOException io -> throw io;
                 case RuntimeException unchecked -> throw unchecked;
                 case Error error -> throw error;
                 default -> throw new IOException(e.getCause());
+            }
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
             }
         }
     }

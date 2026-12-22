@@ -37,6 +37,7 @@ class RunCommandTest {
                     .contains("263 passed, 0 failed, 0 cantTell, 10 inapplicable")
                     .contains("conformant: no MUST test failed or ended cantTell")
                     .contains("[passed      ] MUST   core/containers#getContainer")
+                    .contains("(run.json, report.json, report.md, report.html, report.pdf, earl.ttl, junit.xml)")
                     .contains("[passed      ] MUST   core/notifications#subscription-unreadable-topic-refused");
             assertThat(exit).isZero();
 

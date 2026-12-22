@@ -7,8 +7,10 @@ import com.ebremer.touchstone.mcp.definitions.TestDefinitions;
 import com.ebremer.touchstone.mcp.run.RunStore;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.core.Ordered;
 
 /** Wires the harness-core services the MCP tools sit on top of. */
@@ -46,9 +48,19 @@ public class HarnessConfig {
         return Executors.newVirtualThreadPerTaskExecutor();
     }
 
-    @Bean
+    /** Closed before {@link #runExecutor}, which its runs use. */
+    @Bean(destroyMethod = "close")
     RunStore runStore(TouchstoneProperties props, Catalog catalog, TestDefinitions definitions,
                       ExecutorService runExecutor) {
         return new RunStore(props, catalog.all(), definitions, runExecutor);
+    }
+
+    /**
+     * The runs are told first (D-0149). Closing the context stops the web server before it closes any
+     * bean, and that waits for the clients that are connected.
+     */
+    @Bean
+    ApplicationListener<ContextClosedEvent> stopRuns(RunStore runStore) {
+        return closed -> runStore.stop();
     }
 }

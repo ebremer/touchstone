@@ -221,6 +221,12 @@ an unstandardised hint that makes run roots recognisable. That is operations, no
 conformance (D-0040). If creation fails, or the `Location` cannot be a new container (section
 10), the run stops with exit code 2; no test was run.
 
+A run can be ended before all its tests have, as when the program that runs it is told to exit
+(D-0149). No further test is started. A test that is running sends no new request, except to clean
+up; a request already under way is given a few seconds to end, since a create that is cut off may
+leave a resource nobody knows of. Each test that had not ended is *cantTell*, whatever it had come
+to. A test that had ended and was cleaning up keeps its outcome. Clean-up is as section 10 has it.
+
 ### 4.2 A test
 
 1. **Capabilities.** If the target lacks a capability the test `requires`, or one the
@@ -741,7 +747,7 @@ passes:
 | passed | every step passed | `earl:passed` |
 | failed | a non-precondition expectation failed | `earl:failed` |
 | inapplicable | a capability, identity, service or precondition is absent | `earl:inapplicable` |
-| cantTell | the engine could not decide: transport error, timeout, setup failure, a 429 or 503 that waiting did not overcome (section 4.5), or an unresolvable variable that is not an optional feature | `earl:cantTell` |
+| cantTell | the engine could not decide: transport error, timeout, setup failure, a 429 or 503 that waiting did not overcome (section 4.5), an unresolvable variable that is not an optional feature, or a run that was ended before the test had (section 4.1) | `earl:cantTell` |
 | untested | not run (deselected) | `earl:untested` |
 
 - **Verdict.** The target conforms when no MUST test *failed* and no MUST test ended

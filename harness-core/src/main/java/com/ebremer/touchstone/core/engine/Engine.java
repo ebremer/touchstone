@@ -4,7 +4,9 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -71,9 +73,15 @@ public final class Engine {
     /** As the run above, described as a trace to {@code tracing} as it goes (D-0136). */
     public static RunResult run(Target target, Definitions definitions, List<TestDefinition> tests, String runId,
                                 String startedAt, ProgressListener listener, RunTracing tracing) {
+        return run(target, definitions, tests, runId, startedAt, listener, tracing, new RunStop());
+    }
+
+    /** As the run above, ended early when {@code stop} asks for it (D-0149). */
+    public static RunResult run(Target target, Definitions definitions, List<TestDefinition> tests, String runId,
+                                String startedAt, ProgressListener listener, RunTracing tracing, RunStop stop) {
         try (RunTracing.Traced span = tracing.run(target, runId, tests.size())) {
             try {
-                RunResult result = execute(target, definitions, tests, runId, startedAt, listener, tracing);
+                RunResult result = execute(target, definitions, tests, runId, startedAt, listener, tracing, stop);
                 span.result(result);
                 return result;
             } catch (RuntimeException e) {
@@ -84,7 +92,8 @@ public final class Engine {
     }
 
     private static RunResult execute(Target target, Definitions definitions, List<TestDefinition> tests, String runId,
-                                     String startedAt, ProgressListener listener, RunTracing tracing) {
+                                     String startedAt, ProgressListener listener, RunTracing tracing,
+                                     RunStop stop) {
         ProgressListener progress = listener == null ? ProgressListener.NONE : listener;
         AtomicInteger completed = new AtomicInteger();
         int total = tests.size();
@@ -94,26 +103,43 @@ public final class Engine {
         // simultaneous connections is a load test, not a conformance run: a server's accept
         // queue overflows and the run reports refused connections as cantTell.
         Semaphore slots = new Semaphore(parallelism(target));
+        Set<TestExecution> running = ConcurrentHashMap.newKeySet();
         try (RunSession session = RunSession.open(target, definitions, runId, tracing);
              ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
             // a target registered by its storage has a base URL only once the run is open
             baseUrl = session.target().baseUrl();
+            stop.onRequest(() -> running.forEach(t -> t.stop(stop.reason())));
             List<Future<TestResult>> futures = new ArrayList<>();
             for (TestDefinition test : tests) {
                 futures.add(pool.submit(RunTracing.within(() -> {
                     slots.acquire();
                     TestResult result;
+                    TestExecution execution = new TestExecution(session, test);
+                    running.add(execution);
                     try {
-                        result = new TestExecution(session, test).execute();
+                        if (stop.reason() != null) {
+                            // The request may have come before this one could be told.
+                            execution.stop(stop.reason());
+                        }
+                        result = execution.execute();
                     } finally {
+                        running.remove(execution);
                         slots.release();
                     }
-                    progress.onTestComplete(test.id(), result.outcome(), completed.incrementAndGet(), total);
+                    if (stop.reason() == null) {
+                        progress.onTestComplete(test.id(), result.outcome(), completed.incrementAndGet(), total);
+                    }
                     return result;
                 })));
             }
-            for (Future<TestResult> f : futures) {
-                results.add(f.get());
+            try {
+                for (Future<TestResult> f : futures) {
+                    results.add(f.get());
+                }
+            } catch (InterruptedException e) {
+                // Without this, closing the pool waits for every test that is left.
+                stop.request("interrupted");
+                throw e;
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -136,9 +162,12 @@ public final class Engine {
 
     /** One test, synchronously, in a run of its own (the fix-verify loop; MCP {@code run_one}). */
     public static TestResult runOne(Target target, Definitions definitions, TestDefinition test) {
-        String runId = UUID.randomUUID().toString().substring(0, 8);
-        try (RunSession session = RunSession.open(target, definitions, runId)) {
-            return new TestExecution(session, test).execute();
-        }
+        return runOne(target, definitions, test, new RunStop());
+    }
+
+    /** The same, ended early when {@code stop} asks for it (D-0149). */
+    public static TestResult runOne(Target target, Definitions definitions, TestDefinition test, RunStop stop) {
+        return run(target, definitions, List.of(test), UUID.randomUUID().toString().substring(0, 8),
+                Instant.now().toString(), ProgressListener.NONE, RunTracing.NONE, stop).results().getFirst();
     }
 }
