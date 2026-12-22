@@ -32,7 +32,7 @@ final class TokenRequests {
      * @param identifiersAgree whether the JWT's sub, iss and client_id are the same string; null
      *     when there is no JWT
      * @param discoveryValid whether the request's resource is a URL that drew a 401 whose discovery
-     *     checks pass; null when it names no resource, or no URL has drawn a 401 yet
+     *     checks pass; null when it names no resource, or answers no 401 ({@link Recorder#discoveryValid})
      */
     record Facts(String credentialSource, JsonNode credential, Boolean audienceIncludesAs, Boolean identifiersAgree,
                  Boolean discoveryValid) {

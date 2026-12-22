@@ -95,9 +95,10 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   on which Jena sets the base for each parse. With 8 threads, 4,867 of 32,000 parses resolved relative IRIs against
   another document's base: a false MUST failure, now and then. Fix: new options for each parse. → **Done** 2026-12-22
   as described (`JsonLdGraphs`). `HostileResponsesTest` parses 4,000 documents on 8 threads.
-- [ ] **A 429 or 503 on the storage description makes tests inapplicable, and the target conformant.**
+- [x] **A 429 or 503 on the storage description makes tests inapplicable, and the target conformant.**
   `RunSession.java:425` reads anything but 200 as "advertises nothing", and keeps it for the run. `EXECUTION.md` 4.5
-  says cantTell; 4.3 says "not 200". Fix both, with a decision.
+  says cantTell; 4.3 says "not 200". Fix both, with a decision. → **Done** 2026-12-22 (D-0144; `RunSession`): cantTell
+  once waiting has not helped, and any other answer than 200 still advertises nothing. `AdvertisesTest`.
 - [ ] **References are resolved by RFC 2396, not RFC 3986.** With `java.net.URI`, `?page=2` against `/search` gives
   `/?page=2`, and an empty reference gives the directory; a link with `anchor=""` is dropped. A server that pages with
   `<?page=2>; rel="next"` is misjudged. `LinkValues.java:91`, `Evaluator.java:108`, `RunSession.java:225`, `526`,
@@ -113,10 +114,11 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
   adapters' lines the same way *(read)*. Fix: `FAIL_ON_TRAILING_TOKENS`, strict duplicate detection.
 - [ ] **`ifMatch: current` after a 429 or 503 sends no `If-Match`** *(read)*: `core/engine/Requests.java:113` ignores
   the status of its `HEAD`. It should be cantTell.
-- [ ] **A correct client with two requests in flight fails a MUST rule.** Every token request clears all the 401s
+- [x] **A correct client with two requests in flight fails a MUST rule.** Every token request clears all the 401s
   before it (`clients/Recorder.java:185`), so after 401(a), 401(b), token(a), 401(c), token(b),
   `client-token-after-discovery-checks` fails. The code does what `OBSERVATION.md` 4.10 says, so the contract changes
-  too: remove only the URL that the token request names.
+  too: remove only the URL that the token request names. → **Done** 2026-12-22 (D-0145; `Recorder`, OBSERVATION.md
+  4.10): a token request answers one 401 of the URL it names and leaves the others. `RecorderTest`.
 - [ ] **A URL that `java.net.URI` refuses goes unrecorded.** A query with `{`, `|` or `%zz` gets a 500 and no log
   entry, so nothing judges it (`ClientLab.java:1313`, `1353`, `Recorder.java:233`); a create has already been done by
   then *(read)*. Fix: parse tolerantly, and always record the exchange.

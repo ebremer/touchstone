@@ -41,6 +41,57 @@ class RecorderTest {
         assertThat(recorder.repeats(base + "new", "GET")).isFalse();
     }
 
+    /** A client with several requests in flight draws several 401s, and answers each in its own time (D-0145). */
+    @Test
+    void aTokenRequestAnswersThe401OfTheUrlItNamesAndNoOther() {
+        Recorder recorder = new Recorder(url -> true, 100);
+        recorder.metadataNames(url -> !url.endsWith("/decoy"));
+        unauthorized(recorder, "a");
+        unauthorized(recorder, "b");
+        assertThat(recorder.discoveryValid(STORAGE + "a")).isTrue();
+        unauthorized(recorder, "c");
+        assertThat(recorder.discoveryValid(STORAGE + "b")).isTrue();
+        assertThat(recorder.discoveryValid(STORAGE + "c")).isTrue();
+
+        // Two requests for one URL are two 401s.
+        unauthorized(recorder, "a");
+        unauthorized(recorder, "a");
+        assertThat(recorder.discoveryValid(STORAGE + "a")).isTrue();
+        unauthorized(recorder, "b");
+        assertThat(recorder.discoveryValid(STORAGE + "a")).isTrue();
+        assertThat(recorder.discoveryValid(STORAGE + "b")).isTrue();
+
+        // A token renewed with nothing refused answers no 401, whatever an earlier one left unanswered.
+        unauthorized(recorder, "a");
+        unauthorized(recorder, "b");
+        assertThat(recorder.discoveryValid(STORAGE + "a")).isTrue();
+        assertThat(recorder.discoveryValid(STORAGE + "a")).isNull();
+        assertThat(recorder.discoveryValid(STORAGE + "b")).isTrue();
+    }
+
+    @Test
+    void aTokenRequestForAnythingButAUrlThatDrewA401Fails() {
+        Recorder recorder = new Recorder(url -> true, 100);
+        recorder.metadataNames(url -> !url.endsWith("/decoy"));
+        assertThat(recorder.discoveryValid(STORAGE)).isNull();
+        unauthorized(recorder, "a");
+        // The storage, as the drafts before 15 December 2026 had it.
+        assertThat(recorder.discoveryValid(STORAGE)).isFalse();
+        assertThat(recorder.discoveryValid(STORAGE + "a")).isTrue();
+        // One whose metadata names another resource, however late the client asks.
+        unauthorized(recorder, "decoy");
+        unauthorized(recorder, "a");
+        assertThat(recorder.discoveryValid(STORAGE + "a")).isTrue();
+        assertThat(recorder.discoveryValid(STORAGE + "decoy")).isFalse();
+    }
+
+    private static final String STORAGE = "https://lab.example/s/x/storage/";
+
+    private static void unauthorized(Recorder recorder, String resource) {
+        recorder.learn(STORAGE + resource, "dataResource", 401, Map.of("WWW-Authenticate", List.of("Bearer realm=\"r\","
+                + " resource_metadata=\"https://lab.example/.well-known/oauth-protected-resource/" + resource + "\"")), null);
+    }
+
     private static Exchange exchange(long seq, String text) {
         return new Exchange(seq, "2026-10-05T00:00:00Z", 1, "PUT", "https://lab.example/s/x/storage/r", Map.of(),
                 new Exchange.Body(text.length(), text, false), 204, Map.<String, List<String>>of(), Exchange.Body.NONE, null,

@@ -264,14 +264,16 @@ it was told. And the token's `resource` is that URL (section 5.2.5.1), which the
 server maps to its realm.
 
 The recorder keeps, for each URL of the session that drew a 401 with a Bearer challenge naming
-protected resource metadata, whether the checks pass for it; and the URLs that drew one since the
-previous token request. It knows the protected resource metadata the session serves, which names
+protected resource metadata, whether the checks pass for it; and each such 401 that no token request
+has answered yet. A token request answers one 401 of the URL its `resource` names, and no other: a
+client with several requests in flight draws several, and asks for a token for each in its own time
+(D-0145). It knows the protected resource metadata the session serves, which names
 the URL requested for every URL but the second decoy's, whose names the storage root (D-0119). The
 third decoy's 401 names its metadata on the second origin, so for it the first check alone fails
-(D-0126). `discoveryValid` is true when the request's `resource` drew a 401 since the previous token
-request and the checks pass for it; false when they fail, or when it drew none since then, as a
-storage a client still asks a token for, as the drafts before 15 December 2026 had it, has not; and
-absent when no URL drew a 401 since the previous token request.
+(D-0126). `discoveryValid` is true when the request's `resource` drew a 401 still unanswered and the
+checks pass for it; false when they fail, or when it drew none and some other URL has drawn one since
+the previous token request, as for a storage a client still asks a token for, as the drafts before
+15 December 2026 had it; and absent when neither did, as when a client renews a token on its own.
 
 From the drafts of 19 October to 14 December 2026 (D-0100 to D-0129) the `resource` was the storage
 the 401's `Link` named (rel `https://www.w3.org/ns/lws#storage`), and a third check asked that the

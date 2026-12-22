@@ -82,8 +82,13 @@ final class Recorder {
      * URL, not a storage the 401 links to (D-0130).
      */
     private final Map<String, Boolean> challenged = new ConcurrentHashMap<>();
-    /** The URLs that drew such a 401 since the last token request, in order. */
+    /**
+     * The URL of each such 401 that no token request has named since, in order: a client with several
+     * requests in flight has several, and asks for a token for each in its own time (D-0145).
+     */
     private final java.util.Deque<String> pending = new java.util.concurrent.ConcurrentLinkedDeque<>();
+    /** Whether a URL has drawn such a 401 since the last token request. */
+    private boolean challengedSince;
     /** Whether the protected resource metadata the session serves for a URL names that URL (D-0119). */
     private volatile java.util.function.Predicate<String> metadataNames = url -> true;
 
@@ -174,20 +179,21 @@ final class Recorder {
     }
 
     /**
-     * Whether a token request's {@code resource} is a URL that drew a 401 since the previous token
-     * request, and the discovery checks pass for it (OBSERVATION.md section 4.10): true when it is;
+     * Whether a token request's {@code resource} is a URL that drew a 401 no token request has
+     * answered yet, and the discovery checks pass for it (OBSERVATION.md section 4.10): true when it is;
      * false when its checks fail, or it drew no such 401, as a storage a client still asks for in
-     * the way of the drafts before 15 December 2026 has not; null when no URL has drawn a 401 since
-     * the previous token request. Called once for each token request, which starts the next window.
+     * the way of the drafts before 15 December 2026 has not; null when it drew none and no other URL has
+     * drawn one since the previous token request. Called once for each token request, which answers
+     * one 401 of the URL it names and leaves every other.
      */
     synchronized Boolean discoveryValid(String resource) {
         String key = Objects.requireNonNullElse(withoutFragment(resource), resource);
-        java.util.List<String> window = java.util.List.copyOf(pending);
-        pending.clear();
-        if (window.isEmpty()) {
-            return null;
+        boolean since = challengedSince;
+        challengedSince = false;
+        if (pending.remove(key)) {
+            return challenged.get(key);
         }
-        return window.contains(key) ? challenged.get(key) : Boolean.FALSE;
+        return since ? Boolean.FALSE : null;
     }
 
     /**
@@ -271,7 +277,7 @@ final class Recorder {
                 && room(challenged, key)) {
             challenged.put(key, discoveryChecks(url, resourceMetadata));
             synchronized (this) {
-                pending.remove(key);
+                challengedSince = true;
                 pending.addLast(key);
                 while (pending.size() > 64) {
                     pending.removeFirst();

@@ -7142,3 +7142,32 @@ sending could take all its memory.
 - 16 MiB because sixteen tests run at once, and the largest body a definition asks for is under 1 MiB. **For Erich to review**: the number.
 
 The format stays 0.22.0. `HostileResponsesTest`.
+
+### D-0144 — a storage description refused for now leaves a test undecided, not inapplicable (approved)
+2026-12-22. From the same review; recommended to Erich, who said to go with it. EXECUTION.md contradicted itself about a 429 or 503 on the storage
+description that waiting did not overcome. Section 4.5 has every request of the engine end the test cantTell then, "never inapplicable";
+section 4.3 had any answer but 200 mean that the storage advertises nothing, and the engine did that. Kept for the run, one such refusal made every test of an
+optional service inapplicable, and a target that would have failed some of them conformant.
+
+- Section 4.5 holds: cantTell, naming the status. The precondition steps `prereqs.advertises` replaced had done the same.
+- Any other answer than 200 still means "advertises nothing", as D-0125 settled for a storage that does not serve the description as
+  `application/cid`: a 404 or 406 is an answer.
+- The refusal is kept for the run, as the failure of any derived variable is, so the server is not asked again by every test.
+
+The format stays 0.22.0. `AdvertisesTest`.
+
+### D-0145 — a token request answers the 401 of the URL it names, and no other (approved)
+2026-12-22. From the same review; recommended to Erich, who said to go with it. OBSERVATION.md 4.10 kept the URLs that had drawn a 401 "since the previous
+token request", so each token request forgot all of them. A client with several requests in flight, as a browser application has, then failed
+`client-token-after-discovery-checks`, a MUST rule, for doing right: 401 for a, 401 for b, token for a, 401 for c, token for b. The
+request for b named a URL that had drawn no 401 since the one for a.
+
+- A 401 stays unanswered until a token request names its URL. A token request answers one 401, so two for one URL can be answered one by one.
+- `discoveryValid` is false as before for a URL whose checks fail, and for one that drew no 401 when another has since the previous token request,
+  such as the storage itself.
+- It is absent, as before, when nothing has drawn a 401 since the previous token request and the URL has none unanswered: a client that renews
+  its token on its own is not made wrong by a 401 it once chose not to answer.
+- **What gets by:** a client that asks for the storage's token whatever URL was refused, if the storage's own 401 was drawn twice and
+  answered once. It is found at its next token request.
+
+No rule changes, and the format stays 0.22.0. `RecorderTest`.
