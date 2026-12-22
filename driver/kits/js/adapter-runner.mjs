@@ -8,8 +8,6 @@
 //
 // Copy it as it is: it follows touchstone-driver/1, and nothing in it is particular to a client.
 
-import { createInterface } from "node:readline";
-
 import { AdapterError, LwsDriverAdapter, OPERATIONS } from "./lws-driver-adapter.mjs";
 
 export const PROTOCOL = "touchstone-driver/1";
@@ -21,23 +19,51 @@ for (const name of ["log", "info", "debug", "dirxml"]) {
 console.dir = (item) => console.error(item);
 
 /**
- * Serves the driver on stdin and stdout until end of input or shutdown, then exits with status 0.
- * It exits even when your client still holds a connection open.
+ * Serves the driver on stdin and stdout until end of input or shutdown, then exits with status 0,
+ * or with 1 when stdin or stdout breaks. It exits even when your client still holds a connection open.
  */
 export async function serve(adapter) {
-  await write(hello(adapter));
-  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  for await (const line of lines) {
-    if (line.trim() === "") {
-      continue;
+  // What your client throws or rejects where no operation awaits it, such as in a promise it left
+  // floating, would end the process: log it, and keep running.
+  for (const event of ["unhandledRejection", "uncaughtException"]) {
+    process.on(event, (e) => console.error(`${event}:`, e));
+  }
+  try {
+    await write(hello(adapter));
+    for await (const line of linesOf(process.stdin)) {
+      if (line.trim() === "") {
+        continue;
+      }
+      const { response, shutdown } = await respond(adapter, line);
+      await write(response);
+      if (shutdown) {
+        break;
+      }
     }
-    const { response, shutdown } = await respond(adapter, line);
-    await write(response);
-    if (shutdown) {
-      break;
-    }
+  } catch (e) {
+    console.error(e);
+    process.exit(1);
   }
   process.exit(0);
+}
+
+/**
+ * The lines of a stream, which end in "\n" and nothing else (section 2). Node's readline ends one at
+ * U+2028 and U+2029 too, from Node 24 on, and a JSON string may hold both.
+ */
+async function* linesOf(input) {
+  let parts = [];
+  for await (const chunk of input) {
+    let start = 0;
+    for (let end = chunk.indexOf(0x0a); end !== -1; end = chunk.indexOf(0x0a, start)) {
+      parts.push(chunk.subarray(start, end));
+      yield Buffer.concat(parts).toString("utf8");
+      parts = [];
+      start = end + 1;
+    }
+    parts.push(chunk.subarray(start));
+  }
+  yield Buffer.concat(parts).toString("utf8");
 }
 
 /** The hello: the client, its authentication, and every operation the adapter implements. */

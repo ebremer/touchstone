@@ -16,8 +16,8 @@ export interface Hello {
 }
 
 /**
- * Serves the driver on stdin and stdout until end of input or shutdown, then exits with status 0:
- * it never returns.
+ * Serves the driver on stdin and stdout until end of input or shutdown, then exits with status 0,
+ * or with 1 when stdin or stdout breaks: it never returns.
  */
 export declare function serve(adapter: LwsDriverAdapter): Promise<never>;
 

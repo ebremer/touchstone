@@ -3,12 +3,14 @@ name: Driver starter kits
 # Each starter kit's stub must speak touchstone-driver/1 (CLIENT-TESTING.md section 14.4, D-0107):
 # built in its toolchain's container, then run through `touchstone driver check`, which starts it
 # with `docker run -i` and speaks to it on stdin and stdout. So must each adapter Touchstone keeps
-# for a client (driver/adapters/, D-0109). ./mvnw verify stays JDK-only.
+# for a client (driver/adapters/, D-0109). Each kit's runner must also outlive a client that prints to
+# stdout and fails in every way (driver/kit-tests/, D-0156). ./mvnw verify stays JDK-only.
 on:
   push:
     branches: [master]
     paths:
       - 'driver/**'
+      - 'tools/driver/**'
       - 'harness-driver/**'
       - 'harness-cli/**'
       - 'harness-core/**'
@@ -16,6 +18,7 @@ on:
   pull_request:
     paths:
       - 'driver/**'
+      - 'tools/driver/**'
       - 'harness-driver/**'
       - 'harness-cli/**'
       - 'harness-core/**'
@@ -38,6 +41,11 @@ jobs:
             run: java -jar target/lws-driver-adapter.jar
           - kit: js
             image: node:22.22.0-bookworm-slim
+            run: node stub.mjs
+          # Node's readline splits lines at U+2028 from 24 on, which the kit must not (D-0156).
+          - kit: js
+            name: js on Node.js 24
+            image: node:24.21.0-trixie-slim
             run: node stub.mjs
           - kit: python
             image: python:3.13-slim-trixie
@@ -65,7 +73,7 @@ jobs:
             image: gcc:15
             build: apt-get update -qq && apt-get install -y -qq cmake ninja-build > /dev/null && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build
             run: build/lws-driver-adapter
-    name: ${{ matrix.kit }}
+    name: ${{ matrix.name || matrix.kit }}
     steps:
       - uses: actions/checkout@v7
 
@@ -78,14 +86,27 @@ jobs:
       - name: Build the checker
         run: ./mvnw -B -ntp -pl harness-cli -am package -Dmaven.test.skip=true
 
-      - name: Build the stub in its toolchain's container
+      - name: Copy the kit, with a failing client in the stub's place
+        run: |
+          cp -r driver/kits/${{ matrix.kit }} failing-client
+          cp -r driver/kit-tests/${{ matrix.kit }}/. failing-client
+
+      - name: Build both in the toolchain's container
         if: matrix.build != ''
-        run: docker run --rm -v "$PWD/driver/kits/${{ matrix.kit }}:/kit" -w /kit ${{ matrix.image }} sh -c "${{ matrix.build }}"
+        run: |
+          for kit in driver/kits/${{ matrix.kit }} failing-client; do
+            docker run --rm -v "$PWD/$kit:/kit" -w /kit ${{ matrix.image }} sh -c "${{ matrix.build }}"
+          done
 
       - name: Check the stub
         run: >-
           java -jar harness-cli/target/touchstone.jar driver check --log adapter-check.log --
           docker run --rm -i -v "$PWD/driver/kits/${{ matrix.kit }}:/kit" -w /kit ${{ matrix.image }} ${{ matrix.run }}
+
+      - name: Check that the runner outlives the failing client
+        run: >-
+          python3 tools/driver/check_runner.py --
+          docker run --rm -i -v "$PWD/failing-client:/kit" -w /kit ${{ matrix.image }} ${{ matrix.run }}
 
       - name: The adapter's stderr
         if: failure()

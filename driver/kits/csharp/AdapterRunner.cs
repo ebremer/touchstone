@@ -23,6 +23,10 @@ public static class AdapterRunner
     /// <summary>The kinds of <c>configure</c> authentication the protocol defines (section 5.1).</summary>
     public static readonly IReadOnlyList<string> AuthKinds = ["none", "bearer", "cid", "openid", "saml"];
 
+    /// <summary>The error kinds of section 4.2.</summary>
+    private static readonly HashSet<string> Kinds =
+        ["http", "authentication", "protocol", "verification", "transport", "invalidArguments", "unsupported", "internal"];
+
     /// <summary>Every operation of section 5 but shutdown, with the interface method each calls.</summary>
     private static readonly (string Op, string Method, Func<ILwsDriverAdapter, JsonObject, Task<JsonObject>> Call)[] Operations =
     [
@@ -244,8 +248,37 @@ public static class AdapterRunner
     private static JsonObject Success(long id, JsonObject result) =>
         new() { ["id"] = id, ["ok"] = true, ["result"] = result };
 
-    private static JsonObject Failure(long? id, AdapterException e)
+    /// <summary>
+    /// An error the protocol allows. One of an unknown kind, or with a status that is not an HTTP
+    /// status, is a bug in the adapter, and the driver would call the adapter broken for it: it
+    /// becomes internal.
+    /// </summary>
+    private static AdapterException Allowed(AdapterException e)
     {
+        string? wrong = null;
+        if (e.Kind is null || !Kinds.Contains(e.Kind))
+        {
+            wrong = $"{e.Kind ?? "null"} is not an error kind of {Protocol}";
+        }
+        else if (e.Status is null)
+        {
+            wrong = e.Kind == "http" ? "an http error has a status" : null;
+        }
+        else if (e.Status is < 100 or > 599)
+        {
+            wrong = $"{e.Status} is not an HTTP status";
+        }
+        if (wrong is null)
+        {
+            return e;
+        }
+        Console.Error.WriteLine($"lws-driver-adapter: {wrong}: {e}");
+        return AdapterException.Internal($"{wrong}: {e.Message}");
+    }
+
+    private static JsonObject Failure(long? id, AdapterException reported)
+    {
+        AdapterException e = Allowed(reported);
         var error = new JsonObject { ["kind"] = e.Kind };
         if (e.Status is { } status)
         {
@@ -269,7 +302,19 @@ public static class AdapterRunner
 
     private static async Task WriteAsync(TextWriter output, JsonObject message)
     {
-        await output.WriteAsync(message.ToJsonString() + "\n");
+        string line;
+        try
+        {
+            line = message.ToJsonString();
+        }
+        catch (Exception e)
+        {
+            // A result that cannot be serialized (a NaN, an object of the client's) is a bug: report it.
+            Console.Error.WriteLine(e);
+            long? id = message["id"]?.GetValue<long>();
+            line = Failure(id, AdapterException.Internal($"the result is not JSON: {e.Message}")).ToJsonString();
+        }
+        await output.WriteAsync(line + "\n");
         await output.FlushAsync();
     }
 }

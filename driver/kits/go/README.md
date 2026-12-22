@@ -11,7 +11,7 @@ an interface.
 | `adapter.go` | the `Adapter` interface: one method per operation of the protocol, and your client's name |
 | `unsupported.go` | `Unsupported`, to embed: every operation but `configure` answers `unsupported` |
 | `error.go` | `Error`, an outcome that is not a result, such as a 404 |
-| `runner.go` | `Serve`, the protocol: the hello, one request a line, one response a line. Copy it as it is |
+| `runner.go` | `ServeStdio`, the protocol: the hello, one request a line, one response a line. Copy it as it is |
 | `cmd/stub/main.go` | the starting point: implements only `configure` |
 
 It uses the standard library only, and needs Go 1.22 or later.
@@ -34,8 +34,8 @@ It uses the standard library only, and needs Go 1.22 or later.
    only those operations reach their methods. The others answer `unsupported`, and the rules that
    need them stay untested, never failed.
 5. Be a thin, faithful wrapper. Never retry, fall back or fix anything up for your client: the point
-   is to see what your client sends. Log to stderr; the stub's `main` sends whatever else is printed
-   to stdout there too.
+   is to see what your client sends. Log to stderr. `ServeStdio` points `os.Stdout` at stderr, so what
+   your client prints goes to the log too, unless C code called through cgo prints it.
 
 ## Check it, then drive it
 

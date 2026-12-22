@@ -24,7 +24,8 @@ a class. It needs Python 3.9 or later, and nothing else.
    options, and return what it returns, as a dict in the shape section 5 gives. Raise an
    `AdapterError` for an outcome that is not a result: `AdapterError.http(404, "...")` for a 404,
    `transport` when there was no response, `AdapterError("verification", "...")` for a notification
-   that fails verification. The runner lists the methods you implement in the hello; the others
+   that fails verification. Anything else your client raises answers `internal`, and the adapter
+   keeps running. The runner lists the methods you implement in the hello; the others
    answer `unsupported`, and the rules that need them stay untested, never failed.
 4. Be a thin, faithful wrapper. Never retry, fall back or fix anything up for your client: the point
    is to see what your client sends.

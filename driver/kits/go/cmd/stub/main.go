@@ -6,7 +6,6 @@ package main
 
 import (
 	"log"
-	"os"
 	"slices"
 
 	"example.com/lwsdriver"
@@ -43,10 +42,7 @@ func (a *StubAdapter) Configure(args lwsdriver.Args) (lwsdriver.Result, error) {
 }
 
 func main() {
-	// stdout carries protocol lines only: whatever else the program prints goes to stderr.
-	protocol := os.Stdout
-	os.Stdout = os.Stderr
-	if err := lwsdriver.Serve(&StubAdapter{}, os.Stdin, protocol); err != nil {
+	if err := lwsdriver.ServeStdio(&StubAdapter{}); err != nil {
 		log.Fatal(err)
 	}
 }

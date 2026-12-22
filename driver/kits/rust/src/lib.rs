@@ -4,7 +4,7 @@
 //! Your adapter implements [`LwsDriverAdapter`] with your client and hands it to [`run`], which does
 //! the protocol: it writes the hello, reads one request a line from stdin, calls the method for its
 //! operation, and writes one response a line to stdout. stdout carries protocol lines only: log to
-//! stderr, with `eprintln!`.
+//! stderr, with `eprintln!`. [`run`] sends a stray `println!` there too.
 //!
 //! ```no_run
 //! use lws_driver_adapter::{AdapterError, ClientInfo, LwsDriverAdapter};

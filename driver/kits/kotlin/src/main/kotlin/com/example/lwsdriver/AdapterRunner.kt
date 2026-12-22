@@ -7,6 +7,7 @@ import java.io.OutputStream
 import java.io.PrintStream
 import kotlin.reflect.KFunction2
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -70,6 +71,11 @@ object AdapterRunner {
         "search" to LwsDriverAdapter::search,
     )
 
+    /** The error kinds of section 4.2. */
+    private val KINDS = setOf(
+        "http", "authentication", "protocol", "verification", "transport", "invalidArguments", "unsupported", "internal",
+    )
+
     private val EMPTY = JsonObject(emptyMap())
 
     /** Serves the driver on stdin and stdout until end of input or `shutdown`. */
@@ -106,7 +112,9 @@ object AdapterRunner {
                 }
                 val response = try {
                     val call = OPERATIONS[op] ?: throw AdapterError.unsupported(op)
-                    ok(id, call(adapter, request["args"] as? JsonObject ?: EMPTY))
+                    val result = call(adapter, request["args"] as? JsonObject ?: EMPTY)
+                    check(isJson(result)) { "the result of $op holds a number that is not JSON, such as NaN" }
+                    ok(id, result)
                 } catch (e: AdapterError) {
                     error(id, e)
                 } catch (e: IllegalArgumentException) {
@@ -151,13 +159,36 @@ object AdapterRunner {
         false
     }
 
+    /** Whether every number is one: kotlinx.serialization writes NaN and the infinities as they are. */
+    private fun isJson(value: JsonElement): Boolean = when (value) {
+        is JsonObject -> value.values.all(::isJson)
+        is JsonArray -> value.all(::isJson)
+        is JsonPrimitive -> value.isString || value.content !in setOf("NaN", "Infinity", "-Infinity")
+    }
+
     private fun ok(id: JsonElement, result: JsonObject) = buildJsonObject {
         put("id", id)
         put("ok", true)
         put("result", result)
     }
 
-    private fun error(id: JsonElement, e: AdapterError) = buildJsonObject {
+    /**
+     * An error the protocol allows. One of an unknown kind, or with a status that is not an HTTP status,
+     * is a bug in the adapter, and the driver would call the adapter broken for it: it becomes internal.
+     */
+    private fun allowed(e: AdapterError): AdapterError {
+        val wrong = when {
+            e.kind !in KINDS -> "${e.kind} is not an error kind of $PROTOCOL"
+            e.status == null -> if (e.kind == "http") "an http error has a status" else return e
+            e.status !in 100..599 -> "${e.status} is not an HTTP status"
+            else -> return e
+        }
+        e.printStackTrace(System.err)
+        return AdapterError("internal", null, "$wrong: ${e.message}")
+    }
+
+    private fun error(id: JsonElement, reported: AdapterError) = buildJsonObject {
+        val e = allowed(reported)
         put("id", id)
         put("ok", false)
         putJsonObject("error") {

@@ -50,17 +50,59 @@ pub const OPERATIONS: [&str; 29] = [
 ];
 
 /// Serves the driver on stdin and stdout until end of input or `shutdown`, and returns the exit
-/// status: success then, failure when stdout breaks. Return it from `main`.
+/// status: success then, failure when stdout breaks. Return it from `main`. From here on, whatever
+/// else the process prints to stdout goes to stderr, so a stray `println!` in your adapter or your
+/// client cannot break the protocol.
 pub fn run<A: LwsDriverAdapter>(mut adapter: A) -> ExitCode {
-    // stdout is locked per line, never for the whole run, so a thread of your client that writes to
-    // it cannot hang the adapter. It should write to stderr all the same.
-    match serve(&mut adapter, io::stdin().lock(), io::stdout()) {
+    let outcome = take_stdout().and_then(|stdout| serve(&mut adapter, io::stdin().lock(), stdout));
+    match outcome {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("lws-driver-adapter: {e}");
             ExitCode::FAILURE
         }
     }
+}
+
+/// Takes stdout for the protocol: returns the stream behind it, and points stdout at stderr, for
+/// `println!` and for C code alike.
+#[cfg(unix)]
+fn take_stdout() -> io::Result<Box<dyn Write>> {
+    use std::os::fd::{AsFd, AsRawFd};
+    // The C library's, which the standard library links already.
+    unsafe extern "C" {
+        fn dup2(from: i32, to: i32) -> i32;
+    }
+    let protocol = io::stdout().as_fd().try_clone_to_owned()?;
+    // SAFETY: dup2 takes two open file descriptors, and touches no memory of this process.
+    if unsafe { dup2(io::stderr().as_raw_fd(), io::stdout().as_raw_fd()) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(Box::new(std::fs::File::from(protocol)))
+}
+
+/// Takes stdout for the protocol: returns the stream behind it, and points stdout at stderr, for
+/// `println!`. C code that writes to stdout keeps its own handle, and still breaks the protocol.
+#[cfg(windows)]
+fn take_stdout() -> io::Result<Box<dyn Write>> {
+    use std::os::windows::io::{AsHandle, AsRawHandle, RawHandle};
+    const STD_OUTPUT_HANDLE: u32 = -11i32 as u32;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetStdHandle(which: u32, handle: RawHandle) -> i32;
+    }
+    let protocol = io::stdout().as_handle().try_clone_to_owned()?;
+    // SAFETY: SetStdHandle takes an open handle, stderr's, which stays open as long as the process.
+    if unsafe { SetStdHandle(STD_OUTPUT_HANDLE, io::stderr().as_raw_handle()) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(Box::new(std::fs::File::from(protocol)))
+}
+
+/// Elsewhere stdout stays what it is: never print to it.
+#[cfg(not(any(unix, windows)))]
+fn take_stdout() -> io::Result<Box<dyn Write>> {
+    Ok(Box::new(io::stdout()))
 }
 
 /// Serves the driver on these streams until end of input or `shutdown`: writes the hello, reads one
@@ -266,7 +308,18 @@ fn not_a_request() -> Value {
     )
 }
 
+/// A response with an error. One with a status that is not an HTTP status is a bug in the adapter,
+/// and the driver would call the adapter broken for it: it becomes `internal`.
 fn failure(id: Value, error: &AdapterError) -> Value {
+    let wrong = match error.status {
+        None if error.kind == ErrorKind::Http => "an http error has a status".to_owned(),
+        Some(status) if !(100..=599).contains(&status) => {
+            format!("{status} is not an HTTP status")
+        }
+        _ => return json!({"id": id, "ok": false, "error": error.to_json()}),
+    };
+    eprintln!("lws-driver-adapter: {wrong}: {error}");
+    let error = AdapterError::internal(format!("{wrong}: {}", error.message));
     json!({"id": id, "ok": false, "error": error.to_json()})
 }
 

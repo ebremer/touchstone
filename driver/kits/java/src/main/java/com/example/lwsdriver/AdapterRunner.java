@@ -9,6 +9,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,7 +20,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * The protocol, so that your adapter is only your client (driver/PROTOCOL.md sections 2 and 3): it
  * writes the hello, reads one request a line from stdin, calls the method of {@link LwsDriverAdapter}
  * for its operation, and writes one response a line to stdout. stdout carries protocol lines only:
- * log to stderr.
+ * log to stderr. From the moment it serves, {@code System.out} is stderr too, so a stray
+ * {@code println} cannot break the protocol. A library that kept the {@code System.out} it found
+ * before still can: build your client in {@code configure}, not before.
  *
  * <pre>
  * public static void main(String[] args) {
@@ -76,6 +79,10 @@ public final class AdapterRunner {
         add("search", "search", LwsDriverAdapter::search);
     }
 
+    /** The error kinds of section 4.2. */
+    private static final Set<String> KINDS = Set.of("http", "authentication", "protocol", "verification", "transport",
+            "invalidArguments", "unsupported", "internal");
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private AdapterRunner() {
@@ -89,6 +96,7 @@ public final class AdapterRunner {
     /** Serves the driver on these streams until end of input or {@code shutdown}. */
     public static void serve(LwsDriverAdapter adapter, InputStream in, OutputStream out) {
         PrintStream protocol = new PrintStream(out, false, StandardCharsets.UTF_8);
+        System.setOut(System.err);
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             write(protocol, hello(adapter));
             String line;
@@ -124,8 +132,8 @@ public final class AdapterRunner {
                     write(protocol, error(id, e));
                 } catch (IllegalArgumentException e) {
                     write(protocol, error(id, AdapterError.invalidArguments(String.valueOf(e.getMessage()))));
-                } catch (RuntimeException e) {
-                    // A bug in the adapter or the client: report it, and keep running.
+                } catch (Throwable e) {
+                    // A bug in the adapter or the client, an Error included: report it, and keep running.
                     e.printStackTrace(System.err);
                     write(protocol, error(id, new AdapterError("internal", null, e.toString())));
                 }
@@ -177,7 +185,28 @@ public final class AdapterRunner {
         return r;
     }
 
-    private static ObjectNode error(JsonNode id, AdapterError e) {
+    /**
+     * An error the protocol allows. One of an unknown kind, or with a status that is not an HTTP status,
+     * is a bug in the adapter, and the driver would call the adapter broken for it: it becomes internal.
+     */
+    private static AdapterError allowed(AdapterError e) {
+        String wrong = null;
+        if (!KINDS.contains(String.valueOf(e.kind()))) {
+            wrong = e.kind() + " is not an error kind of " + PROTOCOL;
+        } else if (e.status() == null) {
+            wrong = e.kind().equals("http") ? "an http error has a status" : null;
+        } else if (e.status() < 100 || e.status() > 599) {
+            wrong = e.status() + " is not an HTTP status";
+        }
+        if (wrong == null) {
+            return e;
+        }
+        e.printStackTrace(System.err);
+        return new AdapterError("internal", null, wrong + ": " + e.getMessage());
+    }
+
+    private static ObjectNode error(JsonNode id, AdapterError reported) {
+        AdapterError e = allowed(reported);
         ObjectNode r = JSON.createObjectNode();
         r.set("id", id == null ? JSON.nullNode() : id);
         r.put("ok", false);

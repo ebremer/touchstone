@@ -26,7 +26,9 @@ an interface.
    for an outcome that is not a result: `AdapterError.http(404, "...")` for a 404, `transport` when
    there was no response. The runner lists the methods you implement in the hello; the others answer
    `unsupported`, and the rules that need them stay untested, never failed.
-4. Be a thin, faithful wrapper. Never retry, fall back or fix anything up for your client: the point
+4. Log to stderr. The runner sends `System.out` there too, so a stray `println` cannot break the
+   protocol. Any other exception, or an `Error`, answers `internal`, and the adapter keeps running.
+5. Be a thin, faithful wrapper. Never retry, fall back or fix anything up for your client: the point
    is to see what your client sends.
 
 ## Check it, then drive it

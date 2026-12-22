@@ -53,6 +53,10 @@ final class AdapterRunner
         'search' => 'search',
     ];
 
+    /** The error kinds of section 4.2. */
+    private const KINDS = ['http', 'authentication', 'protocol', 'verification', 'transport', 'invalidArguments',
+        'unsupported', 'internal'];
+
     private const JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION
         | JSON_THROW_ON_ERROR;
 
@@ -160,9 +164,29 @@ final class AdapterRunner
         return ['id' => $id, 'ok' => true, 'result' => $result];
     }
 
+    /**
+     * An error the protocol allows. One of an unknown kind, or with a status that is not an HTTP status,
+     * is a bug in the adapter, and the driver would call the adapter broken for it: it becomes internal.
+     */
+    private static function allowed(AdapterError $e): AdapterError
+    {
+        $wrong = match (true) {
+            !in_array($e->kind, self::KINDS, true) => "{$e->kind} is not an error kind of " . self::PROTOCOL,
+            $e->status === null => $e->kind === 'http' ? 'an http error has a status' : null,
+            $e->status < 100 || $e->status > 599 => "{$e->status} is not an HTTP status",
+            default => null,
+        };
+        if ($wrong === null) {
+            return $e;
+        }
+        fwrite(STDERR, $e . "\n");
+        return new AdapterError('internal', null, $wrong . ': ' . $e->getMessage());
+    }
+
     /** @return array<string, mixed> */
     private static function failure(mixed $id, AdapterError $e): array
     {
+        $e = self::allowed($e);
         $error = ['kind' => $e->kind];
         if ($e->status !== null) {
             $error['status'] = $e->status;

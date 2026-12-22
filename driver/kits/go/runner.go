@@ -85,19 +85,30 @@ type errorJSON struct {
 	Message string `json:"message"`
 }
 
+// ServeStdio serves the driver on stdin and stdout, until end of input or shutdown: call it from
+// main.
+//
+//	func main() {
+//		if err := lwsdriver.ServeStdio(&MyAdapter{}); err != nil {
+//			log.Fatal(err)
+//		}
+//	}
+//
+// stdout carries protocol lines only: log to stderr. From here on os.Stdout is stderr, for a package
+// that took it before too, such as one with a log.New(os.Stdout, ...) of its own, so that whatever the
+// adapter or its client prints goes to the log. C code called through cgo still writes to stdout.
+func ServeStdio(adapter Adapter) error {
+	protocol := *os.Stdout
+	*os.Stdout = *os.Stderr // the file itself, not the variable: every copy of the pointer follows
+	return Serve(adapter, os.Stdin, &protocol)
+}
+
 // Serve is the protocol, so that your adapter is only your client (driver/PROTOCOL.md sections 2
 // and 3): it writes the hello, reads one request a line from in, calls the Adapter method of its
 // operation, and writes one response a line to out, until end of input or shutdown. It returns an
 // error only when in or out broke.
 //
-//	func main() {
-//		if err := lwsdriver.Serve(&MyAdapter{}, os.Stdin, os.Stdout); err != nil {
-//			log.Fatal(err)
-//		}
-//	}
-//
-// out carries protocol lines only: log to stderr. Copy it as it is: it follows
-// touchstone-driver/1, and nothing in it is particular to a client.
+// Copy it as it is: it follows touchstone-driver/1, and nothing in it is particular to a client.
 func Serve(adapter Adapter, in io.Reader, out io.Writer) error {
 	w := bufio.NewWriter(out)
 	implemented := implementedBy(adapter)
@@ -173,7 +184,7 @@ func hello(adapter Adapter, implemented map[string]bool) []byte {
 func respond(adapter Adapter, implemented map[string]bool, line []byte) ([]byte, bool) {
 	var request map[string]json.RawMessage
 	if err := json.Unmarshal(line, &request); err != nil || request == nil {
-		return failed(nil, "", InvalidArgumentsError("a request is a JSON object")), false
+		return failed(nil, InvalidArgumentsError("a request is a JSON object")), false
 	}
 	id := request["id"]
 	var name string
@@ -192,7 +203,7 @@ func respond(adapter Adapter, implemented map[string]bool, line []byte) ([]byte,
 		if op.name == name && implemented[name] {
 			result, err := call(op, adapter, args)
 			if err != nil {
-				return failed(id, name, err), false
+				return failed(id, err), false
 			}
 			return answered(id, name, result), false
 		}
@@ -200,18 +211,30 @@ func respond(adapter Adapter, implemented map[string]bool, line []byte) ([]byte,
 	if name == "" {
 		name = "an operation without a name"
 	}
-	return failed(id, name, UnsupportedError(name)), false
+	return failed(id, UnsupportedError(name)), false
 }
 
-// call runs an operation, turning a panic into internal so that the adapter keeps running.
-func call(op operation, adapter Adapter, args Args) (result Result, err error) {
+// call runs an operation, turning a panic, and any error that is not an *Error, into internal: a bug
+// in the adapter or the client, reported so that the adapter keeps running.
+func call(op operation, adapter Adapter, args Args) (result Result, err *Error) {
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Printf("%s: panic: %v\n%s", op.name, r, debug.Stack())
 			err = &Error{Kind: KindInternal, Message: fmt.Sprintf("panic: %v", r)}
 		}
 	}()
-	return op.call(adapter, args)
+	result, failure := op.call(adapter, args)
+	if failure == nil {
+		return result, nil
+	}
+	if e, ok := failure.(*Error); ok && e == nil {
+		return result, nil // a nil *Error, returned as an error, is not nil to Go: it means none
+	}
+	if errors.As(failure, &err) && err != nil {
+		return nil, err
+	}
+	logger.Printf("%s: %v", op.name, failure)
+	return nil, &Error{Kind: KindInternal, Message: failure.Error()}
 }
 
 func answered(id json.RawMessage, name string, result Result) []byte {
@@ -220,19 +243,39 @@ func answered(id json.RawMessage, name string, result Result) []byte {
 	}
 	line, err := encode(okJSON{ID: id, OK: true, Result: result})
 	if err != nil {
-		return failed(id, name, fmt.Errorf("the result is not JSON: %w", err))
+		logger.Printf("%s: the result is not JSON: %v", name, err)
+		return failed(id, &Error{Kind: KindInternal, Message: "the result is not JSON: " + err.Error()})
 	}
 	return line
 }
 
-// failed reports an *Error as it is, and any other error as internal: a bug in the adapter or the
-// client.
-func failed(id json.RawMessage, name string, err error) []byte {
-	var e *Error
-	if !errors.As(err, &e) || e == nil {
-		logger.Printf("%s: %v", name, err)
-		e = &Error{Kind: KindInternal, Message: err.Error()}
+// kinds are the error kinds of section 4.2.
+var kinds = map[string]bool{
+	KindHTTP: true, KindAuthentication: true, KindProtocol: true, KindVerification: true,
+	KindTransport: true, KindInvalidArguments: true, KindUnsupported: true, KindInternal: true,
+}
+
+// allowed is an error the protocol allows. One of an unknown kind, or with a status that is not an
+// HTTP status, is a bug in the adapter, and the driver would call the adapter broken for it: it
+// becomes internal.
+func allowed(e *Error) *Error {
+	var wrong string
+	switch {
+	case !kinds[e.Kind]:
+		wrong = fmt.Sprintf("%q is not an error kind of %s", e.Kind, Protocol)
+	case e.Status == 0 && e.Kind == KindHTTP:
+		wrong = "an http error has a status"
+	case e.Status != 0 && (e.Status < 100 || e.Status > 599):
+		wrong = fmt.Sprintf("%d is not an HTTP status", e.Status)
+	default:
+		return e
 	}
+	logger.Printf("%s: %s", wrong, e.Message)
+	return &Error{Kind: KindInternal, Message: wrong + ": " + e.Message}
+}
+
+func failed(id json.RawMessage, e *Error) []byte {
+	e = allowed(e)
 	message := e.Message
 	if message == "" {
 		message = e.Kind
