@@ -308,7 +308,8 @@ targets.
   when the session ends.
 - A request body is at most 1 MiB, and so is the document a JSON Patch makes. A storage holds at
   most 500 resources and 16 MiB, linksets, description resources and subscriptions included. What
-  goes past is refused with `413` or `507`, and shows in the log as *limited*.
+  goes past is refused with `413` or `507`, and shows in the log as *limited*. So does a write that
+  would give one resource more than 32 KiB of links, since every response for it carries them.
 - A session takes a burst of 200 requests, then 20 a second. CORS preflights, and requests to the
   session API, may each be as many again. The answer to more is `429` with `Retry-After: 1`.
 - The traffic log keeps the latest 5,000 exchanges, with bodies cut to 64 KiB each. Preflights and

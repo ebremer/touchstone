@@ -280,6 +280,8 @@ the self-test leaves it off, because one server test needs a linkset that refuse
 | idle timeout / maximum lifetime | 2 hours / 24 hours |
 | request body | 1 MiB (`413`) |
 | resources / bytes per storage | 500 / 16 MiB (`507`) |
+| a resource's own links | 32 KiB of `Link` header fields, since every response for it carries them (`507`) |
+| a type search's filter | 32 groups or 4 KiB, since the page links hold it (`422`) |
 | requests | a burst of 200, then 20 a second (`429`); CORS preflights as many again |
 | exchanges kept | 5,000, and 8 KiB of body text each on average, about 40 million characters; older ones are dropped and counted. Preflights and requests a bound refused have a tenth of that at most |
 | URLs the ledger remembers | 10,000 in each of its maps; a URL first seen beyond that is not remembered |

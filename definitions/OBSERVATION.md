@@ -87,9 +87,10 @@ verdict from the client it drives (section 12), its status is 0, which no
 
 Two kinds of exchange stay in the log but are never trials:
 - CORS preflights (role `preflight`), which the browser sends rather than the client's code;
-- requests refused by a session bound (role `limited`: rate, body size or storage). No server saw
-  them, except a JSON Patch whose result would go past the storage's bounds: only applying it
-  shows that.
+- requests refused by a session bound (role `limited`: rate, body size, storage, or how long a
+  resource's links may be). No server saw them, except a JSON Patch whose result would go past
+  the storage's bounds, and a write that would leave a resource with more links than a response
+  can carry: only applying it shows that.
 
 ## 4. Annotations
 
