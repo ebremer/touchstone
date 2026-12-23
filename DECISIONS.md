@@ -7421,7 +7421,7 @@ single faults is now `SubjectTokensTest`'s, against the authorization server's o
 
 ### D-0162 — tests that a server keeps the links a client sends it, and two of the OpenID suite's MUSTs (proposed)
 2026-12-23. Erich asked for three of TODO.md's open tests. These are two of them, four definitions; the third, a credential
-signed with HS256, needs a change of the format and is a proposal in TODO.md. **277 server tests** (201 MUST, 58 SHOULD, 18
+signed with HS256, needs a change of the format and is D-0163. **277 server tests** (201 MUST, 58 SHOULD, 18
 MAY), still covering 271 of the 298 requirements that bind a server or an authorization server: each of the four cites
 requirements that others cite without testing this side of them. The format stays 0.22.0.
 
@@ -7454,3 +7454,24 @@ provider beforehand, so the document test does not apply to it.
 
 **Not tested:** a `PATCH` of the content with `Prefer: set-linkset`, which the reference does not support, and a PUT with `Link` headers and no
 `Prefer`, which must leave the linkset alone (an open item in TODO.md).
+
+### D-0163 — format 0.23.0: a credential whose MAC is keyed with the subject's public key (format approved, tests proposed)
+2026-12-23. The third of the tests of D-0162. TODO.md had it since D-0122: no server test tried the algorithm confusion of RFC 8725 section 2.1
+on a self-issued credential. Erich approved the change of the format, the fault, the same day. **279 server tests** (203 MUST, 58
+SHOULD, 18 MAY); what they cover of the catalog does not change.
+
+- **The fault `HmacWithPublicKey`:** the basis credential's `alg` becomes HS256, and the third part is an HMAC keyed with the PEM text of the
+  signer's public key. The rest stays. It is for a JWT credential only. It is a fault term, and not claims written out as in D-0062,
+  because no template can say how a credential is signed. It is in the context, the vocabulary, the schema and `EXECUTION.md` section 5.3.
+- **`auth/cid/manifest#authn-cid-hmac-public-key`** and **`#authn-cid-didkey-hmac-public-key`** (MUST): such a credential is 400
+  `invalid_request`, for a subject whose document the harness hosts and for a did:key, which needs nothing reachable. The CID suite has
+  the verifier validate the signature with the method the `kid` names (`validation-kid-verification-method`), and that is a P-256 key.
+- **The encoding is exact,** down to the last line feed, since another one makes a MAC that no verifier accepts, and then the test tests
+  nothing. It is what `openssl ec -pubout` writes. `EnginePartsTest` compares a token with one made by OpenSSL, and the twin checks
+  the MAC with a PEM writer that is not the engine's.
+- **What a pass says** is that this form is refused. A verifier that holds its keys as DER, or as a JWK's text, and is confused in the same
+  way passes. PEM is the form of the known cases, which libraries that take a key as a string had.
+- **Twin:** the authorization server's `PUBLIC_KEY_TAKEN_AS_MAC_SECRET`.
+- **Left out:** the same for an ID Token and for an access token at the storage (TODO.md).
+
+No target server has been tried with these two yet.

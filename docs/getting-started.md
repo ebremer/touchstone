@@ -153,7 +153,7 @@ or an authorization server) at least one test cites:
 
 ```text
 $ touchstone coverage
-Requirements coverage: 271 of 298 covered by 277 test(s)
+Requirements coverage: 271 of 298 covered by 279 test(s)
 
 module                   level    covered/total
 lws10-access             MUST     14/15

@@ -1,12 +1,13 @@
 # Executing the LWS test definitions
 
-**Status: format 0.22.0 (2026-12-19, DECISIONS.md D-0133, proposed, awaiting review; 0.21.0 on 2026-12-15, D-0130, awaiting review; 0.20.0 on 2026-12-07, D-0128, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.23.0 (2026-12-23, DECISIONS.md D-0163; 0.22.0 on 2026-12-19, D-0133, awaiting review; 0.21.0 on 2026-12-15, D-0130, awaiting review; 0.20.0 on 2026-12-07, D-0128, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
 2026-09-23, D-0053).** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
 0.10.0 let them judge token requests, 0.11.0 the notifications a client's inbox receives, and
 0.12.0 the assertions of a session's SAML identity provider, and 0.16.0 gave them a drive
 (`OBSERVATION.md` section 12), and 0.22.0 two more roles to name; none changes anything in this document.
+0.23.0 adds the fault HmacWithPublicKey (section 5.3). No older definition changes meaning.
 0.20.0 lets a test declare what the storage description must advertise for it to apply,
 `prereqs.advertises` (section 4.3), where it wrote a precondition step that read the description.
 No older definition changes meaning.
@@ -514,6 +515,15 @@ A **fault identity** mints its basis credential with its `fault` applied, re-sig
 where the fault says "validly signed". UntrustedIssuer is minted by a second provider at
 `${fixtures.baseUrl}rogue-op`, which serves its own discovery and JWKS but is named by no
 identity document.
+
+**HmacWithPublicKey** (since 0.23.0) makes the credential a verifier accepts if it lets the token's
+`alg` choose how the key is used. It applies to a JWT credential only. The basis credential's `alg`
+becomes `HS256`, every other header member and the claims stay as they are, and the third part
+is the HMAC with SHA-256 (RFC 7518 section 3.2) of the first two. Its key is the octets of this
+text: the public key of the pair that signs the basis credential, as a SubjectPublicKeyInfo with
+a named curve and an uncompressed point, in the textual encoding of RFC 7468 section 13, with the
+label `PUBLIC KEY`, base64 lines of 64 characters, and a line feed after every line, the last one
+too. That is what `openssl ec -pubout` writes. The key is public, so such a credential proves nothing.
 
 ### 5.4 The inbox
 

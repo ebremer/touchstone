@@ -249,7 +249,7 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   tests that a server keeps those links. Its verdicts are for Erich to review (D-0069 has two servers keep them only when
   asked to with `Prefer`). → **Done** 2026-12-23 (D-0162), proposed: `core/linksets#linkset-from-create-links` (SHOULD)
   and `#linkset-replaced-by-combined-update` (MUST).
-- [ ] **Erich: review** D-0162's four points.
+- [ ] **Erich: review** D-0162's four points, and D-0163's two tests.
 - [ ] **A definition that a PUT with `Link` headers and no `Prefer` leaves the linkset as it is:** "with no default impact
   on the associated linkset resource" (core 9.3), a MUST that no test checks (D-0162).
 - [x] **Conditional writes are not atomic.** Of four PUTs at once with the same `If-Match`, more than one succeeded in
@@ -562,16 +562,12 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
   `linkset-conneg-vary`, `contained-representations-sized` (SHOULD), with the reference grown to support them:
   write preconditions beyond If-Match, linksets as application/linkset, listings describing the JSON-LD.
   256 server tests, 161 twins. → **Done (D-0122).**
-- [ ] **Not a SHOULD, but untested:** no server test presents a credential signed with HS256, keyed with the
+- [x] **Not a SHOULD, but untested:** no server test presents a credential signed with HS256, keyed with the
   identity's public key (the algorithm-confusion attack the ssi-cid signature MUST rules out). Needs the engine
-  to mint one. **Proposed** 2026-12-23, waiting for Erich, since it changes the format (0.23.0):
-  - a fault `HmacWithPublicKey` in the vocabulary, the schema and `EXECUTION.md` 5.3: the header's `alg` is `HS256`, and
-    the MAC is keyed with the octets of the signer's public key as PEM (RFC 7468, SubjectPublicKeyInfo), lines of 64
-    characters and a final newline, as OpenSSL writes it. `kid` and claims stay;
-  - identities `didkey-hmac-public-key` and `cid-hmac-public-key`, and one MUST test for each in `auth/cid/manifest`,
-    citing `validation-kid-verification-method`, each with 400 `invalid_request`;
-  - what a pass says: that this encoding is refused. A server confused by another one (DER, a JWK's text) is not found.
-  - Left out unless wanted: the same for an ID Token, and for alice's access token at the storage.
+  to mint one. → **Done** 2026-12-23 (D-0163), format 0.23.0, approved by Erich: `auth/cid/manifest#authn-cid-hmac-public-key`
+  and `#authn-cid-didkey-hmac-public-key`.
+- [ ] **Later, if wanted:** the same credential as an ID Token, and as alice's access token at the storage, with the key its
+  authorization server publishes; and the key in other encodings, DER or a JWK's text (D-0163).
 
 ---
 

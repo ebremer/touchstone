@@ -54,7 +54,7 @@ touchstone run -t <targetId> [-m <selector>] [--targets <file>] [--definitions <
 Before sending any request, `run` checks that:
 
 - the registry file exists, parses, and holds the target id;
-- the definitions are in the format this engine implements (0.22.0);
+- the definitions are in the format this engine implements (0.23.0);
 - every definition parses as YAML 1.2, validates against the schema, expands as JSON-LD in
   safe mode, and passes the lint, including that every requirement IRI it cites is in the
   catalog;
@@ -125,7 +125,7 @@ touchstone coverage [-c <catalogDir>] [--definitions <dir>]
 
 ```text
 $ touchstone coverage
-Requirements coverage: 271 of 298 covered by 277 test(s)
+Requirements coverage: 271 of 298 covered by 279 test(s)
 
 module                   level    covered/total
 lws10-access             MUST     14/15

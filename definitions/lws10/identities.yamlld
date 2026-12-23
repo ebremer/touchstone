@@ -175,6 +175,13 @@ identities:
     basis: didkey
     fault: AlgNone
 
+  - id: "#didkey-hmac-public-key"
+    type: Identity
+    label: did:key credential with a MAC keyed with the subject's public key (HS256)
+    kind: SubjectCredential
+    basis: didkey
+    fault: HmacWithPublicKey
+
   - id: "#didkey-expired"
     type: Identity
     label: did:key credential that expired an hour ago
@@ -665,6 +672,13 @@ identities:
     kind: SubjectCredential
     basis: cid
     fault: AlgNone
+
+  - id: "#cid-hmac-public-key"
+    type: Identity
+    label: Self-issued credential with a MAC keyed with the subject's public key (HS256)
+    kind: SubjectCredential
+    basis: cid
+    fault: HmacWithPublicKey
 
   - id: "#cid-claims-mismatch"
     type: Identity

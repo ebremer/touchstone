@@ -161,7 +161,7 @@ class TouchstoneMcpEndToEndTest {
             assertThat(detail.get("clauseText").asText()).contains("Content-Type response header");
 
             JsonNode tests = call(client, "list_tests", Map.of());
-            assertThat(tests.size()).isEqualTo(277);
+            assertThat(tests.size()).isEqualTo(279);
             JsonNode containerTests = call(client, "list_tests", Map.of("module", "core/containers", "level", "MUST"));
             assertThat(containerTests.size()).isEqualTo(15);
             assertThat(containerTests.get(0).get("id").asText()).isEqualTo("core/containers#getContainer");
