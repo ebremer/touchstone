@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import javax.xml.XMLConstants;
 import javax.xml.crypto.dsig.Reference;
@@ -82,8 +83,12 @@ final class SubjectTokens {
     /** Where documents come from instead of the network, when set; see {@link RefAuthorizationServer#dereferenceOnly}. */
     private volatile RefAuthorizationServer.Documents documents;
 
-    SubjectTokens(Map<String, PublicKey> samlIdps) {
+    /** Whether the server shows a defect on purpose (D-0117). */
+    private final Predicate<RefAuthorizationServer.Defect> broken;
+
+    SubjectTokens(Map<String, PublicKey> samlIdps, Predicate<RefAuthorizationServer.Defect> broken) {
         this.samlIdps = samlIdps;
+        this.broken = broken;
     }
 
     void dereferenceOnly(RefAuthorizationServer.Documents documents) {
@@ -309,7 +314,8 @@ final class SubjectTokens {
             throw new Invalid("the ID Token names no azp, so the client it was issued to is unknown");
         }
         // OpenID suite section 4, and OpenID Connect Core section 3.1.3.7, which section 5 has a verifier follow.
-        if (c.getAudience() == null || !c.getAudience().contains(client)) {
+        if (!broken.test(RefAuthorizationServer.Defect.ID_TOKEN_CLIENT_NOT_IN_AUDIENCE)
+                && (c.getAudience() == null || !c.getAudience().contains(client))) {
             throw new Invalid("aud does not include the client " + client + " that azp names");
         }
         times(c);
@@ -318,7 +324,8 @@ final class SubjectTokens {
         }
         JsonNode doc = fetch(subject, "application/ld+json, application/cid+json, application/json");
         // Section 5: "with an id value equal to the subject identifier".
-        if (!subject.equals(doc.path("id").asText())) {
+        if (!subject.equals(doc.path("id").asText())
+                && !broken.test(RefAuthorizationServer.Defect.ID_TOKEN_DOCUMENT_ID_UNCHECKED)) {
             throw new Invalid("the controlled identifier document at " + subject + " names another id");
         }
         boolean named = false;

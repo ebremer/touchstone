@@ -84,7 +84,11 @@ public final class RefAuthorizationServer implements AutoCloseable {
         /** A token request without a resource or a subject token is refused with invalid_grant, not invalid_request. */
         MISSING_PARAMETERS_MISREPORTED,
         /** Access tokens live an hour, and the token response says so. */
-        ACCESS_TOKENS_LONG_LIVED
+        ACCESS_TOKENS_LONG_LIVED,
+        /** An ID Token's subject is dereferenced, and the document found there may give any id. */
+        ID_TOKEN_DOCUMENT_ID_UNCHECKED,
+        /** An ID Token's {@code aud} need not include the client that its {@code azp} names. */
+        ID_TOKEN_CLIENT_NOT_IN_AUDIENCE
     }
 
     static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
@@ -104,9 +108,9 @@ public final class RefAuthorizationServer implements AutoCloseable {
     private final List<RSAKey> keys = new CopyOnWriteArrayList<>();
     private final Set<String> resources = ConcurrentHashMap.newKeySet();
     private final Map<String, PublicKey> samlIdps = new ConcurrentHashMap<>();
-    private final SubjectTokens subjectTokens = new SubjectTokens(samlIdps);
-    private volatile RSAKey current;
     private final Set<Defect> defects = ConcurrentHashMap.newKeySet();
+    private final SubjectTokens subjectTokens = new SubjectTokens(samlIdps, defects::contains);
+    private volatile RSAKey current;
 
     /** Breaks this authorization server on purpose: from now on it shows {@code defect} (D-0117). */
     public void inject(Defect defect) {

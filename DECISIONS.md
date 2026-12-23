@@ -7418,3 +7418,39 @@ single faults is now `SubjectTokensTest`'s, against the authorization server's o
   a minute after the last delivery to it.
 - **The session page** offers no task for a rule that its session cannot judge, whatever the reason, and says why; and it has a text for every trap.
 - **The Action has an `artifact-name`,** since a workflow run has each name once. The default is the name it had.
+
+### D-0162 — tests that a server keeps the links a client sends it, and two of the OpenID suite's MUSTs (proposed)
+2026-12-23. Erich asked for three of TODO.md's open tests. These are two of them, four definitions; the third, a credential
+signed with HS256, needs a change of the format and is a proposal in TODO.md. **277 server tests** (201 MUST, 58 SHOULD, 18
+MAY), still covering 271 of the 298 requirements that bind a server or an authorization server: each of the four cites
+requirements that others cite without testing this side of them. The format stays 0.22.0.
+
+- **`core/linksets#linkset-from-create-links`** (SHOULD): a resource created with a `license` link in a `Link` header has it in its
+  linkset, with the resource as its context. No `Prefer` is sent; the draft has `set-linkset` for updates only.
+- **`core/linksets#linkset-replaced-by-combined-update`** (MUST): after a PUT with `Prefer: set-linkset`, the content is the new one, the
+  linkset has the new license link and not the earlier one, and the server's own links are still there. It applies where the
+  server answers `Preference-Applied: set-linkset` (as D-0089 has it) and lets a client add a license link.
+- **`auth/oidc/manifest#authn-oidc-document-id-mismatch`** (MUST): an ID Token whose subject's document has another `id` is refused.
+- **`auth/oidc/manifest#authn-oidc-audience-excludes-client`** (MUST): so is one whose `aud` is the authorization server alone.
+
+**For Erich to review:**
+1. **The create is a SHOULD.** The draft says "Clients MAY provide" the links, which states no duty of the server, and a server MAY
+   manage more relations than the draft lists. A MUST would read a duty into the sentence. A MAY would let a server drop,
+   without a word, what the client was told it could provide.
+2. **Which servers it is for.** On 2 October Halcyon and lws-server kept such links only when the create also said `Prefer: set-linkset`
+   (D-0069), and would have failed. In the runs of 19 December (D-0137) `type-search-relation-from-link-header`, which failed for that, passes on
+   Halcyon, lws-server, lws-drupal and Factoidal, so they should pass this too. lws-server, lws-drupal and Factoidal also answer
+   `Preference-Applied`, so the combined-update test applies to them. None of the four new tests has been run against a target server yet.
+3. **Trust beforehand.** The draft has a verifier read the subject's document only "in the absence of a pre-existing trust
+   relationship", and a deployment may list the harness's provider (EXECUTION.md section 5.3). So the document test first presents
+   an ID Token whose subject's document names no provider, and does not apply where that is accepted. A server that has no
+   such trust and reads no document is caught by `authn-oidc-untrusted-issuer`.
+4. **The client is `azp`'s.** OpenID Connect Core section 3.1.3.7 is written for the client that asked for the token. A verifier that is not that
+   client knows it from `azp`, the LWS client identifier (OpenID suite section 4).
+
+**Twins:** `CREATE_LINKS_NOT_KEPT`, `COMBINED_UPDATE_CONTENT_ONLY`, `COMBINED_UPDATE_ADDS_LINKS`, and the authorization server's
+`ID_TOKEN_DOCUMENT_ID_UNCHECKED` and `ID_TOKEN_CLIENT_NOT_IN_AUDIENCE`. The authorization server that exchanges anything seems to trust the
+provider beforehand, so the document test does not apply to it.
+
+**Not tested:** a `PATCH` of the content with `Prefer: set-linkset`, which the reference does not support, and a PUT with `Link` headers and no
+`Prefer`, which must leave the linkset alone (an open item in TODO.md).

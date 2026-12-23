@@ -2926,7 +2926,7 @@ public final class RefLwsServer implements AutoCloseable {
                 child.declaredTypes = declaredTypes(uri, child.linkTypes, child.contentType, child.bytes);
             }
             child.declaredLinks = declaredLinks(request, uri);
-            child.linkset(sentLinkset(request, uri, isContainer));
+            child.linkset(broken(Defect.CREATE_LINKS_NOT_KEPT) ? null : sentLinkset(request, uri, isContainer));
             if (tooManyLinks(request, response, callback, uri, child.linkTypes, child.linkset)) {
                 return;
             }
@@ -3020,6 +3020,12 @@ public final class RefLwsServer implements AutoCloseable {
             Set<String> linkTypes = combined && reindexed ? linkTypes(request) : node.linkTypes;
             Map<String, Set<String>> links = combined ? declaredLinks(request, uri) : null;
             ObjectNode linkset = combined ? sentLinkset(request, uri, false) : null;
+            if (combined && broken(Defect.COMBINED_UPDATE_CONTENT_ONLY)) {
+                linkset = node.linkset;
+            } else if (combined && broken(Defect.COMBINED_UPDATE_ADDS_LINKS) && node.linkset != null && linkset != null) {
+                ArrayNode sent = (ArrayNode) linkset.get("linkset");
+                node.linkset.path("linkset").forEach(context -> sent.add(context.deepCopy()));
+            }
             Set<String> types = declaredTypes(uri, linkTypes, contentType, content);
             if (combined && tooManyLinks(request, response, callback, uri, linkTypes, linkset)) {
                 return;

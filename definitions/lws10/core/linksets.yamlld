@@ -528,6 +528,179 @@ entries:
                     - pointer: /href
                       equals: https://creativecommons.org/licenses/by/4.0/
 
+  - id: "#linkset-from-create-links"
+    type: ValidationTest
+    name: linkset-from-create-links
+    label: A link a client sends as a Link header on create is in the new resource's linkset
+    comment: >-
+      "Clients MAY provide initial user-managed metadata for the new resource by including one
+      or more Link headers in the POST request" (section 9.1), and a resource's metadata is its
+      linkset (section 8). So a server that answers 201 and drops the link has lost what the
+      client was told it could provide. The resource is created with a license link, and its
+      linkset, read back, has that link with the resource as its context. No Prefer header is
+      sent: the draft asks for set-linkset on an update, where the links could overwrite
+      others, and not on a create.
+    note: >-
+      A SHOULD, for two reasons: the sentence permits the client and does not state the server's
+      duty, and a server "MAY consider as server-managed more relation types" than the draft
+      lists, license among them (section 8.1), as for linkset-patch-json-patch (D-0162).
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#create-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
+    traits: [Post, Get, Linkset, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/create-server-managed-metadata-protected
+      - https://example.org/touchstone/req/lws10-core/linkset-user-defined-links
+    steps:
+      - label: create a data resource with a license link
+        request:
+          method: POST
+          url: "${test.container}"
+          contentType: text/plain
+          body: a resource created with a license
+          linkHeaders:
+            - rel: license
+              href: https://creativecommons.org/licenses/by/4.0/
+        response:
+          statusCode: 201
+          location:
+            capture: created
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the linkset has the license link
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              some:
+                - pointer: /anchor
+                  equalsIri: "${created}"
+                - pointer: /license
+                  some:
+                    - pointer: /href
+                      equals: https://creativecommons.org/licenses/by/4.0/
+
+  - id: "#linkset-replaced-by-combined-update"
+    type: ValidationTest
+    name: linkset-replaced-by-combined-update
+    label: A PUT with Prefer set-linkset replaces the client's links along with the content
+    comment: >-
+      When a PUT to a resource carries Link headers and Prefer: set-linkset, "the server MUST
+      interpret the provided Link headers as a replacement (for PUT) ... to the linkset, in
+      addition to applying the content changes" (section 9.3). The resource has one license link,
+      put there through its linkset; the PUT carries another. Afterwards the content is the new
+      one, the linkset has the new license and not the old, and the links that are the server's
+      own, which no client can take away (section 8.1), are still there. Combined updates are
+      "OPTIONAL for servers", which otherwise ignore the preference or answer 501, so the test
+      applies when the server answers Preference-Applied: set-linkset, and when it lets a client
+      add a license link at all, since it MAY manage that relation itself.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#update-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
+      - https://www.rfc-editor.org/rfc/rfc7240#section-3
+    traits: [Put, Patch, Get, Linkset, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/update-content-vs-metadata-prefer-set-linkset
+      - https://example.org/touchstone/req/lws10-core/linkset-read-only-links-exactly-one
+      - https://example.org/touchstone/req/lws10-core/linkset-up-link
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          bodyURL: ../fixtures/shoppinglist.txt
+    steps:
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: add a license link to the linkset (otherwise the server manages license itself, and this test does not apply)
+        precondition: true
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: add
+              path: /linkset/0/license
+              value:
+                - href: https://creativecommons.org/licenses/by/4.0/
+        response:
+          statusCode: [200, 204]
+      - label: replace the content and the links in one request (otherwise the server does no combined updates, and this test does not apply)
+        precondition: true
+        request:
+          method: PUT
+          url: "${created}"
+          ifMatch: current
+          contentType: text/plain
+          bodyURL: ../fixtures/shoppinglist_v2.txt
+          linkHeaders:
+            - rel: license
+              href: https://creativecommons.org/licenses/by-sa/4.0/
+          otherHeaders:
+            - headerName: Prefer
+              headerValue: set-linkset
+        response:
+          statusCode: [200, 204]
+          otherHeaders:
+            - headerName: Preference-Applied
+              matches: '(?i)(^|[,\s])set-linkset\s*($|[,;=])'
+      - label: the content is replaced, and the server's own links are still there
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          bodyURL: ../fixtures/shoppinglist_v2.txt
+          linkHeaders:
+            - rel: up
+              href: "${test.container}"
+            - rel: linkset
+              href: "${linkset}"
+      - label: the linkset has the new license and no longer the old one
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              some:
+                - pointer: /anchor
+                  equalsIri: "${created}"
+                - pointer: /license
+                  some:
+                    - pointer: /href
+                      equals: https://creativecommons.org/licenses/by-sa/4.0/
+            - pointer: /linkset
+              none:
+                - pointer: /license
+                  some:
+                    - pointer: /href
+                      equals: https://creativecommons.org/licenses/by/4.0/
+
   - id: "#linkset-patch-preserves-server-links"
     type: NegativeTest
     name: linkset-patch-preserves-server-links
