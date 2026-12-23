@@ -33,6 +33,21 @@ touchstone drive --client factoidal
 `FACTOIDAL_CLIENT_MODULE` names another copy of `lws/client.mjs`, a local build of Factoidal's
 `npm/factoidal` for one; the version in the hello is read from the `package.json` above it.
 
+Results on 2026-12-23, with 0.42.0, against the local client-session service with a second origin
+(`--second-origin`, D-0126), with the rules of the drafts of 18 December 2026 (60 rules):
+- `touchstone driver check`: 34 of 34, and `tools/driver/check_adapter.py`: 11 of 11;
+- `touchstone drive --client factoidal`: 40 rules passed, two failed, 18 untested. The drafts moved on,
+  and the client has not yet:
+  - It fails `client-token-after-discovery-checks` (MUST): it asks for a token for the storage and not
+    for the URL that drew the 401 (D-0130). The three decoy rules are untested: each judges the token
+    request for its decoy, or for a resource, and this client makes neither. It does refuse the second
+    and the third decoy.
+  - It fails `client-subscription-media-type` (MUST), as below.
+  - The 14 `client-access-*` rules are untested: it writes a policy's action, assignee and target on the
+    policy itself, and the drafts since 15 December put them in the policy's `permission` (D-0130), which
+    it has no way to say. So `request_access` and `grant_access` with one are `unsupported`.
+  - `client-query-baseline-after-415` is untested, as below.
+
 Results on 2026-12-02, with 0.41.0, against the local client-session service with a second origin
 (`--second-origin`, D-0126), with the rules of the drafts of 30 November 2026 (59 rules):
 - `touchstone driver check`: 34 of 34;
@@ -60,11 +75,13 @@ adapter only:
 2. makes the client's error names the protocol's kinds: `AuthenticationError` is `authentication`,
    `ProtocolError` `protocol`, `SignatureVerificationError` `verification`, `TransportError`
    `transport`, and a status-specific error (`NotFoundError`, `ConflictError`, …) is `http` with
-   its status;
+   its status. What it could not use in a success is `protocol`: a listing that is not JSON, a linkset
+   that is none, a create without a `Location`. A body that stalls or stops is `transport`;
 3. cuts a listing or search the client followed to its end at `limit`, and says `truncated`;
 4. gives `request_access` and `grant_access` their document's policies as the client's `policies`
    (each with actions, assignee, targets and constraint), and its inbox: the client writes the
-   document itself;
+   document itself. A policy with a `permission`, the form of the drafts since 15 December 2026, is
+   `unsupported`;
 5. gives a write's `ifMatch` as the client's `precondition` and `tag`, and its `ifNoneMatch`, `*` or
    entity tags, whole as `ifNoneMatchTags`, alone or with the `If-Match`;
 6. gives `subscribe` its `serviceUrl` as the notification service endpoint (`endpoint`): the client
@@ -99,7 +116,8 @@ adapter only:
 
 ## What it answers `unsupported`
 
-Nothing it lists. Up to 0.18.0 it was a write's `ifNoneMatch` other than `*`, `ifMatch` with
+An access document whose policies have a `permission` (D-0130), which is every one the client rules
+send: the client writes the older form alone. Nothing else it lists. Up to 0.18.0 it was a write's `ifNoneMatch` other than `*`, `ifMatch` with
 `ifNoneMatch`, and an access document with more than one policy; 0.26.0 sends any `If-None-Match`,
 with or without `If-Match`, and writes any number of policies. An access document with none is
 `invalidArguments`.

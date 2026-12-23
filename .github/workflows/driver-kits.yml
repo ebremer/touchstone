@@ -118,11 +118,15 @@ jobs:
         if: failure()
         run: cat adapter-check.log || true
 
-  # Factoidal's LWS client through its adapter, which is built on the JavaScript kit: the whole of
-  # driver/ is mounted, and the client is the package its package-lock.json pins.
-  factoidal:
+  # The adapters Touchstone keeps for a client, which are built on the JavaScript kit: the whole of
+  # driver/ is mounted, and the client is the package the adapter's package-lock.json pins.
+  adapter:
     runs-on: ubuntu-latest
-    name: adapter factoidal
+    strategy:
+      fail-fast: false
+      matrix:
+        adapter: [factoidal, sai]
+    name: adapter ${{ matrix.adapter }}
     env:
       IMAGE: node:24.21.0-trixie-slim
     steps:
@@ -138,12 +142,20 @@ jobs:
         run: ./mvnw -B -ntp -pl harness-cli -am package -Dmaven.test.skip=true
 
       - name: Install the client
-        run: docker run --rm -v "$PWD/driver:/driver" -w /driver/adapters/factoidal $IMAGE npm ci --no-audit --no-fund
+        run: >-
+          docker run --rm -v "$PWD/driver:/driver" -w /driver/adapters/${{ matrix.adapter }} $IMAGE
+          npm ci --no-audit --no-fund
 
       - name: Check the adapter
         run: >-
           java -jar harness-cli/target/touchstone.jar driver check --log adapter-check.log --
-          docker run --rm -i -v "$PWD/driver:/driver" -w /driver/adapters/factoidal $IMAGE node adapter.mjs
+          docker run --rm -i -v "$PWD/driver:/driver" -w /driver/adapters/${{ matrix.adapter }} $IMAGE node adapter.mjs
+
+      # The storage it answers badly from listens on the runner's own loopback interface.
+      - name: Check what the adapter reports of a storage that answers badly
+        run: >-
+          python3 tools/driver/check_adapter.py --
+          docker run --rm -i --network host -v "$PWD/driver:/driver" -w /driver/adapters/${{ matrix.adapter }} $IMAGE node adapter.mjs
 
       - name: The adapter's stderr
         if: failure()

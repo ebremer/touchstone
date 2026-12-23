@@ -122,6 +122,30 @@ function metadataOf(response) {
   return metadata;
 }
 
+/** Whether an exception of Node's fetch is no response, or not the whole of one: section 4.2's transport. */
+function noResponse(e) {
+  return e?.name === "TimeoutError" || (e instanceof TypeError && /^(fetch failed|terminated)$/i.test(e.message));
+}
+
+/** What `read`, a method of the response's body, gives. The body may stall or stop after the headers came. */
+async function whole(url, read) {
+  try {
+    return await read();
+  } catch (e) {
+    throw noResponse(e) ? AdapterError.transport(`${url}: the response stopped: ${e.cause?.code ?? e.message}`) : e;
+  }
+}
+
+/** The JSON document a response carries, which breaks the specification when it is none. */
+async function document(response, url) {
+  const text = await whole(url, () => response.text());
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new AdapterError("protocol", `${url}: the response is not JSON`);
+  }
+}
+
 /** A response that is not a success, as the protocol's http error. */
 async function failure(response, what) {
   let message = `${what}: ${response.status}`;
@@ -129,19 +153,16 @@ async function failure(response, what) {
   try {
     const text = await response.text();
     if ((response.headers.get("content-type") ?? "").includes("problem+json")) {
-      problem = JSON.parse(text);
-      message += ` ${problem.title ?? ""}${problem.detail ? `: ${problem.detail}` : ""}`;
+      const parsed = JSON.parse(text);
+      problem = parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : undefined;
+      message += ` ${problem?.title ?? ""}${problem?.detail ? `: ${problem.detail}` : ""}`;
     } else if (text) {
       message += ` ${text.slice(0, 200)}`;
     }
   } catch {
     // the status says enough
   }
-  const e = AdapterError.http(response.status, message.trim());
-  if (problem) {
-    e.problem = problem;
-  }
-  return e;
+  return AdapterError.http(response.status, message.trim(), problem);
 }
 
 /** A write's precondition headers. */
@@ -171,6 +192,8 @@ const LWS_JSON_LD = 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"
 class SaiAdapter extends LwsDriverAdapter {
   /** The fetch every request goes through: plain, with a bearer token, or SAI's createLwsAuthFetch. */
   #fetch = fetch;
+  /** Whether that is SAI's fetch, which obtains tokens. */
+  #signsIn = false;
   #userAgent = null;
   #timeout = null;
 
@@ -187,6 +210,7 @@ class SaiAdapter extends LwsDriverAdapter {
     this.#timeout = args.timeoutSeconds ?? null;
     const wire = this.#wire();
     const auth = args.auth;
+    this.#signsIn = auth?.type === "cid";
     switch (auth?.type) {
       case "none":
         this.#fetch = wire;
@@ -241,11 +265,14 @@ class SaiAdapter extends LwsDriverAdapter {
       if (e instanceof AdapterError) {
         throw e;
       }
-      if (e?.name === "TimeoutError" || (e instanceof TypeError && /fetch failed/i.test(e.message))) {
+      if (noResponse(e)) {
         throw AdapterError.transport(`${init.method ?? "GET"} ${url}: ${e.cause?.code ?? e.message}`);
       }
-      // createLwsFetch and createLwsAuthFetch throw when a token cannot be had: discovery of an authorization
-      // server, the ID-JAG request, the token exchange.
+      if (!this.#signsIn) {
+        throw e; // no credential is obtained, so it is a bug, or a request that cannot be made
+      }
+      // createLwsAuthFetch throws when a token cannot be had: discovery of an authorization server, the
+      // ID-JAG request, the token exchange.
       throw new AdapterError("authentication", `${init.method ?? "GET"} ${url}: ${e?.message ?? e}`);
     }
   }
@@ -268,10 +295,11 @@ class SaiAdapter extends LwsDriverAdapter {
     if (!description) {
       throw new AdapterError("protocol", `${storage} answers no storage description as application/lws+cid`);
     }
-    const services = [].concat(description.service ?? []).filter((s) => s && typeof s === "object").map((s) => ({
+    // A service is reported with its endpoint (section 4.1). One without is in the document, which is in raw.
+    const services = [].concat(description.service ?? []).filter((s) => typeof s?.serviceEndpoint === "string").map((s) => ({
       ...(typeof s.id === "string" ? { id: s.id } : {}),
       types: [].concat(s.type ?? []).filter((t) => typeof t === "string"),
-      ...(typeof s.serviceEndpoint === "string" ? { serviceEndpoint: new URL(s.serviceEndpoint, storage).href } : {}),
+      serviceEndpoint: new URL(s.serviceEndpoint, storage).href,
     }));
     const root = storageRootFromDescription(description);
     return {
@@ -308,7 +336,7 @@ class SaiAdapter extends LwsDriverAdapter {
     if (!response.ok) {
       throw await failure(response, `GET ${args.url}`);
     }
-    const bytes = Buffer.from(await response.arrayBuffer());
+    const bytes = Buffer.from(await whole(args.url, () => response.arrayBuffer()));
     const body = textual(response.headers.get("content-type")) ? { text: bytes.toString("utf8") } : { base64: bytes.toString("base64") };
     return { metadata: metadataOf(response), notModified: false, body };
   }
@@ -325,10 +353,8 @@ class SaiAdapter extends LwsDriverAdapter {
       if (!response.ok) {
         throw await failure(response, `GET ${page}`);
       }
-      const doc = await response.json().catch(() => {
-        throw new AdapterError("protocol", `${page}: the listing is not JSON`);
-      });
-      for (const item of [].concat(doc.items ?? [])) {
+      const doc = await document(response, page);
+      for (const item of [].concat(doc?.items ?? [])) {
         if (item && typeof item.id === "string") {
           if (items.length >= limit) {
             truncated = true;
@@ -443,11 +469,15 @@ class SaiAdapter extends LwsDriverAdapter {
     if (!response.ok) {
       throw await failure(response, `GET ${link.href}`);
     }
+    const linkset = await document(response, link.href);
+    if (!Array.isArray(linkset?.linkset)) {
+      throw new AdapterError("protocol", `${link.href}: the response is no linkset document`);
+    }
     const metadata = metadataOf(response);
     return {
       url: link.href,
       ...(metadata.etag ? { etag: metadata.etag } : {}),
-      linkset: await response.json(),
+      linkset,
       allow: metadata.allow,
       acceptPatch: metadata.acceptPatch,
     };
