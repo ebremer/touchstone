@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+import com.ebremer.touchstone.driver.fakes.LingeringAdapter;
 import com.ebremer.touchstone.driver.fakes.MisdeclaringAdapter;
 import com.ebremer.touchstone.driver.fakes.OverdeclaringAdapter;
 import com.ebremer.touchstone.fixtures.client.RefAdapter;
@@ -44,6 +45,17 @@ class AdapterCheckerTest {
                 tmp.resolve("boast.log"), Duration.ofSeconds(30));
         assertThat(r.checks()).filteredOn(c -> !c.passed()).extracting(AdapterChecker.Check::name)
                 .containsExactly("listed operation move");
+    }
+
+    /** It exits when its input closes, which is not what {@code shutdown} asks: the check used to close it first. */
+    @Test
+    void anAdapterThatExitsOnlyWhenItsInputEndsFails(@TempDir Path tmp) {
+        AdapterChecker.Result r = AdapterChecker.check(command(LingeringAdapter.class), null, Map.of(),
+                tmp.resolve("lingers.log"), Duration.ofSeconds(30));
+        assertThat(r.checks()).filteredOn(c -> !c.passed()).singleElement().satisfies(c -> {
+            assertThat(c.name()).isEqualTo("shutdown");
+            assertThat(c.detail()).contains("did not exit within 5 s");
+        });
     }
 
     @Test
