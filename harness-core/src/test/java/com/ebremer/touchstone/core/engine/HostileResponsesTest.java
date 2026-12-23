@@ -1,6 +1,7 @@
 package com.ebremer.touchstone.core.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -25,6 +26,7 @@ import com.ebremer.touchstone.core.definitions.DefinitionLoader;
 import com.ebremer.touchstone.core.definitions.Definitions;
 import com.ebremer.touchstone.core.definitions.StepDefinition;
 import com.ebremer.touchstone.core.definitions.TestDefinition;
+import com.ebremer.touchstone.core.exec.ProvisioningException;
 import com.ebremer.touchstone.core.exec.Target;
 import com.ebremer.touchstone.core.results.Outcome;
 import com.ebremer.touchstone.core.results.RunResult;
@@ -225,6 +227,36 @@ class HostileResponsesTest {
             }
             for (Future<Boolean> p : parses) {
                 assertThat(p.get()).isTrue();
+            }
+        }
+    }
+
+    /** The operator's own mistakes, said as such: the target, the property and what it may be, before a request is sent. */
+    @Test
+    void aTargetPropertyThatIsNoNumberIsNamed() {
+        for (String wrong : List.of("30s", "", "0", "-1", "1.5", "99999999999999999999")) {
+            for (String property : List.of("timeout", "maxBody")) {
+                assertThatThrownBy(() -> run(e -> {
+                    throw new AssertionError("a request was sent");
+                }, Map.of(property, wrong), GET)).as("%s %s", property, wrong).isInstanceOf(ProvisioningException.class)
+                        .hasMessageContaining("target 'stub': its " + property + " is a whole number of ")
+                        .hasMessageContaining("not \"" + wrong + "\"");
+            }
+        }
+    }
+
+    @Test
+    void aFixtureHostThatCannotListenSaysWhy() throws Exception {
+        try (StubTarget taken = StubTarget.start(e -> false)) {
+            Target target = new Target("reaching", taken.base(), "env", Map.of("fixtures.baseUrl",
+                    "http://localhost:" + taken.base().getPort() + "/"), Set.of("ReachableFixtures"));
+            assertThatThrownBy(() -> Engine.run(target, definitions, List.of(), null)).isInstanceOf(ProvisioningException.class)
+                    .hasMessageContaining("cannot start the fixture host").hasMessageContaining("another run of this target may have it");
+            for (String wrong : List.of("9999", ":9999", "localhost:", "localhost:http", "localhost:99999")) {
+                Target misbound = new Target("reaching", taken.base(), "env", Map.of("fixtures.baseUrl", "http://localhost:1/",
+                        "fixtures.bind", wrong), Set.of("ReachableFixtures"));
+                assertThatThrownBy(() -> Engine.run(misbound, definitions, List.of(), null)).as(wrong)
+                        .isInstanceOf(ProvisioningException.class).hasMessageContaining("fixtures.bind is host:port");
             }
         }
     }

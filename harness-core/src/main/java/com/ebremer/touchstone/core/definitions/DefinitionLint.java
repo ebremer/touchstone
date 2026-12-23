@@ -131,6 +131,10 @@ public final class DefinitionLint {
 
             Set<String> here = new LinkedHashSet<>();
             captures(resp, here);
+            if (capturesInElements(resp.path("json"), false) || capturesInElements(resp.path("jwt").path("header"), false)
+                    || capturesInElements(resp.path("jwt").path("claims"), false)) {
+                errors.add(sw + ": a capture inside some, every or none is never bound: more than one element may match");
+            }
             variables(sw, "request", req, bound, t, identities, requires, errors);
             JsonNode withoutJwt = resp.deepCopy();
             ((com.fasterxml.jackson.databind.node.ObjectNode) withoutJwt).remove("jwt");
@@ -291,12 +295,22 @@ public final class DefinitionLint {
     }
 
     private static void jsonCaptures(JsonNode expectations, Set<String> out) {
+        expectations.forEach(e -> add(e.path("capture"), out));
+    }
+
+    /** Whether an expectation on an array's elements ({@code some}, {@code every}, {@code none}) has a capture, at any depth. */
+    static boolean capturesInElements(JsonNode expectations, boolean elements) {
         for (JsonNode e : expectations) {
-            add(e.path("capture"), out);
+            if (elements && e.has("capture")) {
+                return true;
+            }
             for (String nested : List.of("some", "every", "none")) {
-                jsonCaptures(e.path(nested), out);
+                if (capturesInElements(e.path(nested), true)) {
+                    return true;
+                }
             }
         }
+        return false;
     }
 
     private static void add(JsonNode capture, Set<String> out) {

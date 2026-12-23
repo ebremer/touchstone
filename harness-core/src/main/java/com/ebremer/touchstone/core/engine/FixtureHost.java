@@ -58,7 +58,8 @@ final class FixtureHost implements AutoCloseable {
             return new FixtureHost(server, executor);
         } catch (IOException e) {
             executor.shutdown();
-            throw new ProvisioningException("cannot start the fixture host for " + uri + ": " + e.getMessage(), e);
+            throw new ProvisioningException("cannot start the fixture host for " + uri + ": " + e.getMessage()
+                    + (e instanceof java.net.BindException ? " (another run of this target may have it)" : ""), e);
         }
     }
 
@@ -66,6 +67,9 @@ final class FixtureHost implements AutoCloseable {
         String bind = target.properties().get("fixtures.bind");
         if (bind != null && !bind.isBlank()) {
             int colon = bind.lastIndexOf(':');
+            if (colon < 1 || !bind.substring(colon + 1).matches("[0-9]{1,5}") || Integer.parseInt(bind.substring(colon + 1)) > 65_535) {
+                throw new ProvisioningException("target '" + target.id() + "': its fixtures.bind is host:port, not \"" + bind + "\"");
+            }
             return new InetSocketAddress(bind.substring(0, colon), Integer.parseInt(bind.substring(colon + 1)));
         }
         int port = base.getPort() != -1 ? base.getPort() : "https".equals(base.getScheme()) ? 443 : 80;

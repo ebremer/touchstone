@@ -63,9 +63,34 @@ class MediaTypesTest {
         assertThat(errors).noneMatch(e -> e.contains("${media.lws}"));
     }
 
-    private static TestDefinition test(String name, com.fasterxml.jackson.databind.JsonNode prereqs, StepDefinition step) {
+    /** The engine binds no capture there, since several elements may match, so a later step's use of it is unbound. */
+    @Test
+    void theLintRefusesACaptureOnAnArraysElements() throws IOException {
+        Definitions defs = DefinitionLoader.load(DefinitionLoaderTest.DEFINITIONS, DefinitionLoaderTest.CATALOG);
+        for (String quantifier : List.of("some", "every", "none")) {
+            StepDefinition step = new StepDefinition("read it", null, false,
+                    JSON.readTree("""
+                            {"method": "GET", "url": "${test.container}"}"""),
+                    JSON.readTree("""
+                            {"statusCode": 200, "json": [{"pointer": "/id", "capture": "outer"},
+                              {"pointer": "/items", "%s": [{"pointer": "/id", "capture": "inner"}]}]}""".formatted(quantifier)));
+            StepDefinition next = new StepDefinition("read both", null, false,
+                    JSON.readTree("""
+                            {"method": "GET", "url": "${outer}?${inner}"}"""), JSON.readTree("""
+                            {"statusCode": 200}"""));
+
+            List<String> errors = DefinitionLint.check(List.of(test("lint-capture", JSON.readTree("{}"), step, next)),
+                    defs.identities(), null);
+
+            assertThat(errors).as(quantifier).anyMatch(e -> e.contains("capture inside some, every or none"));
+            assertThat(errors).as(quantifier).anyMatch(e -> e.contains("${inner}")).noneMatch(e -> e.contains("${outer}"));
+        }
+    }
+
+    private static TestDefinition test(String name, com.fasterxml.jackson.databind.JsonNode prereqs,
+                                       StepDefinition... steps) {
         return new TestDefinition("engine/media#" + name, "engine/media", name, Definitions.BASE + "engine/media#" + name,
                 "ValidationTest", "media variables", "MUST", "Proposed", List.of(), List.of("Get"), List.of(), null,
-                List.of(), prereqs, List.of(step), Path.of("..", "definitions", "lws10"));
+                List.of(), prereqs, List.of(steps), Path.of("..", "definitions", "lws10"));
     }
 }

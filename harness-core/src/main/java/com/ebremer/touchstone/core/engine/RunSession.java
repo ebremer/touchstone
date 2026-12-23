@@ -102,15 +102,28 @@ final class RunSession implements AutoCloseable {
         this.target = target;
         this.definitions = definitions;
         this.runId = runId;
-        long seconds = Long.parseLong(target.properties().getOrDefault("timeout", "30"));
+        long seconds = whole(target, "timeout", 30, "seconds");
         this.tracing = tracing;
-        long maxBody = Long.parseLong(target.properties().getOrDefault("maxBody", String.valueOf(Http.DEFAULT_MAX_BODY_MIB)));
+        long maxBody = whole(target, "maxBody", Http.DEFAULT_MAX_BODY_MIB, "MiB");
         this.http = new Http(Duration.ofSeconds(seconds), maxBody << 20, tracing);
         this.rateLimits = RateLimits.forTarget(target);
         this.adapter = ProvisioningAdapters.forTarget(target);
         this.reach = new Reach(target);
         this.credentials = new Credentials(this);
         this.runScope = new Scope(this, null);
+    }
+
+    /** A target property that is a number of something, at least one of it. */
+    private static long whole(Target target, String property, long fallback, String unit) {
+        String value = target.properties().get(property);
+        if (value == null) {
+            return fallback;
+        }
+        if (!value.trim().matches("0*[1-9][0-9]{0,8}")) {
+            throw new ProvisioningException("target '" + target.id() + "': its " + property + " is a whole number of "
+                    + unit + ", 1 or more, not \"" + value + "\"");
+        }
+        return Long.parseLong(value.trim());
     }
 
     /**
