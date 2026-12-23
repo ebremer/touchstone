@@ -46,6 +46,12 @@ inputs:
     description: Directory (relative to the workspace) to write reports into.
     required: false
     default: touchstone-reports
+  artifact-name:
+    description: >-
+      Name of the uploaded report artifact. A workflow run has each name once, so a job that uses the
+      action twice, or a matrix, gives each use its own.
+    required: false
+    default: touchstone-conformance-report
 
 outputs:
   report-dir:
@@ -150,5 +156,5 @@ runs:
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: touchstone-conformance-report
+        name: ${{ inputs.artifact-name }}
         path: ${{ inputs.report-path }}/runs
