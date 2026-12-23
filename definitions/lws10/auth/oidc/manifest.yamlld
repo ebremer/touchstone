@@ -334,3 +334,132 @@ entries:
           json:
             - pointer: /error
               equals: invalid_request
+
+  - id: "#authn-oidc-document-id-mismatch"
+    type: NegativeTest
+    name: authn-oidc-document-id-mismatch
+    label: An ID Token whose subject dereferences to a document with another id is refused
+    comment: >-
+      "In the absence of a pre-existing trust relationship, the validator MUST dereference the
+      sub (subject) claim", and the result "MUST be formatted as a valid controlled identifier
+      document with an id value equal to the subject identifier." The document at this subject's
+      URL names the provider, which signed the token, but gives another id, so it is someone
+      else's and vouches for nothing. authn-cid-document-id-mismatch is its counterpart in the
+      controlled-identifier suite.
+    note: >-
+      A deployment may have been told beforehand to trust the harness's provider, and then the
+      draft does not have it read the document. The first exchange finds out: its subject's
+      document names no provider at all, so a server that accepts it relies on such trust, and the
+      test does not apply. One that has no such trust and reads no document is not let off: it
+      also accepts the provider of authn-oidc-untrusted-issuer, and fails there (D-0162).
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#validation
+      - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
+    traits: [Post, TokenExchange, Authn]
+    requires: [Authentication, ReachableFixtures]
+    as: anonymous
+    requirements:
+      - https://example.org/touchstone/req/lws10-authn-openid/validation-dereference-subject-cid
+    steps:
+      - label: the authorization server takes ID Tokens for https subjects (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${as.metadataUrl}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /subject_token_types_supported
+              optional: true
+              hasValue: urn:ietf:params:oauth:token-type:id_token
+            - pointer: /subject_identifier_types_supported
+              optional: true
+              hasValue: https
+      - label: a subject whose document names no provider is refused (otherwise the server trusts the provider beforehand, and this test does not apply)
+        precondition: true
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.oidc-no-provider}"
+            subject_token_type: urn:ietf:params:oauth:token-type:id_token
+        response:
+          statusCode: 400
+          contentType: application/json
+          json:
+            - pointer: /error
+              equals: invalid_request
+      - label: exchange the credential whose subject's document has another id
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.oidc-document-id-mismatch}"
+            subject_token_type: urn:ietf:params:oauth:token-type:id_token
+        response:
+          statusCode: 400
+          contentType: application/json
+          json:
+            - pointer: /error
+              equals: invalid_request
+
+  - id: "#authn-oidc-audience-excludes-client"
+    type: NegativeTest
+    name: authn-oidc-audience-excludes-client
+    label: An ID Token whose aud leaves out the client is refused
+    comment: >-
+      "The aud claim MUST include the client identifier and any additional target audience such
+      as an authorization server", and the verifier validates the token as OpenID Connect Core
+      section 3.1.3.7 describes, whose third step rejects an ID Token that does not list the
+      client as an audience. The client is the one azp names. This token is for the
+      authorization server alone, and is otherwise in order.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#serialization
+      - https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/#validation
+      - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
+    traits: [Post, TokenExchange, Authn]
+    requires: [Authentication, ReachableFixtures]
+    as: anonymous
+    requirements:
+      - https://example.org/touchstone/req/lws10-authn-openid/id-token-aud-claim
+      - https://example.org/touchstone/req/lws10-authn-openid/validation-locate-issuer-service-and-verify
+    steps:
+      - label: the authorization server takes ID Tokens for https subjects (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${as.metadataUrl}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /subject_token_types_supported
+              optional: true
+              hasValue: urn:ietf:params:oauth:token-type:id_token
+            - pointer: /subject_identifier_types_supported
+              optional: true
+              hasValue: https
+      - label: exchange the defective credential
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.oidc-audience-excludes-client}"
+            subject_token_type: urn:ietf:params:oauth:token-type:id_token
+        response:
+          statusCode: 400
+          contentType: application/json
+          json:
+            - pointer: /error
+              equals: invalid_request

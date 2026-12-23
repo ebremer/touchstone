@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.node.LongNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.ECKey;
+import com.nimbusds.jose.util.Base64URL;
 import com.nimbusds.jose.jwk.RSAKey;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
@@ -172,6 +173,10 @@ class EnginePartsTest {
         assertThat(none).endsWith(".");
         assertThat(Jwts.decode(none).header().path("alg").asText()).isEqualTo("none");
         assertThat(Jwts.decode(none).claims()).isEqualTo(Jwts.decode(token).claims());
+        String mac = Jwts.hmacWithPublicKey(token, key);
+        assertThat(Jwts.verify(mac, key)).isFalse();
+        assertThat(Jwts.decode(mac).header()).isEqualTo(json("{\"alg\":\"HS256\",\"kid\":\"k1\"}"));
+        assertThat(Jwts.decode(mac).claims()).isEqualTo(Jwts.decode(token).claims());
         String unknown = Jwts.resignWithUnknownKey(token);
         assertThat(Jwts.decode(unknown).header().path("kid").asText()).isEqualTo(Jwts.UNKNOWN_KID);
         assertThat(Jwts.verify(unknown, key)).isFalse();
@@ -311,6 +316,20 @@ class EnginePartsTest {
     void onlyRdfMediaTypesAreRead() {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> JsonLdGraphs.dataset(new byte[0], "text/html",
                 URI.create("https://s/"))).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("text/html");
+    }
+
+    /**
+     * With the key in another encoding, the MAC would be one that no confused verifier accepts either, and the
+     * definitions would pass and test nothing. So the token is compared with one made by OpenSSL, whose
+     * {@code openssl ec -pubout} wrote this key.
+     */
+    @Test
+    void theHmacFaultIsKeyedWithThePemThatOpenSslWrites() {
+        ECKey key = new ECKey.Builder(Curve.P_256, new Base64URL("zjMPkwVEEFo04NImojnEyi95kJ7pBJeuOVL9olhSDgU"),
+                new Base64URL("4V4S6kJ91Wm5k9n7VwLktKEuLE9wyM2USwRoDz5PUPw")).build();
+
+        assertThat(Jwts.hmacWithPublicKey("eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiJhIn0.AA", key))
+                .isEqualTo("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiJhIn0.JHyOw1ciDTjZls8CJQhP33hmxpoX4esxy5J2QLnihhA");
     }
 
     private static boolean passes(JsonNode body, String expectations) {

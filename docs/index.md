@@ -76,13 +76,13 @@ As of October 2026:
   session unattended (`touchstone drive`), or let an agent drive it through the MCP server run
   locally. See [Testing a client](testing-a-client.md) and
   [Developing a client with an agent](mcp-client-development.md).
-- **Requirements catalog:** 349 requirements (277 MUST, 31 SHOULD, 41 MAY) from the four
+- **Requirements catalog:** 349 requirements (279 MUST, 31 SHOULD, 41 MAY) from the four
   current LWS 1.0 documents (the core protocol and the OpenID Connect, SAML 2.0 and
   Controlled Identifier authentication suites) and the editor's drafts of the LWS OAuth
   Profile, the LWS Access Requests and Grants, the LWS ODRL Access Profile, the webhook
   notification suite and the search and type index services.
-- **Tests:** 273 [YAML-LD definitions](definitions.md) (198 MUST, 57 SHOULD, 18 MAY),
-  format 0.22.0. They follow the specifications as of 18 December 2026, the 18 December core
+- **Tests:** 279 [YAML-LD definitions](definitions.md) (203 MUST, 58 SHOULD, 18 MAY),
+  format 0.23.0. They follow the specifications as of 18 December 2026, the 18 December core
   Working Draft and the editor's drafts of the LWS OAuth Profile, the access requests and
   grants, the ODRL access profile, the webhook notification suite and the search and type index services, cover all 27 tests
   of the LWS test group's `lws-test-suite`, and cover 271 of the 298 catalogued requirements
@@ -90,7 +90,7 @@ As of October 2026:
   twin of the reference that gets wrong what it tests. Run `touchstone coverage` for the current figures.
 - **Authentication:** the access-token negative matrix, RFC 8693 token exchange, access
   grants, and the OpenID Connect, CID (HTTPS and did:key subjects) and SAML suites all
-  run end to end. Against the reference deployment, 263 of the 273 definitions pass; the other
+  run end to end. Against the reference deployment, 269 of the 279 definitions pass; the other
   ten are inapplicable to it: the single-page pagination test, since the reference splits that
   container into pages, two move tests for a storage that moves less than it does, five for a
   storage that gives moved resources new URIs, one for a storage that batches notifications, and one

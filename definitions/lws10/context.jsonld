@@ -213,6 +213,7 @@
     "MissingIssuedAt":                     "lwst:MissingIssuedAt",
     "MissingAuthorizedParty":              "lwst:MissingAuthorizedParty",
     "UntrustedIssuer":                     "lwst:UntrustedIssuer",
-    "Unsigned":                            "lwst:Unsigned"
+    "Unsigned":                            "lwst:Unsigned",
+    "HmacWithPublicKey":                   "lwst:HmacWithPublicKey"
   }
 }

@@ -16,6 +16,9 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Map;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nimbusds.jose.JOSEException;
@@ -40,7 +43,8 @@ import com.nimbusds.jose.util.Base64URL;
 
 /**
  * Compact JWS minting, decoding and the three signature faults a real token can be given
- * without the issuer's key (vocab.yamlld): SignatureCorrupted, AlgNone and UnknownKeyId.
+ * without the issuer's key (vocab.yamlld): SignatureCorrupted, AlgNone and UnknownKeyId. A fourth,
+ * HmacWithPublicKey, needs only the public half of the key, and is given to a subject credential.
  */
 final class Jwts {
 
@@ -111,6 +115,31 @@ final class Jwts {
         ObjectNode header = d.header().deepCopy();
         header.put("alg", "none");
         return B64.encodeToString(header.toString().getBytes(StandardCharsets.UTF_8)) + "." + d.parts()[1] + ".";
+    }
+
+    /**
+     * HmacWithPublicKey: the header's alg set to HS256, and in the signature's place a MAC keyed with {@code key}'s
+     * public half as {@link #pem PEM text}; claims unchanged. A verifier that takes the algorithm from the token
+     * and hands it the key it has accepts this, though anyone can make it (RFC 8725 section 2.1).
+     */
+    static String hmacWithPublicKey(String token, ECKey key) {
+        Decoded d = decode(token);
+        ObjectNode header = d.header().deepCopy();
+        header.put("alg", "HS256");
+        String input = B64.encodeToString(header.toString().getBytes(StandardCharsets.UTF_8)) + "." + d.parts()[1];
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(pem(key).getBytes(StandardCharsets.US_ASCII), "HmacSHA256"));
+            return input + "." + B64.encodeToString(mac.doFinal(input.getBytes(StandardCharsets.US_ASCII)));
+        } catch (GeneralSecurityException | JOSEException e) {
+            throw new IllegalStateException("cannot compute an HMAC: " + e.getMessage(), e);
+        }
+    }
+
+    /** The public key as {@code openssl ec -pubout} writes it: RFC 7468, lines of 64, a line feed after the last too. */
+    private static String pem(ECKey key) throws JOSEException {
+        String body = Base64.getMimeEncoder(64, new byte[] {'\n'}).encodeToString(key.toECPublicKey().getEncoded());
+        return "-----BEGIN PUBLIC KEY-----\n" + body + "\n-----END PUBLIC KEY-----\n";
     }
 
     /** UnknownKeyId: the same header and claims, re-signed by a fresh key whose kid nobody publishes. */

@@ -44,6 +44,12 @@ public enum Defect {
     CREATE_WITHOUT_SERVER_LINKS,
     /** A 201 omits {@code rel="type"}. */
     CREATE_WITHOUT_TYPE_LINK,
+    /** The {@code Link} headers of a create are accepted, and the new resource's linkset has none of them. */
+    CREATE_LINKS_NOT_KEPT,
+    /** A PUT with {@code Prefer: set-linkset} says that it applied the preference, and changes the content alone. */
+    COMBINED_UPDATE_CONTENT_ONLY,
+    /** A PUT with {@code Prefer: set-linkset} adds its links to the linkset and leaves the client's earlier ones there. */
+    COMBINED_UPDATE_ADDS_LINKS,
     /** A created resource exists but its container's listing never names it. */
     CREATED_NOT_LISTED,
     /** A deleted member still counts in its container's {@code totalItems}. */

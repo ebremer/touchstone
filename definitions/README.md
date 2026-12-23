@@ -1,7 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.22.0 (2026-12-19, DECISIONS.md D-0133), proposed, awaiting review;
-0.21.0 (D-0130) and 0.20.0 (D-0128) await review too;
+**Status: format version 0.23.0 (2026-12-23, DECISIONS.md D-0163), approved by Erich;
+0.22.0 (D-0133), 0.21.0 (D-0130) and 0.20.0 (D-0128) await review;
 0.19.0 (D-0122), 0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
 (D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
 was frozen on 2026-10-05 (D-0083).** The
@@ -39,7 +39,7 @@ exist for three reasons:
    Every one of its 27 tests has a counterpart here. Where one of its tests contradicts
    the current draft, the counterpart is corrected rather than copied (COVERAGE.md,
    table 1).
-2. **Go further than it.** There are 273 definitions against its 27, covering the
+2. **Go further than it.** There are 279 definitions against its 27, covering the
    authorization server, access grants, conditional requests, linksets, moving resources
    between containers, byte ranges, pagination, the access-token negative matrix, notifications (discovery and the webhook
    suite), the search and type index services, and the OpenID Connect, CID (HTTPS and
@@ -49,7 +49,7 @@ exist for three reasons:
    contributed yet; that is a later, deliberate step.
 
 `touchstone run` executes them. Its engine (`harness-core`, D-0054) implements
-`EXECUTION.md`, and every build runs all 273 against the reference deployment in
+`EXECUTION.md`, and every build runs all 279 against the reference deployment in
 `harness-fixtures` and against its broken twins.
 
 ## Layout
@@ -378,6 +378,10 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.23.0 (2026-12-23, D-0163, approved by Erich) adds the fault `HmacWithPublicKey`: a JWT
+credential whose `alg` is HS256 and whose MAC is keyed with the identity's public key
+(`EXECUTION.md` section 5.3). No older definition changes meaning.
 
 Format version 0.22.0 (2026-12-19, D-0133, proposed, awaiting review) adds two roles to those a
 client rule's conditions may name: `unknownService`, the endpoint of the service of a type no

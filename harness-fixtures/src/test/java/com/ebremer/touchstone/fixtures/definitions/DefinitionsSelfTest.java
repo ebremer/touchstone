@@ -119,11 +119,21 @@ class DefinitionsSelfTest {
             "core/notifications#notification-stops-after-revocation",
             "notifications/webhook/manifest#webhook-signature-verifies");
 
-    /** What the authorization server twin that exchanges anything must fail: every negative test of the suites, and one more. */
+    /**
+     * Applies only where the server does not trust the harness's OpenID Provider beforehand, which one that
+     * exchanges anything seems to (D-0162). It has a twin of its own in {@link BrokenTwinsSelfTest}.
+     */
+    private static final String NEEDS_NO_PRIOR_TRUST = "auth/oidc/manifest#authn-oidc-document-id-mismatch";
+
+    /**
+     * What the authorization server twin that exchanges anything must fail: every negative test of the suites
+     * but one, and one more.
+     */
     static Set<String> brokenAuthorizationServerCatches(Definitions definitions) {
         Set<String> expected = definitions.tests().stream()
                 .filter(t -> t.module().equals("auth") && t.type().equals("NegativeTest"))
                 .map(TestDefinition::id).collect(Collectors.toCollection(TreeSet::new));
+        expected.remove(NEEDS_NO_PRIOR_TRUST);
         expected.add("core/authorization_server#authz-token-exchange-invalid-resource");
         return expected;
     }
@@ -164,8 +174,8 @@ class DefinitionsSelfTest {
     /**
      * The traps a client session sets (CLIENT-TESTING.md section 6.1) are behaviour the drafts
      * allow, so a MUST definition that fails against them assumes what the drafts leave open. One
-     * trap takes away an optional feature, combined updates, so the test that needs them does not
-     * apply: it is inapplicable, never failed (D-0089). Another does not do what a SHOULD asks:
+     * trap takes away an optional feature, combined updates, so the two tests that need them do not
+     * apply: they are inapplicable, never failed (D-0089). Another does not do what a SHOULD asks:
      * the storage that moves only data resources does not say whether it keeps their identifiers,
      * so that SHOULD fails and the run is still conformant (D-0121).
      */
@@ -177,7 +187,7 @@ class DefinitionsSelfTest {
             Set<String> expected = new TreeSet<>(FULL_MOVES);
             expected.addAll(RENAMING_MOVES);
             expected.addAll(List.of(SINGLE_PAGE, NO_EXPOSED_METADATA, NO_MOVES, BATCHES,
-                    "index/manifest#type-search-reflects-update"));
+                    "index/manifest#type-search-reflects-update", "core/linksets#linkset-replaced-by-combined-update"));
             assertNotPassed(run, expected, Set.of(DECLARES_IDENTIFIERS));
             assertThat(run.results()).filteredOn(r -> r.testId().endsWith("#type-search-reflects-update"))
                     .singleElement().extracting(TestResult::reason).asString().contains("Preference-Applied");
@@ -298,7 +308,8 @@ class DefinitionsSelfTest {
 
             Set<String> expected = brokenAuthorizationServerCatches(definitions);
             assertThat(failed(run)).as(details(run)).isEqualTo(expected);
-            assertThat(expected).hasSize(27);
+            assertThat(expected).hasSize(30);
+            assertThat(notPassed(run)).as(details(run)).containsEntry(NEEDS_NO_PRIOR_TRUST, Outcome.INAPPLICABLE);
             assertThat(notPassed(run)).as(details(run)).doesNotContainValue(Outcome.CANT_TELL);
         }
     }

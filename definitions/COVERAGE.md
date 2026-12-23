@@ -8,7 +8,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **273 tests**: 198 MUST, 57 SHOULD, 18 MAY; 185 validation tests, 88 negative tests.
+- **279 tests**: 203 MUST, 58 SHOULD, 18 MAY; 187 validation tests, 92 negative tests.
 - **60 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 47 MUST, 9 SHOULD, 4 MAY. They cite 77 of the 100 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 obligation no task of a session asks a client to meet, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **311 catalog requirements** cited, 271 of the 298 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 18 December 2026.
@@ -18,15 +18,15 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 |---|---:|---:|---:|---:|
 | `access/manifest` | 11 | 5 | 4 | 2 |
 | `access/odrl/manifest` | 10 | 10 | 0 | 0 |
-| `auth/cid/manifest` | 22 | 22 | 0 | 0 |
-| `auth/oidc/manifest` | 6 | 6 | 0 | 0 |
+| `auth/cid/manifest` | 24 | 24 | 0 | 0 |
+| `auth/oidc/manifest` | 8 | 8 | 0 | 0 |
 | `auth/saml/manifest` | 3 | 3 | 0 | 0 |
 | `core/authorization_server` | 11 | 8 | 3 | 0 |
 | `core/conditional_requests` | 13 | 4 | 9 | 0 |
 | `core/containers` | 25 | 15 | 5 | 5 |
 | `core/data_resources` | 24 | 9 | 14 | 1 |
 | `core/discovery` | 11 | 9 | 2 | 0 |
-| `core/linksets` | 19 | 15 | 2 | 2 |
+| `core/linksets` | 21 | 16 | 3 | 2 |
 | `core/moving` | 22 | 15 | 7 | 0 |
 | `core/notifications` | 17 | 14 | 2 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
@@ -150,6 +150,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `authn-cid-bad-signature` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-cid-expired` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-cid-alg-none` | Negative | MUST | Authentication, ReachableFixtures |  |
+| `authn-cid-hmac-public-key` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-cid-claims-mismatch` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-cid-document-id-mismatch` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-cid-key-not-for-authentication` | Negative | MUST | Authentication, ReachableFixtures |  |
@@ -159,6 +160,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `authn-cid-didkey-valid-credential` | Validation | MUST | Authentication | authn-didkey-valid-credential |
 | `authn-cid-didkey-invalid-signature` | Negative | MUST | Authentication | authn-didkey-invalid-signature |
 | `authn-cid-didkey-alg-none` | Negative | MUST | Authentication |  |
+| `authn-cid-didkey-hmac-public-key` | Negative | MUST | Authentication |  |
 | `authn-cid-didkey-expired` | Negative | MUST | Authentication |  |
 | `authn-cid-didkey-claims-mismatch` | Negative | MUST | Authentication |  |
 | `authn-cid-didkey-audience-excludes-as` | Negative | MUST | Authentication |  |
@@ -178,6 +180,8 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `authn-oidc-bad-signature` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-oidc-untrusted-issuer` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-oidc-missing-azp` | Negative | MUST | Authentication, ReachableFixtures |  |
+| `authn-oidc-document-id-mismatch` | Negative | MUST | Authentication, ReachableFixtures |  |
+| `authn-oidc-audience-excludes-client` | Negative | MUST | Authentication, ReachableFixtures |  |
 
 ### `auth/saml/manifest`
 
@@ -309,6 +313,8 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `linkset-up-not-redirected` | Negative | MUST |  |  |
 | `linkset-patch-stays-linkset` | Validation | MUST |  |  |
 | `linkset-patch-json-patch` | Validation | SHOULD |  |  |
+| `linkset-from-create-links` | Validation | SHOULD |  |  |
+| `linkset-replaced-by-combined-update` | Validation | MUST |  |  |
 | `linkset-patch-preserves-server-links` | Negative | MUST |  |  |
 | `prefer-link-relations-tolerated` | Validation | MAY |  |  |
 | `linkset-server-links` | Validation | MUST |  |  |
@@ -529,11 +535,11 @@ class itself (D-0087).
 | `lws10-core/conformance-client-class` | MUST |  | An LWS Client is an HTTP client that complies with all relevant MUST statements, specifically those in the Operations and the Authentication and Authorization sections. |  | *Not judged: the conformance class.* The client conformance class itself: the session's verdict, which only MUST rules decide, answers for it. |
 | `lws10-core/create-container-type-link` | MUST | Server | Creating a container is signalled by a request Link header rel=type pointing at lws#Container; the server materializes a container accordingly. | `createContainer` | `client-create-container-type-link` |
 | `lws10-core/create-post-not-idempotent` | SHOULD |  | POST is not idempotent; clients should avoid unintentional retries or use unique identifiers. | `create-post-twice-distinct` | `client-no-blind-retry-of-create` |
-| `lws10-core/create-server-managed-metadata-protected` | MUST | Server | On create, clients may supply user-managed metadata as Link headers, but server-managed metadata is generated by the server and must not be overridden. | `create-server-managed-links-protected` | `client-create-no-server-managed-links` |
+| `lws10-core/create-server-managed-metadata-protected` | MUST | Server | On create, clients may supply user-managed metadata as Link headers, but server-managed metadata is generated by the server and must not be overridden. | `create-server-managed-links-protected`, `linkset-from-create-links` | `client-create-no-server-managed-links` |
 | `lws10-core/delete-if-match-optional` | MAY |  | DELETE targets the resource URI; clients may include If-Match for concurrency checks. | `conditional-delete-container-if-match-412`, `conditional-delete-stale-if-match-412` | `client-delete-conditional` |
 | `lws10-core/delete-non-empty-container-409-depth` | MUST | Server | Non-recursive DELETE of a non-empty container is rejected with 409; recursive deletion is requested via Depth: infinity. | `delete-container-recursive`, `delete-container-recursive-deep`, `delete-non-empty-container-409` | `client-delete-container-depth` |
 | `lws10-core/linkset-precondition-failed-412` | MUST | Server | A conditional PUT or PATCH on a linkset whose precondition fails is rejected with 412 Precondition Failed; servers and clients SHOULD use conditional requests there. | `linkset-conditional-412` | `client-linkset-write-conditional` |
-| `lws10-core/linkset-user-defined-links` | MAY |  | Clients may freely add or remove links of relation types that are not server-managed, including links whose anchor is not the primary resource. | `linkset-patch-json-patch` | *Not judged: a permission.* A client may add or remove links of relations the server does not manage, or not; either is allowed. Its writes to a linkset are judged by `client-linkset-write-conditional`. |
+| `lws10-core/linkset-user-defined-links` | MAY |  | Clients may freely add or remove links of relation types that are not server-managed, including links whose anchor is not the primary resource. | `linkset-from-create-links`, `linkset-patch-json-patch` | *Not judged: a permission.* A client may add or remove links of relations the server does not manage, or not; either is allowed. Its writes to a linkset are judged by `client-linkset-write-conditional`. |
 | `lws10-core/move-identifier-preserved` | MUST | Server | Servers should preserve the identifier of a moved resource and should declare whether they do with preservesIdentifier; absent it, clients do not assume they do. | `move-capability-declares-preserves-identifier`, `move-keeps-identifier-content-and-links`, `move-preserves-identifier` | *Not judged: unobservable.* The clients' half restates `capability-move-preserves-identifier`, unobservable for the same reason. |
 | `lws10-core/move-request-json-patch` | MUST | Server | A move is a JSON Patch of the resource's linkset replacing the up target, which servers must accept; clients should send If-Match, and servers may answer an unconditional one with 428. | `linkset-unconditional-patch`, `move-data-resource` | `client-linkset-write-conditional` |
 | `lws10-core/oauth-profile-conformance` | MUST | Server | An LWS Server conforms to the requirements for a resource server, and an LWS Client to those for a client, in the LWS OAuth Profile. |  | *Not judged: the conformance class.* That a client conforms to the LWS OAuth Profile's client requirements: the session's verdict on the rules citing them answers for it, as for the conformance class. |
@@ -545,7 +551,7 @@ class itself (D-0087).
 | `lws10-core/subscription-request-required-fields` | MUST |  | A subscription request contains the required subscription fields. | `subscription-create`, `subscription-missing-topic-refused`, `subscription-missing-type-refused` | `client-subscription-topic`, `client-subscription-type` |
 | `lws10-core/subscription-request-topic` | MUST |  | A subscription request carries a required topic: an array of URIs naming the resources in scope. | `subscription-create`, `subscription-missing-topic-refused` | `client-subscription-topic` |
 | `lws10-core/subscription-request-type` | MUST |  | A subscription request carries a required type, one of the subscription types the NotificationService advertises. | `subscription-create`, `subscription-missing-type-refused`, `subscription-unadvertised-type-refused` | `client-subscription-type` |
-| `lws10-core/update-content-vs-metadata-prefer-set-linkset` | MUST | Server | PUT/PATCH on a resource URI modify content only; combined content+metadata updates are opt-in via Prefer: set-linkset (optional for servers; otherwise ignored or 501). | `updateDataResource` | `client-combined-update-prefer-set-linkset` |
+| `lws10-core/update-content-vs-metadata-prefer-set-linkset` | MUST | Server | PUT/PATCH on a resource URI modify content only; combined content+metadata updates are opt-in via Prefer: set-linkset (optional for servers; otherwise ignored or 501). | `linkset-replaced-by-combined-update`, `updateDataResource` | `client-combined-update-prefer-set-linkset` |
 | `lws10-core/uri-independent-of-hierarchy` | SHOULD | Server | Resource URIs are independent of containment position; servers may use client hints but clients must not assume URI structure reflects containment. | `create-post-twice-distinct` | `client-member-urls-issued` |
 | `lws10-index/client-415-accept-query` | MAY |  | A client refused with 415 may consult Accept-Query to pick a supported format. (A client permission.) |  | *Not judged: a permission.* A client may consult Accept-Query after a 415. While the session accepts only the baseline format, doing so looks the same as `client-query-baseline-after-415` (D-0078). |
 | `lws10-index/client-baseline-only` | MUST |  | A portable client relies on no query format beyond the baseline. (A client obligation.) |  | `client-query-baseline-after-415` |
@@ -565,7 +571,7 @@ class itself (D-0087).
 | `lws10-notifications-webhook/subscription-type-identifier` | MUST | Server | A webhook subscription uses the string WebhookSubscription as its subscription type with the NotificationService. | `webhook-subscription-response` | `client-subscription-type` |
 | `lws10-oauth/authn-audience-restriction-recommended` | SHOULD | IdentityProvider | Audience restriction is recommended and its list should include an authorization server identifier. | `authn-cid-didkey-audience-excludes-as` | `client-cid-audience-restricted` |
 | `lws10-oauth/authn-client-claim` | MUST | IdentityProvider | The client claim is required and should be a URI. | `authn-cid-didkey-missing-client-id`, `authn-oidc-missing-azp` | `client-cid-client-id-claim` |
-| `lws10-oauth/authn-credential-signed` | MUST | IdentityProvider | Authentication credentials are signed; asymmetric cryptography is recommended. | `authn-cid-alg-none`, `authn-cid-bad-signature`, `authn-cid-didkey-alg-none`, `authn-cid-didkey-invalid-signature`, `authn-oidc-alg-none`, `authn-oidc-bad-signature`, `authn-saml-invalid-signature`, `authn-saml-unsigned` | `client-cid-credential-asymmetric`, `client-cid-credential-signed` |
+| `lws10-oauth/authn-credential-signed` | MUST | IdentityProvider | Authentication credentials are signed; asymmetric cryptography is recommended. | `authn-cid-alg-none`, `authn-cid-bad-signature`, `authn-cid-didkey-alg-none`, `authn-cid-didkey-hmac-public-key`, `authn-cid-didkey-invalid-signature`, `authn-cid-hmac-public-key`, `authn-oidc-alg-none`, `authn-oidc-bad-signature`, `authn-saml-invalid-signature`, `authn-saml-unsigned` | `client-cid-credential-asymmetric`, `client-cid-credential-signed` |
 | `lws10-oauth/authn-credential-tamper-evident-claims` | MUST | IdentityProvider | An authentication credential includes tamper-evident claims about a subject. | `authn-cid-didkey-missing-client-id`, `authn-cid-didkey-missing-issuer`, `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
 | `lws10-oauth/authn-issuer-claim-uri` | MUST | IdentityProvider | The issuer claim is required and its value is a URI. | `authn-cid-didkey-missing-issuer` | `client-cid-issuer-claim` |
 | `lws10-oauth/authn-subject-claim-uri` | MUST | IdentityProvider | The subject claim is required and its value is a URI. | `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |

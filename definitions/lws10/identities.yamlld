@@ -175,6 +175,13 @@ identities:
     basis: didkey
     fault: AlgNone
 
+  - id: "#didkey-hmac-public-key"
+    type: Identity
+    label: did:key credential with a MAC keyed with the subject's public key (HS256)
+    kind: SubjectCredential
+    basis: didkey
+    fault: HmacWithPublicKey
+
   - id: "#didkey-expired"
     type: Identity
     label: did:key credential that expired an hour ago
@@ -349,6 +356,97 @@ identities:
     kind: SubjectCredential
     basis: oidc
     fault: MissingAuthorizedParty
+
+  - id: "#oidc-document-id-mismatch"
+    type: Identity
+    label: ID Token whose subject's controlled identifier document names another id
+    kind: SubjectCredential
+    suite: https://www.w3.org/TR/lws10-authn-openid/
+    tokenType: urn:ietf:params:oauth:token-type:id_token
+    algorithm: ES256
+    requires: [ReachableFixtures]
+    cidUrl: "${fixtures.baseUrl}agents/${run.id}/oidc-document-id-mismatch"
+    comment: >-
+      The document at the subject URL lists the harness's OpenID Provider but gives a different id,
+      so it is not the subject's document. The ID Token is well formed and signed by the
+      provider; only the document differs from #oidc's. Its URL names the run, as those of the
+      CID identities do, so no earlier copy is cached (D-0162).
+    credentialHeader:
+      alg: ES256
+      typ: JWT
+      kid: "${self.kid}"
+    credentialClaims:
+      sub: "${self.cidUrl}"
+      iss: "${fixtures.baseUrl}op"
+      azp: "${fixtures.baseUrl}clients/touchstone"
+      aud: ["${fixtures.baseUrl}clients/touchstone", "${as.issuer}"]
+      iat: "${now}"
+      exp: "${now+300}"
+    identityDocument:
+      "@context": ["https://www.w3.org/ns/cid/v1"]
+      id: "${fixtures.baseUrl}agents/someone-else"
+      service:
+        - type: https://www.w3.org/ns/lws#OpenIdProvider
+          serviceEndpoint: "${fixtures.baseUrl}op"
+
+  - id: "#oidc-no-provider"
+    type: Identity
+    label: ID Token whose subject's controlled identifier document names no OpenID Provider
+    kind: SubjectCredential
+    suite: https://www.w3.org/TR/lws10-authn-openid/
+    tokenType: urn:ietf:params:oauth:token-type:id_token
+    algorithm: ES256
+    requires: [ReachableFixtures]
+    cidUrl: "${fixtures.baseUrl}agents/${run.id}/oidc-no-provider"
+    comment: >-
+      The document is the subject's own and lists no service, so nothing in it vouches for the
+      provider that signed the ID Token. A server accepts it only if it trusts that provider
+      already, which is how a test finds out whether it does (D-0162).
+    credentialHeader:
+      alg: ES256
+      typ: JWT
+      kid: "${self.kid}"
+    credentialClaims:
+      sub: "${self.cidUrl}"
+      iss: "${fixtures.baseUrl}op"
+      azp: "${fixtures.baseUrl}clients/touchstone"
+      aud: ["${fixtures.baseUrl}clients/touchstone", "${as.issuer}"]
+      iat: "${now}"
+      exp: "${now+300}"
+    identityDocument:
+      "@context": ["https://www.w3.org/ns/cid/v1"]
+      id: "${self.cidUrl}"
+
+  - id: "#oidc-audience-excludes-client"
+    type: Identity
+    label: ID Token whose aud does not include the client
+    kind: SubjectCredential
+    suite: https://www.w3.org/TR/lws10-authn-openid/
+    tokenType: urn:ietf:params:oauth:token-type:id_token
+    algorithm: ES256
+    requires: [ReachableFixtures]
+    cidUrl: "${fixtures.baseUrl}agents/${run.id}/oidc-audience-excludes-client"
+    comment: >-
+      Its aud is the authorization server alone, without the client that azp names; otherwise
+      intact and signed by the provider. No fault term says this, and the fault vocabulary is
+      part of the frozen format, so the claims are written out, as for #didkey-missing-sub (D-0062).
+    credentialHeader:
+      alg: ES256
+      typ: JWT
+      kid: "${self.kid}"
+    credentialClaims:
+      sub: "${self.cidUrl}"
+      iss: "${fixtures.baseUrl}op"
+      azp: "${fixtures.baseUrl}clients/touchstone"
+      aud: ["${as.issuer}"]
+      iat: "${now}"
+      exp: "${now+300}"
+    identityDocument:
+      "@context": ["https://www.w3.org/ns/cid/v1"]
+      id: "${self.cidUrl}"
+      service:
+        - type: https://www.w3.org/ns/lws#OpenIdProvider
+          serviceEndpoint: "${fixtures.baseUrl}op"
 
   # ------------------------------------ self-issued controlled-identifier credentials
 
@@ -574,6 +672,13 @@ identities:
     kind: SubjectCredential
     basis: cid
     fault: AlgNone
+
+  - id: "#cid-hmac-public-key"
+    type: Identity
+    label: Self-issued credential with a MAC keyed with the subject's public key (HS256)
+    kind: SubjectCredential
+    basis: cid
+    fault: HmacWithPublicKey
 
   - id: "#cid-claims-mismatch"
     type: Identity

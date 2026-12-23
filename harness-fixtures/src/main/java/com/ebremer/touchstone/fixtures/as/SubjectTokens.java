@@ -1,11 +1,14 @@
 package com.ebremer.touchstone.fixtures.as;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.StringWriter;
 import java.math.BigInteger;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.time.Duration;
 import java.time.Instant;
@@ -14,6 +17,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import javax.xml.XMLConstants;
 import javax.xml.crypto.dsig.Reference;
@@ -29,6 +33,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.crypto.ECDSAVerifier;
+import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.ECKey;
@@ -38,6 +43,8 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.util.Base64URL;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import org.bouncycastle.util.io.pem.PemObject;
+import org.bouncycastle.util.io.pem.PemWriter;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -82,8 +89,12 @@ final class SubjectTokens {
     /** Where documents come from instead of the network, when set; see {@link RefAuthorizationServer#dereferenceOnly}. */
     private volatile RefAuthorizationServer.Documents documents;
 
-    SubjectTokens(Map<String, PublicKey> samlIdps) {
+    /** Whether the server shows a defect on purpose (D-0117). */
+    private final Predicate<RefAuthorizationServer.Defect> broken;
+
+    SubjectTokens(Map<String, PublicKey> samlIdps, Predicate<RefAuthorizationServer.Defect> broken) {
         this.samlIdps = samlIdps;
+        this.broken = broken;
     }
 
     void dereferenceOnly(RefAuthorizationServer.Documents documents) {
@@ -155,8 +166,7 @@ final class SubjectTokens {
         }
         if (decoded.length == 35 && (decoded[0] & 0xff) == 0x80 && decoded[1] == 0x24) {
             ECKey key = decompressP256(Arrays.copyOfRange(decoded, 2, 35));
-            requireAlgorithm(jwt, JWSAlgorithm.ES256);
-            verifyEc(jwt, key);
+            verifyEs256(jwt, key);
         } else if (decoded.length == 34 && (decoded[0] & 0xff) == 0xed && decoded[1] == 0x01) {
             // The header says how the token is signed (RFC 7515 section 4.1.1), so one that names another
             // algorithm does not verify. EdDSA is RFC 8037's name, Ed25519 RFC 9864's.
@@ -244,8 +254,7 @@ final class SubjectTokens {
         if (!(key instanceof ECKey ec)) {
             throw new Invalid("verification method " + methodId + " is not a P-256 key");
         }
-        requireAlgorithm(jwt, JWSAlgorithm.ES256);
-        verifyEc(jwt, ec);
+        verifyEs256(jwt, ec);
         return new Subject(subject, subject);
     }
 
@@ -309,7 +318,8 @@ final class SubjectTokens {
             throw new Invalid("the ID Token names no azp, so the client it was issued to is unknown");
         }
         // OpenID suite section 4, and OpenID Connect Core section 3.1.3.7, which section 5 has a verifier follow.
-        if (c.getAudience() == null || !c.getAudience().contains(client)) {
+        if (!broken.test(RefAuthorizationServer.Defect.ID_TOKEN_CLIENT_NOT_IN_AUDIENCE)
+                && (c.getAudience() == null || !c.getAudience().contains(client))) {
             throw new Invalid("aud does not include the client " + client + " that azp names");
         }
         times(c);
@@ -318,7 +328,8 @@ final class SubjectTokens {
         }
         JsonNode doc = fetch(subject, "application/ld+json, application/cid+json, application/json");
         // Section 5: "with an id value equal to the subject identifier".
-        if (!subject.equals(doc.path("id").asText())) {
+        if (!subject.equals(doc.path("id").asText())
+                && !broken.test(RefAuthorizationServer.Defect.ID_TOKEN_DOCUMENT_ID_UNCHECKED)) {
             throw new Invalid("the controlled identifier document at " + subject + " names another id");
         }
         boolean named = false;
@@ -551,6 +562,35 @@ final class SubjectTokens {
         if (!alg.equals(jwt.getHeader().getAlgorithm())) {
             throw new Invalid("the credential is signed with " + jwt.getHeader().getAlgorithm() + ", not " + alg);
         }
+    }
+
+    /**
+     * The key is for ES256, whatever the token says it is signed with (RFC 8725 section 3.1). The broken twin asks
+     * the token, and so takes a MAC that anyone can compute from the public key.
+     */
+    private void verifyEs256(SignedJWT jwt, ECKey key) throws Invalid {
+        if (broken.test(RefAuthorizationServer.Defect.PUBLIC_KEY_TAKEN_AS_MAC_SECRET)
+                && JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm())) {
+            try {
+                if (!jwt.verify(new MACVerifier(pem(key)))) {
+                    throw new Invalid("the MAC does not verify");
+                }
+            } catch (com.nimbusds.jose.JOSEException | IOException e) {
+                throw new Invalid("the MAC cannot be checked: " + e.getMessage());
+            }
+            return;
+        }
+        requireAlgorithm(jwt, JWSAlgorithm.ES256);
+        verifyEc(jwt, key);
+    }
+
+    /** The key's PEM text, by a writer that is not the harness's. */
+    private static byte[] pem(ECKey key) throws com.nimbusds.jose.JOSEException, IOException {
+        StringWriter text = new StringWriter();
+        try (PemWriter out = new PemWriter(text)) {
+            out.writeObject(new PemObject("PUBLIC KEY", key.toECPublicKey().getEncoded()));
+        }
+        return text.toString().replace("\r\n", "\n").getBytes(StandardCharsets.US_ASCII);
     }
 
     private static void verifyEc(SignedJWT jwt, ECKey key) throws Invalid {

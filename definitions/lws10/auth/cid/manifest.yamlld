@@ -290,6 +290,66 @@ entries:
             - pointer: /error
               equals: invalid_request
 
+  - id: "#authn-cid-hmac-public-key"
+    type: NegativeTest
+    name: authn-cid-hmac-public-key
+    label: A credential whose MAC is keyed with the subject's public key (HS256) is refused
+    comment: >-
+      The verifier must take the verification method that the kid names and validate the
+      signature with it (CID suite section 5, RFC 7515 section 5.2). Here that method is
+      a P-256 public key for ES256. This credential says HS256 instead, and its MAC is keyed
+      with that public key, which anyone has: a verifier that lets the token's alg choose how the
+      key is used accepts it from whoever wrote it (RFC 8725 section 2.1). It is otherwise in order.
+    note: >-
+      The MAC's key is the public key as PEM text, as OpenSSL writes it (EXECUTION.md section
+      5.3). A verifier can only be fooled by the form in which it holds the key itself, so a pass
+      shows that this form is refused, and says nothing of another, such as DER or a JWK's
+      text (D-0163).
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
+      - https://www.rfc-editor.org/rfc/rfc7515#section-5.2
+      - https://www.rfc-editor.org/rfc/rfc8725#section-2.1
+      - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
+    traits: [Post, TokenExchange, Authn]
+    requires: [Authentication, ReachableFixtures]
+    as: anonymous
+    requirements:
+      - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-kid-verification-method
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
+    steps:
+      - label: the authorization server takes jwt credentials for https subjects (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${as.metadataUrl}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /subject_token_types_supported
+              optional: true
+              hasValue: urn:ietf:params:oauth:token-type:jwt
+            - pointer: /subject_identifier_types_supported
+              optional: true
+              hasValue: https
+      - label: exchange the defective credential
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.cid-hmac-public-key}"
+            subject_token_type: urn:ietf:params:oauth:token-type:jwt
+        response:
+          statusCode: 400
+          contentType: application/json
+          json:
+            - pointer: /error
+              equals: invalid_request
+
   - id: "#authn-cid-claims-mismatch"
     type: NegativeTest
     name: authn-cid-claims-mismatch
@@ -756,6 +816,66 @@ entries:
             grant_type: urn:ietf:params:oauth:grant-type:token-exchange
             resource: "${as.resource}"
             subject_token: "${credential.didkey-alg-none}"
+            subject_token_type: urn:ietf:params:oauth:token-type:jwt
+        response:
+          statusCode: 400
+          contentType: application/json
+          json:
+            - pointer: /error
+              equals: invalid_request
+
+  - id: "#authn-cid-didkey-hmac-public-key"
+    type: NegativeTest
+    name: authn-cid-didkey-hmac-public-key
+    label: A did:key credential whose MAC is keyed with the subject's public key (HS256) is refused
+    comment: >-
+      The verifier must take the verification method that the kid names and validate the
+      signature with it (CID suite section 5, RFC 7515 section 5.2). Here that method is
+      the P-256 public key the did:key identifier holds. This credential says HS256 instead, and
+      its MAC is keyed with that public key, which anyone has: a verifier that lets the token's
+      alg choose how the key is used accepts it from whoever wrote it (RFC 8725 section 2.1). It
+      is otherwise in order.
+    note: >-
+      The MAC's key is the public key as PEM text, as OpenSSL writes it (EXECUTION.md section
+      5.3). A verifier can only be fooled by the form in which it holds the key itself, so a pass
+      shows that this form is refused, and says nothing of another, such as DER or a JWK's
+      text (D-0163).
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-authn-ssi-cid-20261116/#validation
+      - https://www.rfc-editor.org/rfc/rfc7515#section-5.2
+      - https://www.rfc-editor.org/rfc/rfc8725#section-2.1
+      - https://www.rfc-editor.org/rfc/rfc8693#section-2.2.2
+    traits: [Post, TokenExchange, Authn]
+    requires: [Authentication]
+    as: anonymous
+    requirements:
+      - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-kid-verification-method
+      - https://example.org/touchstone/req/lws10-oauth/authn-credential-signed
+    steps:
+      - label: the authorization server accepts did:key subjects (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${as.metadataUrl}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /subject_identifier_types_supported
+              hasValue: did:key
+            - pointer: /subject_token_types_supported
+              optional: true
+              hasValue: urn:ietf:params:oauth:token-type:jwt
+      - label: exchange the defective credential
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.didkey-hmac-public-key}"
             subject_token_type: urn:ietf:params:oauth:token-type:jwt
         response:
           statusCode: 400

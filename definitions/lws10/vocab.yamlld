@@ -513,6 +513,15 @@
     comment: >-
       The SAML assertion carries no ds:Signature.
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1
+  - id: lwst:HmacWithPublicKey
+    type: lwst:Fault
+    label: "MAC keyed with the public key"
+    comment: >-
+      The JWS header alg is "HS256", and the signature part is an HMAC with SHA-256 whose
+      key is the octets of the signer's public key as PEM (EXECUTION.md section 5.3),
+      which anyone can compute. The rest of the header and the claims are unchanged. For a
+      JWT credential only (format 0.23.0).
+    isDefinedBy: https://www.w3.org/ns/lws-tests/v1
   - id: lwst:specification
     type: rdf:Property
     label: "specification"

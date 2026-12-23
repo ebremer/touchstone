@@ -442,7 +442,7 @@ final class Credentials {
                     header.put("kid", rogue.getKeyID());
                     signer = rogue;
                 }
-                case "SignatureCorrupted", "AlgNone", "UnknownKeyId" -> {
+                case "SignatureCorrupted", "AlgNone", "UnknownKeyId", "HmacWithPublicKey" -> {
                     // applied to the signed token below
                 }
                 default -> throw Unresolvable.cantTell("fault " + fault + " does not apply to a JWT credential");
@@ -456,6 +456,7 @@ final class Credentials {
             case "SignatureCorrupted" -> Jwts.corruptSignature(token);
             case "AlgNone" -> Jwts.algNone(token);
             case "UnknownKeyId" -> Jwts.resignWithUnknownKey(token);
+            case "HmacWithPublicKey" -> Jwts.hmacWithPublicKey(token, key);
             default -> token;
         };
     }
