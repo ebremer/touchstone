@@ -113,7 +113,8 @@ The engine adds no assertions and softens none.
    - every `${...}` in a step, or in a prerequisite's `contentType`, `body` or `bodyJSON`, is a
      built-in, media, derived or identity variable, or was bound by a prerequisite or captured by
      an earlier step. A `media.*` name is one of section 3's. A `jwt` block may also use captures
-     made in its own step.
+     made in its own step;
+   - no `capture` stands inside `some`, `every` or `none` (section 7, item 8);
    - every `as:` names a registered NoCredential or StorageAccessToken identity;
    - every `credential.<name>` names a SubjectCredential identity whose capabilities
      the test's `requires` includes;
@@ -691,7 +692,8 @@ passes:
      pointers relative to the element; the selected value must be an array. `some`
      needs one element satisfying all nested expectations; `every` needs all elements to;
      `none` needs no element to.
-   - `capture`: binds the selected value (a string as-is, otherwise its compact JSON).
+   - `capture`: binds the selected value (a string as-is, otherwise its compact JSON). Never
+     inside `some`, `every` or `none`, where more than one element may match.
 9. **`jwt`.** Expand `token` and decode the compact JWS header and payload; a
    malformed token fails.
    - With `jwks`: fetch the JWKS anonymously and select the key named by the header's

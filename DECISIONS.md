@@ -7370,3 +7370,51 @@ running.
 - **COVERAGE.md's client table has a column for *untried*,** and generating it fails when a row does not add up. The reason that column gives is now that no task asks a client for what the requirement
   is about. It was the session's one origin, which went with the metadata-origin check when that got its own rule (D-0126).
 - **Workflows** ask for `contents: read` alone, and the starter kits' also runs when the root `pom.xml` changes.
+
+### D-0159 — the reference server: conditions and ranges as RFC 9110 has them, moves that follow, and no write it cannot read back (proposed)
+2026-12-23. From the review of 22 December (TODO.md). Each was wrong by an RFC or a draft, or answered 500. No definition changes.
+
+- **Conditions:** `If-Match` and `If-None-Match` take a list, over several lines too. `If-Match` compares strongly and `If-None-Match` weakly (RFC 9110 sections 13.1.1 and 13.1.2), and `If-Match`
+  counts on a read as well.
+- **Ranges:** `Range` counts on `GET` alone (14.2). A unit the server does not know, a range that is none, and several at once are ignored, which is a 200; only one beyond the end is 416. An
+  `If-Range` that no longer holds gets the whole resource, and so does a date that cannot tell two changes of one second apart (13.1.5).
+- **Moves in the renaming deployment:** after A→B→C, A and B both redirect to C. After A→B→A, A answers itself, its linkset too. A redirect to what has been deleted goes with it.
+- **A resource's own links take at most 32 KiB** of `Link` headers, since every response for it carries them all (core 9.2). A write that would leave more is 507: a create, a combined `PUT`, and a
+  `PATCH` or `PUT` of the linkset. It was accepted, and every read after it was a 500. A response may have 128 KiB of headers, where Jetty's own limit is 16.
+- **A type search's filter of more than 4 KiB is 422,** the draft's answer to one "beyond the complexity a server chooses to support" (index 7.2), as more than 32 groups was. The page links carry
+  it. One that is no filter is still 400.
+- **`Allow` and `Accept-Patch`** name `PATCH` only for a resource of a JSON type, the ones D-0152 has it patch. **An unquoted `rel=type`** counts, as RFC 8288 section 3 allows it. **A recursive
+  `DELETE`** is announced for everything it takes, not only for the container (core 10.3.2).
+- **A session's log** calls a write refused for its links *limited*, as one refused for the storage's size. The search's 422 is an answer of the drafts, so it is a trial like any other.
+
+**`SelfIssuedVerifier`, `SelfIssuedCredentials`, `IdentityDocumentHost`** (D-0023) and the empty `FixtureServers` are gone. Only their own test used them, so it tested nothing that runs. Its matrix of
+single faults is now `SubjectTokensTest`'s, against the authorization server's own check. `RefLwsServerRequestsTest`.
+
+### D-0160 — what a starter kit reports, and what a kept adapter does (proposed)
+2026-12-23. From the same review (TODO.md). `driver/PROTOCOL.md` does not change; the kits, the two adapters and the checker did not keep to it.
+
+- **A null inside a document is part of it.** The JavaScript and Python kits took every null out of a result. An optional member may be null (section 4), so they now take out none.
+- **The client's own exception for a bad argument is `internal`,** in Java, Kotlin, C#, PHP and C++ as in the others. `invalidArguments` says that the driver's request was wrong, which only the
+  adapter can tell, with the error the kit gives it for that. **An adapter copied before today that threw its language's exception to say so** has to be changed when it takes the new runner.
+- **An error can carry `problem`,** the response's RFC 9457 document, in all ten kits. Rust's and C#'s could.
+- **`shutdown` ends the process.** The Python kit waited for the client's threads, and now ends without them, so nothing registered with `atexit` runs. `driver check` closed the adapter's
+  stdin before it waited for the exit, and so passed one that ignores `shutdown`; stdin now stays open until the adapter has exited, or has not within 5 seconds.
+- **A kept adapter says what its client could not use:** a listing, a description or a linkset that is none, and a create without a `Location`, are `protocol`. A body that stalls or stops
+  is `transport`. SAI's calls `authentication` only what fails while it signs in. A service without an endpoint is left out of `services`, whose members have one, and stays in `raw`.
+- **Factoidal's client cannot say a `permission`** (D-0130), so an access document with one is `unsupported`, and the 14 rules on access documents are untested. The adapter could give the client the
+  action, assignee and target of each permission, but would drop the assigner and the profile without a word, which section 5 forbids. Driven today: 40 of 60 rules pass, 2 fail, 18 are untested.
+- **`tools/driver/check_adapter.py`** gives an adapter a storage that answers badly, and says what it should report. CI runs it for both kept adapters, and `driver check` for SAI's too, which no job did
+  (CLIENT-TESTING.md section 14.4).
+
+### D-0161 — small faults of the engine, the services and the Action (proposed)
+2026-12-23. From the same review (TODO.md). No definition or rule changes, and the format stays 0.22.0.
+
+- **A registry with a key twice is refused,** in `targets.yaml` and `adapters.yaml` alike, with the line and nothing of its content (DESIGN.md 7.2). YAML has every key once; the last one won.
+- **`timeout`, `maxBody` and `fixtures.bind`** are checked before a run starts, and a wrong one is named with its target. `touchstone run` then exits 2.
+- **A target with `ReachableFixtures` has one run at a time in the MCP server,** since each would listen at the one address the target knows. Between processes, the second says why it cannot listen.
+- **The lint refuses a `capture` inside `some`, `every` or `none`.** The engine never bound one, and the lint counted it as bound. No definition has one.
+- **The MCP server ends its clients' event streams when it stops.** Each counted as a request under way, for which the web server waited 30 s.
+- **A long answer from an inbox** is cut at 64 KiB, as CLIENT-TESTING.md section 8.3 says, and keeps its status; it counted as no answer. The rest is not read. What the client keeps of an inbox host goes
+  a minute after the last delivery to it.
+- **The session page** offers no task for a rule that its session cannot judge, whatever the reason, and says why; and it has a text for every trap.
+- **The Action has an `artifact-name`,** since a workflow run has each name once. The default is the name it had.
