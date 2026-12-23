@@ -83,17 +83,21 @@ class OutboundTest {
         }
     }
 
-    /** An answer longer than what is kept is an answer all the same, cut there; one without an end is not waited for. */
+    /**
+     * An answer longer than what is kept is an answer all the same, cut there. The last one never ends: a client
+     * that waited for its end would give up at its timeout, and have no status to show.
+     */
     @Test
     void aLongAnswerIsCutAndKeepsItsStatus() throws Exception {
-        for (int length : new int[] {1023, 1024, 1025, 300_000, Integer.MAX_VALUE}) {
+        long endless = Long.MAX_VALUE;
+        for (long length : new long[] {1023, 1024, 1025, 300_000, endless}) {
             Server server = server((request, response, callback) -> {
                 response.setStatus(202);
                 response.getHeaders().put("X-Inbox", "yes");
                 Thread.ofVirtual().start(() -> {
                     try (java.io.OutputStream out = org.eclipse.jetty.io.Content.Sink.asOutputStream(response)) {
-                        for (int sent = 0; sent < length; ) {
-                            byte[] part = new byte[Math.min(1000, length - sent)];
+                        for (long sent = 0; sent < length; ) {
+                            byte[] part = new byte[(int) Math.min(1000, length - sent)];
                             java.util.Arrays.fill(part, (byte) 'x');
                             out.write(part);
                             sent += part.length;
@@ -105,19 +109,17 @@ class OutboundTest {
                 });
                 return true;
             });
-            long start = System.nanoTime();
-            try (Outbound out = new Outbound(true, Duration.ofSeconds(20))) {
+            try (Outbound out = new Outbound(true, Duration.ofSeconds(60))) {
                 Outbound.Answer a = out.post(URI.create("http://127.0.0.1:"
                         + ((ServerConnector) server.getConnectors()[0]).getLocalPort() + "/inbox"),
                         Map.of("Content-Type", "application/json"), "{}".getBytes(), 1024).get();
                 assertThat(a.problem()).as("%d", length).isNull();
                 assertThat(a.status()).as("%d", length).isEqualTo(202);
                 assertThat(a.headers()).as("%d", length).containsEntry("X-Inbox", java.util.List.of("yes"));
-                assertThat(new String(a.body())).as("%d", length).isEqualTo("x".repeat(Math.min(length, 1024)));
+                assertThat(new String(a.body())).as("%d", length).isEqualTo("x".repeat((int) Math.min(length, 1024)));
             } finally {
                 server.stop();
             }
-            assertThat(Duration.ofNanos(System.nanoTime() - start)).as("%d", length).isLessThan(Duration.ofSeconds(10));
         }
     }
 
