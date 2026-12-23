@@ -12,7 +12,9 @@ class StubAdapter extends LwsDriverAdapter {
     return ["none"];
   }
 
-  configure() {}
+  configure() {
+    setInterval(() => {}, 1000);
+  }
 
   read(args) {
     console.log("stray log");
@@ -49,6 +51,18 @@ class StubAdapter extends LwsDriverAdapter {
 
   patch() {
     return { size: 1n };
+  }
+
+  listContainer() {
+    throw new RangeError("the client's own check of an argument");
+  }
+
+  grantAccess() {
+    throw AdapterError.http(403, "Forbidden", { type: "about:blank", title: "Forbidden", detail: null });
+  }
+
+  getAccessGrant(args) {
+    return { document: { id: args.url, expires: null, access: [{ action: null }] } };
   }
 
   delete() {

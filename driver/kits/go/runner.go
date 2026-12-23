@@ -80,9 +80,10 @@ type failedJSON struct {
 }
 
 type errorJSON struct {
-	Kind    string `json:"kind"`
-	Status  int    `json:"status,omitempty"`
-	Message string `json:"message"`
+	Kind    string         `json:"kind"`
+	Status  int            `json:"status,omitempty"`
+	Message string         `json:"message"`
+	Problem map[string]any `json:"problem,omitempty"`
 }
 
 // ServeStdio serves the driver on stdin and stdout, until end of input or shutdown: call it from
@@ -280,7 +281,13 @@ func failed(id json.RawMessage, e *Error) []byte {
 	if message == "" {
 		message = e.Kind
 	}
-	line, _ := encode(failedJSON{ID: id, OK: false, Error: errorJSON{Kind: e.Kind, Status: e.Status, Message: message}})
+	said := errorJSON{Kind: e.Kind, Status: e.Status, Message: message, Problem: e.Problem}
+	line, err := encode(failedJSON{ID: id, OK: false, Error: said})
+	if err != nil {
+		logger.Printf("the problem details are not JSON: %v", err)
+		said.Problem = nil
+		line, _ = encode(failedJSON{ID: id, OK: false, Error: said})
+	}
 	return line
 }
 

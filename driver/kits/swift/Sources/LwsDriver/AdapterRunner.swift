@@ -51,7 +51,7 @@ public enum AdapterRunner {
             }
             fflush(nil)  // whatever the operation printed, to the log now
             if !JSONSerialization.isValidJSONObject(response) {
-                response = failure(id, internalError("the result of \(op) is not JSON"))
+                response = failure(id, internalError("the answer to \(op) is not JSON"))
             }
             write(out, response)
         }
@@ -145,6 +145,9 @@ public enum AdapterRunner {
         var error: [String: Any] = ["kind": e.kind, "message": e.message.isEmpty ? e.kind : e.message]
         if let status = e.status {
             error["status"] = status
+        }
+        if let problem = e.problem {
+            error["problem"] = problem as [String: Any]
         }
         return ["id": id, "ok": false, "error": error]
     }

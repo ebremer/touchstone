@@ -18,6 +18,8 @@ import tempfile
 import threading
 
 TIMEOUT = 60
+# How long the driver waits for the exit after shutdown (section 3).
+EXIT = 5
 KINDS = {"http", "authentication", "protocol", "verification", "transport", "invalidArguments", "unsupported", "internal"}
 URL = "https://storage.example/a"
 # Line separators that are no newline: a JSON string holds them unescaped, and a request is still one line.
@@ -33,8 +35,14 @@ REQUESTS = [
     ("update", {"url": URL, "body": {"text": "x"}}, {"internal"}, "an http error with status 0"),
     ("patch", {"url": URL, "patch": []}, {"ok", "internal"}, "a result that is not JSON"),
     ("delete", {"url": URL}, {"ok"}, "a result, or an error, that is nothing"),
+    ("list_container", {"url": URL}, {"internal"}, "the client's own exception for a bad argument"),
+    ("grant_access", {"serviceUrl": URL, "grant": {}}, {"http"}, "an http error with problem details"),
+    ("get_access_grant", {"url": URL}, {"ok"}, "a document that holds null"),
     ("move", {"url": URL, "destination": URL}, {"unsupported"}, "an operation the adapter does not list"),
 ]
+# What two of those have to carry, unchanged: a null inside a document is part of it.
+PROBLEM = {"type": "about:blank", "title": "Forbidden", "detail": None}
+DOCUMENT = {"id": URL, "expires": None, "access": [{"action": None}]}
 
 
 def wrong_with(line, request_id):
@@ -109,13 +117,22 @@ def main():
                         strays = response["result"].get("strays", [])
                         text = response["result"].get("body", {}).get("text")
                         problem = None if text == ECHO else f"the argument {ECHO!r} came back as {text!r}"
+                    elif op == "grant_access":
+                        problem = None if response["error"].get("problem") == PROBLEM else f"answered {response['error']}, without {PROBLEM}"
+                    elif op == "get_access_grant":
+                        document = response["result"].get("document")
+                        problem = None if document == DOCUMENT else f"the document {DOCUMENT} came back as {document}"
                 report(f"{op}: {name}", problem)
             adapter.stdin.write(b'{"id": 99, "op": "shutdown", "args": {}}\n')
             adapter.stdin.flush()
             report("shutdown", wrong_with(answer(), 99)[0])
-            status = adapter.wait(TIMEOUT)
+            try:
+                status = adapter.wait(EXIT)
+            except subprocess.TimeoutExpired:
+                raise EOFError(f"it did not exit within {EXIT} seconds of shutdown") from None
             rest = lines.get(timeout=TIMEOUT)
-            report("exit", None if status == 0 and rest is None else f"status {status}, and then on stdout {rest!r}")
+            report("exit, though the client is still busy", None if status == 0 and rest is None
+                   else f"status {status}, and then on stdout {rest!r}")
         except (EOFError, OSError, subprocess.TimeoutExpired, queue.Empty) as e:
             report("the adapter keeps running", str(e) or type(e).__name__)
         finally:

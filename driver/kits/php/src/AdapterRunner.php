@@ -94,8 +94,6 @@ final class AdapterRunner
                 $response = self::success($id, self::result($adapter->$method($args)));
             } catch (AdapterError $e) {
                 $response = self::failure($id, $e);
-            } catch (\InvalidArgumentException $e) {
-                $response = self::failure($id, AdapterError::invalidArguments($e->getMessage()));
             } catch (\Throwable $e) {
                 // A bug in the adapter or the client: report it, and keep running.
                 fwrite(STDERR, $e . "\n");
@@ -192,6 +190,9 @@ final class AdapterRunner
             $error['status'] = $e->status;
         }
         $error['message'] = $e->getMessage() === '' ? $e->kind : $e->getMessage();
+        if ($e->problem !== null) {
+            $error['problem'] = (object) $e->problem;
+        }
         return ['id' => $id, 'ok' => false, 'error' => $error];
     }
 

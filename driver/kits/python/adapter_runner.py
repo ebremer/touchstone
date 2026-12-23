@@ -4,12 +4,8 @@ It writes the hello, reads one request a line from stdin, calls the method of ``
 its operation, and writes one response a line to stdout. stdout carries protocol lines only: log to
 stderr. While ``serve`` runs on the real stdout, ``print`` goes to stderr too.
 
-    def main() -> int:
-        serve(MyAdapter())
-        return 0
-
     if __name__ == "__main__":
-        sys.exit(main())
+        serve(MyAdapter())
 
 Copy it as it is: it follows touchstone-driver/1, and nothing in it is particular to a client.
 """
@@ -19,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+import os
 import sys
 import traceback
 from typing import Any, BinaryIO, Optional, Tuple
@@ -35,14 +32,29 @@ def serve(
     requests: Optional[BinaryIO] = None,
     responses: Optional[BinaryIO] = None,
 ) -> None:
-    """Serves the driver until end of input or ``shutdown``; stdin and stdout unless streams are given."""
+    """Serves the driver until end of input or ``shutdown``; stdin and stdout unless streams are given.
+
+    On the real stdout it then ends the process, with status 0, or with 1 when stdin or stdout broke, and
+    does not return. The driver waits 5 seconds for that, and Python would wait for every thread your
+    client left running. Nothing registered with ``atexit`` runs.
+    """
     if requests is None:
         requests = sys.stdin.buffer
-    if responses is None:
-        responses = sys.stdout.buffer
-        # Whatever the adapter or its client prints goes to stderr, which the driver keeps as the log.
-        sys.stdout = sys.stderr
-    _Server(adapter, responses).serve(requests)
+    if responses is not None:
+        _Server(adapter, responses).serve(requests)
+        return
+    responses = sys.stdout.buffer
+    # Whatever the adapter or its client prints goes to stderr, which the driver keeps as the log.
+    sys.stdout = sys.stderr
+    status = 1
+    try:
+        _Server(adapter, responses).serve(requests)
+        status = 0
+    except BaseException:
+        traceback.print_exc()
+    finally:
+        sys.stderr.flush()
+        os._exit(status)
 
 
 def hello(adapter: LwsDriverAdapter) -> JsonObject:
@@ -119,7 +131,7 @@ class _Server:
                 result = {}
             if not isinstance(result, dict):
                 raise TypeError(f"{op} returned {type(result).__name__}, not a dict")
-            return {"id": request_id, "ok": True, "result": _without_none(result)}, False
+            return {"id": request_id, "ok": True, "result": result}, False
         except KeyboardInterrupt:
             raise
         except BaseException as e:  # asyncio.CancelledError and SystemExit are not Exceptions
@@ -136,22 +148,14 @@ class _Server:
         self._responses.flush()
 
 
-def _without_none(value: Any) -> Any:
-    """A result with its None members left out: the protocol reads null and absent alike (section 4),
-    and the driver checks results against a schema that wants absent members left out."""
-    if isinstance(value, dict):
-        return {name: _without_none(member) for name, member in value.items() if member is not None}
-    if isinstance(value, (list, tuple)):
-        return [_without_none(member) for member in value]
-    return value
-
-
 def _failure(request_id: Any, e: BaseException) -> JsonObject:
     if isinstance(e, AdapterError):
         error: JsonObject = {"kind": e.kind}
         if e.status is not None:
             error["status"] = e.status
         error["message"] = e.message or e.kind
+        if e.problem is not None:
+            error["problem"] = e.problem
         return {"id": request_id, "ok": False, "error": error}
     # A bug in the adapter or the client: report it, and keep running.
     traceback.print_exception(type(e), e, e.__traceback__, file=sys.stderr)

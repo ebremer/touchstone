@@ -18,7 +18,8 @@ an interface.
 
 1. Copy this directory into your client's repository. Rename the package and the artifact in
    `pom.xml`, and add your client library as a dependency.
-2. In `StubAdapter` (rename it too), give your client's name, and build your client in `configure`
+2. In `StubAdapter` (rename it too, and change the shade plugin's `mainClass` in `pom.xml` to the
+   new name with its package: the jar does not start otherwise), give your client's name, and build your client in `configure`
    from the authentication it is given (section 5.1: `none`, `bearer`, `cid`, `openid`, `saml`).
    List the kinds your client supports in `auth()`.
 3. Implement the operations your client has, one method each. Call your client's own operation with

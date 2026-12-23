@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import sys
+import threading
+import time
 from typing import Collection
 
 from adapter_runner import serve
@@ -18,7 +20,7 @@ class StubAdapter(LwsDriverAdapter):
         return {"none"}
 
     def configure(self, args: JsonObject) -> None:
-        return None
+        threading.Thread(target=time.sleep, args=(600,)).start()
 
     def read(self, args: JsonObject) -> JsonObject:
         print("stray print")
@@ -44,6 +46,15 @@ class StubAdapter(LwsDriverAdapter):
 
     def patch(self, args: JsonObject) -> JsonObject:
         return {"size": float("nan")}
+
+    def list_container(self, args: JsonObject) -> JsonObject:
+        raise ValueError("the client's own check of an argument")
+
+    def grant_access(self, args: JsonObject) -> JsonObject:
+        raise AdapterError.http(403, "Forbidden", {"type": "about:blank", "title": "Forbidden", "detail": None})
+
+    def get_access_grant(self, args: JsonObject) -> JsonObject:
+        return {"document": {"id": args["url"], "expires": None, "access": [{"action": None}]}}
 
     def delete(self, args: JsonObject) -> None:
         return None

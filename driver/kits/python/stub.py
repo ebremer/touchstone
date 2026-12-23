@@ -7,7 +7,6 @@ implement the operations your client has, one by one.
 
 from __future__ import annotations
 
-import sys
 from typing import Collection
 
 from adapter_runner import serve
@@ -29,10 +28,5 @@ class StubAdapter(LwsDriverAdapter):
         return {}
 
 
-def main() -> int:
-    serve(StubAdapter())
-    return 0
-
-
 if __name__ == "__main__":
-    sys.exit(main())
+    serve(StubAdapter())

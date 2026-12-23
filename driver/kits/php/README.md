@@ -57,8 +57,9 @@ public function head(\stdClass $args): array|\stdClass
   (PROTOCOL.md section 4.1).
 - Log to `STDERR`. The runner sends `echo`, `print` and PHP's warnings there too, so they cannot
   break the protocol.
-- An `\InvalidArgumentException` answers `invalidArguments`. Any other exception or error answers
-  `internal`, and the adapter keeps running.
+- Throw `AdapterError::invalidArguments` for arguments that are missing or malformed. Any other exception
+  or error, your client's own `\InvalidArgumentException` included, answers `internal`, and the adapter
+  keeps running.
 - The driver may run a second process of your adapter, to verify notifications. Do not assume yours
   is the only one.
 

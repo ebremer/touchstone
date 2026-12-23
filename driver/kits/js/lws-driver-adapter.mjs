@@ -35,8 +35,9 @@ export class AdapterError extends Error {
    *                unsupported or internal
    * @param message what happened
    * @param status  the HTTP status of the response that caused it; required for http
+   * @param problem the RFC 9457 problem details object the response carried, when it did
    */
-  constructor(kind, message, status) {
+  constructor(kind, message, status, problem) {
     if (!KINDS.has(kind)) {
       throw new TypeError(`${kind} is not an error kind of touchstone-driver/1`);
     }
@@ -46,15 +47,19 @@ export class AdapterError extends Error {
     if (kind === "http" && (status === undefined || status === null)) {
       throw new TypeError("an http error has a status");
     }
+    if (problem !== undefined && problem !== null && (typeof problem !== "object" || Array.isArray(problem))) {
+      throw new TypeError("a problem details document is a JSON object");
+    }
     super(message);
     this.name = "AdapterError";
     this.kind = kind;
     this.status = status ?? null;
+    this.problem = problem ?? null;
   }
 
   /** A response with a status the operation does not succeed with. */
-  static http(status, message) {
-    return new AdapterError("http", message, status);
+  static http(status, message, problem) {
+    return new AdapterError("http", message, status, problem);
   }
 
   /** The operation, or an argument it was given, is not available in this client. */

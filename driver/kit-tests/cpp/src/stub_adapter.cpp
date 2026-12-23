@@ -2,6 +2,7 @@
 #include <iostream>
 #include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 
 #include "lwsdriver/adapter_runner.hpp"
@@ -40,6 +41,17 @@ public:
     Json update(const Json&) override { throw AdapterError::http(0, "no response"); }
 
     Json patch(const Json&) override { return {{"name", "\xff is not UTF-8"}}; }
+
+    Json list_container(const Json&) override { throw std::invalid_argument("the client's own check of an argument"); }
+
+    Json grant_access(const Json&) override {
+        throw AdapterError::http(403, "Forbidden", {{"type", "about:blank"}, {"title", "Forbidden"}, {"detail", nullptr}});
+    }
+
+    Json get_access_grant(const Json& args) override {
+        Json action = {{"action", nullptr}};
+        return {{"document", {{"id", args.at("url")}, {"expires", nullptr}, {"access", Json::array({action})}}}};
+    }
 
     Json delete_(const Json&) override { return nullptr; }
 };

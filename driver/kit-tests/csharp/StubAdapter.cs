@@ -9,7 +9,11 @@ public sealed class StubAdapter : ILwsDriverAdapter
 
     public IReadOnlyCollection<string> Auth => ["none"];
 
-    public Task<JsonObject> ConfigureAsync(JsonObject args) => Task.FromResult(new JsonObject());
+    public Task<JsonObject> ConfigureAsync(JsonObject args)
+    {
+        new Thread(() => Thread.Sleep(600_000)).Start();
+        return Task.FromResult(new JsonObject());
+    }
 
     public Task<JsonObject> ReadAsync(JsonObject args)
     {
@@ -39,6 +43,24 @@ public sealed class StubAdapter : ILwsDriverAdapter
 
     public Task<JsonObject> PatchAsync(JsonObject args) =>
         Task.FromResult(new JsonObject { ["size"] = double.NaN });
+
+    public Task<JsonObject> ListContainerAsync(JsonObject args) =>
+        throw new ArgumentException("the client's own check of an argument");
+
+    public Task<JsonObject> GrantAccessAsync(JsonObject args) => throw new AdapterException("http", 403, "Forbidden")
+    {
+        Problem = new JsonObject { ["type"] = "about:blank", ["title"] = "Forbidden", ["detail"] = null },
+    };
+
+    public Task<JsonObject> GetAccessGrantAsync(JsonObject args) => Task.FromResult(new JsonObject
+    {
+        ["document"] = new JsonObject
+        {
+            ["id"] = args["url"]!.DeepClone(),
+            ["expires"] = null,
+            ["access"] = new JsonArray(new JsonObject { ["action"] = null }),
+        },
+    });
 
     public Task<JsonObject> DeleteAsync(JsonObject args) => Task.FromResult<JsonObject>(null!);
 

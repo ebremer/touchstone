@@ -8,9 +8,13 @@ final class StubAdapter: LwsDriverAdapter {
 
     let auth: Set<String> = ["none"]
 
-    let operations: Set<DriverOperation> = [.read, .search, .head, .create, .update, .patch, .delete]
+    let operations: Set<DriverOperation> = [.read, .search, .head, .create, .update, .patch, .delete,
+                                           .listContainer, .grantAccess, .getAccessGrant]
 
-    func configure(_ args: [String: Any]) async throws -> [String: Any] { [:] }
+    func configure(_ args: [String: Any]) async throws -> [String: Any] {
+        Task { try await Task.sleep(nanoseconds: 600_000_000_000) }
+        return [:]
+    }
 
     func read(_ args: [String: Any]) async throws -> [String: Any] {
         print("stray print")
@@ -37,6 +41,18 @@ final class StubAdapter: LwsDriverAdapter {
     func update(_ args: [String: Any]) async throws -> [String: Any] { throw AdapterError.http(0, "no response") }
 
     func patch(_ args: [String: Any]) async throws -> [String: Any] { ["size": Double.nan] }
+
+    func listContainer(_ args: [String: Any]) async throws -> [String: Any] {
+        throw CocoaError(.formatting)
+    }
+
+    func grantAccess(_ args: [String: Any]) async throws -> [String: Any] {
+        throw AdapterError.http(403, "Forbidden", problem: ["type": "about:blank", "title": "Forbidden", "detail": NSNull()])
+    }
+
+    func getAccessGrant(_ args: [String: Any]) async throws -> [String: Any] {
+        ["document": ["id": args["url"] ?? "", "expires": NSNull(), "access": [["action": NSNull()]]] as [String: Any]]
+    }
 
     func delete(_ args: [String: Any]) async throws -> [String: Any] { [:] }
 }

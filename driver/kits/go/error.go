@@ -19,6 +19,7 @@ type Error struct {
 	Kind    string // one of the Kind constants
 	Status  int    // the HTTP status of the response that caused it, or 0; http requires it
 	Message string
+	Problem map[string]any // the RFC 9457 problem details object the response carried, or nil
 }
 
 func (e *Error) Error() string { return e.Kind + ": " + e.Message }
@@ -31,6 +32,13 @@ func NewError(kind string, status int, message string) *Error {
 // HTTPError is a response with a status the operation does not succeed with.
 func HTTPError(status int, message string) *Error {
 	return &Error{Kind: KindHTTP, Status: status, Message: message}
+}
+
+// WithProblem is the same error, with the RFC 9457 problem details the response carried.
+func (e *Error) WithProblem(problem map[string]any) *Error {
+	with := *e
+	with.Problem = problem
+	return &with
 }
 
 // UnsupportedError says the operation, or an argument it was given, is not available in this

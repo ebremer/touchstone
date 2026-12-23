@@ -19,10 +19,12 @@ impl LwsDriverAdapter for StubAdapter {
     fn operations(&self) -> &[&'static str] {
         &[
             "read", "search", "head", "create", "update", "patch", "delete",
+            "list_container", "grant_access", "get_access_grant",
         ]
     }
 
     fn configure(&mut self, _args: &Value) -> Result<Value, AdapterError> {
+        std::thread::spawn(|| std::thread::sleep(std::time::Duration::from_secs(600)));
         Ok(Value::Null)
     }
 
@@ -58,6 +60,21 @@ impl LwsDriverAdapter for StubAdapter {
 
     fn patch(&mut self, _args: &Value) -> Result<Value, AdapterError> {
         Ok(json!(["not an object"]))
+    }
+
+    // What the client's own check of an argument comes to when nobody handles it.
+    fn list_container(&mut self, _args: &Value) -> Result<Value, AdapterError> {
+        let depth: u8 = "none".parse().expect("the client's own check of an argument");
+        Ok(json!({"items": [depth], "truncated": false}))
+    }
+
+    fn grant_access(&mut self, _args: &Value) -> Result<Value, AdapterError> {
+        let problem = json!({"type": "about:blank", "title": "Forbidden", "detail": null});
+        Err(AdapterError::http(403, "Forbidden").with_problem(problem.as_object().expect("an object").clone()))
+    }
+
+    fn get_access_grant(&mut self, args: &Value) -> Result<Value, AdapterError> {
+        Ok(json!({"document": {"id": args["url"], "expires": null, "access": [{"action": null}]}}))
     }
 
     fn delete(&mut self, _args: &Value) -> Result<Value, AdapterError> {

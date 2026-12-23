@@ -117,8 +117,6 @@ object AdapterRunner {
                     ok(id, result)
                 } catch (e: AdapterError) {
                     error(id, e)
-                } catch (e: IllegalArgumentException) {
-                    error(id, AdapterError.invalidArguments(e.message ?: e.toString()))
                 } catch (e: Throwable) {
                     // A bug in the adapter or the client, TODO() included: report it, and keep running.
                     e.printStackTrace(System.err)
@@ -195,6 +193,7 @@ object AdapterRunner {
             put("kind", e.kind)
             e.status?.let { put("status", it) }
             put("message", e.message ?: e.kind)
+            e.problem?.let { put("problem", it) }
         }
     }
 
