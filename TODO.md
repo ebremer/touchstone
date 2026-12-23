@@ -245,9 +245,13 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   neither the linkset nor its ETag (`fixtures/lws/RefLwsServer.java:2720`, `2803`). Core 9.3 says the server MUST
   replace it. `RefLwsServerTest` checks only the header. → **Done** 2026-12-22 (D-0151; `LinkField`, `RefLwsServer`).
   `RefLwsServerTest`, `LinkFieldTest`.
-- [ ] **A definition that reads the linkset** after a create with a `Link` header, and after a combined update: nothing
+- [x] **A definition that reads the linkset** after a create with a `Link` header, and after a combined update: nothing
   tests that a server keeps those links. Its verdicts are for Erich to review (D-0069 has two servers keep them only when
-  asked to with `Prefer`).
+  asked to with `Prefer`). → **Done** 2026-12-23 (D-0162), proposed: `core/linksets#linkset-from-create-links` (SHOULD)
+  and `#linkset-replaced-by-combined-update` (MUST).
+- [ ] **Erich: review** D-0162's four points.
+- [ ] **A definition that a PUT with `Link` headers and no `Prefer` leaves the linkset as it is:** "with no default impact
+  on the associated linkset resource" (core 9.3), a MUST that no test checks (D-0162).
 - [x] **Conditional writes are not atomic.** Of four PUTs at once with the same `If-Match`, more than one succeeded in
   213 of 300 rounds; concurrent PATCHes that all answered 204 lost members in 199 of 200; a create in a container
   being deleted can leave an orphan. Fix: check and change under one lock. → **Done** 2026-12-22 (D-0151), reads too.
@@ -262,9 +266,11 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   grandparent's ETag, so a changed listing gets 304; the storage description and the root's listing share one strong
   ETag; a later page's own ETag gets 200, and page 1's gets 304 (1555–1650, 2862). → **Done** 2026-12-22 (D-0152),
   and each media type of a listing has an ETag of its own.
-- [ ] **Definitions for two MUSTs of the OpenID suite** that no test covers: an ID Token whose subject's document has
+- [x] **Definitions for two MUSTs of the OpenID suite** that no test covers: an ID Token whose subject's document has
   another `id` (the CID suite has `authn-cid-document-id-mismatch`), and one whose `aud` leaves out the client. The
-  reference server refuses both since D-0154. New tests, so their verdicts are for Erich to review.
+  reference server refuses both since D-0154. New tests, so their verdicts are for Erich to review. → **Done**
+  2026-12-23 (D-0162), proposed: `auth/oidc/manifest#authn-oidc-document-id-mismatch` and
+  `#authn-oidc-audience-excludes-client`.
 - [x] **RFC 9110 on reads and writes:** `HEAD` with `Range` gives 206, an unknown range unit 416, a stale `If-Range`
   206; an `If-Match` list never matches, nor does an `If-None-Match` list or weak tag on `GET` (1557, 1622, 2824). →
   **Done** 2026-12-23 (D-0159): `RefLwsServerRequestsTest`, as the next three.
@@ -429,8 +435,9 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   format 0.21.0. → **Done (D-0130)** on branch `catalog/drafts-2026-12-15`, not merged.
 - [ ] **Erich: review** D-0130's six points.
 - [x] **Merge** `catalog/drafts-2026-12-15` into master (and delete it with `-odrl` and `-clients`). → **Done** 2026-12-15.
-- [ ] **Deploy** to vulcan and ebremer.com, and re-run the target servers and the clients: every target should
+- [x] **Deploy** to vulcan and ebremer.com, and re-run the target servers and the clients: every target should
   now fail the realm, read-only-link, description-resource and access tests until it follows the new drafts.
+  → **Done** 2026-12-15 (D-0131), and again on the drafts of 18 December (D-0137).
 - [ ] **Drop** the fallback for a challenge without `realm` once the targets send one.
 - [ ] **WG issues:** `lws:properties` typed boolean; index draft's `describedby`; move section's JSON Patch
   reference; ODRL client identifiers as strings and `uid` without keyword; `decribedBy` (deploy repo `LWSWG.md`).
@@ -441,7 +448,8 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   → **Done (D-0129):** Halcyon, lws-server and lws-drupal on the drafts of 3 December, all three conformant;
   lws-client `1e3cf56` works with all three in every language.
 - [ ] **Waiting on upstream:** the Community Solid Server (PR #126), sparq-lws-core, lwsd and Factoidal (0.41.0)
-  are still not on the drafts of 23 November or later; re-pin when they move.
+  are still not on the drafts of 23 November or later; re-pin when they move. Factoidal's recursive DELETE removed
+  members the agent may not delete (`delete-container-recursive-needs-every-member`, D-0120): worth reporting.
 - [ ] **Halcyon:** the MAY `type-search-safe` fails (a search moves the container's ETag), here and against
   vulcan's own Halcyon; `docker-halcyon` passed it on 2 December. Halcyon's to look at.
 - [x] **Deploy** the new pins to vulcan's target servers. → **Done (2026-12-07):** both sets, from `20a2fba`.
@@ -511,8 +519,8 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
   `client-challenge-extra-params-tolerated`, `client-services-found-by-type` and
   `client-inbox-acknowledges-unlisted-activity` (MAY), each with a twin; 58 client rules, 59 client twins.
   → **Done (D-0124).**
-- [ ] **Schema gap:** the client-rule `role` enum lacks `decoyStorage` and `protectedResourceMetadata`, which
-  OBSERVATION.md section 4.2 has listed since format 0.14.0 and the recorder assigns. Adding them is a format change.
+- [ ] **Schema gap:** the client-rule `role` enum lacks `decoyStorage`, which OBSERVATION.md section 4.2 has listed since
+  format 0.14.0 and the recorder assigns. Adding it is a format change. (`protectedResourceMetadata` came with 0.22.0.)
 - [ ] **Not testable as asked:** what a server that applies `PreferLinkRelations` sends back, until the draft says
   how a request names relations; a question for the working group.
 
@@ -556,7 +564,14 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
   256 server tests, 161 twins. → **Done (D-0122).**
 - [ ] **Not a SHOULD, but untested:** no server test presents a credential signed with HS256, keyed with the
   identity's public key (the algorithm-confusion attack the ssi-cid signature MUST rules out). Needs the engine
-  to mint one.
+  to mint one. **Proposed** 2026-12-23, waiting for Erich, since it changes the format (0.23.0):
+  - a fault `HmacWithPublicKey` in the vocabulary, the schema and `EXECUTION.md` 5.3: the header's `alg` is `HS256`, and
+    the MAC is keyed with the octets of the signer's public key as PEM (RFC 7468, SubjectPublicKeyInfo), lines of 64
+    characters and a final newline, as OpenSSL writes it. `kid` and claims stay;
+  - identities `didkey-hmac-public-key` and `cid-hmac-public-key`, and one MUST test for each in `auth/cid/manifest`,
+    citing `validation-kid-verification-method`, each with 400 `invalid_request`;
+  - what a pass says: that this encoding is refused. A server confused by another one (DER, a JWK's text) is not found.
+  - Left out unless wanted: the same for an ID Token, and for alice's access token at the storage.
 
 ---
 
@@ -582,7 +597,7 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
 - [x] **Re-pin** every target and client to its newest version, rebuild, run them all and the interop matrix.
   → **Done (D-0120):** Halcyon, lws-server and lws-drupal conformant on the 30 November drafts; lws-client works
   with all three in every language.
-- [ ] **Waiting on upstream:** the Community Solid Server (PR #126), sparq-lws-core, lwsd and Factoidal are not on
+- [x] **Waiting on upstream** (→ the entry of 2026-12-07, D-0129, which repeats it): the Community Solid Server (PR #126), sparq-lws-core, lwsd and Factoidal are not on
   the drafts of 23 and 30 November yet; re-pin when they move. Factoidal's recursive DELETE removes members the
   agent may not delete (`delete-container-recursive-needs-every-member`): worth reporting. Factoidal 0.41.0
   (2026-12-02) is not either: its server, client and interop results are 0.40.0's.
@@ -662,9 +677,10 @@ into `representations` (#277). Merged into master at Erich's request (2026-12-01
   with the old ones accepted or asked for at a lower weight. → **Done (D-0115).**
 - [ ] **Erich: review D-0115's four points** (the profile as a module of its own; the renamed entries and
   test; format 0.17.0 and the engine's fallbacks; `container-lws-profile-ld-json` repurposed).
-- [ ] **Target servers and lws-client:** none speaks the 23 November drafts yet (lws+json, lws+cid, flat
+- [x] **Target servers and lws-client:** none speaks the 23 November drafts yet (lws+json, lws+cid, flat
   format/size), so their runs will fail the media-type and representation tests until they move. Update
-  lws-server, lws-drupal, Halcyon and lws-client (Erich's), then re-pin `targetservers/`.
+  lws-server, lws-drupal, Halcyon and lws-client (Erich's), then re-pin `targetservers/`. → **Done** 2026-12-19
+  (D-0137): all four follow the drafts of 18 December.
 - [x] **Deployment:** the Touchstone instances (vulcan, ebremer.com) run D-0114's `3890870`; redeploy once
   D-0115 is merged. → **Done:** both run master `aeeff3c` (2026-12-01). The target servers were not rerun.
 
