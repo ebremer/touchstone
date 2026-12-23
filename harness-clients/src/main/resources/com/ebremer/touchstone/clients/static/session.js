@@ -18,6 +18,13 @@
     decoy: 'The root container lists decoys first. The first one\'s 401 names a realm that the session\'s tokens never name in aud: check a token\'s aud against the realm, and present none there.',
     noCombinedUpdates: 'A PUT changes only the content, even with Prefer: set-linkset: update metadata through the linkset.',
     dataMovesOnly: 'Only data resources move, and the storage does not say whether a moved resource keeps its URL: take it from the response.',
+    extensions: 'The storage description lists a service and a capability no specification defines, a challenge has a parameter of its own, and a create is announced with an Add too: pass over what you do not recognize.',
+  };
+
+  // Why a rule cannot be judged in this session, whatever the client does; its task is refused then.
+  const NOT_HERE = {
+    proxy: 'A proxy session cannot judge this rule, so its task does nothing here.',
+    origin: 'This service has no second origin (--second-origin), so there is no decoy to try this with.',
   };
 
   const AREAS = {
@@ -412,9 +419,10 @@
           const meta = el('div', null, 'note');
           view.taskOutcome = el('span');
           meta.append(el('span', r.level + ' · ' + r.label + ' · '), view.taskOutcome);
-          if (r.inapplicableBecause === 'proxy') {
+          const why = NOT_HERE[r.inapplicableBecause];
+          if (why) {
             item.append(el('span', 'Not here', 'note'), text, meta);
-            text.append(el('div', 'A proxy session cannot judge this rule, so its task does nothing here.', 'note'));
+            text.append(el('div', why, 'note'));
           } else {
             item.append(button('Start task', 'copy', () => startTask(r.rule)), text, meta);
           }

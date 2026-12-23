@@ -144,6 +144,17 @@ def strings(node):
             yield from strings(v)
 
 
+QUANTIFIERS = ("some", "every", "none")
+
+
+def captures_in_elements(node, elements=False):
+    """Whether an expectation on an array's elements has a capture, which the engine never binds."""
+    if isinstance(node, dict):
+        return elements and "capture" in node or any(captures_in_elements(v, elements or k in QUANTIFIERS)
+                                                     for k, v in node.items() if k not in ("bodyJSON", "bodyForm"))
+    return isinstance(node, list) and any(captures_in_elements(v, elements) for v in node)
+
+
 def captures_of(resp):
     caps = []
     def walk(n):
@@ -151,7 +162,7 @@ def captures_of(resp):
             if "capture" in n:
                 caps.append(n["capture"])
             for k, v in n.items():
-                if k not in ("bodyJSON", "bodyForm"):
+                if k not in ("bodyJSON", "bodyForm") + QUANTIFIERS:
                     walk(v)
         elif isinstance(n, list):
             for v in n:
@@ -390,6 +401,8 @@ for path in sorted(glob.glob(os.path.join(OUT, "**", "*.json"), recursive=True))
             if scs and all((isinstance(x, int) and 400 <= x < 500) or x == "4xx" for x in scs):
                 has_4xx = True
             here = set(captures_of(resp))
+            if captures_in_elements(resp):
+                E(f"{sw}: a capture inside some, every or none is never bound: more than one element may match")
             jwt_scope = bound | here
             for label, scope, node in (("request", bound, req), ("response", bound, {k: v for k, v in resp.items() if k != "jwt"}),
                                        ("jwt", jwt_scope, resp.get("jwt", {}))):

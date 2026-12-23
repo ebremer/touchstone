@@ -83,8 +83,63 @@ class OutboundTest {
         }
     }
 
+    /** An answer longer than what is kept is an answer all the same, cut there; one without an end is not waited for. */
+    @Test
+    void aLongAnswerIsCutAndKeepsItsStatus() throws Exception {
+        for (int length : new int[] {1023, 1024, 1025, 300_000, Integer.MAX_VALUE}) {
+            Server server = server((request, response, callback) -> {
+                response.setStatus(202);
+                response.getHeaders().put("X-Inbox", "yes");
+                Thread.ofVirtual().start(() -> {
+                    try (java.io.OutputStream out = org.eclipse.jetty.io.Content.Sink.asOutputStream(response)) {
+                        for (int sent = 0; sent < length; ) {
+                            byte[] part = new byte[Math.min(1000, length - sent)];
+                            java.util.Arrays.fill(part, (byte) 'x');
+                            out.write(part);
+                            sent += part.length;
+                        }
+                        callback.succeeded();
+                    } catch (java.io.IOException gone) {
+                        callback.failed(gone);
+                    }
+                });
+                return true;
+            });
+            long start = System.nanoTime();
+            try (Outbound out = new Outbound(true, Duration.ofSeconds(20))) {
+                Outbound.Answer a = out.post(URI.create("http://127.0.0.1:"
+                        + ((ServerConnector) server.getConnectors()[0]).getLocalPort() + "/inbox"),
+                        Map.of("Content-Type", "application/json"), "{}".getBytes(), 1024).get();
+                assertThat(a.problem()).as("%d", length).isNull();
+                assertThat(a.status()).as("%d", length).isEqualTo(202);
+                assertThat(a.headers()).as("%d", length).containsEntry("X-Inbox", java.util.List.of("yes"));
+                assertThat(new String(a.body())).as("%d", length).isEqualTo("x".repeat(Math.min(length, 1024)));
+            } finally {
+                server.stop();
+            }
+            assertThat(Duration.ofNanos(System.nanoTime() - start)).as("%d", length).isLessThan(Duration.ofSeconds(10));
+        }
+    }
+
+    /** What answers a request to a loopback server. */
+    @FunctionalInterface
+    private interface Inbox {
+        boolean handle(Request request, Response response, Callback callback);
+    }
+
     /** A loopback server that answers every request with {@code status}, and a Location when given. */
     private static Server server(int status, String location) throws Exception {
+        return server((request, response, callback) -> {
+            response.setStatus(status);
+            if (location != null) {
+                response.getHeaders().put(HttpHeader.LOCATION, location);
+            }
+            response.write(true, java.nio.ByteBuffer.wrap("refused".getBytes()), callback);
+            return true;
+        });
+    }
+
+    private static Server server(Inbox inbox) throws Exception {
         Server server = new Server();
         ServerConnector connector = new ServerConnector(server);
         connector.setHost("127.0.0.1");
@@ -92,12 +147,7 @@ class OutboundTest {
         server.setHandler(new Handler.Abstract() {
             @Override
             public boolean handle(Request request, Response response, Callback callback) {
-                response.setStatus(status);
-                if (location != null) {
-                    response.getHeaders().put(HttpHeader.LOCATION, location);
-                }
-                response.write(true, java.nio.ByteBuffer.wrap("refused".getBytes()), callback);
-                return true;
+                return inbox.handle(request, response, callback);
             }
         });
         server.start();

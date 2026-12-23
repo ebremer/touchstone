@@ -7,6 +7,7 @@ import java.nio.file.Path;
 
 import com.fasterxml.jackson.core.JsonLocation;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -21,13 +22,16 @@ import org.yaml.snakeyaml.error.MarkedYAMLException;
  */
 public final class RegistryFile {
 
+    /** What the parser says of a key it has met; the key is a name, and no credential. */
+    private static final java.util.regex.Pattern TWICE = java.util.regex.Pattern.compile("Duplicate field '(.*)'", java.util.regex.Pattern.DOTALL);
+
     private RegistryFile() {
     }
 
     /**
      * @param what the registry, as an error names it: "target registry"
      * @throws UncheckedIOException when the file cannot be read
-     * @throws IllegalArgumentException when it is not YAML
+     * @throws IllegalArgumentException when it is not YAML, or has a key twice
      */
     public static JsonNode read(Path file, String what) {
         String text;
@@ -37,8 +41,14 @@ public final class RegistryFile {
             throw new UncheckedIOException("cannot read the " + what + " " + file, e);
         }
         try {
-            return new ObjectMapper(new YAMLFactory()).readTree(text);
+            return new ObjectMapper(YAMLFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build()).readTree(text);
         } catch (JsonProcessingException e) {
+            java.util.regex.Matcher twice = TWICE.matcher(String.valueOf(e.getOriginalMessage()));
+            if (twice.matches()) {
+                // YAML has every key once, and the last one used to win without a word.
+                throw new IllegalArgumentException("the " + what + " " + file + " has " + twice.group(1) + " twice in one place: line "
+                        + e.getLocation().getLineNr() + ", column " + e.getLocation().getColumnNr());
+            }
             throw new IllegalArgumentException("the " + what + " " + file + " is not valid YAML" + place(e)
                     + " (the line is not shown, since it may hold a credential)");
         }

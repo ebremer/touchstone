@@ -73,6 +73,7 @@ non-conformance. A server-implementation repo consumes it with the workflow in
 | `capabilities` | (none) | Comma-separated capabilities the target declares, such as `Authentication` |
 | `fail-on-nonconformance` | `true` | Fail the job when a MUST test fails or ends cantTell |
 | `report-path` | `touchstone-reports` | Workspace-relative output directory |
+| `artifact-name` | `touchstone-conformance-report` | Name of the uploaded report artifact. A workflow run has each name once: give each its own when a matrix, or one workflow, uses the action more than once |
 
 With `OTEL_EXPORTER_OTLP_ENDPOINT` in the step's `env`, the run is also sent there as an OpenTelemetry
 [trace](traces.md#in-docker-and-in-ci). The Action passes every `OTEL_*` variable to the harness by name, as it does

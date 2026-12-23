@@ -104,13 +104,13 @@ public final class ClientLab implements AutoCloseable {
         this.proxyHttp = proxyTargets.isEmpty() ? null : proxyClient();
         this.sessions = new SessionManager(config, rules, clock);
         this.server = new Server();
-        this.connector = new ServerConnector(server);
+        this.connector = new ServerConnector(server, RefLwsServer.http());
         connector.setHost(config.bindHost());
         connector.setPort(config.port());
         connector.setAcceptQueueSize(256);
         server.addConnector(connector);
         if (config.secondOrigin() != null && config.secondPort() > 0) {
-            this.secondConnector = new ServerConnector(server);
+            this.secondConnector = new ServerConnector(server, RefLwsServer.http());
             secondConnector.setHost(config.bindHost());
             secondConnector.setPort(config.secondPort());
             server.addConnector(secondConnector);
@@ -563,7 +563,7 @@ public final class ClientLab implements AutoCloseable {
             AtomicBoolean done = new AtomicBoolean();
             Runnable record = () -> {
                 if (done.compareAndSet(false, true)) {
-                    // The storage enforces one bound itself: how large a patch may make a document.
+                    // The storage enforces some bounds itself, such as how large a patch may make a document.
                     Object limit = wrapped.getAttribute(RefLwsServer.LIMIT_ATTRIBUTE);
                     pending.complete(response.getStatus(), response.getHeaders(), capturing.bytes(),
                             capturing.length(), limit == null ? role(wrapped, fixedRole) : "limited",

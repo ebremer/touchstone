@@ -46,8 +46,9 @@ sends. Map your client's errors to `AdapterException` (section 4.2): `AdapterExc
 `Authentication`, `Protocol`, and so on. An argument your client cannot honour is `unsupported`:
 never drop one silently.
 
-The runner answers an `ArgumentException` as `invalidArguments`, and any other exception as
-`internal`, with its stack trace on stderr, and keeps running. stdout carries protocol lines only:
+Throw `AdapterException.InvalidArguments` for arguments that are missing or malformed. The runner
+answers any other exception, your client's own `ArgumentException` included, as `internal`, with its
+stack trace on stderr, and keeps running. stdout carries protocol lines only:
 the runner sends `Console.Out` to stderr, so log there. It finds your operations by reflection, so
 do not trim the adapter (`PublishTrimmed`, `PublishAot`).
 

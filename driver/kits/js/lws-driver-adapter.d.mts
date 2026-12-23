@@ -375,12 +375,16 @@ export type ErrorKind =
  * adapter keeps running.
  */
 export declare class AdapterError extends Error {
-  /** @param status the HTTP status of the response that caused it; required for http */
-  constructor(kind: ErrorKind, message: string, status?: number | null);
+  /**
+   * @param status the HTTP status of the response that caused it; required for http
+   * @param problem the RFC 9457 problem details object the response carried, when it did
+   */
+  constructor(kind: ErrorKind, message: string, status?: number | null, problem?: object | null);
   readonly kind: ErrorKind;
   readonly status: number | null;
+  readonly problem: object | null;
   /** A response with a status the operation does not succeed with. */
-  static http(status: number, message: string): AdapterError;
+  static http(status: number, message: string, problem?: object | null): AdapterError;
   /** The operation, or an argument it was given, is not available in this client. */
   static unsupported(what: string): AdapterError;
   /** The request's arguments are missing or malformed. */

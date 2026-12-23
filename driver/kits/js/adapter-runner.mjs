@@ -127,33 +127,10 @@ async function respond(adapter, line) {
     if (typeof result !== "object" || Array.isArray(result)) {
       throw new TypeError(`${method} returned ${JSON.stringify(result)}, not an object`);
     }
-    return { response: { id, ok: true, result: withoutNulls(result) }, shutdown: false };
+    return { response: { id, ok: true, result }, shutdown: false };
   } catch (e) {
     return { response: failure(id, e), shutdown: false };
   }
-}
-
-/**
- * A result with its null members left out: the protocol reads null and absent alike (section 4),
- * and the driver checks results against a schema that wants absent members left out.
- */
-function withoutNulls(value) {
-  if (Array.isArray(value)) {
-    return value.map(withoutNulls);
-  }
-  if (value !== null && typeof value === "object") {
-    const prototype = Object.getPrototypeOf(value);
-    if (prototype === Object.prototype || prototype === null) {
-      const object = {};
-      for (const [name, member] of Object.entries(value)) {
-        if (member !== null && member !== undefined) {
-          object[name] = withoutNulls(member);
-        }
-      }
-      return object;
-    }
-  }
-  return value;
 }
 
 function failure(id, e) {
@@ -163,6 +140,9 @@ function failure(id, e) {
       error.status = e.status;
     }
     error.message = e.message || e.kind;
+    if (e.problem) {
+      error.problem = e.problem;
+    }
     return { id, ok: false, error };
   }
   // A bug in the adapter or the client: report it, and keep running.

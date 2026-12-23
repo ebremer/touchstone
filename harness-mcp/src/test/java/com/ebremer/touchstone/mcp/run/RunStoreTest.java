@@ -208,6 +208,31 @@ class RunStoreTest {
         }
     }
 
+    /** Both would listen where the target's registration says the target finds them. */
+    @Test
+    void aTargetThatReachesTheHarnessHasOneRunAtATime() throws Exception {
+        RunStore store = store(work.resolve("runs"));
+        List<TestDefinition> one = definitions.select("getContainer");
+        int port;
+        try (ServerSocket socket = new ServerSocket(0)) {
+            port = socket.getLocalPort();
+        }
+        Target reaching = new Target("reaching", URI.create(server.baseUri().toString()), "env",
+                java.util.Map.of("fixtures.baseUrl", "http://localhost:" + port + "/"), java.util.Set.of("ReachableFixtures"));
+        CountDownLatch hold = new CountDownLatch(1);
+        try {
+            String going = store.startAsync(reaching, "getContainer", one, (done, total) -> await(hold));
+            assertThatThrownBy(() -> store.startAsync(reaching, "getContainer", one, (done, total) -> { }))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("run " + going + " against reaching is going")
+                    .hasMessageContaining("cancel_run");
+            // Another target is no matter.
+            assertThat(store.startAsync(target("ref"), "getContainer", one, (done, total) -> { })).isNotBlank();
+        } finally {
+            hold.countDown();
+        }
+        assertThat(eventually(() -> store.startAsync(reaching, "getContainer", one, (done, total) -> { }))).isNotBlank();
+    }
+
     /** The twenty latest stay in memory. An older one is read from its directory, or forgotten when it has none. */
     @Test
     void onlyTheLatestFinishedRunsAreHeldInMemory() throws Exception {

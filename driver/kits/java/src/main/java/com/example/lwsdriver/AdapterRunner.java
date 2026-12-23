@@ -130,8 +130,6 @@ public final class AdapterRunner {
                     write(protocol, ok(id, result == null ? JSON.createObjectNode() : result));
                 } catch (AdapterError e) {
                     write(protocol, error(id, e));
-                } catch (IllegalArgumentException e) {
-                    write(protocol, error(id, AdapterError.invalidArguments(String.valueOf(e.getMessage()))));
                 } catch (Throwable e) {
                     // A bug in the adapter or the client, an Error included: report it, and keep running.
                     e.printStackTrace(System.err);
@@ -215,6 +213,9 @@ public final class AdapterRunner {
             error.put("status", e.status());
         }
         error.put("message", e.getMessage() == null ? e.kind() : e.getMessage());
+        if (e.problem() != null) {
+            error.set("problem", e.problem());
+        }
         return r;
     }
 

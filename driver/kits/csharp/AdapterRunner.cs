@@ -195,10 +195,6 @@ public static class AdapterRunner
         {
             return (Failure(id, e), false);
         }
-        catch (ArgumentException e)
-        {
-            return (Failure(id, AdapterException.InvalidArguments(e.Message)), false);
-        }
         catch (Exception e)
         {
             // A bug in the adapter or the client: report it, and keep running.

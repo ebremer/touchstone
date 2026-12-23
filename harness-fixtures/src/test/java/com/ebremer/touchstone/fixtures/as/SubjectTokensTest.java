@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 import javax.xml.crypto.dsig.CanonicalizationMethod;
 import javax.xml.crypto.dsig.DigestMethod;
@@ -166,6 +167,49 @@ class SubjectTokensTest {
                 "did:key:z" + value.substring(4), "did:key:z" + "2".repeat(5_000))) {
             refused(exchange(SubjectTokens.JWT, p256(did, key)), "did:key");
         }
+    }
+
+    /** The CID suite's validation, for a did:key and for an HTTPS subject: each credential refused has one fault. */
+    @Test
+    void aSelfIssuedCredentialIsRefusedForAnyOneFault() throws Exception {
+        DidKey ed = DidKey.generate();
+        String foreign = DidKey.generate().verificationMethodId();
+        issued(exchange(SubjectTokens.JWT, SelfIssuedJwt.signEdDsa(ed.verificationMethodId(), selfIssued(ed.did()), ed.privateKey())));
+        refused(exchange(SubjectTokens.JWT, SelfIssuedJwt.unsecured(ed.verificationMethodId(), selfIssued(ed.did()))), "");
+        refused(exchange(SubjectTokens.JWT, SelfIssuedJwt.signEdDsa(ed.verificationMethodId(), selfIssued(ed.did()),
+                DidKey.generate().privateKey())), "does not verify");
+        refused(exchange(SubjectTokens.JWT, SelfIssuedJwt.signEdDsa(foreign, selfIssued(ed.did()), ed.privateKey())), "names no verification method");
+        for (var fault : FAULTS.entrySet()) {
+            refused(exchange(SubjectTokens.JWT, SelfIssuedJwt.signEdDsa(ed.verificationMethodId(), fault.getKey().apply(selfIssued(ed.did())),
+                    ed.privateKey())), fault.getValue());
+        }
+
+        String agent = "https://id.example/self";
+        ECKey key = new ECKeyGenerator(Curve.P_256).keyID(agent + "#key").generate();
+        DOCUMENTS.put(agent, "{\"id\":\"" + agent + "\",\"authentication\":[{\"id\":\"" + agent + "#key\",\"type\":\"JsonWebKey\",\"controller\":\""
+                + agent + "\",\"publicKeyJwk\":" + key.toPublicJWK().toJSONString() + "}]}");
+        issued(exchange(SubjectTokens.JWT, signed(key, JWTClaimsSet.parse(selfIssued(agent)))));
+        refused(exchange(SubjectTokens.JWT, SelfIssuedJwt.unsecured(agent + "#key", selfIssued(agent))), "");
+        refused(exchange(SubjectTokens.JWT, signed(new ECKeyGenerator(Curve.P_256).keyID(agent + "#key").generate(),
+                JWTClaimsSet.parse(selfIssued(agent)))), "verif");
+        refused(exchange(SubjectTokens.JWT, signed(new ECKey.Builder(key).keyID(agent + "#other").build(), JWTClaimsSet.parse(selfIssued(agent)))),
+                "names no authentication method");
+        for (var fault : FAULTS.entrySet()) {
+            refused(exchange(SubjectTokens.JWT, signed(key, JWTClaimsSet.parse(fault.getKey().apply(selfIssued(agent))))), fault.getValue());
+        }
+    }
+
+    /** One fault each in a self-issued credential's claims, and what is said of it. */
+    private static final Map<UnaryOperator<String>, String> FAULTS = Map.of(
+            claims -> claims.replaceFirst("\"iss\":\"[^\"]*\"", "\"iss\":\"https://someone-else.example/\""), "iss",
+            claims -> claims.replaceFirst("\"client_id\":\"[^\"]*\"", "\"client_id\":\"https://someone-else.example/\""), "client_id",
+            claims -> claims.replaceFirst("\"aud\":\\[[^]]*]", "\"aud\":[\"https://not-the-as.example/\"]"), "aud",
+            claims -> claims.replaceFirst("\"exp\":\\d+", "\"exp\":" + (Instant.now().getEpochSecond() - 3_600)), "exp");
+
+    @Test
+    void aDidKeyGivesBackTheKeyItWasMadeFrom() {
+        DidKey key = DidKey.generate();
+        assertThat(DidKey.publicKeyFromDid(key.did()).getEncoded()).isEqualTo(key.publicKey().getEncoded());
     }
 
     private static String p256(String did, ECKey key) throws Exception {

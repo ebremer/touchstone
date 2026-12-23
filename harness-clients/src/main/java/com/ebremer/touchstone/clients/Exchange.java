@@ -69,7 +69,7 @@ record Exchange(long seq, String at, long millis, String method, String url,
      * @param inboxShared for a subscription request, whether a subscription the storage holds
      *     already delivers to its inbox; null for anything else
      * @param fault the fault that fired on this exchange, or null
-     * @param limit the bound that refused the request (rate, body, storage), or null
+     * @param limit the bound that refused the request (rate, body, storage, links), or null
      */
     record Annotations(String server, String role, String identity, String token, List<String> presentation,
                        boolean issued, String issuedVia, String builtBy, String builtFrom, String builtFromRole,

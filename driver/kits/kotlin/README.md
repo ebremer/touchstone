@@ -51,8 +51,8 @@ override fun head(args: JsonObject): JsonObject {
   (PROTOCOL.md section 4.1).
 - Log to stderr. The runner sends `System.out` there too, so a stray `println` cannot break the
   protocol.
-- A `require` that fails answers `invalidArguments`. Any other exception answers `internal`, and the
-  adapter keeps running.
+- Throw `AdapterError.invalidArguments` for arguments that are missing or malformed. Any other exception,
+  a `require` that fails in your client included, answers `internal`, and the adapter keeps running.
 - The driver may run a second process of your adapter, to verify notifications. Do not assume yours
   is the only one.
 

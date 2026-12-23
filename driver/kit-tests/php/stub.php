@@ -66,6 +66,21 @@ final class StubAdapter extends AbstractAdapter
         return ['size' => NAN];
     }
 
+    public function listContainer(\stdClass $args): array|\stdClass
+    {
+        throw new \InvalidArgumentException("the client's own check of an argument");
+    }
+
+    public function grantAccess(\stdClass $args): array|\stdClass
+    {
+        throw AdapterError::http(403, 'Forbidden', ['type' => 'about:blank', 'title' => 'Forbidden', 'detail' => null]);
+    }
+
+    public function getAccessGrant(\stdClass $args): array|\stdClass
+    {
+        return ['document' => ['id' => $args->url, 'expires' => null, 'access' => [['action' => null]]]];
+    }
+
     public function delete(\stdClass $args): array|\stdClass
     {
         return [];

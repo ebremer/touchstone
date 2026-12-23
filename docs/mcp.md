@@ -101,7 +101,7 @@ Argument names are exactly as listed. Arguments in *italics* are optional.
 | `get_requirement` | `iri` | Returns one requirement in full, including the verbatim clause text, a link to its section, and the roles it binds. |
 | `list_tests` | *`requirement`*, *`module`*, *`level`*, *`trait`* | Lists test metadata: id, label, level, type, manifest, requirements, the capabilities it `requires`, and traits. `module` takes the same selectors as `start_run`. |
 | `coverage` | *`module`* | Returns the requirements-by-tests coverage matrix per spec module and level, over the requirements a server run answers for; `notCounted` says how many bind only other roles. |
-| `start_run` | `targetId`, *`module`* | Starts a run in the background and returns its `runId` at once. At most four runs go at once, `run_one`'s included. `module` selects `all` (the default), a module (`core`, `auth`, `access`, `index`, `notifications`), a manifest (`core/containers`) or one test. |
+| `start_run` | `targetId`, *`module`* | Starts a run in the background and returns its `runId` at once. At most four runs go at once, `run_one`'s included, and one at a time of a target with `ReachableFixtures`. `module` selects `all` (the default), a module (`core`, `auth`, `access`, `index`, `notifications`), a manifest (`core/containers`) or one test. |
 | `get_run` | `runId` | Returns the status (`RUNNING`, `COMPLETE` or `FAILED`) and progress, totals (passed, failed, cantTell, inapplicable), counts by test level, and the conformance verdict. `problem` says why a `FAILED` run has no results, or that a `COMPLETE` one was cancelled, or which of its reports could not be written. |
 | `cancel_run` | `runId` | Ends a run early, and returns its status at once. The run starts no more tests, deletes what it created on the target and writes its reports; poll `get_run` until it is not `RUNNING`. A run that is over stays as it is. |
 | `get_failures` | `runId`, *`page`*, *`pageSize`* | Returns paged summaries of the tests that failed or ended cantTell, MUST tests first: the test, its level and outcome, its requirements, the failing step and the reason. Pages hold 20 by default. |
@@ -133,8 +133,8 @@ run was cancelled, so it is not conformant. `run_one` cannot be cancelled; it en
 When the server is stopped, with Ctrl-C, `SIGTERM` or by the client that started it, its runs
 end early. They start no more tests, delete what they created on their targets, and write their
 reports, in which each test that had not ended is `cantTell` because the server was stopped. That
-usually takes a few seconds, and the server waits up to 20 s for it. Over HTTP the server itself
-may exit later, since it also gives connected clients up to 30 s. Killed with `SIGKILL`, it can do
+usually takes a few seconds, and the server waits up to 20 s for it. Over HTTP it ends the event
+streams of the clients that are connected, and does not wait for them. Killed with `SIGKILL`, it can do
 none of this, and a `touchstone-run-…` container stays on the target.
 
 Every tool carries MCP annotations that tell a client whether to ask before calling it:

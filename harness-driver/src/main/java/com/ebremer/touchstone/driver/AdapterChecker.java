@@ -137,10 +137,10 @@ public final class AdapterChecker {
         }
         try {
             Reply r = c.call("shutdown", null, Duration.ofSeconds(5));
-            c.close();
             if (!r.ok()) {
                 return new Check("shutdown", false, "answered " + r.error().describe());
             }
+            // Its stdin is still open: an adapter that ends only when that closes did not do as it was told.
             if (!p.waitFor(5, TimeUnit.SECONDS)) {
                 return new Check("shutdown", false, "answered, but did not exit within 5 s");
             }
@@ -150,6 +150,8 @@ public final class AdapterChecker {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return new Check("shutdown", false, "interrupted");
+        } finally {
+            c.close();
         }
     }
 

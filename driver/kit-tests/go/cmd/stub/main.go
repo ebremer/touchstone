@@ -7,6 +7,7 @@ import (
 	"log"
 	"math"
 	"os"
+	"time"
 
 	"example.com/lwsdriver"
 )
@@ -25,10 +26,14 @@ func (a *StubAdapter) Client() lwsdriver.ClientInfo {
 func (a *StubAdapter) Auth() []string { return []string{"none"} }
 
 func (a *StubAdapter) Operations() []string {
-	return []string{"read", "search", "head", "create", "update", "patch", "delete"}
+	return []string{"read", "search", "head", "create", "update", "patch", "delete",
+		"list_container", "grant_access", "get_access_grant"}
 }
 
-func (a *StubAdapter) Configure(lwsdriver.Args) (lwsdriver.Result, error) { return nil, nil }
+func (a *StubAdapter) Configure(lwsdriver.Args) (lwsdriver.Result, error) {
+	go time.Sleep(10 * time.Minute)
+	return nil, nil
+}
 
 func (a *StubAdapter) Read(args lwsdriver.Args) (lwsdriver.Result, error) {
 	fmt.Println("stray println")
@@ -61,6 +66,20 @@ func (a *StubAdapter) Update(lwsdriver.Args) (lwsdriver.Result, error) {
 
 func (a *StubAdapter) Patch(lwsdriver.Args) (lwsdriver.Result, error) {
 	return lwsdriver.Result{"size": math.NaN()}, nil
+}
+
+func (a *StubAdapter) ListContainer(lwsdriver.Args) (lwsdriver.Result, error) {
+	return nil, fmt.Errorf("the client's own check of an argument: %w", os.ErrInvalid)
+}
+
+func (a *StubAdapter) GrantAccess(lwsdriver.Args) (lwsdriver.Result, error) {
+	return nil, lwsdriver.HTTPError(403, "Forbidden").WithProblem(
+		map[string]any{"type": "about:blank", "title": "Forbidden", "detail": nil})
+}
+
+func (a *StubAdapter) GetAccessGrant(args lwsdriver.Args) (lwsdriver.Result, error) {
+	return lwsdriver.Result{"document": map[string]any{
+		"id": args["url"], "expires": nil, "access": []any{map[string]any{"action": nil}}}}, nil
 }
 
 // remove succeeds: its *Error is nil.

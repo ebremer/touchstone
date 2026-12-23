@@ -33,7 +33,10 @@ authorization agent, not the adapter's: since SAI 1.0 an ID-JAG is always asked 
 ```sh
 npm ci
 java -jar touchstone.jar driver check -- node adapter.mjs     # 34 of 34
+python3 ../../../tools/driver/check_adapter.py -- node adapter.mjs     # what it reports of a storage that answers badly
 ```
+
+CI runs both (`.github/workflows/driver-kits.yml`).
 
 Register it in `adapters.yaml` (`command: [node, adapter.mjs]`, `directory: driver/adapters/sai`), or give
 `targetservers/interop-all.sh` `--sai-client`.

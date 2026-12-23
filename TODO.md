@@ -204,8 +204,9 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 - [x] **Runs are never evicted, limited or cancellable** *(read)*: `RunStore.jobs` keeps every trace, and any number
   of runs can start at once. → **Done** 2026-12-22 (D-0151; `RunStore`, `cancel_run`): four at once, the latest twenty
   in memory. `RunStoreTest`.
-- [ ] **A connected client holds the HTTP server's exit for 30 s**: the event stream it keeps open counts as an active request
+- [x] **A connected client holds the HTTP server's exit for 30 s**: the event stream it keeps open counts as an active request
   (`spring.lifecycle.timeout-per-shutdown-phase`). Runs no longer wait for it (D-0149). Fix: end the streams first.
+  → **Done** 2026-12-23 (D-0161): `StopWithClientsTest`.
 - [x] **Small ones:** a large `page` overflows `get_failures` (`RunTools.java:156`); stopping a client during its
   drive job ends in a `NullPointerException` (`mcp/driver/DrivenSessions.java:207`), and nothing stops two jobs from
   using one `DriveSession` at once *(read)*. → **Done** 2026-12-22 (D-0151; `DriveSession`, `DrivenSessions`): the
@@ -219,15 +220,17 @@ All six modules' tests pass at this commit, as do the ten checks of `tools/defin
 - [x] **An adapter that stops reading blocks the driver for good:** writing to its stdin has no timeout
   (`driver/protocol/AdapterConnection.java:83`). → **Done** 2026-12-22 (D-0153): the operation's timeout covers
   it, and closing does not wait for it.
-- [ ] **`driver check` passes an adapter that ignores `shutdown`** *(read)*: it closes stdin before it waits
-  (`driver/AdapterChecker.java:140`).
+- [x] **`driver check` passes an adapter that ignores `shutdown`** *(read)*: it closes stdin before it waits
+  (`driver/AdapterChecker.java:140`). → **Done** 2026-12-23 (D-0160): `AdapterCheckerTest`.
 - [x] **CORS preflights skip the rate limit** and are recorded, so anyone with a session's public id can push its real
   traffic out of the log (`ClientLab.java:510`). → **Done** 2026-12-22 (D-0153): a limit of their own, and a tenth of the
   log at most for them and for refused requests, which were recorded without a limit too.
-- [ ] **Deliveries:** an inbox answer over 64 KiB counts as no answer, where the documentation says it is cut
+- [x] **Deliveries:** an inbox answer over 64 KiB counts as no answer, where the documentation says it is cut
   (`clients/Outbound.java:110`); Jetty keeps one destination for each inbox host for the life of the service.
-- [ ] **The session page** *(read)* offers "Start task" for the third decoy's rule on a service with no second origin,
-  which the API refuses with 409, and has no text for the `extensions` trap (`static/session.js`).
+  → **Done** 2026-12-23 (D-0161): `OutboundTest`.
+- [x] **The session page** *(read)* offers "Start task" for the third decoy's rule on a service with no second origin,
+  which the API refuses with 409, and has no text for the `extensions` trap (`static/session.js`). → **Done**
+  2026-12-23 (D-0161): `SessionPageTest`.
 - [x] **The driver's tests write everything at DEBUG.** `harness-driver` has no `logback-test.xml`: 800,000 lines and
   297 MB when half done, and the same three twins take 75 s, against 34 s at WARN. All 61 twins pass in under a minute
   in 8 processes. Fix: add the file, and run the twins in parallel. → **Done** 2026-12-22: `DriverSelfTest` drives its
@@ -262,8 +265,9 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 - [ ] **Definitions for two MUSTs of the OpenID suite** that no test covers: an ID Token whose subject's document has
   another `id` (the CID suite has `authn-cid-document-id-mismatch`), and one whose `aud` leaves out the client. The
   reference server refuses both since D-0154. New tests, so their verdicts are for Erich to review.
-- [ ] **RFC 9110 on reads and writes:** `HEAD` with `Range` gives 206, an unknown range unit 416, a stale `If-Range`
-  206; an `If-Match` list never matches, nor does an `If-None-Match` list or weak tag on `GET` (1557, 1622, 2824).
+- [x] **RFC 9110 on reads and writes:** `HEAD` with `Range` gives 206, an unknown range unit 416, a stale `If-Range`
+  206; an `If-Match` list never matches, nor does an `If-None-Match` list or weak tag on `GET` (1557, 1622, 2824). →
+  **Done** 2026-12-23 (D-0159): `RefLwsServerRequestsTest`, as the next three.
 - [x] **OpenID Connect:** a token is issued though the subject's document has another `id`, and though `aud` leaves
   out the client, both MUSTs of the suite (`fixtures/as/SubjectTokens.java:275`). The CID suite has
   `authn-cid-document-id-mismatch`; consider its OpenID counterpart. → **Done** 2026-12-22 (D-0154), in the
@@ -274,21 +278,21 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   expired (409). → **Done** 2026-12-22 (D-0154): `SubjectTokensTest`, `SecuredRefLwsServerTest`.
 - [x] **A malformed token request gets an HTML 500**, such as `sub: did:key:` or `%zz` in the form
   (`fixtures/as/RefAuthorizationServer.java:393`). RFC 6749 asks for a JSON error. → **Done** 2026-12-22 (D-0154).
-- [ ] **The renaming deployment:** moved A→B→A, the linkset is 404; moved A→B→C, the first name is 404, not 301 (2590,
-  2644).
-- [ ] **Headers too large to send:** a 900 KB link accepted into a linkset makes every `GET` of its resource 500, and
+- [x] **The renaming deployment:** moved A→B→A, the linkset is 404; moved A→B→C, the first name is 404, not 301 (2590,
+  2644). → **Done** 2026-12-23 (D-0159).
+- [x] **Headers too large to send:** a 900 KB link accepted into a linkset makes every `GET` of its resource 500, and
   so does a 6.6 KB type filter in the search (3280, 3996). Since D-0151 a create's `Link` header can do it too, with
-  several hundred short relative links.
+  several hundred short relative links. → **Done** 2026-12-23 (D-0159): 507 for the links, 422 for the filter.
 - [x] **The reference client:** `read` corrupts binary bodies, which pass through a UTF-8 string
   (`fixtures/client/RefHttp.java:601`); *(read)* `verify_notification` always reports no activities
   (`RefAdapter.java:663`), and `RefInbox` accepts a signature that does not cover `content-digest`. → **Done**
   2026-12-22 (D-0158): `RefAdapterTest`.
-- [ ] **Small ones:** an unquoted `rel=type` on a create makes a data resource, not a container (2677); `Allow` is the
+- [x] **Small ones:** an unquoted `rel=type` on a create makes a data resource, not a container (2677); `Allow` is the
   same for every resource (1261), so a text resource offers the PATCH it answers with 415; *(read)* a recursive
-  `DELETE` announces only the top container (3013).
-- [ ] **Dead code** *(read)*: `SelfIssuedVerifier`, `SelfIssuedCredentials` and `IdentityDocumentHost` are used only
+  `DELETE` announces only the top container (3013). → **Done** 2026-12-23 (D-0159).
+- [x] **Dead code** *(read)*: `SelfIssuedVerifier`, `SelfIssuedCredentials` and `IdentityDocumentHost` are used only
   by `SelfIssuedNegativeMatrixTest`, which therefore tests nothing that runs; `FixtureServers` is empty. Point the
-  matrix at `SubjectTokens`.
+  matrix at `SubjectTokens`. → **Done** 2026-12-23 (D-0159).
 
 ### Starter kits and adapters
 
@@ -312,15 +316,17 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 - [x] **`check_kits.py` cannot see a missing operation:** it looks for a substring, so `read` is found in
   `read_linkset`. With `read`, `update` and `patch` taken out of the JavaScript kit, it reported none of them. →
   **Done** 2026-12-22: each of the 778 declarations, taken out alone, is reported.
-- [ ] **Factoidal's adapter:** access documents with `permission` (D-0130) are answered `invalidArguments`, not
+- [x] **Factoidal's adapter:** access documents with `permission` (D-0130) are answered `invalidArguments`, not
   `unsupported`; a malformed 200 is reported as `http` 200, not `protocol`; a linkset that is not JSON breaks the
-  schema. Its README still says 57 rules passed, and that it writes policies.
-- [ ] **The SAI adapter:** any failure that is not a fetch failure becomes `authentication`; a body that times out
+  schema. Its README still says 57 rules passed, and that it writes policies. → **Done** 2026-12-23 (D-0160): 40 of
+  60 pass, as before the change; the client has to follow the drafts for the rest. `tools/driver/check_adapter.py`.
+- [x] **The SAI adapter:** any failure that is not a fetch failure becomes `authentication`; a body that times out
   becomes `internal`; a service without a `serviceEndpoint` breaks the schema. **CI does not check it**, though
-  `driver-kits.yml` says each adapter is checked.
-- [ ] **Small ones:** JavaScript and Python delete nulls inside documents, not only absent members; Python waits for
+  `driver-kits.yml` says each adapter is checked. → **Done** 2026-12-23 (D-0160), in CI too.
+- [x] **Small ones:** JavaScript and Python delete nulls inside documents, not only absent members; Python waits for
   the client's threads after `shutdown`; five kits report the client's own invalid-argument exceptions as
-  `invalidArguments`; eight kits cannot send `problem`; the Java README does not say to change `mainClass` *(read)*.
+  `invalidArguments`; eight kits cannot send `problem`; the Java README does not say to change `mainClass` *(read)*. →
+  **Done** 2026-12-23 (D-0160), all five: `driver/kit-tests/`.
 
 ### CI, distribution and tools
 
@@ -331,18 +337,20 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
 - [x] **`run-all.sh` and `interop-all.sh` can exit 1, "not conformant", when a target could not be run** *(read)*,
   stop before the later targets, and leave the servers running. Fix: a trap that exits 2 and tears down. → **Done**
   2026-12-22 (D-0157), and the later targets are tested. Tried with a stand-in for `docker`, not with the servers.
-- [ ] **The Action's artifact has a fixed name** *(read)*, so a matrix, or using the Action twice in a workflow, fails
-  on the second upload (`action.yml:153`). Fix: an `artifact-name` input.
+- [x] **The Action's artifact has a fixed name** *(read)*, so a matrix, or using the Action twice in a workflow, fails
+  on the second upload (`action.yml:153`). Fix: an `artifact-name` input. → **Done** 2026-12-23 (D-0161); not tried
+  on GitHub.
 - [x] **`COVERAGE.md`'s client table is one short:** `gen_coverage.py:285` has no column for `untried`, so the MUST
   row says 81 and its columns add up to 80. → **Done** 2026-12-22 (D-0158).
 - [x] **Small ones** *(read)*: no workflow sets `permissions`; `driver-kits.yml` does not run when the root `pom.xml`
   changes; `clause_hash.py --check` runs nowhere (it passes); no enforcer rule keeps Spring out of `harness-core`;
   `run-all.sh` leaves `local.env`, with its database password, readable by others. → **Done** 2026-12-22 (D-0157,
   D-0158), all five.
-- [ ] **Engine, small ones** *(read)*: two runs at once of a target with `ReachableFixtures` want the same port; a
+- [x] **Engine, small ones** *(read)*: two runs at once of a target with `ReachableFixtures` want the same port; a
   registry with an id twice keeps the last silently; a `timeout` that is not a number gives a bare
   `NumberFormatException`; the lint counts a `capture` inside `some`, `every` or `none` as bound, which the engine
-  never binds (no definition has one). An interrupted run no longer waits for its remaining tests (D-0149).
+  never binds (no definition has one). An interrupted run no longer waits for its remaining tests (D-0149). → **Done**
+  2026-12-23 (D-0161), all four: `RunStoreTest`, `TargetRegistryTest`, `HostileResponsesTest`, `MediaTypesTest`.
 - [x] **Ctrl-C leaves a `touchstone run` on its target** *(read)*: the CLI has no shutdown hook, so the run root stays and
   no report is written, as was so for the MCP server. Fix: request the run's `RunStop` and wait, as `RunStore` does.
   → **Done** 2026-12-22 (D-0150; `ExitGuard`): the run ends early, cleans up and writes its reports.

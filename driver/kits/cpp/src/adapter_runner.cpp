@@ -54,11 +54,13 @@ std::string ok(const Json& id, const Json& result) {
     return "{\"id\":" + id.dump(-1, ' ', false, kReplace) + ",\"ok\":true,\"result\":" + result.dump() + "}";
 }
 
-std::string error(const Json& id, const std::string& kind, std::optional<int> status, const std::string& message) {
+std::string error(const Json& id, const std::string& kind, std::optional<int> status, const std::string& message,
+                  const Json& problem = nullptr) {
     OrderedJson e;
     e["kind"] = kind;
     if (status) e["status"] = *status;
     e["message"] = message.empty() ? kind : message;
+    if (problem.is_object()) e["problem"] = problem;
     return "{\"id\":" + id.dump(-1, ' ', false, kReplace) + ",\"ok\":false,\"error\":" + e.dump(-1, ' ', false, kReplace) + "}";
 }
 
@@ -75,7 +77,7 @@ std::string error(const Json& id, const AdapterError& e) {
     } else if (*e.status() < 100 || *e.status() > 599) {
         wrong = std::to_string(*e.status()) + " is not an HTTP status";
     }
-    if (wrong.empty()) return error(id, e.kind(), e.status(), e.what());
+    if (wrong.empty()) return error(id, e.kind(), e.status(), e.what(), e.problem());
     wrong += std::string(": ") + e.what();
     std::cerr << "lwsdriver: " << wrong << std::endl;
     return error(id, "internal", std::nullopt, wrong);
@@ -96,8 +98,6 @@ std::string respond(LwsDriverAdapter& adapter, const std::vector<Operation>& ope
         return ok(id, result);
     } catch (const AdapterError& e) {
         return error(id, e);
-    } catch (const std::invalid_argument& e) {
-        return error(id, "invalidArguments", std::nullopt, e.what());
     } catch (const std::exception& e) {
         // A bug in the adapter or the client: report it, and keep running.
         std::cerr << "lwsdriver: " << op << ": " << typeid(e).name() << ": " << e.what() << std::endl;

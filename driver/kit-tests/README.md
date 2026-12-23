@@ -14,6 +14,10 @@ copy a kit, never one of these.
 | `create` | reports an error of a kind the protocol does not have | `internal` |
 | `update` | reports `http` with status 0, as for a request that got no response | `internal` |
 | `patch` | returns a result that JSON cannot say, such as NaN | `internal`, or the result without it |
+| `list_container` | throws its language's own exception for a bad argument, which is a bug and not the driver's mistake | `internal` |
+| `grant_access` | gets a 403 with problem details | `http`, with `problem` as it was |
+| `get_access_grant` | returns a document that holds nulls | the document as it was |
+| `configure` | leaves a thread or a timer running, where the language has them | `{}`; and after `shutdown` the exit does not wait for it |
 | `delete` | returns nothing, or in Go an error that is a nil pointer | `{}` |
 
 To run one, build the kit with its stub replaced, and check it:

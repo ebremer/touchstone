@@ -965,7 +965,8 @@ adapter. CI checks each kit's stub with the checker, in a container per toolchai
 Touchstone keeps an adapter itself, in `driver/adapters/<client>/`, only for a client whose own
 adapter does not speak the protocol. There are two, both on the JavaScript kit, which they
 import rather than copy: Factoidal's LWS client (D-0109), whose own adapter speaks `lws-driver/1`,
-and SAI-JS's libraries (D-0132), which have none. The same workflow checks Factoidal's.
+and SAI-JS's libraries (D-0132), which have none. The same workflow checks both with the checker, and
+with `tools/driver/check_adapter.py` what they report of a storage that answers badly (D-0160).
 
 ### 14.5 Proving the driver
 

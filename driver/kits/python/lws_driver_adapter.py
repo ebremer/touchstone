@@ -96,12 +96,15 @@ class AdapterError(Exception):
     container is exactly what a drive may be looking for.
     """
 
-    def __init__(self, kind: str, message: str, status: Optional[int] = None) -> None:
+    def __init__(
+        self, kind: str, message: str, status: Optional[int] = None, problem: Optional[JsonObject] = None
+    ) -> None:
         """
         :param kind: http, authentication, protocol, verification, transport, invalidArguments,
             unsupported or internal
         :param message: what happened
         :param status: the HTTP status of the response that caused it; required for http
+        :param problem: the RFC 9457 problem details object the response carried, when it did
         """
         if kind not in KINDS:
             raise ValueError(f"{kind!r} is not an error kind of touchstone-driver/1")
@@ -111,15 +114,18 @@ class AdapterError(Exception):
             raise ValueError(f"{status!r} is not an HTTP status")
         if kind == "http" and status is None:
             raise ValueError("an http error has a status")
+        if problem is not None and not isinstance(problem, dict):
+            raise ValueError("a problem details document is a JSON object")
         super().__init__(message)
         self.kind = kind
         self.message = message
         self.status = status
+        self.problem = problem
 
     @classmethod
-    def http(cls, status: int, message: str) -> AdapterError:
+    def http(cls, status: int, message: str, problem: Optional[JsonObject] = None) -> AdapterError:
         """A response with a status the operation does not succeed with."""
-        return cls("http", message, status)
+        return cls("http", message, status, problem)
 
     @classmethod
     def unsupported(cls, what: str) -> AdapterError:

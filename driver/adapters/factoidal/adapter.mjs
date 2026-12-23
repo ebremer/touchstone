@@ -55,17 +55,24 @@ const KINDS = new Map([
   ["InternalError", "internal"],
 ]);
 
+/** Whether an exception of Node's fetch is no response, or not the whole of one: section 4.2's transport. */
+function noResponse(e) {
+  return e?.name === "TimeoutError" || (e instanceof TypeError && /^(fetch failed|terminated)$/i.test(e.message));
+}
+
 /** The error a run of the client ended with, as the protocol's error. */
 function reported(e) {
   if (!(e instanceof LwsClientError)) {
-    return e;
+    // A response that stops before its end reaches the client as its fetch's own exception.
+    return noResponse(e) ? AdapterError.transport(String(e.cause?.message ?? e.message)) : e;
   }
   const report = e.report ?? {};
   let status = Number.isInteger(report.status) ? report.status : e.detail?.status;
   if (!(Number.isInteger(status) && status >= 100 && status <= 599)) {
     status = undefined;
   }
-  const kind = KINDS.get(report.kind) ?? (status !== undefined ? "http" : "internal");
+  // Of a success, an error the client has no name of the protocol's for is what it could not use in it.
+  const kind = KINDS.get(report.kind) ?? (status === undefined ? "internal" : status < 300 ? "protocol" : "http");
   const message = report.message ?? e.message;
   return new AdapterError(kind, message, status);
 }
@@ -108,17 +115,32 @@ function precondition(args) {
   return members;
 }
 
+/** A create the client reports, which has to say where the new resource is. */
+function created(report) {
+  if (typeof report.location !== "string") {
+    throw new AdapterError("protocol", "the resource was created, and the response has no Location");
+  }
+  return report;
+}
+
 /** A sequence the client followed to its end, cut at `limit` (section 4). */
 function limited(items, limit) {
   const most = limit ?? 1000;
   return { items: items.slice(0, most), truncated: items.length > most };
 }
 
-/** An access document's policies, as the client's members: the client writes the document itself. */
+/**
+ * An access document's policies, as the client's members: the client writes the document itself. It writes
+ * the action, assignee and target of a policy on the policy, as the drafts before 15 December 2026 did, and
+ * has no way to say a permission (D-0130).
+ */
 function accessMembers(doc) {
   const policies = [].concat(doc.access ?? []);
   if (policies.length === 0) {
     throw AdapterError.invalidArguments("an access document has a policy in access");
+  }
+  if (policies.some((policy) => policy?.permission !== undefined)) {
+    throw AdapterError.unsupported("a policy with permissions");
   }
   const members = {
     policies: policies.map((policy) => {
@@ -205,8 +227,10 @@ class FactoidalAdapter extends LwsDriverAdapter {
 
   // ---- core ----
 
-  discoverStorage(args) {
-    return this.#report("discover", args.url);
+  async discoverStorage(args) {
+    const report = await this.#report("discover", args.url);
+    // A service is reported with its endpoint (section 4.1). One without is in the document, which is in raw.
+    return { ...report, services: (report.services ?? []).filter((s) => typeof s?.serviceEndpoint === "string") };
   }
 
   head(args) {
@@ -227,7 +251,7 @@ class FactoidalAdapter extends LwsDriverAdapter {
     return limited((await this.#report("list", args.url)).items, args.limit);
   }
 
-  create(args) {
+  async create(args) {
     const members = {};
     if (args.body != null) {
       const { bytes, contentType } = bodyOf(args.body, args.contentType ?? undefined);
@@ -247,15 +271,15 @@ class FactoidalAdapter extends LwsDriverAdapter {
     if (args.links != null) {
       members.linkObjects = args.links;
     }
-    return this.#report("create", args.container, members);
+    return created(await this.#report("create", args.container, members));
   }
 
-  createContainer(args) {
+  async createContainer(args) {
     const members = { container: true };
     if (args.slug != null) {
       members.slug = args.slug;
     }
-    return this.#report("create", args.parent, members);
+    return created(await this.#report("create", args.parent, members));
   }
 
   update(args) {
@@ -283,8 +307,12 @@ class FactoidalAdapter extends LwsDriverAdapter {
     return {};
   }
 
-  readLinkset(args) {
-    return this.#report("readLinkset", args.url);
+  async readLinkset(args) {
+    const report = await this.#report("readLinkset", args.url);
+    if (!Array.isArray(report.linkset?.linkset)) {
+      throw new AdapterError("protocol", `${report.url ?? args.url} answered no linkset document`);
+    }
+    return report;
   }
 
   updateLinkset(args) {

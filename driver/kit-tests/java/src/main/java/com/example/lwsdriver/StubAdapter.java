@@ -23,6 +23,13 @@ public final class StubAdapter implements LwsDriverAdapter {
 
     @Override
     public JsonNode configure(JsonNode args) {
+        new Thread(() -> {
+            try {
+                Thread.sleep(600_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }).start();
         return null;
     }
 
@@ -64,6 +71,24 @@ public final class StubAdapter implements LwsDriverAdapter {
     @Override
     public JsonNode patch(JsonNode args) {
         return JSON.createObjectNode().putPOJO("client", new Object());
+    }
+
+    @Override
+    public JsonNode listContainer(JsonNode args) {
+        throw new IllegalArgumentException("the client's own check of an argument");
+    }
+
+    @Override
+    public JsonNode grantAccess(JsonNode args) throws AdapterError {
+        throw AdapterError.http(403, "Forbidden",
+                JSON.createObjectNode().put("type", "about:blank").put("title", "Forbidden").putNull("detail"));
+    }
+
+    @Override
+    public JsonNode getAccessGrant(JsonNode args) {
+        ObjectNode document = JSON.createObjectNode().put("id", args.path("url").asText()).putNull("expires");
+        document.putArray("access").addObject().putNull("action");
+        return JSON.createObjectNode().set("document", document);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.ebremer.touchstone.clients;
 
+import java.io.ByteArrayOutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -14,9 +15,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jetty.client.BytesRequestContent;
-import org.eclipse.jetty.client.CompletableResponseListener;
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.client.Request;
+import org.eclipse.jetty.client.Response;
 import org.eclipse.jetty.http.HttpCookieStore;
 import org.eclipse.jetty.http.HttpField;
 import org.eclipse.jetty.http.HttpHeader;
@@ -58,6 +59,8 @@ final class Outbound implements AutoCloseable {
         http.setIdleTimeout(timeout.toMillis());
         http.setMaxConnectionsPerDestination(4);
         http.setMaxRequestsQueuedPerDestination(32);
+        // The client keeps something for every inbox host it has sent to: for a minute after the last delivery, not for good.
+        http.setDestinationIdleTimeout(60_000);
         http.setUserAgentField(new HttpField(HttpHeader.USER_AGENT, "Touchstone client sessions (notifications)"));
         SocketAddressResolver dns = new SocketAddressResolver.Sync();
         // On a thread of the client's: a delivery is sent while the storage answers the request that caused
@@ -121,21 +124,34 @@ final class Outbound implements AutoCloseable {
                 request.headers(h -> h.put(name, value));
             }
         });
-        new CompletableResponseListener(request, maxResponseBytes).send().whenComplete((response, failure) -> {
-            if (response == null) {
-                Throwable cause = failure instanceof java.util.concurrent.CompletionException && failure.getCause() != null
-                        ? failure.getCause() : failure;
-                answer.complete(Answer.none(cause == null ? "no answer" : String.valueOf(cause.getMessage())));
-                return;
+        ByteArrayOutputStream kept = new ByteArrayOutputStream();
+        request.onResponseContent((response, content) -> {
+            if (kept.size() < maxResponseBytes) {
+                byte[] part = new byte[Math.min(content.remaining(), maxResponseBytes - kept.size())];
+                content.slice().get(part);
+                kept.writeBytes(part);
             }
-            Map<String, List<String>> fields = new LinkedHashMap<>();
-            for (HttpField f : response.getHeaders()) {
-                fields.computeIfAbsent(f.getName(), k -> new ArrayList<>()).add(f.getValue());
+            if (kept.size() >= maxResponseBytes && !answer.isDone()) {
+                // The status and this much of the body are the answer. The inbox may go on for ever, so the rest is not read.
+                answer.complete(answered(response, kept));
+                response.abort(new java.io.IOException("the rest of the inbox's answer is not read"));
             }
-            byte[] content = response.getContent();
-            answer.complete(new Answer(response.getStatus(), fields, content == null ? new byte[0] : content, null));
+        }).send(result -> {
+            if (result.isFailed()) {
+                answer.complete(Answer.none(String.valueOf(result.getFailure().getMessage())));
+            } else {
+                answer.complete(answered(result.getResponse(), kept));
+            }
         });
         return answer;
+    }
+
+    private static Answer answered(Response response, ByteArrayOutputStream body) {
+        Map<String, List<String>> fields = new LinkedHashMap<>();
+        for (HttpField f : response.getHeaders()) {
+            fields.computeIfAbsent(f.getName(), k -> new ArrayList<>()).add(f.getValue());
+        }
+        return new Answer(response.getStatus(), fields, body.toByteArray(), null);
     }
 
     /**
