@@ -207,6 +207,13 @@ public final class RunStore implements AutoCloseable {
                     + running.stream().map(run -> run.runId() + " against " + run.targetId()).sorted()
                             .collect(Collectors.joining(", ")) + ". Wait for one, or end one of start_run's with cancel_run");
         }
+        // A run of a target that reaches the harness listens where the target's registration says, so two cannot.
+        if (target.capabilities().contains("ReachableFixtures")) {
+            running.stream().filter(run -> run.targetId().equals(target.id())).findFirst().ifPresent(run -> {
+                throw new IllegalStateException("run " + run.runId() + " against " + target.id() + " is going, and this target takes"
+                        + " one at a time: both would listen at its fixtures.baseUrl. Wait for it, or end one of start_run's with cancel_run");
+            });
+        }
         Running run = new Running(runId, target.id(), new RunStop(), new CountDownLatch(1));
         running.add(run);
         return run;

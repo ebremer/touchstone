@@ -66,7 +66,7 @@ Tests never carry credentials. They name identities from
 | `cidUrl.<name>` | The CID URL of `alice` or `bob`, their agent IRI, which grants name and harness-issued tokens carry as `sub`. Also `TOUCHSTONE_CID_URL_<NAME>`. The names before format 0.15.0, `webid.<name>` and `TOUCHSTONE_WEBID_<NAME>`, still count when these are unset. |
 | `as.signingKey` | The authorization server's private JWK, with `HarnessIssuedTokens`. `as.clientId` sets the `client_id` its tokens carry (default `touchstone`). |
 | `didkey.jwk.<name>` | A P-256 private JWK. For `alice` or `bob`, the engine exchanges a CID-suite credential for that key's did:key subject for their token; for `didkey`, it pins the key the did:key-subject tests use. |
-| `fixtures.baseUrl`, `fixtures.bind` | With `ReachableFixtures`: the URL the server reaches the harness's fixture host at, and where the harness listens if that differs (`host:port`). |
+| `fixtures.baseUrl`, `fixtures.bind` | With `ReachableFixtures`: the URL the server reaches the harness's fixture host at, and where the harness listens if that differs (`host:port`). It listens while a run lasts, so such a target takes one run at a time. |
 | `saml.idpKey`, `saml.idpCertificate` | With `SamlTrust`: the harness identity provider's RSA private JWK, and its PEM certificate if the server trusts it by certificate. |
 | `origins` | Further origins the server spans, such as `https://grants.example`, separated by spaces or commas. The harness sends alice's and bob's tokens, and deletes what it created, only on the origin of the `baseUrl` or `storage`, on that of the storage root the description names, and on these. |
 | `timeout` | Seconds before a request is abandoned, counted to the last byte of its response. Default `30`. |
