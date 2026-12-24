@@ -696,6 +696,7 @@ entries:
           statusCode: 200
           bodyMatches: "^alice's content$"
       - label: and her container holds only her resource
+        pages: 20
         request:
           method: GET
           url: "${test.container}"

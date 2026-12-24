@@ -119,7 +119,9 @@ public final class RefAuthorizationServer implements AutoCloseable {
         /** The metadata has no grant_types_supported, which is OPTIONAL (RFC 8414 section 2). */
         METADATA_WITHOUT_GRANT_TYPES,
         /** A client has to authenticate, as {@link #CLIENT_ID}, or its token exchange is refused with invalid_client: RFC 8693 section 2.1 leaves "the supported methods of client authentication and whether or not to allow unauthenticated or unidentified clients" to the server. */
-        CLIENTS_AUTHENTICATE
+        CLIENTS_AUTHENTICATE,
+        /** No JWT is taken as a subject token, and the metadata says so, though it lists did:key: no draft ties the DID methods a server knows to a kind of credential (LWS OAuth Profile section 5.2.4). */
+        NO_JWT_CREDENTIALS
     }
 
     /** The client {@link Choice#CLIENTS_AUTHENTICATE} knows, and its secret; both have characters that HTTP Basic needs encoded first (RFC 6749 section 2.3.1). */
@@ -448,8 +450,11 @@ public final class RefAuthorizationServer implements AutoCloseable {
                 m.putArray("subject_token_types_supported").add("jwt").add("id_token").add("saml2");
             } else if (!defects.contains(Defect.METADATA_WITHOUT_TOKEN_TYPES)
                     && !choices.contains(Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED)) {
-                m.putArray("subject_token_types_supported")
-                        .add(SubjectTokens.JWT).add(SubjectTokens.ID_TOKEN).add(SubjectTokens.SAML2);
+                ArrayNode types = m.putArray("subject_token_types_supported");
+                if (!choices.contains(Choice.NO_JWT_CREDENTIALS)) {
+                    types.add(SubjectTokens.JWT);
+                }
+                types.add(SubjectTokens.ID_TOKEN).add(SubjectTokens.SAML2);
             }
             if (defects.contains(Defect.METADATA_IDENTIFIER_TYPES_WITHOUT_HTTPS)) {
                 m.putArray("subject_identifier_types_supported").add("https:").add("did:key");

@@ -135,6 +135,9 @@ final class SubjectTokens {
                 && !(type.equals(JWT) && String.valueOf(claims(parse(token)).getSubject()).startsWith("did:key:"))) {
             throw new Invalid("this server takes did:key subjects only");
         }
+        if (chose.test(RefAuthorizationServer.Choice.NO_JWT_CREDENTIALS) && type.equals(JWT)) {
+            throw new Invalid("this server takes ID Tokens and SAML assertions only");
+        }
         Subject subject = byType(token, type, audience);
         if (chose.test(RefAuthorizationServer.Choice.ONLY_HTTPS_SUBJECTS) && subject.subject().startsWith("http:")) {
             throw new Invalid("this server takes subjects with https URIs, and DIDs");

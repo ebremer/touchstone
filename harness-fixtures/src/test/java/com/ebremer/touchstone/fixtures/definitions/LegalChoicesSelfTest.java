@@ -113,6 +113,7 @@ class LegalChoicesSelfTest {
     private static final String GRANTS = "access/manifest#";
     private static final String ODRL = "access/odrl/manifest#";
     private static final String INDEX = "index/manifest#";
+    private static final String PAGINATION = "core/pagination#";
     private static final String CID = "auth/cid/manifest#";
     private static final String OIDC = "auth/oidc/manifest#";
     private static final String SAML = "auth/saml/manifest#";
@@ -368,6 +369,54 @@ class LegalChoicesSelfTest {
                     misses(CONDITIONAL + "conditional-delete-stale-if-match-412"),
                     misses(CONDITIONAL + "conditional-delete-container-if-match-412"),
                     misses(CONDITIONAL + "conditional-patch-stale-if-match-412")),
+            storage(Choice.ONE_ENTRY_A_PAGE, passes(CONTAINERS + "container-lws-profile-ld-json"),
+                    passes(CONTAINERS + "delete-container-recursive-needs-every-member"),
+                    passes(CONTAINERS + "container-listing-filtered-metadata"),
+                    passes(PAGINATION + "pagination-next-page"), passes(INDEX + "type-search-next-page"),
+                    passes(INDEX + "type-search-authorization-filtered"), passes(INDEX + "type-search-relation-cnf"),
+                    passes(INDEX + "type-search-relation-from-link-header"),
+                    passes(INDEX + "type-search-extension-format-filtered")),
+            storage(Choice.PAGES_OVERLAP, passes(CONTAINERS + "container-lws-profile-ld-json"),
+                    passes(CONTAINERS + "delete-container-recursive-needs-every-member"),
+                    passes(PAGINATION + "pagination-next-page"), passes(INDEX + "type-search-next-page")),
+            storage(Choice.AN_EMPTY_PAGE_LAST, passes(CONTAINERS + "container-lws-profile-ld-json"),
+                    passes(PAGINATION + "pagination-next-page"), passes(PAGINATION + "pagination-last-page"),
+                    passes(PAGINATION + "pagination-single-page"),
+                    passes(INDEX + "type-search-next-page")),
+            storage(Choice.RANGES_WITHOUT_A_LENGTH, passes(DATA + "data-resource-range-request")),
+            storage(Choice.ANOTHER_CONTEXT_FIRST, passes(LINKSETS + "getLinkset"),
+                    passes(LINKSETS + "linkset-anchors-explicit"), passes(LINKSETS + "linkset-server-links"),
+                    passes(LINKSETS + "linkset-from-create-links"),
+                    doesNotApply(LINKSETS + "linkset-unconditional-patch"),
+                    doesNotApply(LINKSETS + "linkset-up-not-redirected"),
+                    doesNotApply(LINKSETS + "linkset-patch-json-patch"),
+                    doesNotApply(LINKSETS + "linkset-replaced-by-combined-update"),
+                    doesNotApply(LINKSETS + "linkset-unchanged-by-content-update"),
+                    doesNotApply(LINKSETS + "linkset-unchanged-by-content-patch"),
+                    doesNotApply(LINKSETS + "linkset-read-only-links-refused"),
+                    doesNotApply(LINKSETS + "read-links-from-linkset"), doesNotApply(MOVING + "move-data-resource"),
+                    doesNotApply(INDEX + "type-search-relation-filter"),
+                    doesNotApply(INDEX + "type-search-relation-cnf"),
+                    doesNotApply(INDEX + "type-search-relation-from-link-header")),
+            storage(Choice.ROOT_METADATA_PRIVATE, doesNotApply(LINKSETS + "linkset-root-without-up")),
+            storage(Choice.METADATA_OF_NOTHING_FORBIDDEN, passes(LINKSETS + "linkset-removed-with-resource"),
+                    passes(LINKSETS + "description-removed-with-resource"),
+                    passes(CONTAINERS + "delete-container-recursive-deep")),
+            storage(Choice.OWN_INBOX_REFUSED, doesNotApply(NOTIFICATIONS + "subscription-create"),
+                    passes(NOTIFICATIONS + "notification-delivered-create")),
+            storage(Choice.CONDITIONS_REQUIRED, passes(DATA + "patch-json-patch-baseline"),
+                    passes(DATA + "patch-json-patch-atomic"), passes(DATA + "deleteDataResource"),
+                    passes(LINKSETS + "linkset-unconditional-patch"), passes(LINKSETS + "linkset-up-not-redirected"),
+                    passes(LINKSETS + "linkset-patch-stays-linkset"), passes(ODRL + "access-grant-authenticated-agent"),
+                    passes(INDEX + "type-search-reflects-delete")),
+            storage(Choice.ONLY_READERS_SEARCH, passes(INDEX + "type-search-content-types-identical"),
+                    passes(INDEX + "type-search-revoked-not-shown"),
+                    passes(INDEX + "type-index-omits-unreadable-type")),
+            as(RefAuthorizationServer.Choice.NO_JWT_CREDENTIALS, doesNotApply(AS + "authz-token-exchange-valid"),
+                    doesNotApply(AS + "authz-token-exchange-missing-resource"),
+                    doesNotApply(AS + "authz-issued-token-accepted-by-storage"),
+                    doesNotApply(CID + "authn-cid-didkey-valid-credential"),
+                    doesNotApply(CID + "authn-cid-valid-credential"), passes(OIDC + "authn-oidc-valid-id-token")),
             as(RefAuthorizationServer.Choice.METADATA_WITHOUT_GRANT_TYPES,
                     passes(AS + "authz-server-metadata-well-known"), passes(AS + "authz-token-exchange-valid")),
             as(RefAuthorizationServer.Choice.CLIENTS_AUTHENTICATE, doesNotApply(AS + "authz-token-exchange-valid"),
@@ -463,9 +512,11 @@ class LegalChoicesSelfTest {
         // These leave the others nothing to do, or say the opposite of one of them.
         choices.removeAll(EnumSet.of(Choice.GRANTS_REFUSED, Choice.GRANTS_NOT_DELETABLE, Choice.ACCESS_PROFILE_OF_ITS_OWN,
                 Choice.TYPE_INDEX_LAGS, Choice.DELIVERIES_TAKE_A_WHILE, Choice.GRANTS_TAKE_A_WHILE, Choice.ONLY_THE_OWNER_SUBSCRIBES, Choice.SIGNS_WITH_A_BLS_MULTIKEY,
-                Choice.ONLY_CONTAINERS_MOVE, Choice.MOVES_ANNOUNCED_AS_DELETE_AND_CREATE));
+                Choice.ONLY_CONTAINERS_MOVE, Choice.MOVES_ANNOUNCED_AS_DELETE_AND_CREATE, Choice.ANOTHER_CONTEXT_FIRST,
+                Choice.OWN_INBOX_REFUSED, Choice.CONDITIONS_REQUIRED));
         Set<RefAuthorizationServer.Choice> servers = EnumSet.complementOf(EnumSet.of(
-                RefAuthorizationServer.Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED, RefAuthorizationServer.Choice.ONLY_HTTPS_SUBJECTS));
+                RefAuthorizationServer.Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED, RefAuthorizationServer.Choice.ONLY_HTTPS_SUBJECTS,
+                RefAuthorizationServer.Choice.NO_JWT_CREDENTIALS));
         RunResult run = run(s -> {
             choices.forEach(s.storage()::choose);
             servers.forEach(s.authorizationServer()::choose);

@@ -31,6 +31,7 @@ import com.ebremer.touchstone.core.results.TestResult;
 import com.ebremer.touchstone.fixtures.ReferenceScenario;
 import com.ebremer.touchstone.fixtures.ReferenceScenario.Kind;
 import com.ebremer.touchstone.fixtures.as.RefAuthorizationServer;
+import com.ebremer.touchstone.fixtures.lws.Choice;
 import com.ebremer.touchstone.fixtures.lws.Defect;
 import com.ebremer.touchstone.fixtures.lws.RefLwsServer;
 import org.junit.jupiter.api.BeforeAll;
@@ -62,7 +63,9 @@ class BrokenTwinsSelfTest {
         /** A storage that pages listings at eight members, and links the one page of a short listing. */
         ONE_PAGE,
         /** A storage that sends a subscription's notifications in batches. */
-        BATCHING;
+        BATCHING,
+        /** A storage that refuses with 428 to change anything without a condition. */
+        CONDITIONAL_ONLY;
 
         void apply(RefLwsServer storage) {
             switch (this) {
@@ -71,6 +74,7 @@ class BrokenTwinsSelfTest {
                 case RENAMING -> storage.moveCapability(true, false);
                 case ONE_PAGE -> storage.paging(8, true);
                 case BATCHING -> storage.batchNotifications(true);
+                case CONDITIONAL_ONLY -> storage.choose(Choice.CONDITIONS_REQUIRED);
                 default -> {
                 }
             }
@@ -188,6 +192,9 @@ class BrokenTwinsSelfTest {
             storage(Defect.PUT_IGNORED, DATA + "updateDataResource"),
             storage(Defect.JSON_PATCH_REFUSED, DATA + "patch-json-patch-baseline"),
             storage(Defect.PATCH_NOT_ATOMIC, DATA + "patch-json-patch-atomic"),
+            in(Deployment.CONDITIONAL_ONLY, Defect.PATCH_NOT_ATOMIC, DATA + "patch-json-patch-atomic"),
+            in(Deployment.CONDITIONAL_ONLY, Defect.LINKSET_PATCH_UNCHECKED, LINKSETS + "linkset-patch-stays-linkset"),
+            in(Deployment.CONDITIONAL_ONLY, Defect.UP_LINK_FORGEABLE, LINKSETS + "linkset-up-not-redirected"),
             storage(Defect.METHOD_NOT_ALLOWED_WITHOUT_ALLOW, DATA + "post-to-non-container-405"),
             storage(Defect.ERRORS_WITHOUT_PROBLEM_DETAILS, DATA + "error-problem-details", DATA + "error-problem-details-405",
                     DATA + "error-problem-details-409", DATA + "error-problem-details-412",

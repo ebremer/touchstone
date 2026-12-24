@@ -1473,6 +1473,14 @@ public final class RefLwsServer implements AutoCloseable {
                 }
             }
 
+            if (chose(Choice.ROOT_METADATA_PRIVATE) && (linkset || described) && resource.equals(STORAGE_PATH)) {
+                status(request, response, callback, 403);
+                return true;
+            }
+            if (chose(Choice.CONDITIONS_REQUIRED) && !described && unconditional(request, method, store.get(resource), linkset)) {
+                status(request, response, callback, 428);
+                return true;
+            }
             if (linkset) {
                 linksetResource(request, response, callback, resourcePath, method, subject, client);
                 return true;
@@ -1491,6 +1499,14 @@ public final class RefLwsServer implements AutoCloseable {
                 default -> methodNotAllowed(request, response, callback, "GET, HEAD, POST, PUT, PATCH, DELETE");
             }
             return true;
+        }
+
+        /** Whether a request would change what is there, and does not say which state of it. */
+        private static boolean unconditional(Request request, String method, Node node, boolean linkset) {
+            boolean changes = method.equals("PATCH") || method.equals("PUT") || method.equals("DELETE") && !linkset;
+            return changes && node != null && (linkset || !node.container || method.equals("DELETE"))
+                    && java.util.stream.Stream.of("If-Match", "If-None-Match", "If-Unmodified-Since")
+                            .noneMatch(request.getHeaders()::contains);
         }
 
         private static void role(Request request, String role) {
@@ -1736,6 +1752,28 @@ public final class RefLwsServer implements AutoCloseable {
             return "<" + absolute(request, STORAGE_PATH) + ">; rel=\"" + LWS_NS + "storage\"";
         }
 
+        // ---- pages ----
+
+        /** How many entries a page has that no page before it had. */
+        private int entriesAPage(int size) {
+            return chose(Choice.ONE_ENTRY_A_PAGE) || chose(Choice.PAGES_OVERLAP) ? 1
+                    : chose(Choice.AN_EMPTY_PAGE_LAST) ? 5 : size;
+        }
+
+        /** How many pages {@code total} entries take, at {@code size} a page unless a choice says otherwise. */
+        private int pages(int total, int size) {
+            int each = entriesAPage(size);
+            return Math.max(1, (total + each - 1) / each) + (chose(Choice.AN_EMPTY_PAGE_LAST) && total > 0 ? 1 : 0);
+        }
+
+        /** Whether the entry at {@code index}, from 0, is on {@code page}, from 1. */
+        private boolean onPage(int index, int page, int size) {
+            int each = entriesAPage(size);
+            int from = (page - 1) * each;
+            return index >= from && index < from + each
+                    || chose(Choice.PAGES_OVERLAP) && !chose(Choice.AN_EMPTY_PAGE_LAST) && page > 1 && index == from - 1;
+        }
+
         // ---- read ----
 
         /** @param explicitPage the page an opaque page URL named, or 0 to take it from the query */
@@ -1761,8 +1799,7 @@ public final class RefLwsServer implements AutoCloseable {
             }
             // A linkset is served once its resource has been read (Defect#LINKSET_CREATED_LAZILY).
             node.linksetReady = true;
-            int size = pageSize;
-            int pages = node.container ? Math.max(1, (node.children.size() + size - 1) / size) : 1;
+            int pages = node.container ? pages(node.children.size(), pageSize) : 1;
             int page = !node.container ? 1 : explicitPage > 0 ? explicitPage : requestedPage(request);
             if (page < 1 || page > pages) {
                 status(request, response, callback, 404);
@@ -1886,7 +1923,8 @@ public final class RefLwsServer implements AutoCloseable {
                     response.getHeaders().put(HttpHeader.CONTENT_TYPE, contentType);
                     entityTag(response, etag);
                     response.getHeaders().put(HttpHeader.LAST_MODIFIED, httpDate(lastModified));
-                    response.getHeaders().put("Content-Range", "bytes " + from + "-" + to + "/" + body.length);
+                    response.getHeaders().put("Content-Range", "bytes " + from + "-" + to + "/"
+                            + (chose(Choice.RANGES_WITHOUT_A_LENGTH) ? "*" : String.valueOf(body.length)));
                     addResourceLinks(request, response, path, node);
                     advertise(response, path, node);
                     send(response, callback, slice, withBody);
@@ -2320,7 +2358,7 @@ public final class RefLwsServer implements AutoCloseable {
                     send(response, callback, mapper.writeValueAsBytes(ghost), method.equals("GET"));
                     return;
                 }
-                status(request, response, callback, 404);
+                status(request, response, callback, chose(Choice.METADATA_OF_NOTHING_FORBIDDEN) ? 403 : 404);
                 return;
             }
             if (!node.linksetReady) {
@@ -2570,7 +2608,8 @@ public final class RefLwsServer implements AutoCloseable {
             }
             ObjectNode own = ownContext(doc, uri);
             if (own == null) {
-                own = ((ArrayNode) doc.get("linkset")).insertObject(0);
+                ArrayNode contexts = (ArrayNode) doc.get("linkset");
+                own = contexts.insertObject(chose(Choice.ANOTHER_CONTEXT_FIRST) ? contexts.size() : 0);
                 own.put("anchor", uri);
             }
             // The read-only links, exactly one of each, anchored at the resource (section 8.1.1).
@@ -2672,7 +2711,7 @@ public final class RefLwsServer implements AutoCloseable {
                     send(response, callback, new byte[0], method.equals("GET"));
                     return;
                 }
-                status(request, response, callback, 404);
+                status(request, response, callback, node == null && chose(Choice.METADATA_OF_NOTHING_FORBIDDEN) ? 403 : 404);
                 return;
             }
             response.getHeaders().put(HttpHeader.ALLOW, "GET, HEAD, PUT");
@@ -3026,7 +3065,14 @@ public final class RefLwsServer implements AutoCloseable {
                 child.declaredTypes = declaredTypes(uri, child.linkTypes, child.contentType, child.bytes);
             }
             child.declaredLinks = declaredLinks(request, uri);
-            child.linkset(broken(Defect.CREATE_LINKS_NOT_KEPT) ? null : sentLinkset(request, uri, isContainer));
+            ObjectNode sent = broken(Defect.CREATE_LINKS_NOT_KEPT) ? null : sentLinkset(request, uri, isContainer);
+            if (chose(Choice.ANOTHER_CONTEXT_FIRST)) {
+                ObjectNode links = sent == null ? mapper.createObjectNode() : sent;
+                links.withArray("linkset").insertObject(0).put("anchor", absolute(request, descriptionOf(childPath)))
+                        .putArray("describes").addObject().put("href", uri);
+                sent = links;
+            }
+            child.linkset(sent);
             if (tooManyLinks(request, response, callback, uri, child.linkTypes, child.linkset)) {
                 return;
             }
@@ -3507,13 +3553,12 @@ public final class RefLwsServer implements AutoCloseable {
             children.sort(java.util.Comparator.comparing((String c) -> c.equals(DECOY) ? 0 : c.equals(DECOY_METADATA) ? 1
                             : c.equals(DECOY_ORIGIN) ? 2 : 3)
                     .thenComparing(java.util.Comparator.naturalOrder()));
-            int size = pageSize;
             int shown = broken(Defect.PAGES_REPEAT_THE_FIRST) ? 1 : page;
             int total = 0;
             List<String> onPage = new ArrayList<>();
             for (String childPath : children) {
                 if (store.containsKey(childPath) || broken(Defect.DELETED_STILL_LISTED)) {
-                    if (total >= (shown - 1) * size && total < shown * size) {
+                    if (onPage(total, shown, pageSize)) {
                         onPage.add(childPath);
                     }
                     total++;
@@ -4382,6 +4427,10 @@ public final class RefLwsServer implements AutoCloseable {
                     methodNotAllowed(request, response, callback, allow);
                     return;
                 }
+                if (chose(Choice.ONLY_READERS_SEARCH) && readable(request, false, false).isEmpty()) {
+                    status(request, response, callback, 403);
+                    return;
+                }
                 List<List<String>> typeGroups = List.of();
                 java.util.Map<String, List<List<String>>> relationGroups = new java.util.LinkedHashMap<>();
                 byte[] filterBytes = null;
@@ -4610,7 +4659,7 @@ public final class RefLwsServer implements AutoCloseable {
                 if (search) {
                     // PAGE_SIZE results a page, so the paging definition spans pages here.
                     int page = pageLink && !broken(Defect.SEARCH_PAGES_REPEAT) ? requestedPage(request) : 1;
-                    int pages = Math.max(1, (items.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+                    int pages = pages(items.size(), PAGE_SIZE);
                     if (page < 1 || page > pages) {
                         if (!broken(Defect.UNKNOWN_PAGE_LINKS_ANSWERED)) {
                             status(request, response, callback,
@@ -4634,8 +4683,10 @@ public final class RefLwsServer implements AutoCloseable {
                         response.getHeaders().add("Link", "<" + base + (page + 1) + ">; rel=\"next\"");
                     }
                     ArrayNode slice = mapper.createArrayNode();
-                    for (int i = (page - 1) * PAGE_SIZE; i < Math.min(items.size(), page * PAGE_SIZE); i++) {
-                        slice.add(items.get(i));
+                    for (int i = 0; i < items.size(); i++) {
+                        if (onPage(i, page, PAGE_SIZE)) {
+                            slice.add(items.get(i));
+                        }
                     }
                     shown = slice;
                 }
@@ -5189,6 +5240,10 @@ public final class RefLwsServer implements AutoCloseable {
             }
             if (chose(Choice.SUBSCRIPTIONS_OF_A_DAY_AT_MOST) && body.has("expires")
                     && !Instant.parse(body.path("expires").asText()).isBefore(Instant.now().plus(java.time.Duration.ofDays(1)))) {
+                status(request, response, callback, 400);
+                return;
+            }
+            if (chose(Choice.OWN_INBOX_REFUSED) && body.path("inbox").asText().startsWith(absolute(request, "/"))) {
                 status(request, response, callback, 400);
                 return;
             }

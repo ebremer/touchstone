@@ -163,6 +163,7 @@ entries:
           method: PUT
           url: "${created}"
           contentType: text/plain
+          ifMatch: current
           body: bob was here
         response:
           statusCode: "4xx"
