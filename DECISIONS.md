@@ -7819,3 +7819,12 @@ that is always gone, and the age of a token. The schema has five more negative c
 4. **240 seconds** is what is left of the engine's tokens. A storage whose clock is ahead by more than that refuses them, where it could have been 300.
 5. **`Vary: *`** counts as a mark against reuse too, since no cache can reuse such a response without asking the server.
 6. **An hour** for a subscription's expiry is no rule of the draft either. A server whose longest is shorter still fails.
+
+### D-0176 — what a comment quotes is looked for in the document it is from (proposed)
+2026-12-24. The readings of D-0172 and D-0174 found quotations that the drafts no longer have (`TODO.md` 120). Of the 278 quotations of four words or more in the definitions, ten were not in their document. What the tests ask
+does not change: each comment now quotes the sentence that says it today. One comment also said that no operation moves a resource, which has not been so since core had section 9.5.
+
+`tools/definitions/quotations.py` keeps every quotation, and the document it was found in, in `quotations.json`. `check.py` compares the two offline, as its twelfth check, so that a quotation nobody has looked up fails it. `--refresh`
+looks for all of them in the published documents (an editor's draft as W3C renders it, D-0066), and the weekly `Spec drift` job runs that. The clauses of the catalog were checked already, but a comment may quote any other sentence.
+
+Case, punctuation and references do not count, and shorter quotations are not looked at. Three that quote an earlier draft on purpose are listed in the script.

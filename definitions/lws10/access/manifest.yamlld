@@ -10,7 +10,7 @@ label: "LWS Access Requests and Grants"
 comment: >-
   The access services are optional: a storage MAY advertise AccessRequestService and
   AccessGrantService endpoints. Where it does, a storage controller POSTs an AccessGrant
-  and the server "adjusts any underlying access policy". When the storage advertises no
+  and it is the server's to "adjust any underlying access policy". When the storage advertises no
   such service, ${service.*} is unresolvable and the test is inapplicable. The grants these
   tests make carry policies in the LWS ODRL Access Profile, the one access profile the
   drafts define; the tests of the policies themselves are in odrl/manifest.yamlld.
@@ -25,7 +25,7 @@ entries:
     label: The access grant endpoint is an LWS container
     comment: >-
       "The access request and access grant endpoints are LWS containers and MUST conform
-      to the rules defined in this specification."
+      to the rules defined in [LWS10-CORE]."
     status: Proposed
     level: MUST
     source:
@@ -334,8 +334,8 @@ entries:
     comment: >-
       "When an inbox property is present on an access request or access grant, the server
       SHOULD deliver notifications to that endpoint." alice grants bob read and names this
-      test's inbox; a Notification must arrive there, conforming to the notification data
-      model ("Notification serialization MUST conform").
+      test's inbox; a Notification must arrive there, and "The serialization of notifications
+      MUST conform to the requirements of the LWS notification data model."
     status: Proposed
     level: SHOULD
     source:

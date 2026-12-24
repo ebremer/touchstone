@@ -1018,10 +1018,10 @@ entries:
       delete-container-recursive checks one level. Here the tree is two containers deep
       with a data resource at the bottom. After a 204 to DELETE with Depth: infinity,
       everything is gone: the inner container, the data resource, and the data resource's
-      linkset (deleting a resource "MUST result in the automatic removal of its associated
-      linkset"). The test container no longer lists the deleted container (containment is
-      updated atomically). A server without recursive deletion (a MAY) makes the test
-      inapplicable.
+      linkset, which "is created at the same time as the primary resource itself, and is only
+      deleted when the primary resource is deleted". The test container no longer lists the
+      deleted container (containment is updated atomically). A server without recursive
+      deletion (a MAY) makes the test inapplicable.
     status: Proposed
     level: MAY
     source:
@@ -1203,12 +1203,12 @@ entries:
     name: containment-hierarchy-consistent
     label: Down a nested chain, each resource's up link names its container and each container lists it
     comment: >-
-      Containment integrity, and "every non-root resource MUST be reachable from the storage
-      root through the containment hierarchy". A data resource two containers deep is
-      followed upward to the test container: at every level the child's rel="up" names the
+      Containment integrity, and "Every non-root container and data resource MUST be
+      reachable from the storage root through the containment hierarchy." A data resource two
+      containers deep is followed upward to the test container: at every level the child's rel="up" names the
       container it was created in, and that container's listing contains the child, so no
-      resource on the chain is an orphan. (No cycle can be attempted: the draft defines no
-      operation that moves a resource, D-0060.)
+      resource on the chain is an orphan. That a move makes no cycle is
+      move-container-into-itself-refused's to check.
     status: Proposed
     level: MUST
     source:

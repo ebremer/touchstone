@@ -254,8 +254,9 @@ entries:
     name: linkset-removed-with-resource
     label: Deleting a resource removes its linkset
     comment: >-
-      "Deleting a resource MUST result in the automatic removal of its associated linkset
-      resource metadata." A linkset outliving its resource would describe nothing.
+      The linkset resource "is only deleted when the primary resource is deleted", and with it: on a
+      DELETE "the server deletes the resource, its metadata, and removes it from the parent
+      container". A linkset outliving its resource would describe nothing.
     status: Proposed
     level: MUST
     source:
@@ -307,9 +308,9 @@ entries:
     name: linkset-ready-at-create
     label: The linkset a create names exists as soon as the resource does
     comment: >-
-      "Updates to the linkset MUST be atomic with associated resource operations", and
-      creation "MUST be atomic" with its metadata. The rel="linkset" on the 201 is
-      followed at once, before anything else touches the resource, and must already be a
+      The linkset resource "is created at the same time as the primary resource itself", and "All
+      metadata creation and linking MUST be atomic with the resource creation". The
+      rel="linkset" on the 201 is followed at once, before anything else touches the resource, and must already be a
       linkset document. linkset-removed-with-resource checks the other end of the
       lifecycle.
     status: Proposed

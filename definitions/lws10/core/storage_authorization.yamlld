@@ -422,7 +422,7 @@ entries:
     label: A valid token without read permission is refused, not challenged
     comment: >-
       "If the token is otherwise valid but an authorization policy does not allow the
-      requested operation, the storage server MUST reject the request." The expected
+      requested operation, the resource server MUST reject the request." The expected
       status is 403, which the status table gives Not Permitted; 404 is accepted because
       "a server that does not want to reveal whether a resource exists to a client that is
       not permitted to access it MAY respond with 404 Not Found instead of 403 Forbidden".

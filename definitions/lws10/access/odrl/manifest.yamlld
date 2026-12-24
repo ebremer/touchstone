@@ -785,7 +785,8 @@ entries:
     name: access-grant-constraint-client
     label: A client constraint withholds a grant from every other client application
     comment: >-
-      client represents "the client identifier for an HTTP request". A grant to bob
+      client represents "the client application used for exercising the action, identified by the
+      client identifier carried in the agent's authentication credential". A grant to bob
       limited to a client identifier his client does not have must not let him read. An
       unconstrained grant on another resource must: that shows the refusal came from the
       constraint, not from bob, and, since it was made later, that the first grant has had its

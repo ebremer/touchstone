@@ -31,6 +31,7 @@ python check.py --write              # the same, but regenerate the generated fi
 | 9 | `../driver/check_schema.js` | The driver protocol's schema compiles in strict mode, accepts the protocol's example lines and rejects the broken ones. |
 | 10 | `../driver/check_kits.py` | Every starter kit in `driver/kits/` has a README and declares every operation of the protocol, in its runner and in its interface. |
 | 11 | `../extractor/clause_hash.py --check` | Every clause in `catalog/` has the hash that was recorded for it. |
+| 12 | `quotations.py` | Every quotation in a definition's comments is in `quotations.json`, so it was found in the document it is from. |
 
 The lint covers what the schema cannot:
 - unique names, and bound variables;
@@ -72,6 +73,14 @@ The lint checks each `source` anchor against the section and heading ids of the 
 snapshot it cites, recorded in `anchors.json`. Snapshots never change, so the file only
 needs refreshing when a definition starts citing a new one. Run `python fetch_anchors.py`,
 which fetches every cited snapshot from w3.org, and commit the result.
+
+## `quotations.json`
+
+A comment quotes the sentences its test rests on. `quotations.json` has each quotation of four words or more, under the
+document it was found in: a draft, or an RFC. A new quotation, or a changed one, fails `check.py` until you run `python
+quotations.py --refresh`, which looks for all of them in the published documents and names those it does not find. It needs the
+network and takes about 20 seconds. Commit the result. Run it when a draft has a new version too; the weekly `Spec drift` job
+does. What an earlier draft said, quoted because it no longer does, is in the script's list `DROPPED`.
 
 ## Versions
 

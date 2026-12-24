@@ -29,6 +29,7 @@ STEPS = [
     ("driver starter kits name every operation and argument", [sys.executable, "../driver/check_kits.py"]),
     ("catalog clauses match their hashes",
      [sys.executable, "../extractor/clause_hash.py", "--check", *CATALOGS]),
+    ("quotations are those the documents were seen to have", [sys.executable, "quotations.py"]),
 ]
 
 failed, ran = [], 0
