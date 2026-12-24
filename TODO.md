@@ -33,9 +33,9 @@ Small, for servers that are allowed but unlikely:
 ## 2026-12-24 — the other 91 MUST tests against the drafts, at `1ee1da9`
 
 `access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), read as those of `core/` were. The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. The findings that
-needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175, proposed). Entries 119 and 120 above have what is small here too.
+needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175). Entries 119 and 120 above have what is small here too.
 
-- [ ] **Erich: review** D-0174's five points, and D-0175's six with format 0.27.0, which has the nine findings that needed a change of the format.
+- [ ] **Erich: review** D-0174's five points.
 - [ ] **WG issues (139),** which the tests answer in the meantime: no draft names an algorithm that an authorization server has to accept, and every positive test uses ES256 with P-256; whether an issuer may serve registered
   agents only (open question 9; the CID subjects are new in every run); a bare fragment as `kid`, which is the drafts' example, while CID 3.3 wants a URL (open question 6); and whether the access token's `sub` may be another URI
   of the agent's (119).

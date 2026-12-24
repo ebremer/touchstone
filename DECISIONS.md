@@ -7785,8 +7785,8 @@ No target server has been tried with the changed tests yet.
 4. **`access-inbox-uri` has no server test any more,** only a client rule. No draft says what a server does with an inbox that is no URI.
 5. **A type index that never lists a declared type** fails the new SHOULD and no MUST, since the draft allows a lag and gives it no bound.
 
-### D-0175 — format 0.27.0: nine more things a server may do, which the format did not let it (proposed)
-2026-12-24. The findings of `TODO.md` 123, 132 to 136, 138, 141 and 143, from the readings of D-0172 and D-0174, which needed a change of the format. Each failed a server that obeys the drafts, or left it
+### D-0175 — format 0.27.0: nine more things a server may do, which the format did not let it (format approved, tests proposed)
+2026-12-24. The findings of `TODO.md` 123, 132 to 136, 138, 141 and 143, from the readings of D-0172 and D-0174, which needed a change of the format. Erich approved it as drafted the same day. Each failed a server that obeys the drafts, or left it
 untested. The definitions stay 285, and no requirement gains or loses a test.
 
 **New in the format**
@@ -7810,7 +7810,7 @@ untested. The definitions stay 285, and no requirement gains or loses a test.
 With the definitions and the engine of 0.26.0, `LegalChoicesSelfTest` failed on every one of these ten. `HttpSignaturesTest`, `PagedStepsTest`, `RealmsTest` and `EnginePartsTest` have what no deployment shows: the kinds of key, a result
 that is always gone, and the age of a token. The schema has five more negative controls. No target server has been tried with the format yet.
 
-**What Erich is asked,** besides the format itself:
+**What Erich was asked,** and approved as drafted:
 1. **Unknown is not wrong.** A storage that signs with an algorithm the engine does not know gets *cantTell* on `webhook-signature-verifies`, so a run with it is no evidence that the storage signs rightly.
 2. **A refused `http` subject** makes the positive tests inapplicable, whatever the server refused it for: the harness cannot tell, so a real fault shows only with a fixture host at `https`.
    An example is the server that keeps the JWKS of the harness's OpenID Provider (D-0166): it *failed* `authn-oidc-valid-id-token` in a second run, which is now *inapplicable*. On a

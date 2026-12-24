@@ -1,7 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.27.0 (2026-12-24, DECISIONS.md D-0175), proposed, awaiting review;
-0.26.0 (D-0173), the same day, was approved by Erich;
+**Status: format version 0.27.0 (2026-12-24, DECISIONS.md D-0175), approved by Erich;
+0.26.0 (D-0173), the same day, was too;
 0.25.0 (2026-12-23, D-0169) was too;
 0.24.0 (D-0166), the same day, awaits review; 0.23.0 (D-0163), the same day, was approved by Erich;
 0.22.0 (D-0133), 0.21.0 (D-0130) and 0.20.0 (D-0128) await review;
@@ -392,7 +392,7 @@ These affect how tests are written, and are worth raising with the WG:
 
 ## Format version
 
-Format version 0.27.0 (2026-12-24, D-0175, proposed, awaiting review) adds `asArray`, which takes a
+Format version 0.27.0 (2026-12-24, D-0175, approved by Erich) adds `asArray`, which takes a
 lone JSON value for a collection of one; `anyOf` among a response's `otherHeaders`, of which one has to
 hold; and the variable `dateTime`, a date relative to now. The engine no longer fails a server, or
 leaves it untested, for six other things: a policy without a `uid`, a clock that is behind, a webhook
