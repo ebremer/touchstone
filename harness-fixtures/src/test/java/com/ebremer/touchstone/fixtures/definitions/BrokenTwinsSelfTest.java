@@ -207,6 +207,8 @@ class BrokenTwinsSelfTest {
             storage(Defect.CREATE_LINKS_NOT_KEPT, LINKSETS + "linkset-from-create-links"),
             storage(Defect.COMBINED_UPDATE_CONTENT_ONLY, LINKSETS + "linkset-replaced-by-combined-update"),
             storage(Defect.COMBINED_UPDATE_ADDS_LINKS, LINKSETS + "linkset-replaced-by-combined-update"),
+            storage(Defect.CONTENT_UPDATE_ADDS_LINKS, LINKSETS + "linkset-unchanged-by-content-update"),
+            storage(Defect.CONTENT_UPDATE_CLEARS_LINKS, LINKSETS + "linkset-unchanged-by-content-update"),
             storage(Defect.TYPE_LINK_WRITABLE, MOVING + "move-capability-keeps-type-link"),
             storage(Defect.PREFER_LINK_RELATIONS_REFUSED, LINKSETS + "prefer-link-relations-tolerated"),
             storage(Defect.READ_ONLY_LINKS_MISSING, LINKSETS + "linkset-server-links",

@@ -8,7 +8,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **279 tests**: 203 MUST, 58 SHOULD, 18 MAY; 187 validation tests, 92 negative tests.
+- **280 tests**: 204 MUST, 58 SHOULD, 18 MAY; 188 validation tests, 92 negative tests.
 - **60 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 47 MUST, 9 SHOULD, 4 MAY. They cite 77 of the 100 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 obligation no task of a session asks a client to meet, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **311 catalog requirements** cited, 271 of the 298 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 18 December 2026.
@@ -26,7 +26,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `core/containers` | 25 | 15 | 5 | 5 |
 | `core/data_resources` | 24 | 9 | 14 | 1 |
 | `core/discovery` | 11 | 9 | 2 | 0 |
-| `core/linksets` | 21 | 16 | 3 | 2 |
+| `core/linksets` | 22 | 17 | 3 | 2 |
 | `core/moving` | 22 | 15 | 7 | 0 |
 | `core/notifications` | 17 | 14 | 2 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
@@ -315,6 +315,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `linkset-patch-json-patch` | Validation | SHOULD |  |  |
 | `linkset-from-create-links` | Validation | SHOULD |  |  |
 | `linkset-replaced-by-combined-update` | Validation | MUST |  |  |
+| `linkset-unchanged-by-content-update` | Validation | MUST |  |  |
 | `linkset-patch-preserves-server-links` | Negative | MUST |  |  |
 | `prefer-link-relations-tolerated` | Validation | MAY |  |  |
 | `linkset-server-links` | Validation | MUST |  |  |
@@ -551,7 +552,7 @@ class itself (D-0087).
 | `lws10-core/subscription-request-required-fields` | MUST |  | A subscription request contains the required subscription fields. | `subscription-create`, `subscription-missing-topic-refused`, `subscription-missing-type-refused` | `client-subscription-topic`, `client-subscription-type` |
 | `lws10-core/subscription-request-topic` | MUST |  | A subscription request carries a required topic: an array of URIs naming the resources in scope. | `subscription-create`, `subscription-missing-topic-refused` | `client-subscription-topic` |
 | `lws10-core/subscription-request-type` | MUST |  | A subscription request carries a required type, one of the subscription types the NotificationService advertises. | `subscription-create`, `subscription-missing-type-refused`, `subscription-unadvertised-type-refused` | `client-subscription-type` |
-| `lws10-core/update-content-vs-metadata-prefer-set-linkset` | MUST | Server | PUT/PATCH on a resource URI modify content only; combined content+metadata updates are opt-in via Prefer: set-linkset (optional for servers; otherwise ignored or 501). | `linkset-replaced-by-combined-update`, `updateDataResource` | `client-combined-update-prefer-set-linkset` |
+| `lws10-core/update-content-vs-metadata-prefer-set-linkset` | MUST | Server | PUT/PATCH on a resource URI modify content only; combined content+metadata updates are opt-in via Prefer: set-linkset (optional for servers; otherwise ignored or 501). | `linkset-replaced-by-combined-update`, `linkset-unchanged-by-content-update`, `updateDataResource` | `client-combined-update-prefer-set-linkset` |
 | `lws10-core/uri-independent-of-hierarchy` | SHOULD | Server | Resource URIs are independent of containment position; servers may use client hints but clients must not assume URI structure reflects containment. | `create-post-twice-distinct` | `client-member-urls-issued` |
 | `lws10-index/client-415-accept-query` | MAY |  | A client refused with 415 may consult Accept-Query to pick a supported format. (A client permission.) |  | *Not judged: a permission.* A client may consult Accept-Query after a 415. While the session accepts only the baseline format, doing so looks the same as `client-query-baseline-after-415` (D-0078). |
 | `lws10-index/client-baseline-only` | MUST |  | A portable client relies on no query format beyond the baseline. (A client obligation.) |  | `client-query-baseline-after-415` |
