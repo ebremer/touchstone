@@ -58,7 +58,7 @@ These follow D-0075. Do not relitigate them without a new decision.
 
 1. **Start a session** at `{base}/` (for example `https://<host>/touchstone/clients/`).
    Optionally, name the client (name, version, homepage; it becomes the EARL subject) and
-   choose the areas to cover: core, authentication suites, notifications, index.
+   choose the areas to cover: core, authentication suites, access requests and grants, notifications, index.
 2. **The session page** (a capability URL, §8) gives:
    - the storage URL, which is the only URL the client should need;
    - two identities, **alice** (the storage owner) and **bob**, with four ways to
@@ -212,7 +212,7 @@ is its contract, frozen at Gate C (§13, D-0079). A rule carries the same metada
 a server test (`id`, `name`, `label`, `comment`, `status`, `level`, `source`, `traits`,
 `requirements`), plus:
 
-- **`area`:** `core`, `authentication`, `notifications` or `index`. A developer can declare an
+- **`area`:** `core`, `authentication`, `access` (since format 0.28.0), `notifications` or `index`. A developer can declare an
   area out of scope.
 - **`observe`:** a condition that selects the exchanges the rule judges, its trials.
 - **`expect`:** a condition each trial must satisfy.

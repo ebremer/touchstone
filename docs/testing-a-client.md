@@ -32,8 +32,9 @@ choose the areas to test:
 
 | Area | What its rules judge |
 |---|---|
-| Core | creating, reading, updating and deleting resources and containers; metadata and linksets; pagination; access requests and grants |
+| Core | creating, reading, updating and deleting resources and containers; metadata and linksets; pagination |
 | Authentication | where the client presents its token, the credentials it exchanges for one, and how it handles a 401 |
+| Access | the access requests and grants the client sends |
 | Notifications | subscriptions, and what the client's inbox does with the signed notifications it receives |
 | Index | the type index and search |
 

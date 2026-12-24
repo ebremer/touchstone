@@ -628,6 +628,14 @@
     domain: lwst:Polling
     range: xsd:integer
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1
+  - id: lwst:otherwise
+    type: rdf:Property
+    label: "otherwise"
+    comment: >-
+      What a test is when the time of a polled step runs out, instead of failed: cantTell,
+      where no specification says how long the server may take (format 0.28.0).
+    domain: lwst:Polling
+    isDefinedBy: https://www.w3.org/ns/lws-tests/v1
   - id: lwst:pages
     type: rdf:Property
     label: "pages"

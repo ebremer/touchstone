@@ -61,6 +61,19 @@ class DefinitionLoaderTest {
                 .hasMessageContaining("is not in the catalog");
     }
 
+    /** A precondition's poll has nothing to say of when its time runs out: the test is inapplicable then (D-0178). */
+    @Test
+    void aPreconditionThatEndsCantTellIsRefused(@TempDir Path tmp) throws IOException {
+        Path copy = copy(tmp);
+        Path file = copy.resolve("lws10/core/notifications.yamlld");
+        String text = Files.readString(file);
+        String polled = "        precondition: true\n        as: bob\n        poll: {within: 30, every: 2}";
+        assertThat(text).contains(polled);
+        Files.writeString(file, text.replace(polled, polled.replace("}", ", otherwise: cantTell}")));
+        assertThatThrownBy(() -> DefinitionLoader.load(copy, CATALOG)).isInstanceOf(InvalidDefinitionsException.class)
+                .hasMessageContaining("so its poll has no otherwise");
+    }
+
     @Test
     void anUndefinedTermIsRefused(@TempDir Path tmp) throws IOException {
         Path copy = copy(tmp);

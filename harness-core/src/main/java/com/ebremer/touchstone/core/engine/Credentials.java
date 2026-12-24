@@ -60,7 +60,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 final class Credentials {
 
     static final String HARNESS_ISSUED = "HarnessIssuedTokens";
-    private static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
+    static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
     private static final String JWT_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:jwt";
 
     private final RunSession run;
@@ -508,12 +508,8 @@ final class Credentials {
         form.put("resource", realm != null ? realm.resource().toString() : scope.resolve("as.resource").asText());
         form.put("subject_token", credential);
         form.put("subject_token_type", JWT_TOKEN_TYPE);
-        String body = form(form);
         URI endpoint = URI.create(scope.resolve("as.tokenEndpoint").asText());
-        Req req = new Req("POST", endpoint, List.of(
-                Http.header("Content-Type", "application/x-www-form-urlencoded"),
-                Http.header("Accept", "application/json")),
-                body.getBytes(StandardCharsets.UTF_8), body);
+        Req req = run.tokenClient().authenticate(tokenRequest(endpoint, form));
         Resp resp;
         try {
             resp = run.send(req);
@@ -530,6 +526,9 @@ final class Credentials {
             throw Unresolvable.cantTell("token exchange for " + name + " at " + endpoint + " answered "
                     + resp.status() + " even after waiting as asked (EXECUTION.md section 4.5)");
         }
+        if (TokenClient.refused(resp)) {
+            throw Unresolvable.inapplicable("token exchange for " + name + ": " + run.tokenClient().advice(endpoint));
+        }
         if (resp.status() != 200 || json == null || !json.path("access_token").isTextual()) {
             throw Unresolvable.inapplicable("token exchange for " + name + " at " + endpoint + " answered "
                     + resp.status() + " without an access_token");
@@ -544,6 +543,14 @@ final class Credentials {
         long expiresIn = json.path("expires_in").asLong(300);
         exchanged.put(held, new Exchanged(token, now + Math.max(0, expiresIn - 60)));
         return token;
+    }
+
+    /** A POST of {@code fields} to the token endpoint, as RFC 8693 section 2.1 has it; not authenticated yet. */
+    static Req tokenRequest(URI endpoint, Map<String, String> fields) {
+        String body = form(fields);
+        return new Req("POST", endpoint, List.of(
+                Http.header("Content-Type", TokenClient.FORM), Http.header("Accept", "application/json")),
+                body.getBytes(StandardCharsets.UTF_8), body);
     }
 
     /** Whether a token's {@code aud} includes {@code realm}; true for one that cannot be read, which its resource will judge. */

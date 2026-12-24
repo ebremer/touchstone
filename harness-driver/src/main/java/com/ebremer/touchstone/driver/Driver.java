@@ -29,7 +29,7 @@ public final class Driver {
 
     private static final Logger LOG = LoggerFactory.getLogger(Driver.class);
     /** The areas of a session (CLIENT-TESTING.md section 3). */
-    public static final List<String> AREAS = List.of("core", "authentication", "notifications", "index");
+    public static final List<String> AREAS = List.of("core", "authentication", "access", "notifications", "index");
 
     /**
      * How to drive.

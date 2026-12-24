@@ -16,11 +16,9 @@ while it obeys every MUST. Three readers who had not written them did so indepen
 against the text of the drafts and RFCs, and against the engine. Eight are fixed without a change of the format (D-0172) and five with
 format 0.26.0 (D-0173); `LegalChoicesSelfTest` holds the tests to all of them. The other 91 MUST tests are read too, in the next section.
 
-
-Approved by Erich (2026-12-24), and drafted as format 0.28.0:
-
-- [ ] **116. The 30 seconds a delivery may take.** No draft gives a limit, and a server that batches fails (Factoidal did, D-0112). *cantTell* when time runs out, or a longer wait.
-- [ ] **118. Token endpoints that want client authentication,** which RFC 8693 section 2.1 leaves to the authorization server, fail four tests. A target cannot give the harness client credentials.
+- [ ] **Erich: approve format 0.28.0** (D-0178) and its three review points: *cantTell* for a delivery or a grant that does not come in time, a client for the
+  token endpoint, the `access` area of the client rules.
+- [ ] **Run it against the target servers.** None has been tried since format 0.25.0.
 
 Small, for servers that are allowed but unlikely:
 
@@ -69,13 +67,6 @@ says what its draft says. The Kotlin kit, the workflows and the target-server sc
 - [ ] **Halcyon:** the MAY `type-search-safe` fails (a search moves the container's ETag), here and against
   vulcan's own Halcyon; `docker-halcyon` passed it on 2 December. Halcyon's to look at.
 
-## 2026-12-07 — the specifications of 3 December 2026 (D-0127)
-
-The weekly spec-drift job failed: new core and OpenID Connect WDs (3 December), and the access
-requests and grants moved into two editor's drafts of their own (w3c/lws-protocol#310).
-
-- [ ] **An `access` area** for client rules, approved by Erich (2026-12-24): in format 0.28.0.
-
 ## 2026-12-02 — the resource_metadata origin check, with a second origin (D-0126)
 
 - [ ] **vulcan:** give the hosted client service a second origin (a second host name or port through Azure and
@@ -84,8 +75,6 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
 
 ## 2026-12-01 — the PreferLinkRelations preference, and what a server may add (D-0124)
 
-- [ ] **Schema gap:** the client-rule `role` enum lacks `decoyStorage`, which OBSERVATION.md section 4.2 has listed since
-  format 0.14.0 and the recorder assigns. Adding it is a format change. (`protectedResourceMetadata` came with 0.22.0.)
 - [ ] **Not testable as asked:** what a server that applies `PreferLinkRelations` sends back, until the draft says
   how a request names relations (`FEEDBACK.md` 20).
 

@@ -624,6 +624,25 @@ class itself (D-0087).
 Each rule judges the exchanges an LWS client sends to a client session (definitions/OBSERVATION.md);
 *Area* is what a developer may declare out of scope.
 
+### `clients/access`
+
+| Rule | Level | Area | Requirements |
+|---|---|---|---|
+| `client-access-document-context` | MUST | access | `access-jsonld-context-lws-v1`, `policy-jsonld-context` |
+| `client-access-request-type` | MUST | access | `access-type-required`, `access-type-values` |
+| `client-access-grant-type` | MUST | access | `access-type-required`, `access-type-values` |
+| `client-access-document-storage` | MUST | access | `access-storage-required`, `access-storage-uri` |
+| `client-access-document-access` | MUST | access | `access-access-required`, `access-access-collection` |
+| `client-access-policy-type` | MUST | access | `policy-type-required`, `policy-type-request-agreement` |
+| `client-access-request-policy-type` | MUST | access | `policy-type-required`, `policy-type-request-agreement` |
+| `client-access-policy-profile` | MUST | access | `policy-profile-uri`, `policy-profile-required`, `policy-permission-collection`, `policy-permission-required` |
+| `client-access-policy-action` | MUST | access | `policy-action-required`, `policy-action-values` |
+| `client-access-policy-assignee` | MUST | access | `policy-assignee-required`, `policy-assignee-uri-foaf-agent` |
+| `client-access-grant-assigner` | MUST | access | `policy-assigner-required-in-grant`, `policy-assigner-uri` |
+| `client-access-policy-target` | MUST | access | `policy-target-required`, `policy-target-values`, `policy-target-asset-collection` |
+| `client-access-policy-constraint` | MUST | access | `policy-constraint-objects`, `policy-constraint-right-operand-encoding` |
+| `client-access-document-inbox` | MUST | access | `access-inbox-uri` |
+
 ### `clients/authentication`
 
 | Rule | Level | Area | Requirements |
@@ -658,20 +677,6 @@ Each rule judges the exchanges an LWS client sends to a client session (definiti
 | `client-linkset-write-conditional` | SHOULD | core | `linkset-precondition-failed-412`, `move-request-json-patch` |
 | `client-page-urls-issued` | SHOULD | core | `pagination-uris-opaque` |
 | `client-member-urls-issued` | SHOULD | core | `uri-independent-of-hierarchy` |
-| `client-access-document-context` | MUST | core | `access-jsonld-context-lws-v1`, `policy-jsonld-context` |
-| `client-access-request-type` | MUST | core | `access-type-required`, `access-type-values` |
-| `client-access-grant-type` | MUST | core | `access-type-required`, `access-type-values` |
-| `client-access-document-storage` | MUST | core | `access-storage-required`, `access-storage-uri` |
-| `client-access-document-access` | MUST | core | `access-access-required`, `access-access-collection` |
-| `client-access-policy-type` | MUST | core | `policy-type-required`, `policy-type-request-agreement` |
-| `client-access-request-policy-type` | MUST | core | `policy-type-required`, `policy-type-request-agreement` |
-| `client-access-policy-profile` | MUST | core | `policy-profile-uri`, `policy-profile-required`, `policy-permission-collection`, `policy-permission-required` |
-| `client-access-policy-action` | MUST | core | `policy-action-required`, `policy-action-values` |
-| `client-access-policy-assignee` | MUST | core | `policy-assignee-required`, `policy-assignee-uri-foaf-agent` |
-| `client-access-grant-assigner` | MUST | core | `policy-assigner-required-in-grant`, `policy-assigner-uri` |
-| `client-access-policy-target` | MUST | core | `policy-target-required`, `policy-target-values`, `policy-target-asset-collection` |
-| `client-access-policy-constraint` | MUST | core | `policy-constraint-objects`, `policy-constraint-right-operand-encoding` |
-| `client-access-document-inbox` | MUST | core | `access-inbox-uri` |
 | `client-delete-conditional` | MAY | core | `delete-if-match-optional` |
 | `client-create-no-server-managed-links` | MUST | core | `create-server-managed-metadata-protected` |
 | `client-create-container-type-link` | MUST | core | `create-container-type-link` |

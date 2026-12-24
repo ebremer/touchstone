@@ -28,7 +28,8 @@
   };
 
   const AREAS = {
-    core: 'Core', authentication: 'Authentication', notifications: 'Notifications', index: 'Index',
+    core: 'Core', authentication: 'Authentication', access: 'Access requests and grants',
+    notifications: 'Notifications', index: 'Index',
   };
 
 

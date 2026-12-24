@@ -51,7 +51,25 @@ import org.junit.jupiter.api.Test;
 class LegalChoicesSelfTest {
 
     /** A deployment that makes choices, and the outcome of each definition they bear on. */
-    record Legal(String name, Consumer<ReferenceScenario> chooses, Map<String, Outcome> outcomes) {
+    record Legal(String name, Consumer<ReferenceScenario> chooses, Map<String, Outcome> outcomes,
+                 Function<ReferenceScenario, Map<String, String>> properties) {
+
+        Legal(String name, Consumer<ReferenceScenario> chooses, Map<String, Outcome> outcomes) {
+            this(name, chooses, outcomes, s -> Map.of());
+        }
+    }
+
+    /** The target's properties for {@link RefAuthorizationServer.Choice#CLIENTS_AUTHENTICATE}: the client it knows, and that its origin may have the secret. */
+    private static Function<ReferenceScenario, Map<String, String>> knownClient(String method) {
+        return s -> Map.of("client.id", RefAuthorizationServer.CLIENT_ID, "client.secret", RefAuthorizationServer.CLIENT_SECRET,
+                "client.auth", method, "origins", s.authorizationServer().tokenEndpoint().toString());
+    }
+
+    @SafeVarargs
+    private static Legal asKnownClient(String method, Map.Entry<String, Outcome>... outcomes) {
+        return new Legal("AS CLIENTS_AUTHENTICATE, by " + method,
+                s -> s.authorizationServer().choose(RefAuthorizationServer.Choice.CLIENTS_AUTHENTICATE), Map.ofEntries(outcomes),
+                knownClient(method));
     }
 
     @SafeVarargs
@@ -105,6 +123,36 @@ class LegalChoicesSelfTest {
                     doesNotApply(INDEX + "type-index-omits-unreadable-type"),
                     doesNotApply(INDEX + "type-search-content-types-identical"),
                     misses(INDEX + "type-index-reflects-create")),
+            storage(Choice.DELIVERIES_TAKE_A_WHILE, cannotTell(NOTIFICATIONS + "notification-delivered-create"),
+                    cannotTell(NOTIFICATIONS + "notification-delivered-update"),
+                    cannotTell(NOTIFICATIONS + "notification-delivered-delete"),
+                    cannotTell(NOTIFICATIONS + "notification-delivered-in-subcontainer"),
+                    cannotTell(NOTIFICATIONS + "notification-scope-data-resource-only"),
+                    cannotTell(NOTIFICATIONS + "notification-actor-omitted"),
+                    cannotTell(NOTIFICATIONS + "notification-not-delivered-for-unreadable-resource"),
+                    cannotTell(NOTIFICATIONS + "notification-stops-after-revocation"),
+                    doesNotApply(NOTIFICATIONS + "notification-subscription-survives-partial-revocation"),
+                    doesNotApply(MOVING + "move-notification"), cannotTell(MOVING + "move-announced-as-one-activity"),
+                    cannotTell(WEBHOOK + "webhook-delivery-lws-profile"), cannotTell(WEBHOOK + "webhook-delivery-signed"),
+                    cannotTell(WEBHOOK + "webhook-signature-components"),
+                    cannotTell(WEBHOOK + "webhook-signing-key-published"),
+                    cannotTell(WEBHOOK + "webhook-signature-verifies")),
+            storage(Choice.GRANTS_TAKE_A_WHILE, cannotTell(GRANTS + "access-grant-revoke"),
+                    cannotTell(GRANTS + "access-grant-incomplete-refused"),
+                    cannotTell(GRANTS + "access-grant-extra-properties-accepted"),
+                    cannotTell(GRANTS + "access-grant-extensions-accepted"),
+                    cannotTell(ODRL + "getContainer-public-read"), cannotTell(ODRL + "readDataResource-public-read"),
+                    cannotTell(ODRL + "access-grant-authenticated-agent"),
+                    cannotTell(ODRL + "access-grant-container-target-not-contents"),
+                    cannotTell(ODRL + "access-grant-asset-collection"),
+                    cannotTell(ODRL + "access-grant-constraints-all-satisfied"),
+                    cannotTell(ODRL + "access-grant-refinement-format"), cannotTell(ODRL + "access-grant-refinement-type"),
+                    cannotTell(ODRL + "access-grant-constraint-client"),
+                    cannotTell(CONTAINERS + "container-listing-filtered-metadata"),
+                    cannotTell(MOVING + "move-needs-create-in-destination"),
+                    cannotTell(MOVING + "move-needs-delete-of-resource"),
+                    cannotTell(MOVING + "move-container-needs-delete-of-subtree"),
+                    doesNotApply(NOTIFICATIONS + "subscription-unreadable-topic-refused")),
             storage(Choice.FORGED_LINKSET_LINK_REFUSED,
                     doesNotApply(DATA + "create-server-managed-links-protected")),
             storage(Choice.ANONYMOUS_DELETE_ANSWERED_404, passes(STORAGE_AUTHZ + "deleteDataResource-unauthorized")),
@@ -322,6 +370,21 @@ class LegalChoicesSelfTest {
                     misses(CONDITIONAL + "conditional-patch-stale-if-match-412")),
             as(RefAuthorizationServer.Choice.METADATA_WITHOUT_GRANT_TYPES,
                     passes(AS + "authz-server-metadata-well-known"), passes(AS + "authz-token-exchange-valid")),
+            as(RefAuthorizationServer.Choice.CLIENTS_AUTHENTICATE, doesNotApply(AS + "authz-token-exchange-valid"),
+                    doesNotApply(AS + "authz-token-exchange-missing-resource"),
+                    doesNotApply(AS + "authz-issued-token-accepted-by-storage"),
+                    doesNotApply(CID + "authn-cid-valid-credential"), doesNotApply(CID + "authn-cid-bad-signature"),
+                    doesNotApply(CID + "authn-cid-didkey-alg-none"), doesNotApply(OIDC + "authn-oidc-valid-id-token"),
+                    doesNotApply(OIDC + "authn-oidc-expired-id-token"), doesNotApply(SAML + "authn-saml-valid-assertion"),
+                    doesNotApply(SAML + "authn-saml-unsigned"), passes(AS + "authz-server-metadata-well-known")),
+            asKnownClient("client_secret_basic", passes(AS + "authz-token-exchange-valid"),
+                    passes(AS + "authz-token-exchange-missing-resource"), passes(AS + "authz-issued-token-accepted-by-storage"),
+                    passes(CID + "authn-cid-valid-credential"), passes(CID + "authn-cid-bad-signature"),
+                    passes(OIDC + "authn-oidc-valid-id-token"), passes(SAML + "authn-saml-unsigned")),
+            asKnownClient("client_secret_post", passes(AS + "authz-token-exchange-valid"),
+                    passes(AS + "authz-token-exchange-missing-resource"), passes(AS + "authz-issued-token-accepted-by-storage"),
+                    passes(CID + "authn-cid-valid-credential"), passes(CID + "authn-cid-bad-signature"),
+                    passes(OIDC + "authn-oidc-valid-id-token"), passes(SAML + "authn-saml-unsigned")),
             as(RefAuthorizationServer.Choice.ONLY_HTTPS_SUBJECTS, doesNotApply(CID + "authn-cid-valid-credential"),
                     doesNotApply(CID + "authn-cid-referenced-method"), doesNotApply(OIDC + "authn-oidc-valid-id-token"),
                     doesNotApply(SAML + "authn-saml-valid-assertion"), passes(CID + "authn-cid-didkey-valid-credential")),
@@ -365,7 +428,7 @@ class LegalChoicesSelfTest {
                             .forEach(id -> out.add(legal.name() + ": there is no definition " + id));
                     RunResult run;
                     try {
-                        run = run(legal.chooses(),
+                        run = run(legal.chooses(), legal.properties(),
                                 legal.outcomes().keySet().stream().sorted().filter(byId::containsKey).map(byId::get).toList());
                     } catch (com.ebremer.touchstone.core.exec.ProvisioningException e) {
                         return List.of(legal.name() + ": there is no run: " + e.getMessage());
@@ -399,14 +462,14 @@ class LegalChoicesSelfTest {
         Set<Choice> choices = EnumSet.allOf(Choice.class);
         // These leave the others nothing to do, or say the opposite of one of them.
         choices.removeAll(EnumSet.of(Choice.GRANTS_REFUSED, Choice.GRANTS_NOT_DELETABLE, Choice.ACCESS_PROFILE_OF_ITS_OWN,
-                Choice.TYPE_INDEX_LAGS, Choice.ONLY_THE_OWNER_SUBSCRIBES, Choice.SIGNS_WITH_A_BLS_MULTIKEY,
+                Choice.TYPE_INDEX_LAGS, Choice.DELIVERIES_TAKE_A_WHILE, Choice.GRANTS_TAKE_A_WHILE, Choice.ONLY_THE_OWNER_SUBSCRIBES, Choice.SIGNS_WITH_A_BLS_MULTIKEY,
                 Choice.ONLY_CONTAINERS_MOVE, Choice.MOVES_ANNOUNCED_AS_DELETE_AND_CREATE));
         Set<RefAuthorizationServer.Choice> servers = EnumSet.complementOf(EnumSet.of(
                 RefAuthorizationServer.Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED, RefAuthorizationServer.Choice.ONLY_HTTPS_SUBJECTS));
         RunResult run = run(s -> {
             choices.forEach(s.storage()::choose);
             servers.forEach(s.authorizationServer()::choose);
-        }, definitions.tests());
+        }, knownClient("client_secret_basic"), definitions.tests());
 
         Map<String, Outcome> undecided = new TreeMap<>();
         Set<String> made = Stream.concat(choices.stream().map(Choice::name), servers.stream().map(c -> "AS " + c))
@@ -432,12 +495,15 @@ class LegalChoicesSelfTest {
                 java.util.Arrays.stream(RefAuthorizationServer.Choice.values()).map(c -> "AS " + c).toArray(String[]::new));
     }
 
-    private static RunResult run(Consumer<ReferenceScenario> chooses, List<TestDefinition> tests) {
+    private static RunResult run(Consumer<ReferenceScenario> chooses,
+                                 Function<ReferenceScenario, Map<String, String>> more, List<TestDefinition> tests) {
         // As in BrokenTwinsSelfTest: another deployment's server may take the fixture host's port first (D-0125).
         for (int attempt = 1; ; attempt++) {
             try (ReferenceScenario scenario = ReferenceScenario.start(Kind.SECURED)) {
                 chooses.accept(scenario);
-                Target target = new Target("legal", scenario.storageBaseUri(), "env", scenario.properties(),
+                Map<String, String> properties = new TreeMap<>(scenario.properties());
+                properties.putAll(more.apply(scenario));
+                Target target = new Target("legal", scenario.storageBaseUri(), "env", properties,
                         new LinkedHashSet<>(scenario.capabilities()));
                 return Engine.run(target, definitions, tests, Engine.ProgressListener.NONE);
             } catch (ProvisioningException e) {

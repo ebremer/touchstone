@@ -75,6 +75,8 @@
     "poll":         {"@id": "lwst:poll"},
     "within":       {"@id": "lwst:within", "@type": "xsd:integer"},
     "every":        {"@id": "lwst:every", "@type": "xsd:integer"},
+    "otherwise":    {"@id": "lwst:otherwise", "@type": "@vocab"},
+    "cantTell":     "http://www.w3.org/ns/earl#cantTell",
     "pages":        {"@id": "lwst:pages", "@type": "xsd:integer"},
     "request":      {"@id": "lwst:request"},
     "response":     {"@id": "lwst:response"},

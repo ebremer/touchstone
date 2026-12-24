@@ -39,6 +39,8 @@ final class RunSession implements AutoCloseable {
 
     static final String LWS = "https://www.w3.org/ns/lws#";
     static final String CONTAINER_TYPE = "<" + LWS + "Container>; rel=\"type\"";
+    /** The target property for how long a polled step waits at least, in seconds (section 4.4). */
+    static final String POLL_WITHIN = "poll.within";
     static final String FOAF_AGENT = "http://xmlns.com/foaf/0.1/Agent";
     /** The media type of a container representation: JSON-LD in the LWS profile, {@code ${media.lws}}. */
     static final String LWS_PROFILE = MediaTypes.LWS;
@@ -86,6 +88,8 @@ final class RunSession implements AutoCloseable {
     private final Http http;
     private final RunTracing tracing;
     private final RateLimits rateLimits;
+    private final long pollWithin;
+    private final TokenClient tokenClient;
     private final Credentials credentials;
     private final Reach reach;
     private final ProvisioningAdapter adapter;
@@ -107,10 +111,46 @@ final class RunSession implements AutoCloseable {
         long maxBody = whole(target, "maxBody", Http.DEFAULT_MAX_BODY_MIB, "MiB");
         this.http = new Http(Duration.ofSeconds(seconds), maxBody << 20, tracing);
         this.rateLimits = RateLimits.forTarget(target);
+        this.pollWithin = whole(target, POLL_WITHIN, 0, "seconds");
+        this.tokenClient = new TokenClient(this);
         this.adapter = ProvisioningAdapters.forTarget(target);
         this.reach = new Reach(target);
         this.credentials = new Credentials(this);
         this.runScope = new Scope(this, null);
+    }
+
+    /** How long a polled step waits at least, whatever its definition says, in seconds; 0 when the target does not say (section 4.4). */
+    long pollWithin() {
+        return pollWithin;
+    }
+
+    /** How the run authenticates to the token endpoint, if it does (section 5.5). */
+    TokenClient tokenClient() {
+        return tokenClient;
+    }
+
+    /**
+     * Whether the token endpoint refuses the run as a client, and not what a request asks for (section 5.5). Asked once
+     * a run, with a token exchange that has nothing but its grant type: an authorization server that takes the client says
+     * {@code invalid_request} (RFC 8693 section 2.2.2), and one that answers {@code invalid_client} to a bad subject token
+     * alone is not excused by it.
+     */
+    boolean refusesItsClient(Scope scope) {
+        return derive("as.refusesItsClient", () -> {
+            URI endpoint = URI.create(scope.resolve("as.tokenEndpoint").asText());
+            Resp resp;
+            try {
+                resp = send(tokenClient.authenticate(Credentials.tokenRequest(endpoint,
+                        Map.of("grant_type", Credentials.TOKEN_EXCHANGE))));
+            } catch (IOException e) {
+                throw Unresolvable.cantTell("whether " + endpoint + " takes the harness as a client is unknown: " + e);
+            }
+            if (RateLimits.isRefusal(resp.status())) {
+                throw Unresolvable.cantTell("whether " + endpoint + " takes the harness as a client is unknown: it answered "
+                        + resp.status() + " even after waiting as asked (EXECUTION.md section 4.5)");
+            }
+            return TokenClient.refused(resp);
+        });
     }
 
     /** A target property that is a number of something, at least one of it. */

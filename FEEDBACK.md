@@ -118,7 +118,7 @@ A server is held to the "MUST" statements (core 2.3), so none of these can be mo
 
 ### 21. Access requests and grants
 - **Where:** the access draft and the ODRL profile.
-- **Problem:** a grant has no member for the request it answers. It is not said where a storage controller is told of a new request, nor what a server does with an `inbox` that is no URI. `uid` "is subject to the requirements" of ODRL, which has it as a MUST, without a keyword here.
+- **Problem:** a grant has no member for the request it answers. It is not said where a storage controller is told of a new request, when a grant has to take effect, nor what a server does with an `inbox` that is no URI. `uid` "is subject to the requirements" of ODRL, which has it as a MUST, without a keyword here.
 
 ### 22. URIs that identify a service's specification
 - **Where:** core 5.1.4, "Each additional service SHOULD include a conformsTo property identifying the specifications that define it".

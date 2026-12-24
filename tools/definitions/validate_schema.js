@@ -144,6 +144,10 @@ const controls = {
   'header alternatives with one': [flow, t => { t.steps[0].response.otherHeaders = [{ anyOf: [{ headerName: 'Vary', present: true }] }]; }],
   'header alternatives beside a header': [flow, t => { t.steps[0].response.otherHeaders = [{ headerName: 'Vary', anyOf: [{ headerName: 'Vary', present: true }, { headerName: 'Vary', present: false }] }]; }],
   'header alternative that captures': [flow, t => { t.steps[0].response.otherHeaders = [{ anyOf: [{ headerName: 'Vary', present: true }, { headerName: 'Location', capture: 'x' }] }]; }],
+  // What a poll that runs out of time says (format 0.28.0).
+  'poll that ends failed by name': [flow, t => { t.steps[0].poll = { within: 30, every: 2, otherwise: 'failed' }; }],
+  'poll that ends inapplicable': [flow, t => { t.steps[0].poll = { within: 30, every: 2, otherwise: 'inapplicable' }; }],
+  'client rule in an area of its own': [rule, t => { t.area = 'grants'; }],
   'client rule expecting a media variable': [rule, t => { t.expect.contentType = '${media.lws}'; }],
 };
 let accepted = 0;

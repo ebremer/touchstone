@@ -99,7 +99,11 @@ final class Requests {
             headers.add(Http.header(name, Templates.expand(h.path("headerValue").asText(), scope)));
         }
         Req req = new Req(method, url, List.copyOf(headers), body, bodyText);
-        return ownAuthorization ? req : req.as(identity, scope);
+        if (ownAuthorization) {
+            return req;
+        }
+        Req asked = req.as(identity, scope);
+        return TokenClient.asksForAToken(request) ? scope.run().tokenClient().authenticate(asked) : asked;
     }
 
     /** A relative reference resolves against the target's base URL (section 6.1). */

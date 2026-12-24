@@ -384,7 +384,8 @@ final class TestExecution {
      */
     private boolean step(StepDefinition step) {
         String identity = step.identity() != null ? step.identity() : test.identity() != null ? test.identity() : "alice";
-        long deadline = System.nanoTime() + step.pollWithin() * 1_000_000_000L;
+        long within = step.polls() ? Math.max(step.pollWithin(), run.pollWithin()) : 0;
+        long deadline = System.nanoTime() + within * 1_000_000_000L;
         int attempt = 1;
         int restarts = 0;
         while (true) {
@@ -430,6 +431,13 @@ final class TestExecution {
                         + "; a request the server has not answered is no evidence either way (EXECUTION.md section 4.5)");
                 return false;
             }
+            if (TokenClient.asksForAToken(step.request()) && TokenClient.refused(resp) && run.refusesItsClient(scope)) {
+                record(label, sent);
+                String why = run.tokenClient().advice(req.uri());
+                steps.add(new StepResult(label, Http.trace(req, resp), List.of(), why));
+                end(Outcome.INAPPLICABLE, "step '" + step.label() + "': " + why);
+                return false;
+            }
             Paging.Read paged = null;
             if (step.readsPages()) {
                 try {
@@ -471,6 +479,8 @@ final class TestExecution {
                     pages(label, paged);
                     if (failure == null) {
                         end(Outcome.CANT_TELL, "step '" + step.label() + "': " + paged.cantTell());
+                    } else if (step.lateIsCantTell()) {
+                        end(Outcome.CANT_TELL, late(step, within, failure));
                     } else if (step.precondition()) {
                         end(Outcome.INAPPLICABLE, "precondition '" + step.label() + "' does not hold: "
                                 + failure.description() + " expected " + failure.expected() + ", got " + failure.actual());
@@ -521,6 +531,8 @@ final class TestExecution {
                 end(Outcome.INAPPLICABLE, "step '" + step.label() + "': the credential was refused (" + resp.status() + "), and its"
                         + " subject is " + httpSubject + ", since the target's fixtures.baseUrl is an http URL; an authorization"
                         + " server has to take https subjects only (EXECUTION.md section 5.3)");
+            } else if (step.lateIsCantTell()) {
+                end(Outcome.CANT_TELL, late(step, within, failed));
             } else if (step.precondition()) {
                 end(Outcome.INAPPLICABLE, "precondition '" + step.label() + "' does not hold: " + failed.description()
                         + " expected " + failed.expected() + ", got " + failed.actual());
@@ -529,6 +541,13 @@ final class TestExecution {
             }
             return false;
         }
+    }
+
+    /** Why a step that waited {@code within} seconds in vain says nothing about the server (section 4.4, item 4). */
+    private static String late(StepDefinition step, long within, AssertionResult failed) {
+        return "step '" + step.label() + "': not within " + within + " s: " + failed.description() + " expected "
+                + failed.expected() + ", got " + failed.actual() + "; no specification says how long it may take, so it may"
+                + " still come (the target's " + RunSession.POLL_WITHIN + " property has the harness wait longer)";
     }
 
     /**

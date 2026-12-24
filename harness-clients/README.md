@@ -77,7 +77,7 @@ subject of the EARL report, and the areas in scope; both are optional, and an em
 
 ```json
 {"clientUnderTest": {"name": "My LWS client", "version": "0.3.1", "homepage": "https://example.org/my-client"},
- "areas": ["core", "authentication", "notifications", "index"]}
+ "areas": ["core", "authentication", "access", "notifications", "index"]}
 ```
 
 The name is at most 100 characters, the version 50, and the homepage an absolute http or https

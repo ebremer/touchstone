@@ -167,7 +167,7 @@ entries:
             cleanup: true
       - label: anyone can read it now
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.container}"
@@ -249,7 +249,14 @@ entries:
             cleanup: true
       - label: the grant takes effect
         as: bob
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+      - label: and bob reads what was shared
+        as: bob
         request:
           method: GET
           url: "${created}"
@@ -319,7 +326,14 @@ entries:
             cleanup: true
       - label: the grant takes effect
         as: bob
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+      - label: and bob reads what was shared
+        as: bob
         request:
           method: GET
           url: "${created}"
@@ -379,9 +393,20 @@ entries:
           location:
             capture: grant
             cleanup: true
-      - label: a Notification arrives at the inbox
+      - label: something is delivered to the inbox
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries/0
+              exists: true
+      - label: and it is a Notification
+        as: anonymous
         request:
           method: GET
           url: "${test.inbox}"
@@ -918,7 +943,7 @@ entries:
             cleanup: true
       - label: and does give bob access
         as: bob
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${created}"

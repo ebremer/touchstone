@@ -58,7 +58,7 @@ final class DriveCommand implements Callable<Integer> {
     @Option(names = "--catalog", defaultValue = "catalog", description = "Requirements catalog (default: ${DEFAULT-VALUE}).")
     private Path catalog;
 
-    @Option(names = "--areas", split = ",", description = "Areas in scope: core, authentication, notifications, index (default: all).")
+    @Option(names = "--areas", split = ",", description = "Areas in scope: core, authentication, access, notifications, index (default: all).")
     private List<String> areas;
 
     @Option(names = "--rule", description = "Drive only this rule; repeatable.")

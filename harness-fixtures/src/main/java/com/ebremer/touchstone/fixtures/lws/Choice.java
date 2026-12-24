@@ -91,5 +91,9 @@ public enum Choice {
     /** An agent whose valid token does not permit the request is answered 401, but for a DELETE: the LWS OAuth Profile has the server "reject the request" and names no status (section 5.2.6.2). */
     DENIALS_ANSWERED_401,
     /** A write whose If-Match does not match is refused with 409, but for a linkset's: a server "MAY" answer 412 (RFC 9110 section 13.1.1), and what it must not do is write. */
-    STALE_WRITES_ANSWERED_409
+    STALE_WRITES_ANSWERED_409,
+    /** A subscription's notifications go out 45 seconds after the change: lws10-core section 10 gives no time for a delivery, and lets a server batch them. */
+    DELIVERIES_TAKE_A_WHILE,
+    /** A grant has effect 45 seconds after its creation: neither lws10-access nor lws10-odrl-profile says when it has to. */
+    GRANTS_TAKE_A_WHILE
 }

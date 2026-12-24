@@ -1,6 +1,6 @@
 # Executing the LWS test definitions
 
-**Status: format 0.27.0 (2026-12-24, DECISIONS.md D-0175, approved by Erich); 0.26.0 the same day, D-0173, approved by Erich; 0.25.0 on 2026-12-23, D-0169, approved by Erich; 0.24.0 the same day, D-0166, approved 2026-12-24; 0.23.0 the same day, D-0163; 0.22.0 on 2026-12-19, D-0133, approved 2026-12-24; 0.21.0 on 2026-12-15, D-0130, approved 2026-12-24; 0.20.0 on 2026-12-07, D-0128, approved 2026-12-24; 0.19.0 on 2026-12-01, D-0122, approved 2026-12-24; 0.18.0 the same day, D-0116, approved 2026-12-24; 0.17.0 the same day, D-0115, approved 2026-12-24; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, approved 2026-12-24; 0.14.0 on 2026-10-19, D-0100, approved 2026-12-24; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.28.0 (2026-12-24, DECISIONS.md D-0178, proposed); 0.27.0 the same day, D-0175, approved by Erich; 0.26.0 the same day, D-0173, approved by Erich; 0.25.0 on 2026-12-23, D-0169, approved by Erich; 0.24.0 the same day, D-0166, approved 2026-12-24; 0.23.0 the same day, D-0163; 0.22.0 on 2026-12-19, D-0133, approved 2026-12-24; 0.21.0 on 2026-12-15, D-0130, approved 2026-12-24; 0.20.0 on 2026-12-07, D-0128, approved 2026-12-24; 0.19.0 on 2026-12-01, D-0122, approved 2026-12-24; 0.18.0 the same day, D-0116, approved 2026-12-24; 0.17.0 the same day, D-0115, approved 2026-12-24; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, approved 2026-12-24; 0.14.0 on 2026-10-19, D-0100, approved 2026-12-24; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
 2026-09-23, D-0053.** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
@@ -25,6 +25,10 @@ more keys and algorithms (section 5.4). One of several header expectations may d
 collection of one may be written bare, with `asArray` (section 7, item 8). An access token without a `kid` is checked
 with each key (section 7, item 9). `dateTime+N` is a date relative to now (section 3). No older definition changes
 meaning.
+0.28.0 lets a polled step say that the test is *cantTell* when its time runs out, `otherwise: cantTell`, and a target
+have every polled step wait longer (section 4.4). A token endpoint that wants its clients to authenticate makes a test
+inapplicable, and a target can name a client (section 5.5). `OBSERVATION.md` has the area `access` and lets a condition name
+the role `decoyStorage`. No older definition changes meaning.
 0.20.0 lets a test declare what the storage description must advertise for it to apply,
 `prereqs.advertises` (section 4.3), where it wrote a precondition step that read the description.
 No older definition changes meaning.
@@ -364,7 +368,8 @@ creates them, so she needs no grant. The actions are the draft's four (WD sectio
 
 A step with `poll: {within: W, every: E}` (whole seconds, 1 ≤ E ≤ W ≤ 120) waits for a
 state the server reaches asynchronously, such as a notification arriving in
-`${test.inbox}`:
+`${test.inbox}`. Since 0.28.0 a target can have every polled step wait longer, a precondition's too: with
+its property `poll.within`, in whole seconds, W is the larger of the two.
 
 1. Build and send the request, and evaluate the response, as for any step.
 2. If every expectation passes, the step passes, and its captures and cleanup registrations
@@ -374,7 +379,17 @@ state the server reaches asynchronously, such as a notification arriving in
    attempt bound and every cleanup it registered: only the attempt that is judged leaves
    anything behind.
 4. When W has passed, the last attempt is judged as in section 4.2 item 4: *failed*, or
-   *inapplicable* in a precondition step.
+   *inapplicable* in a precondition step. If the step's `poll` has `otherwise: cantTell` (since
+   0.28.0, and not on a precondition step), the test is *cantTell* instead of *failed*, and the
+   reason names the expectation that did not hold and the time waited.
+
+`otherwise: cantTell` is for a step that waits for the first sign of something no specification
+gives a time for: that a notification is delivered, or that a grant takes effect. W is then the
+harness's own limit, and a server that takes longer has broken no rule. A MUST test that ends
+*cantTell* still leaves the target non-conformant (section 9): the server has not shown that it
+does it. Such a step asks for nothing more than the sign. What the delivery or the shared resource
+must be like is for the next step, which has no `otherwise`, so that something wrong *fails*. A step that
+waits for a second effect of a grant or a subscription that has worked once has no `otherwise`.
 
 A transport error ends the step at once, as for any step (*cantTell*). A 429 or 503 that
 waiting does not overcome (section 4.5) counts as an attempt whose expectations do not hold
@@ -679,6 +694,28 @@ delivery target.
   The fixture host records these facts and judges none of them; tests do.
 - The record exists while the test runs and is discarded when it ends.
 
+### 5.5 The harness as a client of the token endpoint (since 0.28.0)
+
+RFC 8693 section 2.1 leaves it to an authorization server whether a client has to authenticate for a
+token exchange, and the LWS OAuth Profile does not say. The requests meant here are those of a step
+whose `method` is POST and whose `url` is `${as.tokenEndpoint}`, and those of section 5.2, item 2.
+
+1. **A client of the target's.** With the target property `client.id`, each such request authenticates
+   as that client, unless the step sets `Authorization` itself. The property `client.auth` says how, with a
+   method of RFC 7591 section 2: `client_secret_basic`, the default, where the identifier and the secret are
+   form-encoded first (RFC 6749 section 2.3.1); `client_secret_post`, which adds `client_id` and
+   `client_secret` to a form body; or `none`, which adds `client_id` alone. The secret is in the
+   environment variable `TOUCHSTONE_CLIENT_SECRET`; the property `client.secret` is for a throwaway one.
+   There is no run with another `client.auth`, or without a secret for a method that needs one. The secret
+   is a credential, so it is sent only to the target's origins (section 5.2); the `origins` property
+   can name the authorization server's.
+2. **A client that is refused.** When such a request is answered 400 or 401 with a JSON object whose
+   `error` is `invalid_client`, the refusal may be of the harness and not of what the test is about. The
+   engine then asks the token endpoint once a run, as the same client, with a token exchange that has nothing but
+   its `grant_type`. If the answer to that is `invalid_client` as well, the test is *inapplicable*, a test that
+   expects a refusal too, and the reason says what the target lacks. If it is anything else, the step is judged as
+   any other: RFC 8693 section 2.2.2 has `invalid_request` for a subject token that is not valid.
+
 ## 6. Building a request
 
 1. **Method.** `method` as written, one of GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS and
@@ -868,7 +905,7 @@ passes:
 | passed | every step passed | `earl:passed` |
 | failed | a non-precondition expectation failed | `earl:failed` |
 | inapplicable | a capability, identity, service or precondition is absent | `earl:inapplicable` |
-| cantTell | the engine could not decide: transport error, timeout, setup failure, a 429 or 503 that waiting did not overcome (section 4.5), an unresolvable variable that is not an optional feature, or a run that was ended before the test had (section 4.1) | `earl:cantTell` |
+| cantTell | the engine could not decide: transport error, timeout, setup failure, a polled step with `otherwise: cantTell` whose time ran out (section 4.4), a 429 or 503 that waiting did not overcome (section 4.5), an unresolvable variable that is not an optional feature, or a run that was ended before the test had (section 4.1) | `earl:cantTell` |
 | untested | not run (deselected) | `earl:untested` |
 
 - **Verdict.** The target conforms when no MUST test *failed* and no MUST test ended

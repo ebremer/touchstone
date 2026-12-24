@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  * @param manifestPath the manifest's path under {@code lws10/} without extension
  * @param iri          the rule's IRI, as its JSON-LD expansion gives it
  * @param comment      the rule's comment, or null
- * @param area         core, authentication, notifications or index
+ * @param area         core, authentication, access, notifications or index
  * @param observe      the condition that selects trials, {@code after} included
  * @param expect       the condition each trial must satisfy
  * @param guidance     how a client fixes a failure

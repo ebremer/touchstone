@@ -25,7 +25,7 @@ Touchstone is a Java 21 Maven project with seven modules, plus the data they ope
 | `harness-mcp` | A Model Context Protocol server over the same engine, for AI agents; started on stdio, it also drives registered clients. |
 | `catalog/` | The requirements catalog: one Turtle file per specification document. |
 | `driver/` | The driver protocol and its schema, starter kits for adapters in ten languages, and the adapters Touchstone keeps for clients (Factoidal's and SAI-JS's). |
-| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.27.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
+| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.28.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
 | `tools/` | Python and Node scripts that check the definitions, extract clauses from a draft, and detect drift. |
 | `targets.yaml` | The registry of servers Touchstone is allowed to test. |
 
@@ -187,7 +187,7 @@ is discovered instead, and its absence makes the tests that need it inapplicable
 | `passed` | Every step passed. | `earl:passed` |
 | `failed` | An expectation failed outside a precondition. This is a finding about the server, even when the same response also left a value uncaptured: a refused create has no `Location`, and the refusal is the finding. | `earl:failed` |
 | `inapplicable` | A capability, identity, service or precondition the test needs is absent. | `earl:inapplicable` |
-| `cantTell` | The harness could not decide: a transport error, a timeout, a failed prerequisite, a 429 or 503 that waiting did not get past, or a variable that could not be resolved for any other reason. | `earl:cantTell` |
+| `cantTell` | The harness could not decide: a transport error, a timeout, a delivery or a grant that did not come in the time it waits, a failed prerequisite, a 429 or 503 that waiting did not get past, or a variable that could not be resolved for any other reason. | `earl:cantTell` |
 
 Each test has one level, and only MUST tests decide conformance. [Reports and
 verdicts](reports.md) explains how outcomes become a verdict.
