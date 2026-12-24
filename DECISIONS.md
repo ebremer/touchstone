@@ -7654,3 +7654,20 @@ Its server is `authorizationServer`, on the first request too; the section now s
    proxy session can judge tells them apart, since both rules ask for token exchange's `grant_type`.
 
 No rule or schema changes, and the format stays 0.25.0. `ProxyRulesSelfTest`: against the code before, the rule above is `failed`. Client sessions 160 green.
+
+### D-0171 — a test that a PATCH of the content without `Prefer: set-linkset` leaves the linkset alone (proposed)
+2026-12-24. The other half of D-0164. Core section 9.3 says of "PUT and PATCH requests on resource URIs" that they have "no default impact on the
+associated linkset resource", and only the PUT was tested. **283 server tests** (207 MUST, 58 SHOULD, 18 MAY); what they cover of the
+catalog does not change, and the format stays 0.25.0.
+
+**`core/linksets#linkset-unchanged-by-content-patch`** (MUST) is `linkset-unchanged-by-content-update` with a JSON Patch of a JSON resource, the
+one patch every server supports. The three points Erich has to review in D-0164 hold here in the same way: the PATCH has to succeed, the test
+does not apply where the server manages `license` itself, and "no impact" is checked by the two license links.
+
+**A test of its own, not further steps of the first.** Servers handle the two methods in different code, and the report then names the one
+that is wrong; and a text resource, which the first test has, cannot take a JSON Patch.
+
+**Twins:** `CONTENT_PATCH_ADDS_LINKS` and `CONTENT_PATCH_CLEARS_LINKS`, which leave a PUT right, so that this test alone finds them.
+
+**Not tested:** a combined update by PATCH, whose links are "a partial update" to the linkset. The draft does not say what a `Link` header takes
+away, or replaces, in one. No target server has been tried with the test yet.

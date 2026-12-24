@@ -8,7 +8,7 @@ hosted agent identity documents) so credential failure paths can be tested
 deterministically.
 
 **Status: Phases 0–6 complete, running the YAML-LD definitions; for clients, phases C0–C8 of
-[CLIENT-TESTING.md](CLIENT-TESTING.md) are built, all but C6's pilot.** The tests are 282
+[CLIENT-TESTING.md](CLIENT-TESTING.md) are built, all but C6's pilot.** The tests are 283
 YAML-LD definitions (`definitions/`, format 0.25.0, D-0169; 0.24.0 and 0.17.0 to 0.22.0 await review, DECISIONS.md) that mirror
 and extend the LWS test group's JSON-LD suite, follow the specifications as of **18 December
 2026** (the 18 December core Working Draft, the LWS OAuth Profile, and the access requests
@@ -17,7 +17,7 @@ the core protocol, the OAuth profile, access requests and grants, all three curr
 Connect, CID with HTTPS and did:key subjects, SAML), the webhook notification suite and the
 search and type index services end to end. The engine that runs them implements
 `definitions/EXECUTION.md` (D-0054); the YAML manifests it replaced are retired (D-0055).
-Every build runs all 282 against a reference deployment, a storage server and an
+Every build runs all 283 against a reference deployment, a storage server and an
 authorization server, and against broken twins of both: every definition fails against
 at least one twin that gets wrong what it tests (D-0117). Touchstone ships as a **Docker
 image + GitHub Action**, so a third-party LWS server gets a conformance report by adding

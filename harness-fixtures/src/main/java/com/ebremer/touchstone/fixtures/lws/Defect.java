@@ -54,6 +54,10 @@ public enum Defect {
     CONTENT_UPDATE_ADDS_LINKS,
     /** A PUT without {@code Prefer: set-linkset} takes the client's links out of the linkset. */
     CONTENT_UPDATE_CLEARS_LINKS,
+    /** A PATCH of the content without {@code Prefer: set-linkset} adds the links of its {@code Link} headers to the linkset. */
+    CONTENT_PATCH_ADDS_LINKS,
+    /** A PATCH of the content without {@code Prefer: set-linkset} takes the client's links out of the linkset. */
+    CONTENT_PATCH_CLEARS_LINKS,
     /** A created resource exists but its container's listing never names it. */
     CREATED_NOT_LISTED,
     /** A deleted member still counts in its container's {@code totalItems}. */

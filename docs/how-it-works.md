@@ -216,7 +216,7 @@ provides both.
   resource a new identifier and leave a 301 behind, longer pages, batched notifications, and a
   type search that also takes SPARQL.
 
-  It can be broken on purpose, too. Each of its 177 defects (`Defect`) is one thing the drafts
+  It can be broken on purpose, too. Each of its 182 defects (`Defect`) is one thing the drafts
   forbid, such as ignoring a stale `If-Match`, never listing what was created, or deleting
   half of a container when the agent may delete only half. With one defect injected, it is a
   broken twin.
@@ -229,7 +229,7 @@ provides both.
 
 `./mvnw verify` runs the loop in `DefinitionsSelfTest`:
 
-- against the secured deployment, all 282 definitions run, and every one passes except ten
+- against the secured deployment, all 283 definitions run, and every one passes except ten
   that are inapplicable: the single-page pagination test, because the reference splits that
   container into pages; the two move tests for a storage that moves less than the reference,
   which moves data resources and containers and keeps their URIs; the five for a storage
