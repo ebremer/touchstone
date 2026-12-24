@@ -30,10 +30,10 @@ include:
   - core/conditional_requests.yamlld
   - core/linksets.yamlld
   - core/moving.yamlld
-  - core/storage_authorization.yamlld
-  - core/authorization_server.yamlld
   - core/notifications.yamlld
   - core/pagination.yamlld
+  - oauth/storage_authorization.yamlld
+  - oauth/authorization_server.yamlld
   - auth/oidc/manifest.yamlld
   - auth/cid/manifest.yamlld
   - auth/saml/manifest.yamlld

@@ -277,7 +277,6 @@ entries:
       - https://www.rfc-editor.org/rfc/rfc9110#section-11.5
     traits: [Get, Discovery, Private, Authn]
     requires: [Authentication]
-    as: anonymous
     requirements:
       - https://example.org/touchstone/req/lws10-oauth/authz-challenge-realm-uri
       - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
@@ -287,16 +286,34 @@ entries:
       rel="storageDescription" with a /storage_1/metadata target; the challenge moved to
       getContainer-private-unauthorized and the relation to lws#storage, which the profile no
       longer asks of a 401, so the test now asks for the realm instead.
-    request:
-      method: GET
-      url: "${test.container}"
-    response:
-      statusCode: 401
-      authenticationChallenge:
-        wwwAuthenticate: Bearer
-        params:
-          - paramName: realm
-            matches: '^[A-Za-z][A-Za-z0-9+.-]*:'
+    steps:
+      - label: an anonymous GET of the test container is refused
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.container}"
+        response:
+          statusCode: "4xx"
+      - label: with 401 (otherwise there is no challenge to follow, and the rest of this test does not apply)
+        precondition: true
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.container}"
+        response:
+          statusCode: 401
+      - label: and a challenge whose realm is an absolute URI
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.container}"
+        response:
+          statusCode: 401
+          authenticationChallenge:
+            wwwAuthenticate: Bearer
+            params:
+              - paramName: realm
+                matches: '^[A-Za-z][A-Za-z0-9+.-]*:'
   - id: "#discovery-storage-root-is-container"
     type: ValidationTest
     name: discovery-storage-root-is-container

@@ -1454,8 +1454,15 @@ public final class RefLwsServer implements AutoCloseable {
                 if (node == null ? subject == null : !allowed(action, node, absolute(request, resource), subject, client)) {
                     if (subject == null && action.equals("delete") && chose(Choice.ANONYMOUS_DELETE_ANSWERED_404)) {
                         status(request, response, callback, 404);
+                    } else if (subject == null && broken(Defect.WRITES_WITHOUT_CHALLENGE) && !action.equals("read")) {
+                        status(request, response, callback, 401);
+                    } else if (subject == null && chose(Choice.ONLY_CONTAINERS_CHALLENGE) && !action.equals("delete")
+                            && !(action.equals("read") && !linkset && !described && (node == null || node.container))) {
+                        status(request, response, callback, 403);
                     } else if (subject == null) {
                         challenge(request, response, callback, null);
+                    } else if (chose(Choice.DENIALS_ANSWERED_401) && !action.equals("delete")) {
+                        challenge(request, response, callback, "insufficient_scope");
                     } else {
                         status(request, response, callback, 403);
                     }
@@ -3095,7 +3102,7 @@ public final class RefLwsServer implements AutoCloseable {
                 return;
             }
             if (stale(request, node) || otherPreconditionFails(request, node)) {
-                status(request, response, callback, 412);
+                status(request, response, callback, preconditionFailed(request, node));
                 return;
             }
             if (broken(Defect.PUT_IGNORED)) {
@@ -3189,6 +3196,11 @@ public final class RefLwsServer implements AutoCloseable {
                     && !lists(request, "If-Match", t -> isCurrent(t, node.etag));
         }
 
+        /** The status of a write whose preconditions fail. */
+        private int preconditionFailed(Request request, Node node) {
+            return stale(request, node) && chose(Choice.STALE_WRITES_ANSWERED_409) ? 409 : 412;
+        }
+
         /**
          * Whether a write's other preconditions fail, in RFC 9110 section 13.2.2's order after
          * If-Match: without one, an {@code If-Unmodified-Since} earlier than the resource's last
@@ -3260,7 +3272,7 @@ public final class RefLwsServer implements AutoCloseable {
             }
             if (!broken(Defect.PATCH_IGNORES_IF_MATCH) && stale(request, node)
                     || otherPreconditionFails(request, node)) {
-                status(request, response, callback, 412);
+                status(request, response, callback, preconditionFailed(request, node));
                 return;
             }
             byte[] body;
@@ -3375,7 +3387,7 @@ public final class RefLwsServer implements AutoCloseable {
                 return;
             }
             if (stale(request, node) || otherPreconditionFails(request, node)) {
-                status(request, response, callback, 412);
+                status(request, response, callback, preconditionFailed(request, node));
                 return;
             }
             boolean recursive = node.container && !node.children.isEmpty();

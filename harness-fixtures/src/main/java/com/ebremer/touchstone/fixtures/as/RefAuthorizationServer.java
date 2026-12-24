@@ -112,7 +112,9 @@ public final class RefAuthorizationServer implements AutoCloseable {
         /** A subject with an http URI is refused with invalid_request: the server "MUST support the https subject identifier type", and need support no other (LWS OAuth Profile section 5.2.4). */
         ONLY_HTTPS_SUBJECTS,
         /** An access token does not name its key, though the server publishes two: kid is OPTIONAL (RFC 7515 section 4.1.4). */
-        TOKENS_WITHOUT_KID
+        TOKENS_WITHOUT_KID,
+        /** The metadata has no grant_types_supported, which is OPTIONAL (RFC 8414 section 2). */
+        METADATA_WITHOUT_GRANT_TYPES
     }
 
     /** How far a clock is behind that {@link Choice#CLOCK_BEHIND} says is. */
@@ -429,8 +431,10 @@ public final class RefAuthorizationServer implements AutoCloseable {
             m.put("issuer", issuer());
             m.put("token_endpoint", tokenEndpoint().toString());
             m.put("jwks_uri", jwksUri().toString());
-            m.putArray("grant_types_supported")
-                    .add(defects.contains(Defect.METADATA_WITHOUT_TOKEN_EXCHANGE) ? "authorization_code" : TOKEN_EXCHANGE);
+            if (!choices.contains(Choice.METADATA_WITHOUT_GRANT_TYPES)) {
+                m.putArray("grant_types_supported")
+                        .add(defects.contains(Defect.METADATA_WITHOUT_TOKEN_EXCHANGE) ? "authorization_code" : TOKEN_EXCHANGE);
+            }
             if (defects.contains(Defect.METADATA_TOKEN_TYPES_NOT_URIS)) {
                 m.putArray("subject_token_types_supported").add("jwt").add("id_token").add("saml2");
             } else if (!defects.contains(Defect.METADATA_WITHOUT_TOKEN_TYPES)

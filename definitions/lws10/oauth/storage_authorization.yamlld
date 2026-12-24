@@ -13,8 +13,10 @@ comment: >-
   metadata (RFC 9728), as section 5.2.1 has required of a conforming challenge since the 19
   October 2026 core draft, and that metadata names the authorization server. Since the 23
   November 2026 core draft these requirements are the LWS OAuth Profile's, which an LWS server
-  MUST conform to as a storage server (w3c/lws-protocol#299); the tests keep their place under
-  core/, and their names. Every failed token validation
+  MUST conform to as a storage server (w3c/lws-protocol#299), and since 24 December 2026 the tests
+  are here rather than under core/ (D-0177). That a request without a token, or without permission, is
+  refused is a MUST; which status refuses it has no keyword, so that is asked by two tests of a
+  SHOULD. Every failed token validation
   also names an error, and a valid token without permission is refused without being mistaken
   for no token at all. The challenge is parsed per RFC 9110 section 11.6.1, so parameter order
   and quoting do not matter. All tests need a target that enforces authentication.
@@ -26,9 +28,13 @@ entries:
   - id: "#getContainer-private-unauthorized"
     type: NegativeTest
     name: getContainer-private-unauthorized
-    label: An anonymous request for a protected container is refused with 401 and a conforming challenge
+    label: An anonymous request for a protected container is refused, and a 401 has a conforming challenge
     comment: >-
-      The challenge is how a client discovers where to get a token: a Bearer challenge
+      "All protected resources managed by a resource server require a valid access token", so the
+      request is refused. The profile has no keyword on the status, which
+      anonymous-requests-answered-401 asks for, but "A resource server generating a 401
+      (Unauthorized) response MUST send a WWW-Authenticate header field containing at least one
+      conforming challenge" (section 5.2.1), and this checks it. The challenge is how a client discovers where to get a token: a Bearer challenge
       (RFC 6750) whose resource_metadata (RFC 9728 section 5.1) is the URL of the protected
       resource metadata of the resource requested. A client uses that URL only if it has the
       requested URI's scheme and authority (OAuth profile section 5.2.3), so a server whose metadata lives
@@ -43,7 +49,6 @@ entries:
       - https://www.rfc-editor.org/rfc/rfc6750#section-3
     traits: [Get, Container, Private, Authn]
     requires: [Authentication]
-    as: anonymous
     requirements:
       - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
       - https://example.org/touchstone/req/lws10-oauth/authz-client-resource-metadata-same-origin
@@ -52,18 +57,38 @@ entries:
       - lws10/manifest.jsonld#discovery-unauthorized-response-headers
       - lws10/auth/oidc/manifest.jsonld#authn-oidc-server-metadata-discovery
     supersedes: [auth-oidc/anonymous-request-401-challenge]
-    request:
-      method: GET
-      url: "${test.container}"
-      accept: "${media.lws}"
-    response:
-      statusCode: 401
-      authenticationChallenge:
-        wwwAuthenticate: Bearer
-        params:
-          - paramName: resource_metadata
-            matches: '^https?://'
-            sameOrigin: "${test.container}"
+    steps:
+      - label: an anonymous GET of the test container is refused
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: "4xx"
+      - label: with 401 (otherwise there is no challenge to check, and the rest of this test does not apply)
+        precondition: true
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 401
+      - label: whose challenge names protected resource metadata on the same origin
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 401
+          authenticationChallenge:
+            wwwAuthenticate: Bearer
+            params:
+              - paramName: resource_metadata
+                matches: '^https?://'
+                sameOrigin: "${test.container}"
 
   - id: "#protected-resource-metadata"
     type: ValidationTest
@@ -90,7 +115,22 @@ entries:
       - https://example.org/touchstone/req/lws10-oauth/authz-prm-authorization-servers
       - https://example.org/touchstone/req/lws10-oauth/authz-client-prm-resource-matches
     steps:
-      - label: an anonymous GET of the test container is challenged
+      - label: an anonymous GET of the test container is refused
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.container}"
+        response:
+          statusCode: "4xx"
+      - label: with 401 (otherwise there is no challenge to follow, and the rest of this test does not apply)
+        precondition: true
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.container}"
+        response:
+          statusCode: 401
+      - label: and a challenge that names protected resource metadata
         request:
           method: GET
           url: "${test.container}"
@@ -144,7 +184,22 @@ entries:
           contentType: text/plain
           body: protected
     steps:
-      - label: an anonymous GET of the data resource is challenged
+      - label: an anonymous GET of the data resource is refused
+        as: anonymous
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: "4xx"
+      - label: with 401 (otherwise there is no challenge to follow, and the rest of this test does not apply)
+        precondition: true
+        as: anonymous
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 401
+      - label: and a challenge that names protected resource metadata on the same origin
         request:
           method: GET
           url: "${created}"
@@ -202,7 +257,32 @@ entries:
       advertises:
         service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
-      - label: a subscription without a token is challenged, naming a realm
+      - label: a subscription without a token is refused
+        as: anonymous
+        request:
+          method: POST
+          url: "${service.NotificationService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            type: WebhookSubscription
+            topic: ["${test.container}"]
+            inbox: "${test.inbox}"
+        response:
+          statusCode: "4xx"
+      - label: with 401 (otherwise there is no challenge to follow, and the rest of this test does not apply)
+        precondition: true
+        as: anonymous
+        request:
+          method: POST
+          url: "${service.NotificationService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            type: WebhookSubscription
+            topic: ["${test.container}"]
+            inbox: "${test.inbox}"
+        response:
+          statusCode: 401
+      - label: and a challenge that names a realm
         as: anonymous
         request:
           method: POST
@@ -295,9 +375,11 @@ entries:
   - id: "#createDataResource-unauthorized"
     type: NegativeTest
     name: createDataResource-unauthorized
-    label: An anonymous POST is refused with 401 and creates nothing
+    label: An anonymous POST is refused and creates nothing
     comment: >-
-      Refusal alone is not enough; the container must be unchanged afterwards.
+      Refusal alone is not enough; the container must be unchanged afterwards. The status is
+      anonymous-requests-answered-401's to ask, and the challenge of a 401 is
+      anonymous-write-challenge's.
     status: Proposed
     level: MUST
     source:
@@ -306,7 +388,7 @@ entries:
     traits: [Post, Container, Private, Authn]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
     mirrors: lws10/manifest.jsonld#createDataResource-unauthorized
     steps:
       - label: POST without credentials
@@ -317,12 +399,7 @@ entries:
           contentType: text/plain
           body: some content
         response:
-          statusCode: 401
-          authenticationChallenge:
-            wwwAuthenticate: Bearer
-            params:
-              - paramName: resource_metadata
-                present: true
+          statusCode: "4xx"
       - label: the container is still empty
         request:
           method: GET
@@ -337,10 +414,10 @@ entries:
   - id: "#updateDataResource-unauthorized"
     type: NegativeTest
     name: updateDataResource-unauthorized
-    label: An anonymous PUT is refused with 401 and changes nothing
+    label: An anonymous PUT is refused and changes nothing
     comment: >-
       The write methods are protected as much as GET is; lws-test-suite covered POST and
-      DELETE but not PUT.
+      DELETE but not PUT. As with createDataResource-unauthorized, any refusal will do.
     status: Proposed
     level: MUST
     source:
@@ -349,7 +426,7 @@ entries:
     traits: [Put, DataResource, Private, Authn]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
     prereqs:
       hierarchy:
         - dataResource: created
@@ -364,12 +441,7 @@ entries:
           contentType: text/plain
           body: tampered content
         response:
-          statusCode: 401
-          authenticationChallenge:
-            wwwAuthenticate: Bearer
-            params:
-              - paramName: resource_metadata
-                present: true
+          statusCode: "4xx"
       - label: the content is unchanged
         request:
           method: GET
@@ -385,8 +457,8 @@ entries:
     comment: >-
       Section 9.4: a DELETE is refused with "401 Unauthorized (if no valid authentication is
       provided)", and "In cases where revealing resource existence poses a security risk, the
-      server MAY return 404 Not Found instead." The challenge a 401 carries is checked where 401
-      is the only answer, as by updateDataResource-unauthorized.
+      server MAY return 404 Not Found instead." This is the one method with a MUST for the
+      status. The challenge of a 401 to a write is anonymous-write-challenge's.
     status: Proposed
     level: MUST
     source:
@@ -416,35 +488,159 @@ entries:
         response:
           statusCode: 200
 
+  - id: "#anonymous-write-challenge"
+    type: NegativeTest
+    name: anonymous-write-challenge
+    label: A 401 to an anonymous POST or PUT has a conforming challenge too
+    comment: >-
+      "A resource server generating a 401 (Unauthorized) response MUST send a WWW-Authenticate
+      header field containing at least one conforming challenge", whatever the method was. The
+      challenge of a GET is getContainer-private-unauthorized's. A server that refuses these requests
+      with another status has no challenge to send, and the test does not apply.
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
+    traits: [Post, Put, Private, Authn]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: original content
+    steps:
+      - label: an anonymous POST is answered 401 (otherwise this test does not apply)
+        precondition: true
+        as: anonymous
+        request:
+          method: POST
+          url: "${test.container}"
+          contentType: text/plain
+          body: some content
+        response:
+          statusCode: 401
+      - label: with a conforming challenge
+        as: anonymous
+        request:
+          method: POST
+          url: "${test.container}"
+          contentType: text/plain
+          body: some content
+        response:
+          statusCode: 401
+          authenticationChallenge:
+            wwwAuthenticate: Bearer
+            params:
+              - paramName: resource_metadata
+                present: true
+      - label: an anonymous PUT is answered 401 (otherwise the rest does not apply)
+        precondition: true
+        as: anonymous
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: tampered content
+        response:
+          statusCode: 401
+      - label: and so has its challenge
+        as: anonymous
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: tampered content
+        response:
+          statusCode: 401
+          authenticationChallenge:
+            wwwAuthenticate: Bearer
+            params:
+              - paramName: resource_metadata
+                present: true
+
+  - id: "#anonymous-requests-answered-401"
+    type: NegativeTest
+    name: anonymous-requests-answered-401
+    label: Requests without a token are answered 401
+    comment: >-
+      The status table (core section 9.6) gives 401 for an unknown requester, and the 401 is the only
+      answer by which a client finds the authorization server: it does so "by making an unauthorized
+      HTTP request to a protected resource" (OAuth profile section 5.2.1). Neither has a keyword, but for
+      DELETE (core section 9.4), so this is a SHOULD (D-0177).
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#summary-of-http-status-mappings
+    traits: [Get, Post, Put, Private, Authn]
+    requires: [Authentication]
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: original content
+    steps:
+      - label: a GET of a container
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 401
+      - label: a GET of a data resource
+        as: anonymous
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 401
+      - label: a POST
+        as: anonymous
+        request:
+          method: POST
+          url: "${test.container}"
+          contentType: text/plain
+          body: some content
+        response:
+          statusCode: 401
+      - label: a PUT
+        as: anonymous
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: tampered content
+        response:
+          statusCode: 401
+
   - id: "#authz-non-owner-read-rejected"
     type: NegativeTest
     name: authz-non-owner-read-rejected
-    label: A valid token without read permission is refused, not challenged
+    label: A valid token without read permission is refused
     comment: >-
       "If the token is otherwise valid but an authorization policy does not allow the
-      requested operation, the resource server MUST reject the request." The expected
-      status is 403, which the status table gives Not Permitted; 404 is accepted because
-      "a server that does not want to reveal whether a resource exists to a client that is
-      not permitted to access it MAY respond with 404 Not Found instead of 403 Forbidden".
-      A 401 here would tell bob his valid token is not one.
+      requested operation, the resource server MUST reject the request." It does not say with
+      which status, so any client error will do here; authz-denial-answered-403-or-404 asks for the
+      ones of the status table.
     status: Proposed
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#summary-of-http-status-mappings
     traits: [Get, Container, Private, Authz]
     requires: [Authentication]
     as: bob
     requirements:
       - https://example.org/touchstone/req/lws10-oauth/authz-policy-denial-rejected
-      - https://example.org/touchstone/req/lws10-core/status-404-instead-of-403
     supersedes: [auth-oidc/non-owner-403]
     request:
       method: GET
       url: "${test.container}"
       accept: "${media.lws}"
     response:
-      statusCode: [403, 404]
+      statusCode: "4xx"
 
   - id: "#authz-non-owner-write-rejected"
     type: NegativeTest
@@ -452,19 +648,17 @@ entries:
     label: A valid token without write permission can neither replace nor create
     comment: >-
       Policy denial on the write paths, with the state checked afterwards. As on the read
-      path, 403 or the 404 a server MAY answer instead so as not to reveal the resource.
+      path, any client error is a refusal.
     status: Proposed
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#update-resource
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#create-resource
-      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#summary-of-http-status-mappings
     traits: [Put, Post, DataResource, Private, Authz]
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-oauth/authz-policy-denial-rejected
-      - https://example.org/touchstone/req/lws10-core/status-404-instead-of-403
     steps:
       - label: alice creates a data resource
         request:
@@ -484,7 +678,7 @@ entries:
           contentType: text/plain
           body: bob's content
         response:
-          statusCode: [403, 404]
+          statusCode: "4xx"
       - label: bob's POST into alice's container is refused
         as: bob
         request:
@@ -493,7 +687,7 @@ entries:
           contentType: text/plain
           body: bob's new resource
         response:
-          statusCode: [403, 404]
+          statusCode: "4xx"
       - label: alice's content is unchanged
         request:
           method: GET
@@ -547,6 +741,66 @@ entries:
           url: "${created}"
         response:
           statusCode: 200
+
+  - id: "#authz-denial-answered-403-or-404"
+    type: NegativeTest
+    name: authz-denial-answered-403-or-404
+    label: A valid token without permission is answered 403, or 404
+    comment: >-
+      The status table (core section 9.6) gives 403 for Not Permitted, and "A server that does not want
+      to reveal whether a resource exists to a client that is not permitted to access it MAY respond
+      with 404 Not Found instead of 403 Forbidden". A 401 here would tell bob that his valid token is
+      not one. The table has no keyword, and the OAuth profile asks for a refusal and names no status, so
+      this is a SHOULD (D-0177); for DELETE, core section 9.4 has a MUST, and
+      authz-non-owner-delete-rejected asks for it.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#summary-of-http-status-mappings
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
+    traits: [Get, Put, Post, Private, Authz]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/status-404-instead-of-403
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: alice's content
+    steps:
+      - label: bob's GET of alice's container
+        as: bob
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: [403, 404]
+      - label: his GET of her data resource
+        as: bob
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: [403, 404]
+      - label: his PUT
+        as: bob
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: bob's content
+        response:
+          statusCode: [403, 404]
+      - label: his POST
+        as: bob
+        request:
+          method: POST
+          url: "${test.container}"
+          contentType: text/plain
+          body: bob's new resource
+        response:
+          statusCode: [403, 404]
 
   - id: "#authz-expired-token-rejected"
     type: NegativeTest

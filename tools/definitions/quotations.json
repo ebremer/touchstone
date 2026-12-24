@@ -95,11 +95,14 @@
   "type ... MUST be a string equal to WebhookSubscription"
  ],
  "https://w3c.github.io/lws-protocol/lws10-oauth/": [
+  "A resource server generating a 401 (Unauthorized) response MUST send a WWW-Authenticate header field containing at least one conforming challenge",
   "After receiving an access token, a client MUST verify that the aud claim of the access token includes the realm URI supplied in the 401 (Unauthorized) response. If it does not, the client MUST NOT present the access token to the resource server",
+  "All protected resources managed by a resource server require a valid access token",
   "An authentication credential MUST be signed. It is RECOMMENDED that the signature uses asymmetric cryptography.",
   "An authorization server SHOULD advertise the subject tokens that it supports.",
   "Each authentication suite MUST be associated with a token type URI",
   "If the token is otherwise valid but an authorization policy does not allow the requested operation, the resource server MUST reject the request.",
+  "If validation fails, the resource server MUST return 401 Unauthorized with a WWW-Authenticate header",
   "MUST NOT use the discovered values to request an access token.",
   "MUST be identical to the requested URI",
   "MUST be the requested URI that produced the 401 (Unauthorized) response",
@@ -113,6 +116,7 @@
   "Verify that the iat (issued at) claim is not in the future.",
   "Verify the current time is not before the nbf (not before) claim, if present.",
   "a list of valid subject_token_type values",
+  "by making an unauthorized HTTP request to a protected resource",
   "exp (expiration) — REQUIRED. Authorization servers SHOULD issue tokens with short lifetimes (RECOMMENDED: 300 seconds or less) to limit exposure from token theft.",
   "of the requested resource",
   "subject to an allowable clock skew between systems",
@@ -149,6 +153,10 @@
  "https://www.rfc-editor.org/rfc/rfc8707": [
   "is invalid, missing, unknown, or malformed"
  ],
+ "https://www.rfc-editor.org/rfc/rfc9110": [
+  "An origin server that evaluates an If-Match condition MUST NOT perform the requested method if the condition evaluates to false",
+  "MUST evaluate the If-Match condition"
+ ],
  "https://www.w3.org/TR/2026/WD-lws10-authn-openid-20261203/": [
   "In the absence of a pre-existing trust relationship, the validator MUST dereference the sub (subject) claim",
   "MUST be formatted as a valid controlled identifier document with an id value equal to the subject identifier.",
@@ -184,6 +192,7 @@
   "A server MUST support the following Activity Streams 2.0 activity types",
   "A server that does not allow it MUST reject the request with an appropriate 4xx status code, such as 409 Conflict, and MUST NOT describe a MoveResource capability.",
   "A server that does not preserve the identifier of a moved resource MUST respond with 200 OK and a representation of the updated linkset resource whose anchor is the new identifier of the resource, and MUST include a Content-Location header field carrying the new identifier of the linkset resource itself.",
+  "A server that does not want to reveal whether a resource exists to a client that is not permitted to access it MAY respond with 404 Not Found instead of 403 Forbidden",
   "A server that supports moving data resources but not containers MUST reject such a request with an appropriate 4xx status code, such as 409 Conflict, and MUST NOT include Container in the appliesTo property.",
   "A storage description resource MUST contain a StorageRoot service whose serviceEndpoint is the URI of the storage root container.",
   "A subscription to a container is recursive: the subscriber receives notifications for the container itself and for all resources transitively contained in that container",
@@ -258,7 +267,6 @@
   "a JSON-LD document conforms to the LWS profile if it is in compacted document form using the LWS JSON-LD context (https://www.w3.org/ns/lws/v1)",
   "a container ... directly or indirectly contain itself",
   "a server can make a data resource available in more than one media type through content negotiation",
-  "a server that does not want to reveal whether a resource exists to a client that is not permitted to access it MAY respond with 404 Not Found instead of 403 Forbidden",
   "a string or a set of strings",
   "and MAY describe other representations that the server can produce through content negotiation",
   "applies to all resources within the scope of a subscription, including resources in subcontainers",

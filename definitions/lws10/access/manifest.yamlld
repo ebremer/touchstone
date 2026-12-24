@@ -891,7 +891,7 @@ entries:
           method: GET
           url: "${created}"
         response:
-          statusCode: [403, 404]
+          statusCode: "4xx"
       - label: a complete grant is accepted (otherwise the refusals show nothing, and this test does not apply)
         precondition: true
         request:

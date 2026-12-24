@@ -8,7 +8,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **285 tests**: 207 MUST, 60 SHOULD, 18 MAY; 191 validation tests, 94 negative tests.
+- **291 tests**: 205 MUST, 68 SHOULD, 18 MAY; 194 validation tests, 97 negative tests.
 - **60 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 47 MUST, 9 SHOULD, 4 MAY. They cite 77 of the 100 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 obligation no task of a session asks a client to meet, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **310 catalog requirements** cited, 270 of the 298 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 18 December 2026.
@@ -21,48 +21,48 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `auth/cid/manifest` | 24 | 24 | 0 | 0 |
 | `auth/oidc/manifest` | 9 | 9 | 0 | 0 |
 | `auth/saml/manifest` | 3 | 3 | 0 | 0 |
-| `core/authorization_server` | 11 | 8 | 3 | 0 |
-| `core/conditional_requests` | 13 | 4 | 9 | 0 |
+| `core/conditional_requests` | 16 | 6 | 10 | 0 |
 | `core/containers` | 25 | 15 | 5 | 5 |
 | `core/data_resources` | 24 | 9 | 14 | 1 |
 | `core/discovery` | 11 | 9 | 2 | 0 |
 | `core/linksets` | 23 | 18 | 3 | 2 |
 | `core/moving` | 23 | 15 | 8 | 0 |
-| `core/notifications` | 17 | 14 | 2 | 1 |
+| `core/notifications` | 17 | 9 | 7 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
-| `core/storage_authorization` | 20 | 20 | 0 | 0 |
 | `index/manifest` | 44 | 32 | 7 | 5 |
 | `notifications/webhook/manifest` | 12 | 8 | 2 | 2 |
+| `oauth/authorization_server` | 11 | 8 | 3 | 0 |
+| `oauth/storage_authorization` | 23 | 21 | 2 | 0 |
 
 ## 1. lws-test-suite → definitions
 
 | lws-test-suite test | Definition(s) | What changed |
 |---|---|---|
-| `discovery-unauthorized-response-headers` | `core/discovery#discovery-unauthorized-response-headers`, `core/storage_authorization#getContainer-private-unauthorized` | Split. The 401 challenge (MUST) is getContainer-private-unauthorized; the Link on the 401, with rel lws#storage replacing storageDescription, is a MUST since the 19 October 2026 draft. |
+| `discovery-unauthorized-response-headers` | `core/discovery#discovery-unauthorized-response-headers`, `oauth/storage_authorization#getContainer-private-unauthorized` | Split. The 401 challenge (MUST) is getContainer-private-unauthorized; the Link on the 401, with rel lws#storage replacing storageDescription, is a MUST since the 19 October 2026 draft. |
 | `discovery-storage-description` | `core/discovery#discovery-storage-description` | application/cid (application/lws+cid until the 23 November 2026 draft) instead of lws+json. The URL comes from the lws#storage link, not /alice/description. Asserts the WD data model (CID @context array, StorageRoot service) instead of an exact body. |
 | `discovery-get-links-storageDescription` | `core/discovery#discovery-get-links-storageDescription` | Asserts rel lws#storage to the storage URI, on GET and HEAD. |
 | `getContainer` | `access/odrl/manifest#getContainer-public-read`, `core/containers#getContainer` | Owner read: ETag, linkset/up/type/storage links, container properties. The public-read half is getContainer-public-read, via an access grant. |
-| `getContainer-private-unauthorized` | `core/storage_authorization#getContainer-private-unauthorized` | Challenge parsed per RFC 9110 (any order, token or quoted values) and scheme Bearer checked. |
-| `getContainer-authenticated-owner` | `core/storage_authorization#getContainer-authenticated-owner` | Essentially unchanged. |
+| `getContainer-private-unauthorized` | `oauth/storage_authorization#getContainer-private-unauthorized` | Challenge parsed per RFC 9110 (any order, token or quoted values) and scheme Bearer checked. |
+| `getContainer-authenticated-owner` | `oauth/storage_authorization#getContainer-authenticated-owner` | Essentially unchanged. |
 | `createDataResource` | `core/data_resources#createDataResource` | No Slug-derived Location, .meta URL or Content-Length 47; Location and linkset are read from the response. rel=type (a SHOULD) is split out. |
-| `createDataResource-unauthorized` | `core/storage_authorization#createDataResource-unauthorized` | Also checks that nothing was created. |
+| `createDataResource-unauthorized` | `oauth/storage_authorization#createDataResource-unauthorized` | Also checks that nothing was created. |
 | `readDataResource` | `access/odrl/manifest#readDataResource-public-read`, `core/data_resources#readDataResource` | Adds ETag, rel=type and the storage link; the body is byte-exact against a fixture whose size is measured, not assumed. The public half is readDataResource-public-read. |
 | `updateDataResource` | `core/data_resources#updateDataResource` | Accepts 200 or 204, sends If-Match, verifies by reading back; no Link assertion on the PUT response. |
 | `deleteDataResource` | `core/data_resources#deleteDataResource` | 204 (the WD's MUST) instead of 200; checks the resource is gone and delisted. |
-| `deleteDataResource-unauthorized` | `core/storage_authorization#deleteDataResource-unauthorized` | Also checks that the resource survives, and takes the 404 that section 9.4 allows (D-0172). |
+| `deleteDataResource-unauthorized` | `oauth/storage_authorization#deleteDataResource-unauthorized` | Also checks that the resource survives, and takes the 404 that section 9.4 allows (D-0172). |
 | `getLinkset` | `core/linksets#getLinkset` | Follows rel=linkset instead of GETting /.meta; checks media type, ETag and linkset shape. |
 | `getContainer-containmentIntegrity` | `core/containers#getContainer-containmentIntegrity` | Matches the listing by content (some), not against a fixture listing ideas/ that no test created. |
-| `authz-server-metadata-well-known` | `core/authorization_server#authz-server-metadata-well-known` | AS discovered from the 401 challenge; asserts RFC 8414 members instead of an exact fixture carrying the id-token typo. |
-| `authz-token-exchange-valid` | `core/authorization_server#authz-token-exchange-valid` | Uses a did:key credential with the jwt token type; asserts RFC 6749/8693 response members (issued_token_type, no-store) and the RFC 9068 access token claims. |
-| `authz-token-exchange-invalid-resource` | `core/authorization_server#authz-token-exchange-invalid-resource` | Accepts invalid_target (RFC 8693's SHOULD) or invalid_request. |
-| `authz-expired-token-rejected` | `core/storage_authorization#authz-expired-token-rejected` | Identity alice-expired instead of an Authorization header alongside alice's own credentials. |
+| `authz-server-metadata-well-known` | `oauth/authorization_server#authz-server-metadata-well-known` | AS discovered from the 401 challenge; asserts RFC 8414 members instead of an exact fixture carrying the id-token typo. |
+| `authz-token-exchange-valid` | `oauth/authorization_server#authz-token-exchange-valid` | Uses a did:key credential with the jwt token type; asserts RFC 6749/8693 response members (issued_token_type, no-store) and the RFC 9068 access token claims. |
+| `authz-token-exchange-invalid-resource` | `oauth/authorization_server#authz-token-exchange-invalid-resource` | Accepts invalid_target (RFC 8693's SHOULD) or invalid_request. |
+| `authz-expired-token-rejected` | `oauth/storage_authorization#authz-expired-token-rejected` | Identity alice-expired instead of an Authorization header alongside alice's own credentials. |
 | `createContainer` | `core/containers#createContainer` | No body and no Content-Type (the WD's example); the name is read from Location. |
 | `authn-didkey-valid-credential` | `auth/cid/manifest#authn-cid-didkey-valid-credential` | W3C discontinued the did:key suite (29 September 2026) in favour of the CID suite, so this is a CID test with a did:key subject: token type jwt (the CID suite's MUST) instead of id_token, and a kid naming the DID document's verification method; checks the access token's sub. |
 | `authn-didkey-invalid-signature` | `auth/cid/manifest#authn-cid-didkey-invalid-signature` | A CID test with a did:key subject, as above; token type jwt, so the refusal is for the signature. |
-| `authn-didkey-missing-credential` | `core/authorization_server#authz-token-exchange-missing-subject-token` | Moved to core as authz-token-exchange-missing-subject-token (suite-independent). |
+| `authn-didkey-missing-credential` | `oauth/authorization_server#authz-token-exchange-missing-subject-token` | Moved to core as authz-token-exchange-missing-subject-token (suite-independent). |
 | `authn-oidc-valid-id-token` | `auth/oidc/manifest#authn-oidc-valid-id-token` | The harness hosts the subject's CID document and its own OP, so the trust path is exercised end to end. |
 | `authn-oidc-expired-id-token` | `auth/oidc/manifest#authn-oidc-expired-id-token` | As above, with an expired ID Token. |
-| `authn-oidc-server-metadata-discovery` | `core/storage_authorization#getContainer-private-unauthorized` | Duplicate of the anonymous-401 test; folded into getContainer-private-unauthorized. |
+| `authn-oidc-server-metadata-discovery` | `oauth/storage_authorization#getContainer-private-unauthorized` | Duplicate of the anonymous-401 test; folded into getContainer-private-unauthorized. |
 | `authn-saml-valid-assertion` | `auth/saml/manifest#authn-saml-valid-assertion` | Gated on SamlTrust; the fixture paths that were broken are gone. |
 | `authn-saml-invalid-signature` | `auth/saml/manifest#authn-saml-invalid-signature` | As above. |
 
@@ -74,15 +74,15 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 
 | Retired manifest | Superseded by |
 |---|---|
-| `auth-oidc/alg-none-401` | `core/storage_authorization#authz-token-alg-none-rejected` |
-| `auth-oidc/anonymous-request-401-challenge` | `core/storage_authorization#getContainer-private-unauthorized` |
-| `auth-oidc/bad-signature-401` | `core/storage_authorization#authz-token-bad-signature-rejected` |
-| `auth-oidc/expired-token-401` | `core/storage_authorization#authz-expired-token-rejected` |
-| `auth-oidc/non-owner-403` | `core/storage_authorization#authz-non-owner-read-rejected` |
-| `auth-oidc/unknown-key-401` | `core/storage_authorization#authz-token-unknown-key-rejected` |
-| `auth-oidc/valid-token-access` | `core/storage_authorization#getContainer-authenticated-owner` |
-| `auth-oidc/wrong-audience-401` | `core/storage_authorization#authz-token-wrong-audience-rejected` |
-| `auth-oidc/wrong-issuer-401` | `core/storage_authorization#authz-token-wrong-issuer-rejected` |
+| `auth-oidc/alg-none-401` | `oauth/storage_authorization#authz-token-alg-none-rejected` |
+| `auth-oidc/anonymous-request-401-challenge` | `oauth/storage_authorization#getContainer-private-unauthorized` |
+| `auth-oidc/bad-signature-401` | `oauth/storage_authorization#authz-token-bad-signature-rejected` |
+| `auth-oidc/expired-token-401` | `oauth/storage_authorization#authz-expired-token-rejected` |
+| `auth-oidc/non-owner-403` | `oauth/storage_authorization#authz-non-owner-read-rejected` |
+| `auth-oidc/unknown-key-401` | `oauth/storage_authorization#authz-token-unknown-key-rejected` |
+| `auth-oidc/valid-token-access` | `oauth/storage_authorization#getContainer-authenticated-owner` |
+| `auth-oidc/wrong-audience-401` | `oauth/storage_authorization#authz-token-wrong-audience-rejected` |
+| `auth-oidc/wrong-issuer-401` | `oauth/storage_authorization#authz-token-wrong-issuer-rejected` |
 | `core/conditional-get-304` | `core/conditional_requests#conditional-get-304` |
 | `core/conditional-get-stale-validator-200` | `core/conditional_requests#conditional-get-stale-validator-200` |
 | `core/conditional-if-match-mismatch-412` | `core/conditional_requests#conditional-put-stale-if-match-412` |
@@ -192,22 +192,6 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `authn-saml-invalid-signature` | Negative | MUST | Authentication, SamlTrust | authn-saml-invalid-signature |
 | `authn-saml-unsigned` | Negative | MUST | Authentication, SamlTrust |  |
 
-### `core/authorization_server`
-
-| Test | Type | Level | Requires | Mirrors |
-|---|---|---|---|---|
-| `authz-server-metadata-well-known` | Validation | MUST | Authentication | authz-server-metadata-well-known |
-| `authz-metadata-subject-token-types` | Validation | SHOULD | Authentication |  |
-| `authz-metadata-subject-token-types-are-uris` | Validation | MUST | Authentication |  |
-| `authz-metadata-subject-identifier-types` | Validation | SHOULD | Authentication |  |
-| `authz-metadata-subject-identifier-types-include-https` | Validation | MUST | Authentication |  |
-| `authz-token-exchange-valid` | Validation | MUST | Authentication | authz-token-exchange-valid |
-| `authz-access-token-short-lived` | Validation | SHOULD | Authentication |  |
-| `authz-token-exchange-invalid-resource` | Negative | MUST | Authentication | authz-token-exchange-invalid-resource |
-| `authz-token-exchange-missing-resource` | Negative | MUST | Authentication |  |
-| `authz-token-exchange-missing-subject-token` | Negative | MUST | Authentication | authn-didkey-missing-credential |
-| `authz-issued-token-accepted-by-storage` | Validation | MUST | Authentication |  |
-
 ### `core/conditional_requests`
 
 | Test | Type | Level | Requires | Mirrors |
@@ -215,7 +199,10 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `conditional-get-304` | Validation | SHOULD |  |  |
 | `conditional-get-container-304` | Validation | SHOULD |  |  |
 | `conditional-get-stale-validator-200` | Validation | MUST |  |  |
-| `conditional-put-stale-if-match-412` | Negative | MUST |  |  |
+| `conditional-put-stale-if-match-412` | Negative | SHOULD |  |  |
+| `conditional-put-stale-if-match-writes-nothing` | Validation | MUST |  |  |
+| `conditional-delete-stale-if-match-deletes-nothing` | Validation | MUST |  |  |
+| `conditional-patch-stale-if-match-writes-nothing` | Validation | MUST |  |  |
 | `conditional-delete-stale-if-match-412` | Negative | SHOULD |  |  |
 | `conditional-patch-stale-if-match-412` | Negative | SHOULD |  |  |
 | `conditional-delete-container-if-match-412` | Negative | SHOULD |  |  |
@@ -363,9 +350,9 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 |---|---|---|---|---|
 | `notification-service-advertised` | Validation | MUST |  |  |
 | `subscription-create` | Validation | MUST |  |  |
-| `subscription-missing-type-refused` | Negative | MUST |  |  |
-| `subscription-unadvertised-type-refused` | Negative | MUST |  |  |
-| `subscription-missing-topic-refused` | Negative | MUST |  |  |
+| `subscription-missing-type-refused` | Negative | SHOULD |  |  |
+| `subscription-unadvertised-type-refused` | Negative | SHOULD |  |  |
+| `subscription-missing-topic-refused` | Negative | SHOULD |  |  |
 | `subscription-unreadable-topic-refused` | Negative | MUST | Authentication |  |
 | `subscription-after-revocation-refused` | Negative | MUST | Authentication |  |
 | `notification-delivered-create` | Validation | MUST | ReachableFixtures |  |
@@ -375,8 +362,8 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `notification-stops-after-revocation` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `notification-subscription-survives-partial-revocation` | Validation | SHOULD | Authentication, ReachableFixtures |  |
 | `notification-actor-omitted` | Validation | SHOULD | ReachableFixtures |  |
-| `notification-delivered-in-subcontainer` | Validation | MUST | ReachableFixtures |  |
-| `notification-scope-data-resource-only` | Validation | MUST | ReachableFixtures |  |
+| `notification-delivered-in-subcontainer` | Validation | SHOULD | ReachableFixtures |  |
+| `notification-scope-data-resource-only` | Validation | SHOULD | ReachableFixtures |  |
 | `notification-batched-activities-well-formed` | Validation | MAY | ReachableFixtures |  |
 
 ### `core/pagination`
@@ -388,31 +375,6 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `pagination-single-page` | Validation | MUST |  |  |
 | `pagination-last-page` | Validation | MUST |  |  |
 | `pagination-totalitems-all-pages` | Validation | SHOULD |  |  |
-
-### `core/storage_authorization`
-
-| Test | Type | Level | Requires | Mirrors |
-|---|---|---|---|---|
-| `getContainer-private-unauthorized` | Negative | MUST | Authentication | getContainer-private-unauthorized, discovery-unauthorized-response-headers, authn-oidc-server-metadata-discovery |
-| `protected-resource-metadata` | Validation | MUST | Authentication |  |
-| `protected-resource-metadata-data-resource` | Validation | MUST | Authentication |  |
-| `notification-service-challenge` | Validation | MUST | Authentication, ReachableFixtures |  |
-| `getContainer-authenticated-owner` | Validation | MUST | Authentication | getContainer-authenticated-owner |
-| `createDataResource-unauthorized` | Negative | MUST | Authentication | createDataResource-unauthorized |
-| `updateDataResource-unauthorized` | Negative | MUST | Authentication |  |
-| `deleteDataResource-unauthorized` | Negative | MUST | Authentication | deleteDataResource-unauthorized |
-| `authz-non-owner-read-rejected` | Negative | MUST | Authentication |  |
-| `authz-non-owner-write-rejected` | Negative | MUST | Authentication |  |
-| `authz-non-owner-delete-rejected` | Negative | MUST | Authentication |  |
-| `authz-expired-token-rejected` | Negative | MUST | Authentication | authz-expired-token-rejected |
-| `authz-token-bad-signature-rejected` | Negative | MUST | Authentication |  |
-| `authz-token-alg-none-rejected` | Negative | MUST | Authentication |  |
-| `authz-token-hmac-public-key-rejected` | Negative | MUST | Authentication |  |
-| `authz-token-unknown-key-rejected` | Negative | MUST | Authentication |  |
-| `authz-token-wrong-audience-rejected` | Negative | MUST | Authentication |  |
-| `authz-token-wrong-issuer-rejected` | Negative | MUST | Authentication |  |
-| `authz-token-not-yet-valid-rejected` | Negative | MUST | Authentication |  |
-| `authz-token-issued-in-future-rejected` | Negative | MUST | Authentication |  |
 
 ### `index/manifest`
 
@@ -479,6 +441,50 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `webhook-signature-verifies` | Validation | MUST | ReachableFixtures |  |
 | `webhook-delivery-retried` | Validation | MAY | ReachableFixtures |  |
 | `webhook-subscription-deactivated` | Validation | MAY | ReachableFixtures |  |
+
+### `oauth/authorization_server`
+
+| Test | Type | Level | Requires | Mirrors |
+|---|---|---|---|---|
+| `authz-server-metadata-well-known` | Validation | MUST | Authentication | authz-server-metadata-well-known |
+| `authz-metadata-subject-token-types` | Validation | SHOULD | Authentication |  |
+| `authz-metadata-subject-token-types-are-uris` | Validation | MUST | Authentication |  |
+| `authz-metadata-subject-identifier-types` | Validation | SHOULD | Authentication |  |
+| `authz-metadata-subject-identifier-types-include-https` | Validation | MUST | Authentication |  |
+| `authz-token-exchange-valid` | Validation | MUST | Authentication | authz-token-exchange-valid |
+| `authz-access-token-short-lived` | Validation | SHOULD | Authentication |  |
+| `authz-token-exchange-invalid-resource` | Negative | MUST | Authentication | authz-token-exchange-invalid-resource |
+| `authz-token-exchange-missing-resource` | Negative | MUST | Authentication |  |
+| `authz-token-exchange-missing-subject-token` | Negative | MUST | Authentication | authn-didkey-missing-credential |
+| `authz-issued-token-accepted-by-storage` | Validation | MUST | Authentication |  |
+
+### `oauth/storage_authorization`
+
+| Test | Type | Level | Requires | Mirrors |
+|---|---|---|---|---|
+| `getContainer-private-unauthorized` | Negative | MUST | Authentication | getContainer-private-unauthorized, discovery-unauthorized-response-headers, authn-oidc-server-metadata-discovery |
+| `protected-resource-metadata` | Validation | MUST | Authentication |  |
+| `protected-resource-metadata-data-resource` | Validation | MUST | Authentication |  |
+| `notification-service-challenge` | Validation | MUST | Authentication, ReachableFixtures |  |
+| `getContainer-authenticated-owner` | Validation | MUST | Authentication | getContainer-authenticated-owner |
+| `createDataResource-unauthorized` | Negative | MUST | Authentication | createDataResource-unauthorized |
+| `updateDataResource-unauthorized` | Negative | MUST | Authentication |  |
+| `deleteDataResource-unauthorized` | Negative | MUST | Authentication | deleteDataResource-unauthorized |
+| `anonymous-write-challenge` | Negative | MUST | Authentication |  |
+| `anonymous-requests-answered-401` | Negative | SHOULD | Authentication |  |
+| `authz-non-owner-read-rejected` | Negative | MUST | Authentication |  |
+| `authz-non-owner-write-rejected` | Negative | MUST | Authentication |  |
+| `authz-non-owner-delete-rejected` | Negative | MUST | Authentication |  |
+| `authz-denial-answered-403-or-404` | Negative | SHOULD | Authentication |  |
+| `authz-expired-token-rejected` | Negative | MUST | Authentication | authz-expired-token-rejected |
+| `authz-token-bad-signature-rejected` | Negative | MUST | Authentication |  |
+| `authz-token-alg-none-rejected` | Negative | MUST | Authentication |  |
+| `authz-token-hmac-public-key-rejected` | Negative | MUST | Authentication |  |
+| `authz-token-unknown-key-rejected` | Negative | MUST | Authentication |  |
+| `authz-token-wrong-audience-rejected` | Negative | MUST | Authentication |  |
+| `authz-token-wrong-issuer-rejected` | Negative | MUST | Authentication |  |
+| `authz-token-not-yet-valid-rejected` | Negative | MUST | Authentication |  |
+| `authz-token-issued-in-future-rejected` | Negative | MUST | Authentication |  |
 
 ## 4. Requirements by role
 

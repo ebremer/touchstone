@@ -74,8 +74,8 @@ $ touchstone run --target ref
 [passed      ] MUST   core/discovery#discovery-get-links-storageDescription (40 ms)
 [passed      ] MUST   core/discovery#discovery-link-storage-on-data-resource (44 ms)
 ...
-[inapplicable] MUST   core/storage_authorization#getContainer-private-unauthorized (0 ms)
-    core/storage_authorization#getContainer-private-unauthorized - inapplicable [MUST]
+[inapplicable] MUST   oauth/storage_authorization#getContainer-private-unauthorized (0 ms)
+    oauth/storage_authorization#getContainer-private-unauthorized - inapplicable [MUST]
       inapplicable: the target does not declare Authentication
 ...
 78 passed, 0 failed, 0 cantTell, 143 inapplicable  (target ref, run 71e346ce)
@@ -87,18 +87,18 @@ Against the broken twin, a server that claims to protect its resources but never
 anything, the access-control tests fail (abridged):
 
 ```text
-$ touchstone run --target broken --targets targets-broken.yaml --module core/storage_authorization
-[failed      ] MUST   core/storage_authorization#getContainer-private-unauthorized (39 ms)
-    core/storage_authorization#getContainer-private-unauthorized - failed [MUST] (39 ms)
-      step 'An anonymous request for a protected container is refused with 401 and a conforming challenge':
+$ touchstone run --target broken --targets targets-broken.yaml --module oauth/storage_authorization
+[failed      ] MUST   oauth/storage_authorization#getContainer-private-unauthorized (39 ms)
+    oauth/storage_authorization#getContainer-private-unauthorized - failed [MUST] (39 ms)
+      step 'an anonymous GET of the test container is refused':
         FAILED status code
-          expected: 401
+          expected: 4xx
           actual:   200
         exchange: GET http://localhost:4712/touchstone-run-bdeb9fbe/getcontainer-private-unauthorized/ -> 200
         response body: {"@context":"https://www.w3.org/ns/lws/v1","id":"http://localhost:4712/...","type":"Container","totalItems":0,"items":[]}
 ...
-[passed      ] MUST   core/storage_authorization#getContainer-authenticated-owner (39 ms)
-[failed      ] MUST   core/storage_authorization#createDataResource-unauthorized (37 ms)
+[passed      ] MUST   oauth/storage_authorization#getContainer-authenticated-owner (39 ms)
+[failed      ] MUST   oauth/storage_authorization#createDataResource-unauthorized (37 ms)
 ...
 1 passed, 10 failed, 0 cantTell, 8 inapplicable  (target broken, run bdeb9fbe)
 NOT conformant: 10 MUST test(s) failed or ended cantTell
@@ -125,7 +125,7 @@ touchstone coverage [-c <catalogDir>] [--definitions <dir>]
 
 ```text
 $ touchstone coverage
-Requirements coverage: 270 of 298 covered by 285 test(s)
+Requirements coverage: 270 of 298 covered by 291 test(s)
 
 module                   level    covered/total
 lws10-access             MUST     14/15
@@ -179,12 +179,12 @@ Comparing the secured reference deployment with the broken twin, on the same man
 $ touchstone diff runs/2026-10-29T224834Z-64fec08d runs/2026-10-29T224839Z-bdeb9fbe
 diff 64fec08d (2026-10-29T22:48:34.041465913Z) -> bdeb9fbe (2026-10-29T22:48:39.449070875Z)
 regressions:
-  core/storage_authorization#getContainer-private-unauthorized: passed -> failed
-  core/storage_authorization#protected-resource-metadata: passed -> failed
+  oauth/storage_authorization#getContainer-private-unauthorized: passed -> failed
+  oauth/storage_authorization#protected-resource-metadata: passed -> failed
   ...
 no fixes
 other outcome changes:
-  core/storage_authorization#authz-expired-token-rejected: passed -> inapplicable
+  oauth/storage_authorization#authz-expired-token-rejected: passed -> inapplicable
   ...
 1 unchanged
 ```
@@ -277,7 +277,7 @@ $ touchstone run --target unconfigured --targets targets-unconfigured.yaml
 cannot run against target 'unconfigured': cannot create the run root: POST http://localhost:50094/ as alice answered 401 without a Location, not 201
 
 $ touchstone run --target ref --module core/nothing
-no test matches 'core/nothing'; try all, a module (core, auth, access, index, notifications), a manifest (core/discovery, core/containers, core/data_resources, core/conditional_requests, core/linksets, core/moving, core/storage_authorization, core/authorization_server, core/notifications, core/pagination, auth/oidc, auth/cid, auth/saml, notifications/webhook, index, access, access/odrl) or a test id
+no test matches 'core/nothing'; try all, a module (core, oauth, auth, notifications, index, access), a manifest (core/discovery, core/containers, core/data_resources, core/conditional_requests, core/linksets, core/moving, core/notifications, core/pagination, oauth/storage_authorization, oauth/authorization_server, auth/oidc, auth/cid, auth/saml, notifications/webhook, index, access, access/odrl) or a test id
 ```
 
 An exception that nothing anticipated also exits with `2`, with a stack trace. Such an

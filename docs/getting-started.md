@@ -72,8 +72,8 @@ then the verdict and the location of the report bundle (abridged):
 [passed      ] MUST   core/discovery#discovery-get-links-storageDescription (40 ms)
 [passed      ] MUST   core/discovery#discovery-link-storage-on-data-resource (44 ms)
 ...
-[inapplicable] MUST   core/storage_authorization#getContainer-private-unauthorized (0 ms)
-    core/storage_authorization#getContainer-private-unauthorized - inapplicable [MUST]
+[inapplicable] MUST   oauth/storage_authorization#getContainer-private-unauthorized (0 ms)
+    oauth/storage_authorization#getContainer-private-unauthorized - inapplicable [MUST]
       inapplicable: the target does not declare Authentication
 ...
 78 passed, 0 failed, 0 cantTell, 143 inapplicable  (target ref, run 71e346ce)
@@ -153,7 +153,7 @@ or an authorization server) at least one test cites:
 
 ```text
 $ touchstone coverage
-Requirements coverage: 270 of 298 covered by 285 test(s)
+Requirements coverage: 270 of 298 covered by 291 test(s)
 
 module                   level    covered/total
 lws10-access             MUST     14/15

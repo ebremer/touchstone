@@ -67,7 +67,7 @@ class RunCommandTest {
             org.apache.jena.riot.RDFDataMgr.read(earl, runDir.resolve("earl.ttl").toUri().toString());
             assertThat(earl.listResourcesWithProperty(
                     org.apache.jena.vocabulary.RDF.type,
-                    earl.createResource("http://www.w3.org/ns/earl#Assertion")).toList()).hasSize(285);
+                    earl.createResource("http://www.w3.org/ns/earl#Assertion")).toList()).hasSize(291);
             assertThat(earl.containsResource(earl.createResource(
                     "https://example.org/touchstone/test/lws10/core/containers#getContainer"))).isTrue();
 
@@ -79,7 +79,7 @@ class RunCommandTest {
                     .contains("CONFORMANT &mdash; no MUST test failed");
 
             String junit = Files.readString(runDir.resolve("junit.xml"));
-            assertThat(junit).contains("tests=\"285\"").contains("failures=\"0\"")
+            assertThat(junit).contains("tests=\"291\"").contains("failures=\"0\"")
                     .contains("classname=\"core/containers\" name=\"getContainer\"");
         }
     }

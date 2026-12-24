@@ -217,7 +217,8 @@ way to honour: the adapter never drops one silently.
 | | `shutdown` | none | `{}`, then the adapter exits with status 0 |
 
 `update` with `links` asks the client to change a data resource's content and its metadata in one
-request. `read_linkset` finds the linkset the way the client finds it; `update_linkset` and
+request. An empty `links` asks for that too, with none: the resource is left with no links of the
+client's. Without `links` only the content changes. `read_linkset` finds the linkset the way the client finds it; `update_linkset` and
 `patch_linkset` take the `url` it reported.
 
 ### 5.1 `configure`

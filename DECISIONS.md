@@ -5296,7 +5296,7 @@ points above still open.
 
 ## 2026-12-01
 
-### D-0116 — format 0.18.0: the LWS media types are named, not written out (proposed)
+### D-0116 — format 0.18.0: the LWS media types are named, not written out (approved)
 2026-12-01. Erich asked for Touchstone's test model to be compared with the `langsamu/abstract-dsl` branch of
 lws-contrib/LWS.net (16 commits of 15 November 2026, not merged), whose `templates.ttl` defines parameterised step
 templates (`:StepTemplate`) that a Turtle manifest instantiates and its loader expands by rewriting the graph. One
@@ -5381,7 +5381,7 @@ Verified:
 Drafted by an agent on branch `format/0.18.0-media-variables`; merged into master at Erich's request (2026-12-01),
 the review points above still open.
 
-### D-0117 — a broken twin for every server definition, and tests for the testable uncited MUSTs (proposed)
+### D-0117 — a broken twin for every server definition, and tests for the testable uncited MUSTs (approved)
 2026-12-01. Erich asked whether Touchstone has enough tests for full LWS conformance. The answer was no, for two
 reasons he then asked to fix. First, 161 of the 221 server definitions had only ever been seen to pass. The
 self-test loop had broken twins for the authorization server (27 definitions), access control (30) and notification
@@ -5780,7 +5780,7 @@ itself. Not fixed here; recorded in TODO.md.
 
 Drafted by an agent on branch `tests/broken-twins-and-uncited-musts`; nothing deployed.
 
-### D-0122 — SHOULDs that a test covered in one place only, format 0.19.0, and the flaky self-test (proposed)
+### D-0122 — SHOULDs that a test covered in one place only, format 0.19.0, and the flaky self-test (approved)
 2026-12-01. Asked again, after D-0121, for every SHOULD a test can check. D-0121 counted a SHOULD as tested once some
 test cited it; three more passes over the 53 catalog clauses that say SHOULD or RECOMMENDED asked instead where
 each applies, and found six places that no test reached. Erich asked for all six. Format unchanged; 245 server
@@ -6207,7 +6207,7 @@ they lack is the drafts of 23 and 30 November.
 
 Made by an agent at Erich's request; deployed to vulcan and ebremer.com (`7d3cc2e`), not pushed.
 
-### D-0126 — client sessions try the resource_metadata origin check: a second origin (proposed)
+### D-0126 — client sessions try the resource_metadata origin check: a second origin (approved)
 2026-12-02. Erich asked for item 4 of D-0118, starting locally. Client sessions never tried
 `authz-client-resource-metadata-same-origin` (a client MUST: "The resource_metadata URL MUST have the same scheme and
 authority as the requested URI"): a session serves everything from one origin, so none of its 401s could name
@@ -6389,7 +6389,7 @@ the core draft on 23 November, and stay under `core/` as D-0115 left them; and t
 Drafted by an agent on branch `catalog/drafts-2026-12-03`, at Erich's request, and merged into master at his request
 (2026-12-07); nothing deployed.
 
-### D-0128 — format 0.20.0: what the storage must advertise is declared, not checked in a step (proposed)
+### D-0128 — format 0.20.0: what the storage must advertise is declared, not checked in a step (approved)
 2026-12-07. Erich asked for the declaration ALIGNMENT.md proposed (row 14) to be drafted on a branch. Of the 820 steps of
 the server tests, 274 repeated another word for word, and the largest group was the precondition step that reads the
 storage description to see whether it advertises a service or a capability ("otherwise this test does not apply"): 105
@@ -6539,7 +6539,7 @@ vulcan's own Halcyon at the same commit (236 / 2 / 0 / 24): it depends on timing
 
 Drafted by an agent on branch `pins/2026-12-07`, and merged into master at Erich's request (2026-12-07).
 
-### D-0130 — the specifications of 15 December 2026: metadata, the realm, and access policies as ODRL (proposed)
+### D-0130 — the specifications of 15 December 2026: metadata, the realm, and access policies as ODRL (approved)
 2026-12-15. Erich asked to update Touchstone to the W3C LWS specifications of 15 December 2026. W3C published a new
 Working Draft of the core protocol that day, and three w3c/lws-protocol commits after D-0127's baseline (`c301ba4`)
 change a specification:
@@ -6787,7 +6787,7 @@ where SAI's fetch lets them through.
 
 Drafted by an agent on master at Erich's request (2026-12-15); nothing deployed but the pages.
 
-### D-0133 — the specifications of 18 December 2026: conformsTo in the storage description (proposed)
+### D-0133 — the specifications of 18 December 2026: conformsTo in the storage description (approved)
 2026-12-19. Erich asked to update Touchstone to the W3C LWS specifications of 18 December 2026. One w3c/lws-protocol
 commit follows D-0130's baseline (`c7e94f0`): **#317** (`e72696c`, 18 Dec), "Advertise supported specification versions
 with conformsTo", and W3C published a new core Working Draft with it the same day.
@@ -6928,7 +6928,7 @@ server and client-session service start and answer.
 Drafted by an agent at Erich's request; not deployed: vulcan's client-session service and ebremer.com run `71b6432`, on Jetty
 12.1.12.
 
-### D-0136 — a run as an OpenTelemetry trace, over OTLP (proposed)
+### D-0136 — a run as an OpenTelemetry trace, over OTLP (approved)
 2026-12-19. Erich asked whether Touchstone can feed Grafana Tempo, and then for it to be built. `touchstone run` can now send a
 run as one trace to an OTLP endpoint ([docs/traces.md](docs/traces.md)): the run, its tests, each test's set-up, steps and
 clean-up, and every HTTP request under the step that sent it.
@@ -7419,7 +7419,7 @@ single faults is now `SubjectTokensTest`'s, against the authorization server's o
 - **The session page** offers no task for a rule that its session cannot judge, whatever the reason, and says why; and it has a text for every trap.
 - **The Action has an `artifact-name`,** since a workflow run has each name once. The default is the name it had.
 
-### D-0162 — tests that a server keeps the links a client sends it, and two of the OpenID suite's MUSTs (proposed)
+### D-0162 — tests that a server keeps the links a client sends it, and two of the OpenID suite's MUSTs (approved)
 2026-12-23. Erich asked for three of TODO.md's open tests. These are two of them, four definitions; the third, a credential
 signed with HS256, needs a change of the format and is D-0163. **277 server tests** (201 MUST, 58 SHOULD, 18
 MAY), still covering 271 of the 298 requirements that bind a server or an authorization server: each of the four cites
@@ -7455,7 +7455,7 @@ provider beforehand, so the document test does not apply to it.
 **Not tested:** a `PATCH` of the content with `Prefer: set-linkset`, which the reference does not support, and a PUT with `Link` headers and no
 `Prefer`, which must leave the linkset alone (now D-0164).
 
-### D-0163 — format 0.23.0: a credential whose MAC is keyed with the subject's public key (format approved, tests proposed)
+### D-0163 — format 0.23.0: a credential whose MAC is keyed with the subject's public key (approved)
 2026-12-23. The third of the tests of D-0162. TODO.md had it since D-0122: no server test tried the algorithm confusion of RFC 8725 section 2.1
 on a self-issued credential. Erich approved the change of the format, the fault, the same day. **279 server tests** (203 MUST, 58
 SHOULD, 18 MAY); what they cover of the catalog does not change.
@@ -7476,7 +7476,7 @@ SHOULD, 18 MAY); what they cover of the catalog does not change.
 
 No target server has been tried with these two yet.
 
-### D-0164 — a test that a PUT without `Prefer: set-linkset` leaves the linkset alone (proposed)
+### D-0164 — a test that a PUT without `Prefer: set-linkset` leaves the linkset alone (approved)
 2026-12-23. Core section 9.3 has a PUT change "the resource content only, with no default impact on the associated linkset
 resource". Three tests cited the sentence's requirement or relied on it, and none sent `Link` headers without the preference and then
 read the linkset. Erich asked for the test, which D-0162 had left in TODO.md. **280 server tests** (204 MUST, 58 SHOULD, 18
@@ -7501,7 +7501,7 @@ combined updates.
 **Not tested:** a PATCH of the content with `Link` headers, of which the same sentence speaks (TODO.md). No target server has been tried
 with the test yet.
 
-### D-0165 — an argument the protocol does not define is `unsupported`, and `driver check` tests it (proposed)
+### D-0165 — an argument the protocol does not define is `unsupported`, and `driver check` tests it (approved)
 2026-12-23. `driver/PROTOCOL.md` section 8 has an adapter answer "an operation or an argument it does not know `unsupported`", so
 that an adapter written today keeps working as `touchstone-driver/1` grows. The checker tested the operation and not the argument, and
 none of the ten starter kits, nor the reference adapter, kept to it: each ignored the argument, and so would report as done what it had not
@@ -7528,7 +7528,7 @@ JavaScript one. They are in their own repository, and nothing here runs the chec
 lws-client `923c4e5`, and pass.) Drives are not affected: the driver checks
 every request against the schema before it sends it.
 
-### D-0166 — format 0.24.0: a target may pin the harness OpenID Provider's key (proposed)
+### D-0166 — format 0.24.0: a target may pin the harness OpenID Provider's key (approved)
 2026-12-23. The provider's key is new in every run, at one JWKS URL, since deployments list its issuer as trusted (D-0091). A verifier that keeps
 the JWKS and does not fetch it again for an unfamiliar `kid` then refuses the valid ID Token of a second run, and Touchstone calls a MUST
 failed. D-0091 recorded that as a known limitation, and TODO.md had the pin as wanted later; Erich asked for the next open item that
@@ -7556,7 +7556,7 @@ definition changes and nothing does for a target that does not set it. The tests
 **Corrected on the way:** `docs/index.md` gave the catalog 279 MUST requirements. It has 277: the update of the test counts for D-0163 had
 changed this one as well. TODO.md still listed a reference server that renames what it moves, which D-0117 had built.
 
-### D-0167 — traces of drives, client sessions and the MCP server's runs (proposed)
+### D-0167 — traces of drives, client sessions and the MCP server's runs (approved)
 2026-12-23. D-0136 gave `touchstone run` traces and left these for later (TODO.md); Erich asked for the next open item that needed no
 decision. Its principle holds for them: a module describes its spans through `opentelemetry-api`, and whoever starts the process
 decides whether they are sent. No format, protocol or verdict changes.
@@ -7633,7 +7633,7 @@ No target server has been tried with it yet.
 
 No target server has been tried with these yet.
 
-### D-0170 — in a proxy session, a token request is one before the metadata is read (proposed)
+### D-0170 — in a proxy session, a token request is one before the metadata is read (approved)
 2026-12-24. Left over from D-0141. A proxy session learns where the token endpoint is from the authorization server's metadata. A client that
 knows the endpoint asks for a token without reading that, and OBSERVATION.md section 11 then made its request a create: "a POST is to a
 `container`". So the first POST after the task of `client-create-container-type-link` (MUST) could be the token request, and a client that made
@@ -7655,7 +7655,7 @@ Its server is `authorizationServer`, on the first request too; the section now s
 
 No rule or schema changes, and the format stays 0.25.0. `ProxyRulesSelfTest`: against the code before, the rule above is `failed`. Client sessions 160 green.
 
-### D-0171 — a test that a PATCH of the content without `Prefer: set-linkset` leaves the linkset alone (proposed)
+### D-0171 — a test that a PATCH of the content without `Prefer: set-linkset` leaves the linkset alone (approved)
 2026-12-24. The other half of D-0164. Core section 9.3 says of "PUT and PATCH requests on resource URIs" that they have "no default impact on the
 associated linkset resource", and only the PUT was tested. **283 server tests** (207 MUST, 58 SHOULD, 18 MAY); what they cover of the
 catalog does not change, and the format stays 0.25.0.
@@ -7672,7 +7672,7 @@ that is wrong; and a text resource, which the first test has, cannot take a JSON
 **Not tested:** a combined update by PATCH, whose links are "a partial update" to the linkset. The draft does not say what a `Link` header takes
 away, or replaces, in one. No target server has been tried with the test yet.
 
-### D-0172 — eight tests of `core/` that a server obeying the drafts could fail (proposed)
+### D-0172 — eight tests of `core/` that a server obeying the drafts could fail (approved)
 2026-12-24. All 116 MUST tests of `core/` were read against the drafts for this one fault. 13 findings held; these eight needed no change of
 the format. The other five do, and are in `TODO.md` with those that ask for a decision. **284 server tests** (207 MUST, 59 SHOULD, 18 MAY); what they
 cover of the catalog does not change, and the format stays 0.25.0.
@@ -7734,7 +7734,7 @@ answer to a token for its realm. No target server has been tried with the format
 5. **A link on a 201 that is anchored at the container** is now the container's and is ignored, where the engine took it for the new resource's.
 6. **A server with weak tags only** passes the tests of a stale `If-Match`, since no weak tag holds there. That it would also refuse the current one is RFC 9110's rule, and no finding.
 
-### D-0174 — things a server may do, which the tests of `access/`, `auth/`, `index/` and `notifications/webhook` did not let it (proposed)
+### D-0174 — things a server may do, which the tests of `access/`, `auth/`, `index/` and `notifications/webhook` did not let it (approved, but for its first review point)
 2026-12-24. The other 91 MUST tests were read as those of `core/` were (D-0172): 12 findings that need no change of the format, four that do, and five for Erich to decide.
 This entry has the twelve, and what Erich decided on the five by approving what was suggested. **285 server tests** (207 MUST, 60 SHOULD, 18 MAY); the format stays 0.26.0. They cover
 270 of the 298 requirements that bind a server, one fewer.
@@ -7828,3 +7828,41 @@ does not change: each comment now quotes the sentence that says it today. One co
 looks for all of them in the published documents (an editor's draft as W3C renders it, D-0066), and the weekly `Spec drift` job runs that. The clauses of the catalog were checked already, but a comment may quote any other sentence.
 
 Case, punctuation and references do not count, and shorter quotations are not looked at. Three that quote an earlier draft on purpose are listed in the script.
+
+### D-0177 — a MUST only where the text has one, the OAuth Profile's tests in a module of their own, and the reviews (approved, the new tests proposed)
+2026-12-24. Erich asked for recommendations on the open decisions, with the specification's text to rule in the end, and approved them. Two of the four main ones, `TODO.md` 115 and 117, and most of the smaller ones need no change of the
+format and are here; the others (116, 118, the `access` area and `decoyStorage`) are drafted as format 0.28.0. **291 server tests** (205 MUST, 68 SHOULD, 18 MAY; were 285: 207, 60, 18), which cover 270 of the 298 requirements that bind a server, as before.
+
+**The rule.** Core 2.3 holds a server to the "MUST" statements. A sentence without a keyword is worth a test, but not a failed run: its test is a SHOULD.
+
+**A stale `If-Match`** (115). RFC 9110 section 13.1.1 has a server evaluate `If-Match`, and it "MUST NOT perform the requested method if the condition evaluates to false"; the 412 it "MAY" send. Core 9.3 has a MUST for 412 only for a linkset.
+- **New, MUST:** `conditional-put-stale-if-match-writes-nothing`, `conditional-patch-stale-if-match-writes-nothing` and `conditional-delete-stale-if-match-deletes-nothing`, whatever the answer is.
+- `conditional-put-stale-if-match-412` is a SHOULD now, as those for PATCH and DELETE were. `linkset-conditional-412` stays a MUST.
+- Core 9.2 and 9.4 have conditional requests as a SHOULD, so these could be read the other way. HTTP leaves no choice, and an LWS server is an HTTP server (core 2.3); `FEEDBACK.md` 2 has the contradiction.
+
+**Sentences without a keyword** (117)
+- **Subscriptions.** `notification-delivered-in-subcontainer` and `notification-scope-data-resource-only` (core 10.3.2), and `subscription-missing-type-refused`, `subscription-unadvertised-type-refused` and `subscription-missing-topic-refused` (10.3.1, which binds
+  the request), are SHOULDs. That an unreadable topic is refused stays a MUST (10.3.3).
+- **A request without a token** has to be refused, with any 4xx: `createDataResource-unauthorized` and `updateDataResource-unauthorized`. **New, SHOULD:** `anonymous-requests-answered-401`. A 401 must have a conforming challenge, which
+  `getContainer-private-unauthorized`, `discovery-unauthorized-response-headers`, the two tests of protected resource metadata and `notification-service-challenge` check; where the server refuses with another status, that part does not
+  apply. **New, MUST:** `anonymous-write-challenge`, for the challenge of a POST and a PUT, which the two tests above had looked for.
+- **A valid token without permission** has to be refused, with any 4xx, in twelve tests. **New, SHOULD:** `authz-denial-answered-403-or-404`. For DELETE core 9.4 has a MUST for the status, and its tests stay as they were. `authz-issued-token-accepted-by-storage` took any 401 for a token called invalid;
+  now it takes one whose `error` says so, which the profile asks of a 401 for a failed validation (5.2.6.2).
+- **`grant_types_supported`** may be left out of the metadata. Where it is there, it has to list token exchange.
+
+**The LWS OAuth Profile's tests** are in `oauth/`: `core/storage_authorization` is now `oauth/storage_authorization` and `core/authorization_server` is `oauth/authorization_server`. Their names stay, but **their ids change**, so `touchstone diff` shows them as removed and
+added against an older run, and `--module core` no longer runs them. It is what D-0127 did for the access tests.
+
+**Decided against**
+- **A test that a move into another storage may be refused** (D-0118, D-0123): a server MAY refuse it, so no server can fail.
+- **`allowKinds`** for an error without a status in a drive, and **media variables** in a drive's arguments (D-0116): nothing needs them yet.
+
+**An empty `links`** in the driver protocol's `update` asks for a combined update without links, which is what every adapter does with it. `driver/PROTOCOL.md` says so now; the protocol does not change.
+
+**The seeds.** `patch-json-patch-baseline` (D-0086) is Approved. The other successor of that decision, `linkset-accept-patch-json-patch`, left the catalog with the draft of 15 December (D-0130), so there was nothing to approve.
+
+**The reviews.** Erich accepted the review points of D-0086, D-0087 (format 0.12.0), D-0089 to D-0093 (format 0.13.0), D-0100, D-0101, D-0111, D-0115 to D-0117, D-0122, D-0126, D-0128, D-0130, D-0133, D-0136, D-0162 to D-0167, D-0170 to D-0172 and D-0174, and with them the formats 0.14.0, 0.15.0, 0.17.0 to
+0.22.0 and 0.24.0. The one exception is D-0174's first point, the 30 seconds for a grant, which format 0.28.0 changes. The points about levels and limits were read against the drafts for this; the older ones were not read again.
+
+**How it is tested.** Three more `Choice`s of the storage (`ONLY_CONTAINERS_CHALLENGE`, `DENIALS_ANSWERED_401`, `STALE_WRITES_ANSWERED_409`) and one of the authorization server (`METADATA_WITHOUT_GRANT_TYPES`): each misses a SHOULD at most. The run with every choice at once may now fail
+the SHOULDs that a choice in it is known to miss, and it found the fault in `authz-issued-token-accepted-by-storage`. A new twin, `WRITES_WITHOUT_CHALLENGE`. No target server has been tried with the changed tests yet.

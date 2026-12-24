@@ -26,8 +26,8 @@ says what each defect is.
 
 | Area | Tests | What they exercise |
 |---|---|---|
-| Storage authorization (`core/storage_authorization`) | 20 | The 401 challenge and the protected resource metadata it names (RFC 9728), the owner's access, a non-owner refused, and the access-token negative matrix: expired, not yet valid, issued in the future, wrong audience, wrong issuer, corrupted signature, unknown key, `alg: none`, and HS256 keyed with the public key. |
-| Authorization server (`core/authorization_server`) | 9 | RFC 8414 metadata at `/.well-known/lws-configuration`, with the subject token and identifier types it lists, and RFC 8693 token exchange: a valid exchange, an unknown or missing resource, a missing subject token, and the storage accepting the token it issued. |
+| Storage authorization (`oauth/storage_authorization`) | 23 | The 401 challenge and the protected resource metadata it names (RFC 9728), the owner's access, a non-owner refused, and the access-token negative matrix: expired, not yet valid, issued in the future, wrong audience, wrong issuer, corrupted signature, unknown key, `alg: none`, and HS256 keyed with the public key. |
+| Authorization server (`oauth/authorization_server`) | 11 | RFC 8414 metadata at `/.well-known/lws-configuration`, with the subject token and identifier types it lists, and RFC 8693 token exchange: a valid exchange, an unknown or missing resource, a missing subject token, and the storage accepting the token it issued. |
 | Access requests and grants (`access/manifest`) | 11 | The access grant and request services, the grant document and its extensions, an incomplete grant refused, revocation, a grant announced in its inbox, access requests and their cancellation. |
 | ODRL Access Profile (`access/odrl/manifest`) | 8 | The policies a grant carries: public and per-agent grants, and constraints, all of which must be satisfied. |
 | OpenID Connect (`auth/oidc`) | 9 | Token exchange with an ID Token from the harness's OpenID Provider, which the subject's controlled identifier document names, and eight defects, including a provider the subject never named and HS256 keyed with the provider's public key. |
@@ -107,7 +107,7 @@ touchstone run --target secured-ref --targets targets-secured.yaml --module auth
 conformant: no MUST test failed or ended cantTell
 ```
 
-Leave out `--module` to run all 285 definitions against it.
+Leave out `--module` to run all 291 definitions against it.
 
 Key rotation during a session is tested at fixture level: after the authorization server
 retires its signing key, a token that was valid stops validating.

@@ -327,6 +327,8 @@ public enum Defect {
     PUBLIC_JWK_TAKEN_AS_MAC_SECRET,
     /** A 401's Bearer challenge carries no realm parameter. */
     CHALLENGE_WITHOUT_REALM,
+    /** The 401 to a write without a token has no WWW-Authenticate; that to a read has. */
+    WRITES_WITHOUT_CHALLENGE,
 
     // ---- type index and type search ----
 

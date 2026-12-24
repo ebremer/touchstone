@@ -109,8 +109,8 @@ class BrokenTwinsSelfTest {
     private static final String NOTIFICATIONS = "core/notifications#";
     private static final String GRANTS = "access/manifest#";
     private static final String ODRL = "access/odrl/manifest#";
-    private static final String STORAGE_AUTHZ = "core/storage_authorization#";
-    private static final String AS = "core/authorization_server#";
+    private static final String STORAGE_AUTHZ = "oauth/storage_authorization#";
+    private static final String AS = "oauth/authorization_server#";
     private static final String INDEX = "index/manifest#";
     private static final String WEBHOOK = "notifications/webhook/manifest#";
 
@@ -122,9 +122,12 @@ class BrokenTwinsSelfTest {
             storage(Defect.IGNORES_IF_MODIFIED_SINCE, CONDITIONAL + "conditional-get-if-modified-since-304"),
             storage(Defect.IGNORES_IF_UNMODIFIED_SINCE, CONDITIONAL + "conditional-get-if-unmodified-since-412"),
             storage(Defect.IGNORES_IF_MATCH, CONDITIONAL + "conditional-put-stale-if-match-412",
+                    CONDITIONAL + "conditional-put-stale-if-match-writes-nothing",
                     CONDITIONAL + "conditional-delete-stale-if-match-412",
+                    CONDITIONAL + "conditional-delete-stale-if-match-deletes-nothing",
                     CONDITIONAL + "conditional-delete-container-if-match-412"),
-            storage(Defect.PATCH_IGNORES_IF_MATCH, CONDITIONAL + "conditional-patch-stale-if-match-412"),
+            storage(Defect.PATCH_IGNORES_IF_MATCH, CONDITIONAL + "conditional-patch-stale-if-match-412",
+                    CONDITIONAL + "conditional-patch-stale-if-match-writes-nothing"),
             storage(Defect.WRITES_IGNORE_DATE_AND_NONE_MATCH, CONDITIONAL + "conditional-put-if-unmodified-since-412",
                     CONDITIONAL + "conditional-put-if-none-match-412"),
             storage(Defect.ETAG_UNCHANGED_BY_UPDATE, CONDITIONAL + "update-changes-strong-etag",
@@ -298,6 +301,7 @@ class BrokenTwinsSelfTest {
             storage(Defect.PUBLIC_JWK_TAKEN_AS_MAC_SECRET, STORAGE_AUTHZ + "authz-token-hmac-public-key-rejected"),
             storage(Defect.CHALLENGE_WITHOUT_REALM, DISCOVERY + "discovery-unauthorized-response-headers",
                     STORAGE_AUTHZ + "notification-service-challenge"),
+            storage(Defect.WRITES_WITHOUT_CHALLENGE, STORAGE_AUTHZ + "anonymous-write-challenge"),
             // type index and type search
             storage(Defect.INDEX_SERVICE_WITHOUT_ENDPOINT, INDEX + "index-services-advertised"),
             storage(Defect.TYPE_INDEX_EMPTY, INDEX + "type-index-reflects-create"),
