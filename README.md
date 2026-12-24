@@ -63,6 +63,7 @@ and `CLAUDE.md` (session ground rules) before working on this repo.
 | `definitions/` | the tests: YAML-LD definitions (format 0.27.0), their execution contract and schema, and the client rules (`lws10/clients/`, `OBSERVATION.md`); mirror and extend lws-test-suite, and export to its JSON-LD (D-0047, D-0051, D-0053) |
 | `tools/` | catalog extraction and spec-drift tooling (`extractor/`); checks and generators for `definitions/` (`definitions/`); the driver protocol's schema generator and checks (`driver/`) |
 | `targetservers/` | the LWS server implementations Touchstone is run against, each built from source into a container behind one router; `run-all.sh`, which tests them all, and `interop-all.sh`, which tests every lws-client against every one ([targetservers/README.md](targetservers/README.md)) |
+| `FEEDBACK.md` | errors and gaps found in the LWS drafts themselves, for the working group |
 | `docs/` | documentation site, published with GitHub Pages (Jekyll, just-the-docs): usage, architecture, CLI, reports, MCP, test authoring and distribution |
 
 ## Build
