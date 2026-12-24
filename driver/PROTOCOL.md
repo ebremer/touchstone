@@ -264,6 +264,8 @@ this protocol, that it keeps it (D-0107):
   it lists, each sent with its required arguments only, naming a storage that cannot be reached
   (`https://storage.invalid/`);
 - `unsupported` for every operation it does not list, and for one this version does not define;
+- `unsupported` for an argument this version does not define, sent with the required ones to `configure` and
+  to every operation it lists;
 - `invalidArguments`, with `"id": null`, for a line that is not a JSON object;
 - after `shutdown`, an empty result and an exit with status 0 within 5 seconds.
 

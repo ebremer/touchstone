@@ -21,9 +21,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /**
  * Checks that an adapter speaks {@code touchstone-driver/1} (driver/PROTOCOL.md section 6): its
  * hello, {@code configure}, an answer within the protocol other than {@code unsupported} to every
- * operation it lists, even when the storage cannot be reached, {@code unsupported} for every operation it does not list and for one the
- * protocol does not define, {@code invalidArguments} for a line that is not a JSON object, and a
- * clean exit after {@code shutdown}. Every line it writes is checked against the schema.
+ * operation it lists, even when the storage cannot be reached, {@code unsupported} for every operation it does not list, and for an
+ * operation or an argument the protocol does not define, {@code invalidArguments} for a line that is
+ * not a JSON object, and a clean exit after {@code shutdown}. Every line it writes is checked against
+ * the schema.
  *
  * <p>A passing check says the adapter speaks the protocol. Whether the client it wraps is conformant
  * is what a drive says.
@@ -33,6 +34,9 @@ public final class AdapterChecker {
     private static final ObjectMapper JSON = new ObjectMapper();
     /** A host that never resolves (RFC 6761), so that every listed operation meets an unreachable storage. */
     private static final String NOWHERE = "https://storage.invalid/";
+
+    /** No version of the protocol will have it. */
+    static final String UNKNOWN_ARGUMENT = "noSuchArgument";
 
     /** One check and how it went. */
     public record Check(String name, boolean passed, String detail) {
@@ -120,6 +124,7 @@ public final class AdapterChecker {
             boolean unknownOk = unknown.path("id").asLong() == 9001 && "unsupported".equals(unknown.at("/error/kind").asText());
             checks.add(new Check("an operation the protocol does not define", unknownOk,
                     unknownOk ? "answered unsupported" : "answered " + unknown));
+            checks.add(unknownArgument(c, hello, timeout));
             for (String line : List.of("[1, 2, 3]", "this is not JSON")) {
                 JsonNode bad = c.exchangeRaw(line, timeout);
                 boolean badOk = bad.path("id").isNull() && "invalidArguments".equals(bad.at("/error/kind").asText());
@@ -129,6 +134,32 @@ public final class AdapterChecker {
         } catch (BrokenAdapterException e) {
             checks.add(new Check("protocol", false, e.getMessage()));
         }
+    }
+
+    /**
+     * "An adapter answers an operation or an argument it does not know {@code unsupported}" (section 8):
+     * sent with the required ones to {@code configure} and every operation the adapter lists, since an
+     * adapter may read each operation's arguments in its own way. {@code shutdown} is left out: it ends
+     * the adapter whatever it is sent.
+     */
+    private static Check unknownArgument(AdapterConnection c, Hello hello, Duration timeout) {
+        List<String> others = new ArrayList<>();
+        int asked = 0;
+        for (String op : DriverProtocol.operations()) {
+            if (op.equals("shutdown") || !op.equals("configure") && !hello.implementsOperation(op)) {
+                continue;
+            }
+            long id = 9100 + asked++;
+            ObjectNode request = JSON.createObjectNode().put("id", id).put("op", op);
+            request.set("args", sample(op).put(UNKNOWN_ARGUMENT, true));
+            JsonNode reply = c.exchangeRaw(request.toString(), timeout);
+            if (reply.path("id").asLong() != id || !"unsupported".equals(reply.at("/error/kind").asText())) {
+                others.add(op + " (" + (reply.path("ok").asBoolean() ? "a result" : reply.at("/error/kind").asText()) + ")");
+            }
+        }
+        return new Check("an argument the protocol does not define", others.isEmpty(),
+                others.isEmpty() ? "answered unsupported, by " + asked + (asked == 1 ? " operation" : " operations")
+                        : "not answered unsupported by " + String.join(", ", others));
     }
 
     private static Check exit(AdapterConnection c, Process p) {

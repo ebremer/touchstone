@@ -21,6 +21,40 @@ public enum AdapterRunner {
 
     public static let protocolName = "touchstone-driver/1"
 
+    /// The arguments of each operation. An argument it lacks is unsupported (section 8), unless it is
+    /// null, which is absent (section 4).
+    private static let arguments: [String: Set<String>] = [
+        "configure": ["auth", "userAgent", "timeoutSeconds"],
+        "discover_storage": ["url"],
+        "head": ["url"],
+        "read": ["url", "accept", "ifNoneMatch", "rangeStart", "rangeEnd"],
+        "list_container": ["url", "limit"],
+        "create": ["container", "body", "contentType", "slug", "types", "links"],
+        "create_container": ["parent", "slug"],
+        "update": ["url", "body", "contentType", "ifMatch", "ifNoneMatch", "links"],
+        "patch": ["url", "patch", "ifMatch"],
+        "delete": ["url", "recursive", "ifMatch"],
+        "read_linkset": ["url"],
+        "update_linkset": ["linksetUrl", "linkset", "ifMatch"],
+        "patch_linkset": ["linksetUrl", "patch", "ifMatch"],
+        "move": ["url", "destination", "ifMatch"],
+        "request_access": ["serviceUrl", "request"],
+        "get_access_request": ["url"],
+        "list_access_requests": ["serviceUrl", "limit"],
+        "cancel_access_request": ["url"],
+        "grant_access": ["serviceUrl", "grant"],
+        "get_access_grant": ["url"],
+        "list_access_grants": ["serviceUrl", "limit"],
+        "revoke_access_grant": ["url"],
+        "subscribe": ["serviceUrl", "topics", "inbox", "expires"],
+        "list_subscriptions": ["serviceUrl", "limit"],
+        "get_subscription": ["url"],
+        "unsubscribe": ["url"],
+        "verify_notification": ["method", "url", "headers", "bodyBase64", "trustedStorages"],
+        "list_types": ["serviceUrl", "limit"],
+        "search": ["serviceUrl", "query", "limit"],
+    ]
+
     /// Serves the driver on stdin and stdout until end of input or `shutdown`.
     public static func serve(_ adapter: some LwsDriverAdapter) async {
         let out = protocolOutput()
@@ -79,8 +113,14 @@ public enum AdapterRunner {
         return ["hello": hello]
     }
 
-    /// Calls the method of an operation the adapter lists; any other answers unsupported.
+    /// Calls the method of an operation the adapter lists; any other answers unsupported, and so does an
+    /// argument this version of the protocol does not define, rather than be ignored in silence.
     private static func call(_ adapter: some LwsDriverAdapter, _ op: String, _ args: [String: Any]) async throws -> [String: Any] {
+        if let known = arguments[op],
+            let unknown = args.first(where: { !($0.value is NSNull) && !known.contains($0.key) })
+        {
+            throw AdapterError.unsupported("the argument \(unknown.key) of \(op)")
+        }
         if op == "configure" {
             return try await adapter.configure(args)
         }

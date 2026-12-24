@@ -7500,3 +7500,29 @@ combined updates.
 
 **Not tested:** a PATCH of the content with `Link` headers, of which the same sentence speaks (TODO.md). No target server has been tried
 with the test yet.
+
+### D-0165 — an argument the protocol does not define is `unsupported`, and `driver check` tests it (proposed)
+2026-12-23. `driver/PROTOCOL.md` section 8 has an adapter answer "an operation or an argument it does not know `unsupported`", so
+that an adapter written today keeps working as `touchstone-driver/1` grows. The checker tested the operation and not the argument, and
+none of the ten starter kits, nor the reference adapter, kept to it: each ignored the argument, and so would report as done what it had not
+been able to do. Erich asked for this open item of TODO.md. The protocol and its schema do not change; section 6, which says what is checked, does.
+
+- **Each kit's runner has a table of every operation's arguments,** and answers one it lacks before the adapter's method is called. The
+  adapters in `driver/adapters/` run on the JavaScript kit, so they keep to it too. An adapter copied from a kit before today takes the
+  new runner.
+- **`touchstone driver check` has one more check,** "an argument the protocol does not define". It sends `noSuchArgument` with the required
+  ones to `configure` and to every operation the adapter lists, since an adapter without a common runner may read each operation's arguments
+  in its own way, and names those that answered anything else.
+- **`check_kits.py` compares the tables with the schema,** and `check_runner.py` has the failing client's kit refuse such an argument and
+  accept a null one.
+
+**For Erich to review:**
+1. **A null argument is absent.** Section 4 says so of an optional argument. The kits apply it to one they do not know as well, so a
+   driver that writes every absent argument as null does not become incompatible when `/1` grows.
+2. **`shutdown` is left out.** It ends the adapter whatever it is sent, in the kits and in the check, since an adapter that refuses to stop
+   helps nobody.
+3. **Only the arguments themselves,** and not the members inside one, such as `auth`'s. Section 8 speaks of arguments.
+
+**What it breaks:** lws-client's adapters ignore such an argument, so the checker now fails them on that one check, tried with the
+JavaScript one. They are in their own repository, and nothing here runs the checker on them. Drives are not affected: the driver checks
+every request against the schema before it sends it.

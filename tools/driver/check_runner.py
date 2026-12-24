@@ -3,7 +3,8 @@
 `touchstone driver check` runs a kit's stub, whose client never fails. This runs the kit with the adapter of
 driver/kit-tests/<language>/ in the stub's place, which does what clients do wrong: it prints to stdout, throws
 what no error handler expects, reports errors the protocol does not allow, and returns what JSON cannot say.
-Every request must still be answered with one line within the protocol, and nothing else may reach stdout.
+Every request must still be answered with one line within the protocol, and nothing else may reach stdout. An
+argument the protocol does not define is unsupported, and never reaches the adapter (section 8).
 
     cp -r driver/kits/python /tmp/kit && cp -r driver/kit-tests/python/. /tmp/kit
     cd /tmp/kit && python /path/to/tools/driver/check_runner.py -- python stub.py
@@ -35,6 +36,8 @@ REQUESTS = [
     ("update", {"url": URL, "body": {"text": "x"}}, {"internal"}, "an http error with status 0"),
     ("patch", {"url": URL, "patch": []}, {"ok", "internal"}, "a result that is not JSON"),
     ("delete", {"url": URL}, {"ok"}, "a result, or an error, that is nothing"),
+    ("delete", {"url": URL, "noSuchArgument": True}, {"unsupported"}, "an argument the protocol does not define"),
+    ("delete", {"url": URL, "noSuchArgument": None}, {"ok"}, "such an argument that is null, and so absent"),
     ("list_container", {"url": URL}, {"internal"}, "the client's own exception for a bad argument"),
     ("grant_access", {"serviceUrl": URL, "grant": {}}, {"http"}, "an http error with problem details"),
     ("get_access_grant", {"url": URL}, {"ok"}, "a document that holds null"),

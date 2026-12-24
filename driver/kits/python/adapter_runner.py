@@ -26,6 +26,40 @@ PROTOCOL = "touchstone-driver/1"
 
 _OPERATIONS = frozenset(OPERATIONS)
 
+# The arguments of each operation. An argument it lacks is unsupported (section 8), unless it is null, which is
+# absent (section 4).
+_ARGUMENTS = {
+    "configure": ["auth", "userAgent", "timeoutSeconds"],
+    "discover_storage": ["url"],
+    "head": ["url"],
+    "read": ["url", "accept", "ifNoneMatch", "rangeStart", "rangeEnd"],
+    "list_container": ["url", "limit"],
+    "create": ["container", "body", "contentType", "slug", "types", "links"],
+    "create_container": ["parent", "slug"],
+    "update": ["url", "body", "contentType", "ifMatch", "ifNoneMatch", "links"],
+    "patch": ["url", "patch", "ifMatch"],
+    "delete": ["url", "recursive", "ifMatch"],
+    "read_linkset": ["url"],
+    "update_linkset": ["linksetUrl", "linkset", "ifMatch"],
+    "patch_linkset": ["linksetUrl", "patch", "ifMatch"],
+    "move": ["url", "destination", "ifMatch"],
+    "request_access": ["serviceUrl", "request"],
+    "get_access_request": ["url"],
+    "list_access_requests": ["serviceUrl", "limit"],
+    "cancel_access_request": ["url"],
+    "grant_access": ["serviceUrl", "grant"],
+    "get_access_grant": ["url"],
+    "list_access_grants": ["serviceUrl", "limit"],
+    "revoke_access_grant": ["url"],
+    "subscribe": ["serviceUrl", "topics", "inbox", "expires"],
+    "list_subscriptions": ["serviceUrl", "limit"],
+    "get_subscription": ["url"],
+    "unsubscribe": ["url"],
+    "verify_notification": ["method", "url", "headers", "bodyBase64", "trustedStorages"],
+    "list_types": ["serviceUrl", "limit"],
+    "search": ["serviceUrl", "query", "limit"],
+}
+
 
 def serve(
     adapter: LwsDriverAdapter,
@@ -122,6 +156,9 @@ class _Server:
                 args = {}
             if not isinstance(args, dict):
                 raise AdapterError.invalid_arguments("args is a JSON object")
+            for name, value in args.items():
+                if value is not None and name not in _ARGUMENTS[op]:  # refused, rather than ignored in silence
+                    raise AdapterError.unsupported(f"the argument {name} of {op}")
             result = getattr(self._adapter, op)(args)
             if inspect.isawaitable(result):
                 if self._loop is None:

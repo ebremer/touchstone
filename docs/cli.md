@@ -235,7 +235,7 @@ touchstone driver check [--operation-timeout <s>] [--log <file>] -- <the adapter
 ```
 
 It prints one line per check: the hello, `configure`, an answer to every operation the adapter
-lists, `unsupported` for the rest, `invalidArguments` for a line that is not a JSON object, and a
+lists, `unsupported` for the rest and for an argument the protocol does not define, `invalidArguments` for a line that is not a JSON object, and a
 clean exit after `shutdown`. The adapter's stderr goes to `--log` (default `adapter-check.log`),
 and `--operation-timeout` (default `60`) is in seconds. It exits with `0` when every check passed,
 `1` when one failed, and `2` when the adapter could not be started.

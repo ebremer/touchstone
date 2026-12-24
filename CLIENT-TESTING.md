@@ -945,8 +945,8 @@ exist: Java, Kotlin, JavaScript (with TypeScript types), Python, Go, Rust, C#, S
 C++. Each kit has:
 - an interface with one method per operation, its arguments and results in the language's own
   idiom: an interface, a trait, a protocol or an abstract class;
-- a runner that does the framing, the hello, the dispatch, and the mapping of the interface's
-  errors to the protocol's kinds;
+- a runner that does the framing, the hello, the dispatch, the answer `unsupported` to an argument
+  the protocol does not define (D-0165), and the mapping of the interface's errors to the protocol's kinds;
 - a stub implementation that answers every operation `unsupported`, which passes the checker as
   it is;
 - a README on mapping a client to it.
@@ -960,7 +960,7 @@ behaviour agree (D-0107).
 The kits are templates to copy, not published packages: a client's developers own their
 adapter. CI checks each kit's stub with the checker, in a container per toolchain, when
 `driver/` changes (`.github/workflows/driver-kits.yml`). `./mvnw verify` stays JDK-only, and
-`tools/definitions/check.py` checks that every kit names every operation of the protocol.
+`tools/definitions/check.py` checks that every kit names every operation of the protocol, with its arguments.
 
 Touchstone keeps an adapter itself, in `driver/adapters/<client>/`, only for a client whose own
 adapter does not speak the protocol. There are two, both on the JavaScript kit, which they

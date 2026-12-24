@@ -53,6 +53,35 @@ public final class RefAdapter {
             "request_access", "get_access_request", "list_access_requests", "cancel_access_request", "grant_access",
             "get_access_grant", "list_access_grants", "revoke_access_grant", "subscribe", "list_subscriptions",
             "get_subscription", "unsubscribe", "verify_notification", "search", "shutdown");
+    /** The arguments of each of them but {@code shutdown}, which ends the adapter whatever it is sent. */
+    static final Map<String, Set<String>> ARGUMENTS = Map.ofEntries(
+            Map.entry("configure", Set.of("auth", "userAgent", "timeoutSeconds")),
+            Map.entry("discover_storage", Set.of("url")),
+            Map.entry("head", Set.of("url")),
+            Map.entry("read", Set.of("url", "accept", "ifNoneMatch", "rangeStart", "rangeEnd")),
+            Map.entry("list_container", Set.of("url", "limit")),
+            Map.entry("create", Set.of("container", "body", "contentType", "slug", "types", "links")),
+            Map.entry("create_container", Set.of("parent", "slug")),
+            Map.entry("update", Set.of("url", "body", "contentType", "ifMatch", "ifNoneMatch", "links")),
+            Map.entry("patch", Set.of("url", "patch", "ifMatch")),
+            Map.entry("delete", Set.of("url", "recursive", "ifMatch")),
+            Map.entry("read_linkset", Set.of("url")),
+            Map.entry("update_linkset", Set.of("linksetUrl", "linkset", "ifMatch")),
+            Map.entry("patch_linkset", Set.of("linksetUrl", "patch", "ifMatch")),
+            Map.entry("request_access", Set.of("serviceUrl", "request")),
+            Map.entry("get_access_request", Set.of("url")),
+            Map.entry("list_access_requests", Set.of("serviceUrl", "limit")),
+            Map.entry("cancel_access_request", Set.of("url")),
+            Map.entry("grant_access", Set.of("serviceUrl", "grant")),
+            Map.entry("get_access_grant", Set.of("url")),
+            Map.entry("list_access_grants", Set.of("serviceUrl", "limit")),
+            Map.entry("revoke_access_grant", Set.of("url")),
+            Map.entry("subscribe", Set.of("serviceUrl", "topics", "inbox", "expires")),
+            Map.entry("list_subscriptions", Set.of("serviceUrl", "limit")),
+            Map.entry("get_subscription", Set.of("url")),
+            Map.entry("unsubscribe", Set.of("url")),
+            Map.entry("verify_notification", Set.of("method", "url", "headers", "bodyBase64", "trustedStorages")),
+            Map.entry("search", Set.of("serviceUrl", "query", "limit")));
 
     private static final String LWS = RefHttp.LWS;
     /** JSON-LD in the LWS profile, a container's media type since the 23 November 2026 draft. */
@@ -190,6 +219,11 @@ public final class RefAdapter {
      * section 14.4).
      */
     public JsonNode call(String op, JsonNode args) throws Failure {
+        for (String name : (Iterable<String>) args::fieldNames) {
+            if (ARGUMENTS.containsKey(op) && !ARGUMENTS.get(op).contains(name) && !args.get(name).isNull()) {
+                throw new Failure("unsupported", null, name + " is not an argument of " + op + " in " + PROTOCOL);
+            }
+        }
         try {
             return switch (op) {
                 case "configure" -> configure(args);
