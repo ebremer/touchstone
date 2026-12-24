@@ -16,7 +16,7 @@ while it obeys every MUST. Three readers who had not written them did so indepen
 against the text of the drafts and RFCs, and against the engine. Eight are fixed without a change of the format (D-0172) and five with
 format 0.26.0 (D-0173); `LegalChoicesSelfTest` holds the tests to all of them. The other 91 MUST tests are read too, in the next section.
 
-- [ ] **Run the target servers with format 0.29.0** (D-0180), or 0.28.0 until that is approved. None has been tried since 0.25.0.
+- [ ] **Run the target servers with format 0.29.0** (D-0180). None has been tried since 0.25.0.
 
 ## 2026-12-24 — the other 91 MUST tests against the drafts, at `1ee1da9`
 
@@ -24,7 +24,7 @@ format 0.26.0 (D-0173); `LegalChoicesSelfTest` holds the tests to all of them. T
 needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175). What was small
 in both readings is fixed too (D-0179), and with format 0.29.0 (D-0180).
 
-- [ ] **Erich: decide** two points: format 0.29.0 as drafted (D-0180), and whether an access token's `sub` has to be the credential's own subject identifier (the review point of D-0179).
+- [ ] **Erich: decide** whether an access token's `sub` has to be the credential's own subject identifier (the review point of D-0179).
 
 ## 2026-12-22 — a full code review, at `214bb58`
 

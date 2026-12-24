@@ -1,7 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.29.0 (2026-12-24, DECISIONS.md D-0180), proposed;
-0.28.0 (D-0178), the same day, was approved by Erich;
+**Status: format version 0.29.0 (2026-12-24, DECISIONS.md D-0180), approved by Erich;
+0.28.0 (D-0178), the same day, was too;
 0.27.0 (D-0175), the same day, was too;
 0.26.0 (D-0173), the same day, was too;
 0.25.0 (2026-12-23, D-0169) was too;
@@ -393,7 +393,7 @@ These affect how tests are written, and are worth raising with the WG:
 
 ## Format version
 
-Format version 0.29.0 (2026-12-24, D-0180, proposed) makes a test inapplicable, where it was *cantTell*, when the
+Format version 0.29.0 (2026-12-24, D-0180, approved by Erich) makes a test inapplicable, where it was *cantTell*, when the
 storage refuses to create a prerequisite with its `linkHeaders` and creates it without them; and derives `as.*`
 from the run root, which outlasts a test's container (`EXECUTION.md` sections 3 and 4.3). The schema has a new `$id`
 and is otherwise the same. No older definition changes meaning.

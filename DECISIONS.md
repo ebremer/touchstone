@@ -7923,8 +7923,8 @@ So does the DELETE of `type-search-reflects-delete`, which failed such a server.
 **Review point.** The access token's `sub` still has to be the subject identifier of the credential. The OAuth Profile asks for "a URI identifying the agent" and does not say that it is the same one (`FEEDBACK.md` 18), so a server that names agents by URIs of its own fails `authz-token-exchange-valid` and the suites' tests of a valid
 credential. The harness cannot tell such a URI from another agent's, and an access token for the wrong agent is the graver fault. The alternative is to have the tests not apply where `sub` is another URI.
 
-### D-0180 — format 0.29.0: links a storage does not take, and a resource that is there for the whole run (proposed)
-2026-12-24. The two cases D-0179 left for a change of the format (`TODO.md` 142). It waits for Erich's approval: `EXECUTION.md` and the schema's `$id` change, the rest of the schema, the context and the vocabulary do not. 291 server tests, as before.
+### D-0180 — format 0.29.0: links a storage does not take, and a resource that is there for the whole run (approved)
+2026-12-24. The two cases D-0179 left for a change of the format (`TODO.md` 142). **Erich approved the format as drafted** (2026-12-24). `EXECUTION.md` and the schema's `$id` change, the rest of the schema, the context and the vocabulary do not. 291 server tests, as before.
 
 - **A prerequisite refused for its links** (section 4.3, item 3). Core 8.1.2: "server implementations MAY restrict the use of other target URIs" of `type`. A storage that answers such a create with 4xx left 26 index tests at *cantTell*, which counts against it. The engine now sends the create once more without its `Link` header.
   If that is answered 201, the links are what the storage refused, and the test is *inapplicable*. If not, the create itself fails, and the test stays *cantTell*. The rule holds for a 4xx to any `linkHeaders`, but not for a 429 or a 5xx.

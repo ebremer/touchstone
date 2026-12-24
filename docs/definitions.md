@@ -8,7 +8,7 @@ description: "The YAML-LD test format: it mirrors and extends the LWS test group
 {: .no_toc }
 
 {: .important }
-**Format version 0.29.0 (2026-12-24), proposed; every version before it is approved.** These are the tests `touchstone run`
+**Format version 0.29.0 (2026-12-24), approved, as is every version before it.** These are the tests `touchstone run`
 executes; 0.8.0 added client rules, which client sessions judge instead (`definitions/OBSERVATION.md`), and 0.16.0 gave them a `drive`, the steps Touchstone's client driver runs so a rule is tried (section 12 there). 0.17.0 follows the drafts of 30 November 2026, whose containers are JSON-LD in the LWS profile, by letting `rdfIsomorphicWith` name a media type with its profile. 0.18.0 names the media types the LWS drafts define, `${media.lws}`, `${media.storageDescription}` and `${media.typeQuery}`, so a draft that renames one changes one row of the execution contract rather than the tests. The engine that runs them implements the format's execution contract, and all 291
 run against the reference deployment in every build.
 
