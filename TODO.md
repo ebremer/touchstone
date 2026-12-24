@@ -27,13 +27,11 @@ Small, for servers that are allowed but unlikely:
   a linkset whose first context is another's (`read-links-from-linkset`); a root linkset alice may not read; plain Turtle for a request with the profile; a set of
   one that is no array; an empty last page; 403 for the linkset of a deleted resource; the storage as an inbox; a did:key subject taken in another
   form than a JWT, or mapped to an HTTPS `sub`. And one test too lenient: `patch-json-patch-atomic` sends no `If-Match`, so a 428 passes it.
-- [ ] **120. Quotations the drafts no longer have,** in the comments of `linkset-removed-with-resource`, `linkset-ready-at-create`, `delete-container-recursive-deep`, and in part
-  `containment-hierarchy-consistent` and `authz-non-owner-read-rejected`; of the others, `access-grant-endpoint-is-container` and `access-grant-constraint-client`. What the tests ask still stands. `check.py` could look for every quotation.
 
 ## 2026-12-24 — the other 91 MUST tests against the drafts, at `1ee1da9`
 
 `access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), read as those of `core/` were. The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. The findings that
-needed no change of the format are fixed, and five questions decided (D-0174). Entries 119 and 120 above have what is small here too.
+needed no change of the format are fixed, and five questions decided (D-0174). Entry 119 above has what is small here too.
 
 - [ ] **Erich: review** D-0174's five points.
 - [ ] **WG issues (139),** which the tests answer in the meantime: no draft names an algorithm that an authorization server has to accept, and every positive test uses ES256 with P-256; whether an issuer may serve registered

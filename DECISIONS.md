@@ -7784,3 +7784,12 @@ No target server has been tried with the changed tests yet.
 3. **An unlisted suite is not tested.** An authorization server that has the CID or the OpenID suite and does not say so (it SHOULD) is no longer asked for it.
 4. **`access-inbox-uri` has no server test any more,** only a client rule. No draft says what a server does with an inbox that is no URI.
 5. **A type index that never lists a declared type** fails the new SHOULD and no MUST, since the draft allows a lag and gives it no bound.
+
+### D-0176 — what a comment quotes is looked for in the document it is from (proposed)
+2026-12-24. The readings of D-0172 and D-0174 found quotations that the drafts no longer have (`TODO.md` 120). Of the 278 quotations of four words or more in the definitions, ten were not in their document. What the tests ask
+does not change: each comment now quotes the sentence that says it today. One comment also said that no operation moves a resource, which has not been so since core had section 9.5.
+
+`tools/definitions/quotations.py` keeps every quotation, and the document it was found in, in `quotations.json`. `check.py` compares the two offline, as its twelfth check, so that a quotation nobody has looked up fails it. `--refresh`
+looks for all of them in the published documents (an editor's draft as W3C renders it, D-0066), and the weekly `Spec drift` job runs that. The clauses of the catalog were checked already, but a comment may quote any other sentence.
+
+Case, punctuation and references do not count, and shorter quotations are not looked at. Three that quote an earlier draft on purpose are listed in the script. The number leaves D-0175 to format 0.27.0, which awaits approval on its own branch.

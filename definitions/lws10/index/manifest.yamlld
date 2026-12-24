@@ -2013,8 +2013,8 @@ entries:
     name: type-search-safe
     label: A search changes nothing, and repeating it gives the same result
     comment: >-
-      "The QUERY method is both safe and idempotent: a search never alters server state, and
-       it MAY be repeated". Around two identical searches, the resource and its container keep
+      "The QUERY method is both safe and idempotent ...: a search never alters server state,
+       and it MAY be repeated". Around two identical searches, the resource and its container keep
        their ETags, and both searches find the resource.
     status: Proposed
     level: MAY

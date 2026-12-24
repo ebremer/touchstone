@@ -253,6 +253,7 @@ them all, and CI runs it on every push and pull request (`tools/definitions/READ
      section 12, against the frozen driver protocol.
 5. `vocab.yamlld` defines exactly the `lwst:` terms of `context.jsonld`.
 6. `COVERAGE.md` regenerates without a diff.
+7. Every quotation in a comment was found in the specification it is from (`tools/definitions/quotations.json`).
 
 The same command also checks the driver protocol's schema (`driver/protocol.schema.json`,
 D-0104) and that every starter kit names every operation (D-0107).
