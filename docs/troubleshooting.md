@@ -28,6 +28,7 @@ report bundle was written. The reason is printed on standard error.
 | `... violates the definitions schema:` | The next lines name the file and the property. Misspelt keys are the usual cause, because the schema allows no extra properties. |
 | `the definitions fail the lint (EXECUTION.md section 2.5):` | The next lines name each test and its defect: a requirement IRI the catalog does not hold, an unbound variable, an example host, an unknown identity. |
 | `the definitions are written in format ..., but this engine implements ...` | The definitions and the engine are from different format versions. Use the definitions that came with the harness. |
+| `cannot run against target 'x': target 'x': its oidc.opKey is a private P-256 JWK, and the value given is not one` | The key pinned for the harness's OpenID Provider cannot be used: it is not a JWK, or is a public key, or one of another type or curve. The message does not repeat the value. Correct it, or leave the property out. |
 | `cannot run against target 'x': cannot find the storage root: ...` | The target is registered by its `storage`, and the storage description could not be read, or names no `StorageRoot` service. The message gives the request and what came back. Check the storage URL, or register the target by a `baseUrl` instead. |
 | `cannot run against target 'x': cannot create the run root: POST ... as alice failed: java.net.ConnectException` | Nothing is listening at `baseUrl`. Check that the server is running, and that the URL, including the trailing slash, is right. |
 | `cannot run against target 'x': cannot create the run root: POST ... as alice answered 401 ..., not 201` | alice has no credential the server accepts. Supply her token as `TOUCHSTONE_TOKEN_ALICE`. |
@@ -73,6 +74,15 @@ did not have, and the report lists it.
 
 A MUST test that ends `cantTell` makes the run non-conformant: a server cannot be declared
 conformant on evidence the harness could not gather.
+
+## The OpenID tests fail in the second run only
+
+`authn-oidc-valid-id-token` passes in one run and fails in the next, soon after. The harness's OpenID
+Provider has a new signing key in every run, at the same JWKS URL. A server that keeps the JWKS
+it read in the first run, and does not fetch it again for a `kid` it does not know, cannot check the
+second run's ID Token. OpenID Connect describes fetching it again, so that is what to look at first.
+If the server is meant to work that way, set the target property `oidc.opKey`; see
+[Authentication](auth.md#against-a-third-party-server).
 
 ## The server answered 429 or 503
 

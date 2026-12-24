@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 import javax.xml.XMLConstants;
@@ -89,6 +90,9 @@ final class SubjectTokens {
     /** Where documents come from instead of the network, when set; see {@link RefAuthorizationServer#dereferenceOnly}. */
     private volatile RefAuthorizationServer.Documents documents;
 
+    /** The JWKS of each OpenID Provider met so far, when they are kept; see {@link RefAuthorizationServer#keepProviderKeys}. */
+    private volatile Map<String, JWKSet> providerKeys;
+
     /** Whether the server shows a defect on purpose (D-0117). */
     private final Predicate<RefAuthorizationServer.Defect> broken;
 
@@ -99,6 +103,10 @@ final class SubjectTokens {
 
     void dereferenceOnly(RefAuthorizationServer.Documents documents) {
         this.documents = documents;
+    }
+
+    void keepProviderKeys() {
+        this.providerKeys = new ConcurrentHashMap<>();
     }
 
     Subject verify(String token, String type, String audience) throws Invalid {
@@ -345,12 +353,7 @@ final class SubjectTokens {
         if (!issuer.equals(discovery.path("issuer").asText())) {
             throw new Invalid("the OpenID Provider's discovery document names another issuer");
         }
-        JWKSet keys;
-        try {
-            keys = JWKSet.parse(fetchText(discovery.path("jwks_uri").asText(), "application/json"));
-        } catch (java.text.ParseException e) {
-            throw new Invalid("the OpenID Provider's JWKS does not parse");
-        }
+        JWKSet keys = providerKeys(discovery.path("jwks_uri").asText());
         JWK key = keys.getKeyByKeyId(jwt.getHeader().getKeyID());
         if (key == null) {
             throw new Invalid("the OpenID Provider publishes no key " + jwt.getHeader().getKeyID());
@@ -369,6 +372,22 @@ final class SubjectTokens {
             throw new Invalid("unsupported key type " + key.getKeyType());
         }
         return new Subject(subject, client);
+    }
+
+    private JWKSet providerKeys(String jwksUri) throws Invalid {
+        Map<String, JWKSet> kept = providerKeys;
+        JWKSet keys = kept == null ? null : kept.get(jwksUri);
+        if (keys == null) {
+            try {
+                keys = JWKSet.parse(fetchText(jwksUri, "application/json"));
+            } catch (java.text.ParseException e) {
+                throw new Invalid("the OpenID Provider's JWKS does not parse");
+            }
+            if (kept != null) {
+                kept.put(jwksUri, keys);
+            }
+        }
+        return keys;
     }
 
     private static boolean hasType(JsonNode type, String wanted) {
