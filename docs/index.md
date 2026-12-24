@@ -81,7 +81,7 @@ As of October 2026:
   Controlled Identifier authentication suites) and the editor's drafts of the LWS OAuth
   Profile, the LWS Access Requests and Grants, the LWS ODRL Access Profile, the webhook
   notification suite and the search and type index services.
-- **Tests:** 282 [YAML-LD definitions](definitions.md) (206 MUST, 58 SHOULD, 18 MAY),
+- **Tests:** 283 [YAML-LD definitions](definitions.md) (207 MUST, 58 SHOULD, 18 MAY),
   format 0.25.0. They follow the specifications as of 18 December 2026, the 18 December core
   Working Draft and the editor's drafts of the LWS OAuth Profile, the access requests and
   grants, the ODRL access profile, the webhook notification suite and the search and type index services, cover all 27 tests
@@ -90,7 +90,7 @@ As of October 2026:
   twin of the reference that gets wrong what it tests. Run `touchstone coverage` for the current figures.
 - **Authentication:** the access-token negative matrix, RFC 8693 token exchange, access
   grants, and the OpenID Connect, CID (HTTPS and did:key subjects) and SAML suites all
-  run end to end. Against the reference deployment, 272 of the 282 definitions pass; the other
+  run end to end. Against the reference deployment, 273 of the 283 definitions pass; the other
   ten are inapplicable to it: the single-page pagination test, since the reference splits that
   container into pages, two move tests for a storage that moves less than it does, five for a
   storage that gives moved resources new URIs, one for a storage that batches notifications, and one

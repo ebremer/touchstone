@@ -3047,19 +3047,8 @@ public final class RefLwsServer implements AutoCloseable {
                 node.declaredLinks = links;
                 node.linkset(linkset);
                 node.linksetEtag = newEtag();
-            } else if (!combined && broken(Defect.CONTENT_UPDATE_ADDS_LINKS)) {
-                ObjectNode sent = sentLinkset(request, uri, false);
-                if (sent != null && node.linkset != null) {
-                    ArrayNode all = (ArrayNode) sent.get("linkset");
-                    node.linkset.path("linkset").forEach(context -> all.add(context.deepCopy()));
-                }
-                if (sent != null) {
-                    node.linkset(sent);
-                    node.linksetEtag = newEtag();
-                }
-            } else if (!combined && broken(Defect.CONTENT_UPDATE_CLEARS_LINKS)) {
-                node.linkset(null);
-                node.linksetEtag = newEtag();
+            } else if (!combined) {
+                touchLinks(request, uri, node, Defect.CONTENT_UPDATE_ADDS_LINKS, Defect.CONTENT_UPDATE_CLEARS_LINKS);
             }
             if (reindexed) {
                 node.declaredTypes = types;
@@ -3075,6 +3064,24 @@ public final class RefLwsServer implements AutoCloseable {
                 response.getHeaders().put("Preference-Applied", SET_LINKSET);
             }
             callback.succeeded();
+        }
+
+        /** What a content update must not do to the linkset: with {@code adds} it gains the request's links, with {@code clears} it loses the client's. */
+        private void touchLinks(Request request, String uri, Node node, Defect adds, Defect clears) {
+            if (broken(adds)) {
+                ObjectNode sent = sentLinkset(request, uri, false);
+                if (sent != null && node.linkset != null) {
+                    ArrayNode all = (ArrayNode) sent.get("linkset");
+                    node.linkset.path("linkset").forEach(context -> all.add(context.deepCopy()));
+                }
+                if (sent != null) {
+                    node.linkset(sent);
+                    node.linksetEtag = newEtag();
+                }
+            } else if (broken(clears)) {
+                node.linkset(null);
+                node.linksetEtag = newEtag();
+            }
         }
 
         /** Whether a request's {@code If-Match} names only entity tags no representation of the resource has any longer. */
@@ -3206,6 +3213,9 @@ public final class RefLwsServer implements AutoCloseable {
                 return;
             }
             node.bytes = result;
+            // "no default impact on the associated linkset" (lws10-core section 9.3): Link headers are not read here,
+            // and the reference does no combined update by PATCH, which is optional.
+            touchLinks(request, absolute(request, path), node, Defect.CONTENT_PATCH_ADDS_LINKS, Defect.CONTENT_PATCH_CLEARS_LINKS);
             touch(path, node);
             if (!broken(Defect.UPDATES_NOT_ANNOUNCED)) {
                 announce(request, "Update", path, node, null, null);

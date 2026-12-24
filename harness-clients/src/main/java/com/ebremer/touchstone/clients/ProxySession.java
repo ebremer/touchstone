@@ -66,6 +66,8 @@ final class ProxySession {
             "access-control-request-headers", "accept-encoding", "x-forwarded-for", "x-forwarded-host",
             "x-forwarded-proto", "forwarded");
     private static final String LWS = "https://www.w3.org/ns/lws#";
+    /** The grant type of a token exchange (RFC 8693 section 2.1). */
+    private static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
     /**
      * The storage description's media types: application/cid since the 23 November 2026 draft,
      * and application/lws+cid before it, which a server or client on the earlier drafts still uses.
@@ -157,7 +159,12 @@ final class ProxySession {
     /** Which of the session's servers a public URL addresses: the authorization server, or the storage. */
     String server(String url) {
         String role = known(url, null);
-        return role != null && role.startsWith("as") ? "authorizationServer" : "storage";
+        return ofAuthorizationServer(role == null ? recorded(url) : role) ? "authorizationServer" : "storage";
+    }
+
+    /** Whether {@code role} is one of the authorization server's (OBSERVATION.md section 4.2). */
+    static boolean ofAuthorizationServer(String role) {
+        return role.startsWith("as");
     }
 
     /**
@@ -295,7 +302,9 @@ final class ProxySession {
                         byte[] content = answer.getContent() == null ? new byte[0] : answer.getContent();
                         String text = textual(answer.getHeaders().get(HttpHeader.CONTENT_TYPE))
                                 ? new String(content, StandardCharsets.UTF_8) : null;
-                        String role = infer(url, method, accept, answer.getStatus(), answer.getHeaders(), before);
+                        String role = infer(url, method, accept, answer.getStatus(), answer.getHeaders(), before,
+                                method.equals("POST") && before == null
+                                        && tokenRequest(url, type, body, answer.getStatus(), text));
                         learn(url, role, method, answer.getStatus(), answer.getHeaders(), text);
                         role(request, role);
                         if (answer.getStatus() != 401 && bearer != null) {
@@ -399,10 +408,31 @@ final class ProxySession {
         return accept != null && CID_TYPES.stream().anyMatch(accept::contains);
     }
 
+    /**
+     * Whether a POST to a URL the proxy knows nothing of is a token request all the same (OBSERVATION.md
+     * section 11): a client that knows the token endpoint need not read the metadata that names it. The
+     * answer shows it, being a token; or the request does, asking for a token exchange, unless the URL is
+     * known for something else or the answer is one no token endpoint gives.
+     */
+    private boolean tokenRequest(String url, String type, byte[] body, int status, String text) {
+        if (status / 100 == 2 && text != null && Redaction.issuesToken(Redaction.parse(text))) {
+            return true;
+        }
+        return "application/x-www-form-urlencoded".equals(essence(type))
+                && TOKEN_EXCHANGE.equals(Secrets.formValue(new String(body, StandardCharsets.UTF_8), "grant_type"))
+                && !Set.of(201, 404, 405, 410).contains(status)
+                && !withoutQuery(withoutFragment(url)).equals(target.storage().toString())
+                && Set.of("unknown", "asToken").contains(recorded(url));
+    }
+
     /** The role of an answered exchange: what the proxy knew, else what the answer says, else what an earlier answer said. */
-    String infer(String url, String method, String accept, int status, HttpFields headers, String before) {
+    String infer(String url, String method, String accept, int status, HttpFields headers, String before,
+                 boolean tokenRequest) {
         if (before != null) {
             return before;
+        }
+        if (tokenRequest) {
+            return "asToken";
         }
         String type = essence(headers.get(HttpHeader.CONTENT_TYPE));
         if (status >= 200 && status < 300) {

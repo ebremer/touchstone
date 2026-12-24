@@ -814,6 +814,125 @@ entries:
                     - pointer: /href
                       equals: https://creativecommons.org/licenses/by-sa/4.0/
 
+  - id: "#linkset-unchanged-by-content-patch"
+    type: ValidationTest
+    name: linkset-unchanged-by-content-patch
+    label: A PATCH of the content with Link headers and no Prefer set-linkset leaves the linkset as it is
+    comment: >-
+      What linkset-unchanged-by-content-update tries with a PUT, with a PATCH: section 9.3 has
+      "PUT and PATCH requests on resource URIs" modify "the resource content only, with no default
+      impact on the associated linkset resource", and Link headers on either change the linkset only
+      when Prefer: set-linkset asks for it. The resource is JSON, since JSON Patch is the one patch
+      format every server supports, and has one license link, put there through its linkset; a JSON
+      Patch of its content without the preference carries another in a Link header. Afterwards the
+      content is patched, and the linkset still has its license link and has not gained the PATCH's.
+      The test applies when the server lets a client add a license link, since it MAY manage that
+      relation itself (section 8.1), and shows it in the linkset. It applies whether or not the
+      server does combined updates.
+    note: >-
+      The PATCH has to succeed, as the PUT of linkset-unchanged-by-content-update has to: nothing in
+      the draft lets a server refuse one for its Link headers (D-0164, D-0171).
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#update-resource
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#metadata
+    traits: [Patch, Get, Linkset, DataResource]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/update-content-vs-metadata-prefer-set-linkset
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: application/json
+          bodyJSON:
+            title: first
+    steps:
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: add a license link to the linkset (otherwise the server manages license itself, and this test does not apply)
+        precondition: true
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: add
+              path: /linkset/0/license
+              value:
+                - href: https://creativecommons.org/licenses/by/4.0/
+        response:
+          statusCode: [200, 204]
+      - label: the linkset has the license link (otherwise there is nothing for the PATCH to leave alone, and this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              some:
+                - pointer: /anchor
+                  equalsIri: "${created}"
+                - pointer: /license
+                  some:
+                    - pointer: /href
+                      equals: https://creativecommons.org/licenses/by/4.0/
+      - label: patch the content, with another license in a Link header and no Prefer
+        request:
+          method: PATCH
+          url: "${created}"
+          ifMatch: current
+          contentType: application/json-patch+json
+          bodyJSON:
+            - {op: replace, path: /title, value: second}
+          linkHeaders:
+            - rel: license
+              href: https://creativecommons.org/licenses/by-sa/4.0/
+        response:
+          statusCode: [200, 204]
+      - label: the content is patched
+        request:
+          method: GET
+          url: "${created}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /title
+              equals: second
+      - label: the linkset still has its license link, and not the PATCH's
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset
+              some:
+                - pointer: /anchor
+                  equalsIri: "${created}"
+                - pointer: /license
+                  some:
+                    - pointer: /href
+                      equals: https://creativecommons.org/licenses/by/4.0/
+            - pointer: /linkset
+              none:
+                - pointer: /license
+                  some:
+                    - pointer: /href
+                      equals: https://creativecommons.org/licenses/by-sa/4.0/
+
   - id: "#linkset-patch-preserves-server-links"
     type: NegativeTest
     name: linkset-patch-preserves-server-links

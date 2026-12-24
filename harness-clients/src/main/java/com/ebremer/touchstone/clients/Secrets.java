@@ -174,4 +174,18 @@ final class Secrets {
             return encoded;
         }
     }
+
+    /** The first value of field {@code name} in a form, decoded, or null. */
+    static String formValue(String encoded, String name) {
+        if (encoded == null) {
+            return null;
+        }
+        for (String pair : encoded.split("&")) {
+            int eq = pair.indexOf('=');
+            if (eq > 0 && decode(pair.substring(0, eq)).equals(name)) {
+                return decode(pair.substring(eq + 1));
+            }
+        }
+        return null;
+    }
 }

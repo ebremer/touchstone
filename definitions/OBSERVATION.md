@@ -644,17 +644,26 @@ what the server has handed out. The first of these that holds decides:
    endpoint, is `accessGrant`, `accessRequest` or `subscription`.
 3. A `rel="linkset"` target is `linkset`. A `first`, `next`, `prev` or `last` target is `page`,
    or `searchPage` when the answer that gave it was the type index's or a search's.
-4. For a 2xx answer:
+4. A client that knows the token endpoint need not read the metadata first, so a POST is to
+   `asToken` as well when:
+   - it is answered with 2xx and JSON with `access_token` and `token_type` (RFC 6749 section 5.1); or
+   - its body is an `application/x-www-form-urlencoded` form whose `grant_type` is token exchange's,
+     unless the URL is the storage's own, an earlier answer gave it a role other than `asToken` or
+     `unknown`, or this answer is 201, 404, 405 or 410.
+5. For a 2xx answer:
    - a POST is to a `container`;
    - an `application/cid` answer, or one in `application/lws+cid`, its media type before the
      drafts of 23 November 2026, is `storageDescription`;
    - a `Link rel="type"` to `lws:Container` or `lws:DataResource` gives `container` or
      `dataResource`;
    - a PUT answered with 201 created a `dataResource`.
-5. A 404 or 410 is `unknown`.
-6. The storage's own URL is `storageDescription` for a GET or HEAD whose `Accept` names
+6. A 404 or 410 is `unknown`.
+7. The storage's own URL is `storageDescription` for a GET or HEAD whose `Accept` names
    `application/cid` or `application/lws+cid`, and `container` otherwise.
-7. Otherwise, the role an earlier answer gave the URL; with none, `unknown`.
+8. Otherwise, the role an earlier answer gave the URL; with none, `unknown`.
+
+The server is `authorizationServer` for a URL whose role is, or last was, `asMetadata`, `asJwks` or
+`asToken`, and `storage` for any other.
 
 The identity is the `sub` of the access token, if it is a JWT and the server did not answer
 401. The proxy reads it without verifying it, since the server has.
