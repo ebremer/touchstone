@@ -339,7 +339,7 @@ class DefinitionsSelfTest {
 
             Set<String> expected = brokenAuthorizationServerCatches(definitions);
             assertThat(failed(run)).as(details(run)).isEqualTo(expected);
-            assertThat(expected).hasSize(30);
+            assertThat(expected).hasSize(31);
             assertThat(notPassed(run)).as(details(run)).containsEntry(NEEDS_NO_PRIOR_TRUST, Outcome.INAPPLICABLE);
             assertThat(notPassed(run)).as(details(run)).doesNotContainValue(Outcome.CANT_TELL);
         }

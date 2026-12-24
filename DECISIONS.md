@@ -7583,3 +7583,20 @@ decides whether they are sent. No format, protocol or verdict changes.
 4. **An MCP server's driven client** has a trace that ends when the client is stopped, without the results, which the session has.
 
 **Not tried** against a Tempo, as D-0136 was not: against receivers of the tests' own, and the packaged programs by hand.
+
+### D-0168 — a test that an ID Token whose MAC is keyed with the provider's public key is refused (proposed)
+2026-12-23. The ID Token was the first of what D-0163 left out. The format has all it needs, since an ID Token is a JWT credential, and
+"the pair that signs the basis credential" is the provider's (`EXECUTION.md` section 5.3). **281 server tests** (205 MUST, 58 SHOULD,
+18 MAY); what they cover of the catalog does not change.
+
+- **`auth/oidc/manifest#authn-oidc-hmac-public-key`** (MUST): such an ID Token is 400 `invalid_request`. It is worth more to an attacker than
+  the self-issued one, as one provider's key speaks for all its users.
+- **Why a MUST, when OpenID Connect allows HS256.** Core section 3.1.3.7 has a MAC keyed with the client's secret, and calls the behaviour
+  unspecified for an `aud` of several values, as here. The OpenID suite's section 5 has the verifier find the public portion of the key that
+  signed the token instead. No reading makes that key's text a secret, so there is no verifier that may accept this token.
+- **Twin:** `PUBLIC_KEY_TAKEN_AS_MAC_SECRET`, which now treats a provider's key as it does a subject's.
+- **Still left out,** as each changes the format, which Erich approves: the fault on an access token at the storage, since section 5.3 gives it to
+  JWT credentials only and does not say which of the authorization server's keys it would take; and the key as DER or as a JWK's text, which a
+  verifier that reads a JWKS is the likelier to hold.
+
+No target server has been tried with it yet.

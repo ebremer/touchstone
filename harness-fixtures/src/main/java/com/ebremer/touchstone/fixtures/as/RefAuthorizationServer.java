@@ -89,7 +89,7 @@ public final class RefAuthorizationServer implements AutoCloseable {
         ID_TOKEN_DOCUMENT_ID_UNCHECKED,
         /** An ID Token's {@code aud} need not include the client that its {@code azp} names. */
         ID_TOKEN_CLIENT_NOT_IN_AUDIENCE,
-        /** A self-issued credential's {@code alg} decides how the subject's key is used: with HS256, its PEM text is a secret. */
+        /** A JWT credential's {@code alg} decides how the key that signs it is used: with HS256, its PEM text is a secret. */
         PUBLIC_KEY_TAKEN_AS_MAC_SECRET
     }
 

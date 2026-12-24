@@ -30,7 +30,7 @@ says what each defect is.
 | Authorization server (`core/authorization_server`) | 9 | RFC 8414 metadata at `/.well-known/lws-configuration`, with the subject token and identifier types it lists, and RFC 8693 token exchange: a valid exchange, an unknown or missing resource, a missing subject token, and the storage accepting the token it issued. |
 | Access requests and grants (`access/manifest`) | 11 | The access grant and request services, the grant document and its extensions, an incomplete grant refused, revocation, a grant announced in its inbox, access requests and their cancellation. |
 | ODRL Access Profile (`access/odrl/manifest`) | 8 | The policies a grant carries: public and per-agent grants, and constraints, all of which must be satisfied. |
-| OpenID Connect (`auth/oidc`) | 8 | Token exchange with an ID Token from the harness's OpenID Provider, which the subject's controlled identifier document names, and seven defects, including a provider the subject never named. |
+| OpenID Connect (`auth/oidc`) | 9 | Token exchange with an ID Token from the harness's OpenID Provider, which the subject's controlled identifier document names, and eight defects, including a provider the subject never named and HS256 keyed with the provider's public key. |
 | Controlled Identifiers (`auth/cid`) | 24 | Two kinds of subject. With an HTTPS subject (`authn-cid-*`): token exchange with a self-issued credential whose key the verifier finds in a CID document the harness hosts, embedded or referenced by id, and ten defects, including HS256 keyed with the public key, a `kid` that names no key, a revoked key and a key another identifier controls. With a did:key subject (`authn-cid-didkey-*`), whose DID document the verifier derives from the identifier: token exchange and eleven defects: signature, `alg: none`, HS256 keyed with the public key, expired, mismatched claims, an audience without the authorization server, no `exp`, no `iat`, no `sub`, no `iss`, no `client_id`. |
 | SAML 2.0 (`auth/saml`) | 3 | Token exchange with a signed assertion from the harness identity provider, an altered one, and an unsigned one. |
 
@@ -104,7 +104,7 @@ touchstone run --target secured-ref --targets targets-secured.yaml --module auth
 conformant: no MUST test failed or ended cantTell
 ```
 
-Leave out `--module` to run all 280 definitions against it.
+Leave out `--module` to run all 281 definitions against it.
 
 Key rotation during a session is tested at fixture level: after the authorization server
 retires its signing key, a token that was valid stops validating.
