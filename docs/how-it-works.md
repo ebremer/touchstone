@@ -233,7 +233,7 @@ provides both.
 
 `./mvnw verify` runs the loop in `DefinitionsSelfTest`:
 
-- against the secured deployment, all 284 definitions run, and every one passes except ten
+- against the secured deployment, all 285 definitions run, and every one passes except ten
   that are inapplicable: the single-page pagination test, because the reference splits that
   container into pages; the two move tests for a storage that moves less than the reference,
   which moves data resources and containers and keeps their URIs; the five for a storage
@@ -265,7 +265,7 @@ written to `harness-fixtures/target/broken-twins.txt`.
 
 `LegalChoicesSelfTest` is its opposite. It runs the definitions against a storage and an
 authorization server that do what the drafts allow and the reference does not, one choice at a
-time and then together, and no MUST definition may fail. A twin shows that a definition catches
+time and then, against every definition, together, and no MUST definition may fail. A twin shows that a definition catches
 what is forbidden; this shows that it lets through what is allowed.
 
 `CredentialsSelfTest` runs some of them as they run against a server whose authorization server's key the harness

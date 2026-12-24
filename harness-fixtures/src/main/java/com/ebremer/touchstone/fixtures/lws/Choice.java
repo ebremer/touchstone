@@ -18,7 +18,7 @@ public enum Choice {
     ANONYMOUS_DELETE_ANSWERED_404,
     /** A PUT in another media type than the resource's own is refused with 415: the type is "generally consistent with existing type" (lws10-core section 9.3; RFC 9110 section 9.3.4). */
     PUT_IN_ANOTHER_TYPE_REFUSED,
-    /** The access grant service refuses every grant: what an agent may grant is its policy. */
+    /** The access grant service refuses every grant, and the access request service every request of another agent than the owner: what an agent may grant or ask for is the storage's policy. */
     GRANTS_REFUSED,
     /** A grant, once made, cannot be deleted: the DELETE is only RECOMMENDED (lws10-access). */
     GRANTS_NOT_DELETABLE,
@@ -43,5 +43,35 @@ public enum Choice {
     /** The notification service is a protection space of its own, with its own realm URI, so it refuses a token for the storage (LWS OAuth Profile sections 5.2.1 and 5.2.6.2). */
     NOTIFICATIONS_IN_A_REALM_OF_THEIR_OWN,
     /** An access token is taken until five minutes after its {@code exp}: time is checked "subject to an allowable clock skew" (LWS OAuth Profile section 5.2.6.2). */
-    CLOCK_SKEW_OF_FIVE_MINUTES
+    CLOCK_SKEW_OF_FIVE_MINUTES,
+    /** The access services speak a profile of their own, as their conformsTo says, and refuse a policy of another with 400: the ODRL profile is one of those a service may have (lws10-access sections 1 and 5.4). */
+    ACCESS_PROFILE_OF_ITS_OWN,
+    /** A policy without a uid is refused with 400: "A Policy MUST have one uid" (ODRL Information Model section 2.1, which lws10-odrl-profile section 4.2 takes over). */
+    POLICIES_WITHOUT_UID_REFUSED,
+    /** A grant whose window has already closed is refused with 400: it could never apply. */
+    CLOSED_WINDOWS_REFUSED,
+    /** A grant takes effect some seconds after its 201: how the enforcement layer is told is "out of scope" (lws10-access section 1). */
+    GRANTS_TAKE_A_MOMENT,
+    /** The storage completes a grant that lacks what it can work out (its type, the storage, a policy's type, the assigner) and leaves out an inbox that is no URI, so what it serves conforms. The drafts do not say how a server answers such a grant. */
+    INCOMPLETE_GRANTS_COMPLETED,
+    /** A constraint or refinement with isAnyOf is refused with 400: lws10-odrl-profile names the operands a server MUST support and no operators (sections 9 and 10). */
+    IS_ANY_OF_REFUSED,
+    /** Only the storage's owner may subscribe: no draft has a storage let every reader do so. */
+    ONLY_THE_OWNER_SUBSCRIBES,
+    /** The cancellation of a subscription is answered 202 and done some seconds later (RFC 9110 section 15.3.3). */
+    CANCELLATIONS_TAKE_A_MOMENT,
+    /** A filter that is too complex is refused with a 422 in plain text: lws10-index section 7.2 gives errors no format. */
+    COMPLEX_FILTERS_REFUSED_IN_TEXT,
+    /** An answer to a search does not say how many results there are: lws10-index section 8 binds a count that is given. */
+    SEARCH_WITHOUT_A_COUNT,
+    /** An item of a search's answer has the type the LWS vocabulary gives it and no other, as a container member may (lws10-index section 7.1, lws10-core section 7.1.2). */
+    SEARCH_ITEMS_WITHOUT_DECLARED_TYPES,
+    /** The type index answers in pages, the first of which has only the types of the LWS vocabulary, "following the standard LWS pagination model" (lws10-index section 6). */
+    TYPE_INDEX_IN_PAGES,
+    /** The type index catches up with a new resource long after the search has: both "MAY be eventually consistent" (lws10-index section 5). */
+    TYPE_INDEX_LAGS,
+    /** A create with a describedby link is refused with 409: the server manages that link, and an attempt to modify it "MUST be rejected as such by the server" (lws10-core section 8.1.1). */
+    DESCRIBEDBY_LINK_REFUSED,
+    /** A page link the storage never issued is a 400: lws10-index section 7.2 has 404 and 410 for "a previously issued page link". */
+    ALTERED_PAGE_LINKS_ARE_BAD_REQUESTS
 }

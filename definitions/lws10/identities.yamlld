@@ -16,7 +16,9 @@ comment: >-
   SubjectCredential identities never appear in `as:`; their credential is the
   subject_token a test presents at the authorization server's token endpoint. A fault
   identity is its basis identity with exactly one defect (the fault terms are defined
-  in vocab.yamlld), so a failing test names a single cause.
+  in vocab.yamlld), so a failing test names a single cause. A credential says it was issued,
+  or is valid from, a minute before it was made, since the clock of the server that reads it
+  may be behind the harness's, and the suites oblige no server to allow for that (D-0174).
 identities:
 
   # ---------------------------------------------------------------- storage identities
@@ -180,7 +182,7 @@ identities:
       iss: "${self.cidUrl}"
       client_id: "${self.cidUrl}"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
 
   - id: "#didkey-bad-signature"
@@ -266,7 +268,7 @@ identities:
       iss: "${self.cidUrl}"
       client_id: "${self.cidUrl}"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
 
   - id: "#didkey-missing-iss"
@@ -289,7 +291,7 @@ identities:
       sub: "${self.cidUrl}"
       client_id: "${self.cidUrl}"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
 
   - id: "#didkey-missing-client-id"
@@ -312,7 +314,7 @@ identities:
       sub: "${self.cidUrl}"
       iss: "${self.cidUrl}"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
 
   # ---------------------------------------------------- OpenID Connect ID Tokens
@@ -342,13 +344,14 @@ identities:
       iss: "${fixtures.baseUrl}op"
       azp: "${fixtures.baseUrl}clients/touchstone"
       aud: ["${fixtures.baseUrl}clients/touchstone", "${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
     identityDocument:
       "@context": ["https://www.w3.org/ns/cid/v1"]
       id: "${self.cidUrl}"
       service:
-        - type: https://www.w3.org/ns/lws#OpenIdProvider
+        - id: "${self.cidUrl}#op"
+          type: https://www.w3.org/ns/lws#OpenIdProvider
           serviceEndpoint: "${fixtures.baseUrl}op"
 
   - id: "#oidc-expired"
@@ -430,13 +433,14 @@ identities:
       iss: "${fixtures.baseUrl}op"
       azp: "${fixtures.baseUrl}clients/touchstone"
       aud: ["${fixtures.baseUrl}clients/touchstone", "${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
     identityDocument:
       "@context": ["https://www.w3.org/ns/cid/v1"]
       id: "${fixtures.baseUrl}agents/someone-else"
       service:
-        - type: https://www.w3.org/ns/lws#OpenIdProvider
+        - id: "${self.cidUrl}#op"
+          type: https://www.w3.org/ns/lws#OpenIdProvider
           serviceEndpoint: "${fixtures.baseUrl}op"
 
   - id: "#oidc-no-provider"
@@ -461,7 +465,7 @@ identities:
       iss: "${fixtures.baseUrl}op"
       azp: "${fixtures.baseUrl}clients/touchstone"
       aud: ["${fixtures.baseUrl}clients/touchstone", "${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
     identityDocument:
       "@context": ["https://www.w3.org/ns/cid/v1"]
@@ -489,13 +493,14 @@ identities:
       iss: "${fixtures.baseUrl}op"
       azp: "${fixtures.baseUrl}clients/touchstone"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
     identityDocument:
       "@context": ["https://www.w3.org/ns/cid/v1"]
       id: "${self.cidUrl}"
       service:
-        - type: https://www.w3.org/ns/lws#OpenIdProvider
+        - id: "${self.cidUrl}#op"
+          type: https://www.w3.org/ns/lws#OpenIdProvider
           serviceEndpoint: "${fixtures.baseUrl}op"
 
   # ------------------------------------ self-issued controlled-identifier credentials
@@ -526,7 +531,7 @@ identities:
       iss: "${self.cidUrl}"
       client_id: "${self.cidUrl}"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
     identityDocument:
       "@context": ["https://www.w3.org/ns/cid/v1"]
@@ -558,7 +563,7 @@ identities:
       iss: "${self.cidUrl}"
       client_id: "${self.cidUrl}"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
     identityDocument:
       "@context": ["https://www.w3.org/ns/cid/v1"]
@@ -589,7 +594,7 @@ identities:
       iss: "${self.cidUrl}"
       client_id: "${self.cidUrl}"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
     identityDocument:
       "@context": ["https://www.w3.org/ns/cid/v1"]
@@ -621,7 +626,7 @@ identities:
       iss: "${self.cidUrl}"
       client_id: "${self.cidUrl}"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
     identityDocument:
       "@context": ["https://www.w3.org/ns/cid/v1"]
@@ -653,7 +658,7 @@ identities:
       iss: "${self.cidUrl}"
       client_id: "${self.cidUrl}"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
     identityDocument:
       "@context": ["https://www.w3.org/ns/cid/v1"]
@@ -684,7 +689,7 @@ identities:
       iss: "${self.cidUrl}"
       client_id: "${self.cidUrl}"
       aud: ["${as.issuer}"]
-      iat: "${now}"
+      iat: "${now-60}"
       exp: "${now+300}"
     identityDocument:
       "@context": ["https://www.w3.org/ns/cid/v1"]
@@ -773,7 +778,7 @@ identities:
       nameIdFormat: urn:oasis:names:tc:SAML:2.0:nameid-format:persistent
       recipient: "${fixtures.baseUrl}clients/touchstone"
       audience: ["${fixtures.baseUrl}clients/touchstone", "${as.issuer}"]
-      notBefore: "${now}"
+      notBefore: "${now-60}"
       notOnOrAfter: "${now+300}"
 
   - id: "#saml-bad-signature"

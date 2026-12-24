@@ -56,7 +56,10 @@ entries:
     comment: >-
       "A successful POST operation MUST respond with a Location header set to the URL of
       the new resource", and the grant is then a readable AccessGrant scoped to the
-      storage.
+      storage. No draft has a storage grant whatever it is asked, so the engine first asks for the
+      same read access on a container of its own: where the storage refuses that, this test does
+      not apply (D-0174). It is a grant in the LWS ODRL Access Profile, which only a service that
+      advertises the profile has to take.
     status: Proposed
     level: MUST
     source:
@@ -70,6 +73,13 @@ entries:
       - https://example.org/touchstone/req/lws10-access/access-endpoints-jsonld-payloads
       - https://example.org/touchstone/req/lws10-access/access-type-values
       - https://example.org/touchstone/req/lws10-access/access-storage-uri
+    prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/TR/lws10-odrl-profile/"}]
+      hierarchy:
+        - container: granted
+          authorization:
+            read: [bob]
     steps:
       - label: grant bob read access to the test container
         request:
@@ -82,6 +92,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -139,6 +150,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -152,6 +164,7 @@ entries:
             cleanup: true
       - label: anyone can read it now
         as: anonymous
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${test.container}"
@@ -166,6 +179,7 @@ entries:
           statusCode: [200, 204]
       - label: anonymous reads are refused again
         as: anonymous
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${test.container}"
@@ -182,7 +196,7 @@ entries:
       and constraint are OPTIONAL. A server that refuses a grant because it carries a
       property the server does not know, or lacks one it does not need, rejects a
       conforming document. The grant must also take effect: bob can then read what it
-      names.
+      names. Where the storage refuses the engine a plain grant, this test does not apply.
     status: Proposed
     level: MAY
     source:
@@ -196,7 +210,12 @@ entries:
       - https://example.org/touchstone/req/lws10-access/access-inbox-optional
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-optional
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/TR/lws10-odrl-profile/"}]
       hierarchy:
+        - container: granted
+          authorization:
+            read: [bob]
         - dataResource: created
           contentType: text/plain
           body: shared by a grant with an extra property
@@ -213,6 +232,7 @@ entries:
             "urn:touchstone:note": granted by the Touchstone conformance suite
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -226,6 +246,7 @@ entries:
             cleanup: true
       - label: the grant takes effect
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${created}"
@@ -243,7 +264,8 @@ entries:
       adds an inline entry defining a term, the grant's type and the policy's add a value each,
       and the grant uses the term; access-grant-extra-properties-accepted sends an extra
       property alone. A server that refuses the extensions rejects a conforming document, and
-      the grant must also take effect: bob can then read what it names.
+      the grant must also take effect: bob can then read what it names. Where the storage
+      refuses the engine a plain grant, this test does not apply.
     status: Proposed
     level: MAY
     source:
@@ -255,7 +277,12 @@ entries:
       - https://example.org/touchstone/req/lws10-access/access-type-values
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-request-agreement
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/TR/lws10-odrl-profile/"}]
       hierarchy:
+        - container: granted
+          authorization:
+            read: [bob]
         - dataResource: created
           contentType: text/plain
           body: shared by an extended grant
@@ -275,6 +302,7 @@ entries:
             grantedBy: the Touchstone conformance suite
             access:
               - type: [Agreement, "https://touchstone.invalid/vocab#TrialPolicy"]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -288,6 +316,7 @@ entries:
             cleanup: true
       - label: the grant takes effect
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${created}"
@@ -322,7 +351,8 @@ entries:
           contentType: text/plain
           body: shared with bob
     steps:
-      - label: grant bob read, naming this test's inbox
+      - label: grant bob read, naming this test's inbox (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -334,6 +364,7 @@ entries:
             inbox: "${test.inbox}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -375,7 +406,9 @@ entries:
     comment: >-
       "An agent creates an access request by submitting a POST request to the access
       request endpoint", and a successful POST answers with Location. The storage
-      controller can then read the request.
+      controller can then read the request. No draft has a storage take the request of every
+      agent, so where it refuses bob's this test does not apply (D-0174); that a 201 has a Location
+      is judged on a grant, by access-grant-create.
     status: Proposed
     level: MUST
     source:
@@ -384,10 +417,13 @@ entries:
     traits: [Post, Get, AccessGrants]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-access/access-post-location-header
       - https://example.org/touchstone/req/lws10-access/access-type-values
+    prereqs:
+      advertises:
+        service: [{type: AccessRequestService, conformsTo: "https://www.w3.org/TR/lws10-odrl-profile/"}]
     steps:
-      - label: bob asks for read access to the test container
+      - label: bob asks for read access to the test container (otherwise this test does not apply)
+        precondition: true
         as: bob
         request:
           method: POST
@@ -399,6 +435,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Request]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -453,6 +490,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Request]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -587,12 +625,15 @@ entries:
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-assigner-required-in-grant
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-jsonld-context
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/TR/lws10-odrl-profile/"}]
       hierarchy:
         - dataResource: created
           contentType: text/plain
           body: the target of a grant
     steps:
-      - label: grant bob read access to it
+      - label: grant bob read access to it (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -603,6 +644,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -660,88 +702,47 @@ entries:
   - id: "#access-grant-incomplete-refused"
     type: NegativeTest
     name: access-grant-incomplete-refused
-    label: An access grant missing a required property, or with a malformed one, is refused and grants nothing
+    label: An access grant that does not say what it grants, on what or to whom is refused and grants nothing
     comment: >-
-      The drafts make type, storage and access REQUIRED on a grant; the ODRL Access Profile makes
-      type (including Agreement in a grant) and permission REQUIRED on each policy, and action,
-      assignee and target on each permission, with an assigner on every permission of a grant,
-      and constrains their values, but says nothing of the
-      response to a document that breaks them. A server that accepted one would then serve
-      a grant that does not conform, so refusing it is the only conforming outcome (D-0060).
+      The drafts make access REQUIRED on a grant; the ODRL Access Profile makes permission
+      REQUIRED on each policy, and action, assignee and target on each permission, and constrains
+      their values, but says nothing of the response to a document that breaks them. A server
+      that accepted one would then serve a grant that does not conform, so refusing it is the
+      only conforming outcome (D-0060). The type, the storage, a policy's type and the assigner
+      are REQUIRED too, but a server can put in one that is missing, and leave out an optional
+      inbox that is no URI, and then serves a grant that conforms: that is not tested here
+      (D-0174), and access-grant-document-shape has what a grant must read back with.
       Each defective grant would otherwise give bob read access; after them all, bob still
       has none. A complete grant then does give it, which shows the refusals were not just
       a server that grants nothing.
     status: Proposed
     level: MUST
     source:
-      - https://w3c.github.io/lws-protocol/lws10-access/#access-type-property
-      - https://w3c.github.io/lws-protocol/lws10-access/#access-storage-property
-      - https://w3c.github.io/lws-protocol/lws10-access/#access-inbox-property
       - https://w3c.github.io/lws-protocol/lws10-access/#access-property
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-permission
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-action
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee
-      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assigner
       - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target
     traits: [Post, Get, AccessGrants, Authz]
     requires: [Authentication]
     requirements:
-      - https://example.org/touchstone/req/lws10-access/access-type-required
-      - https://example.org/touchstone/req/lws10-access/access-storage-required
       - https://example.org/touchstone/req/lws10-access/access-access-required
       - https://example.org/touchstone/req/lws10-access/access-access-collection
-      - https://example.org/touchstone/req/lws10-access/access-inbox-uri
-      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-request-agreement
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-action-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-permission-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-required
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-values
-      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assigner-required-in-grant
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/TR/lws10-odrl-profile/"}]
       hierarchy:
         - dataResource: created
           contentType: text/plain
           body: not for bob
     steps:
-      - label: a grant without its type is refused
-        request:
-          method: POST
-          url: "${service.AccessGrantService}"
-          contentType: "${media.lws}"
-          bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
-            storage: "${storage}"
-            access:
-              - type: [Agreement]
-                profile: https://www.w3.org/TR/lws10-odrl-profile/
-                permission:
-                  - action: [read]
-                    assigner: "${identity.alice.cidUrl}"
-                    assignee: "${identity.bob.cidUrl}"
-                    target: "${created}"
-        response:
-          statusCode: "4xx"
-      - label: a grant without storage is refused
-        request:
-          method: POST
-          url: "${service.AccessGrantService}"
-          contentType: "${media.lws}"
-          bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
-            type: [AccessGrant]
-            access:
-              - type: [Agreement]
-                profile: https://www.w3.org/TR/lws10-odrl-profile/
-                permission:
-                  - action: [read]
-                    assigner: "${identity.alice.cidUrl}"
-                    assignee: "${identity.bob.cidUrl}"
-                    target: "${created}"
-        response:
-          statusCode: "4xx"
       - label: a grant without access is refused
         request:
           method: POST
@@ -765,24 +766,6 @@ entries:
             access: []
         response:
           statusCode: "4xx"
-      - label: a policy without its type is refused
-        request:
-          method: POST
-          url: "${service.AccessGrantService}"
-          contentType: "${media.lws}"
-          bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
-            type: [AccessGrant]
-            storage: "${storage}"
-            access:
-              - profile: https://www.w3.org/TR/lws10-odrl-profile/
-                permission:
-                  - action: [read]
-                    assigner: "${identity.alice.cidUrl}"
-                    assignee: "${identity.bob.cidUrl}"
-                    target: "${created}"
-        response:
-          statusCode: "4xx"
       - label: a policy in a grant whose type lacks Agreement is refused
         request:
           method: POST
@@ -794,6 +777,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Request]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -813,6 +797,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - assigner: "${identity.alice.cidUrl}"
@@ -831,6 +816,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -849,6 +835,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -868,29 +855,12 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
                     assigner: "${identity.alice.cidUrl}"
                     assignee: "${identity.bob.cidUrl}"
-        response:
-          statusCode: "4xx"
-      - label: a permission of a grant without assigner is refused
-        request:
-          method: POST
-          url: "${service.AccessGrantService}"
-          contentType: "${media.lws}"
-          bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
-            type: [AccessGrant]
-            storage: "${storage}"
-            access:
-              - type: [Agreement]
-                profile: https://www.w3.org/TR/lws10-odrl-profile/
-                permission:
-                  - action: [read]
-                    assignee: "${identity.bob.cidUrl}"
-                    target: "${created}"
         response:
           statusCode: "4xx"
       - label: a policy without permission is refused
@@ -904,27 +874,8 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
-        response:
-          statusCode: "4xx"
-      - label: a grant whose inbox is not a URI is refused
-        request:
-          method: POST
-          url: "${service.AccessGrantService}"
-          contentType: "${media.lws}"
-          bodyJSON:
-            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
-            type: [AccessGrant]
-            storage: "${storage}"
-            inbox: "not a uri"
-            access:
-              - type: [Agreement]
-                profile: https://www.w3.org/TR/lws10-odrl-profile/
-                permission:
-                  - action: [read]
-                    assigner: "${identity.alice.cidUrl}"
-                    assignee: "${identity.bob.cidUrl}"
-                    target: "${created}"
         response:
           statusCode: "4xx"
       - label: none of them gave bob access
@@ -934,7 +885,8 @@ entries:
           url: "${created}"
         response:
           statusCode: [403, 404]
-      - label: a complete grant is accepted
+      - label: a complete grant is accepted (otherwise the refusals show nothing, and this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -945,6 +897,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -958,6 +911,7 @@ entries:
             cleanup: true
       - label: and does give bob access
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${created}"

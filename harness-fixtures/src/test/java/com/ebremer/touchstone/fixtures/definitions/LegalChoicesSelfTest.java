@@ -58,6 +58,11 @@ class LegalChoicesSelfTest {
         return new Legal(choice.name(), s -> s.storage().choose(choice), Map.ofEntries(outcomes));
     }
 
+    @SafeVarargs
+    private static Legal as(RefAuthorizationServer.Choice choice, Map.Entry<String, Outcome>... outcomes) {
+        return new Legal("AS " + choice, s -> s.authorizationServer().choose(choice), Map.ofEntries(outcomes));
+    }
+
     private static Map.Entry<String, Outcome> passes(String id) {
         return entry(id, Outcome.PASSED);
     }
@@ -80,18 +85,50 @@ class LegalChoicesSelfTest {
     private static final String CONDITIONAL = "core/conditional_requests#";
     private static final String LINKSETS = "core/linksets#";
     private static final String WEBHOOK = "notifications/webhook/manifest#";
+    private static final String GRANTS = "access/manifest#";
+    private static final String ODRL = "access/odrl/manifest#";
+    private static final String INDEX = "index/manifest#";
+    private static final String CID = "auth/cid/manifest#";
+    private static final String OIDC = "auth/oidc/manifest#";
+    private static final String SAML = "auth/saml/manifest#";
 
     static final List<Legal> CHOICES = List.of(
+            // First, since it takes the longest: its definitions wait a minute for the index.
+            storage(Choice.TYPE_INDEX_LAGS, doesNotApply(INDEX + "type-index-lists-readable-types"),
+                    doesNotApply(INDEX + "type-index-omits-unreadable-type"),
+                    doesNotApply(INDEX + "type-search-content-types-identical"),
+                    misses(INDEX + "type-index-reflects-create")),
             storage(Choice.FORGED_LINKSET_LINK_REFUSED,
                     doesNotApply(DATA + "create-server-managed-links-protected")),
             storage(Choice.ANONYMOUS_DELETE_ANSWERED_404, passes(STORAGE_AUTHZ + "deleteDataResource-unauthorized")),
             storage(Choice.PUT_IN_ANOTHER_TYPE_REFUSED,
                     doesNotApply(CONTAINERS + "contained-resource-format-after-replace")),
             storage(Choice.GRANTS_REFUSED,
+                    doesNotApply(GRANTS + "access-grant-create"),
+                    doesNotApply(GRANTS + "access-request-create"),
+                    doesNotApply(GRANTS + "access-grant-document-shape"),
+                    doesNotApply(GRANTS + "access-grant-incomplete-refused"),
+                    doesNotApply(GRANTS + "access-grant-extra-properties-accepted"),
+                    doesNotApply(GRANTS + "access-grant-extensions-accepted"),
+                    doesNotApply(ODRL + "getContainer-public-read"),
+                    doesNotApply(ODRL + "readDataResource-public-read"),
+                    doesNotApply(ODRL + "access-grant-authenticated-agent"),
+                    doesNotApply(ODRL + "access-grant-container-target-not-contents"),
+                    doesNotApply(ODRL + "access-grant-asset-collection"),
+                    doesNotApply(ODRL + "access-grant-constraints-all-satisfied"),
+                    doesNotApply(ODRL + "access-grant-left-operands-accepted"),
+                    doesNotApply(ODRL + "access-grant-refinement-format"),
+                    doesNotApply(ODRL + "access-grant-refinement-type"),
+                    doesNotApply(ODRL + "access-grant-constraint-client"),
+                    doesNotApply(INDEX + "type-search-revoked-not-shown"),
+                    doesNotApply(INDEX + "type-search-content-types-identical"),
+                    doesNotApply(WEBHOOK + "webhook-subscription-listed"),
+                    doesNotApply(GRANTS + "access-grant-revoke"),
                     doesNotApply(NOTIFICATIONS + "subscription-after-revocation-refused"),
                     doesNotApply(NOTIFICATIONS + "notification-stops-after-revocation"),
                     doesNotApply(NOTIFICATIONS + "notification-subscription-survives-partial-revocation")),
-            storage(Choice.GRANTS_NOT_DELETABLE,
+            storage(Choice.GRANTS_NOT_DELETABLE, misses(GRANTS + "access-grant-revoke"),
+                    doesNotApply(INDEX + "type-search-revoked-not-shown"),
                     doesNotApply(NOTIFICATIONS + "subscription-after-revocation-refused"),
                     doesNotApply(NOTIFICATIONS + "notification-stops-after-revocation"),
                     doesNotApply(NOTIFICATIONS + "notification-subscription-survives-partial-revocation")),
@@ -154,9 +191,86 @@ class LegalChoicesSelfTest {
                     passes(MOVING + "move-notification"), passes(WEBHOOK + "webhook-subscription-listed"),
                     passes(WEBHOOK + "webhook-subscription-get-delete")),
             storage(Choice.CLOCK_SKEW_OF_FIVE_MINUTES, passes(STORAGE_AUTHZ + "authz-expired-token-rejected")),
-            new Legal("AS " + RefAuthorizationServer.Choice.MISSING_RESOURCE_IS_INVALID_TARGET,
-                    s -> s.authorizationServer().choose(RefAuthorizationServer.Choice.MISSING_RESOURCE_IS_INVALID_TARGET),
-                    Map.of(AS + "authz-token-exchange-missing-resource", Outcome.PASSED)));
+            storage(Choice.ACCESS_PROFILE_OF_ITS_OWN, passes(GRANTS + "access-grant-endpoint-is-container"),
+                    doesNotApply(GRANTS + "access-grant-create"), doesNotApply(GRANTS + "access-request-create"),
+                    doesNotApply(GRANTS + "access-grant-document-shape"),
+                    doesNotApply(GRANTS + "access-grant-incomplete-refused"),
+                    doesNotApply(GRANTS + "access-grant-extra-properties-accepted"),
+                    doesNotApply(GRANTS + "access-grant-extensions-accepted"),
+                    doesNotApply(ODRL + "getContainer-public-read"),
+                    doesNotApply(ODRL + "readDataResource-public-read"),
+                    doesNotApply(ODRL + "access-grant-authenticated-agent"),
+                    doesNotApply(ODRL + "access-grant-container-target-not-contents"),
+                    doesNotApply(ODRL + "access-grant-asset-collection"),
+                    doesNotApply(ODRL + "access-grant-constraints-all-satisfied"),
+                    doesNotApply(ODRL + "access-grant-left-operands-accepted"),
+                    doesNotApply(ODRL + "access-grant-refinement-format"),
+                    doesNotApply(ODRL + "access-grant-refinement-type"),
+                    doesNotApply(ODRL + "access-grant-constraint-client"),
+                    doesNotApply(GRANTS + "access-grant-revoke"), doesNotApply(GRANTS + "access-request-cancel"),
+                    doesNotApply(GRANTS + "access-grant-inbox-notified"),
+                    doesNotApply(INDEX + "type-search-revoked-not-shown"),
+                    doesNotApply(INDEX + "type-search-content-types-identical"),
+                    doesNotApply(WEBHOOK + "webhook-subscription-listed")),
+            storage(Choice.GRANTS_TAKE_A_MOMENT, passes(GRANTS + "access-grant-create"),
+                    passes(GRANTS + "access-request-create"), passes(GRANTS + "access-grant-document-shape"),
+                    passes(GRANTS + "access-grant-incomplete-refused"),
+                    passes(GRANTS + "access-grant-extra-properties-accepted"),
+                    passes(GRANTS + "access-grant-extensions-accepted"), passes(ODRL + "getContainer-public-read"),
+                    passes(ODRL + "readDataResource-public-read"), passes(ODRL + "access-grant-authenticated-agent"),
+                    passes(ODRL + "access-grant-container-target-not-contents"),
+                    passes(ODRL + "access-grant-asset-collection"),
+                    passes(ODRL + "access-grant-constraints-all-satisfied"),
+                    passes(ODRL + "access-grant-left-operands-accepted"),
+                    passes(ODRL + "access-grant-refinement-format"), passes(ODRL + "access-grant-refinement-type"),
+                    passes(ODRL + "access-grant-constraint-client"), passes(GRANTS + "access-grant-revoke"),
+                    passes(INDEX + "type-search-revoked-not-shown"),
+                    passes(INDEX + "type-search-content-types-identical"),
+                    passes(WEBHOOK + "webhook-subscription-listed"),
+                    passes(INDEX + "type-index-lists-readable-types"),
+                    passes(INDEX + "type-index-omits-unreadable-type"),
+                    passes(INDEX + "type-search-authorization-filtered"),
+                    passes(INDEX + "type-search-extension-format-filtered"),
+                    passes(NOTIFICATIONS + "subscription-unreadable-topic-refused"),
+                    passes(NOTIFICATIONS + "subscription-after-revocation-refused"),
+                    passes(MOVING + "move-needs-create-in-destination"),
+                    passes(MOVING + "move-needs-delete-of-resource"),
+                    passes(MOVING + "move-container-needs-delete-of-subtree")),
+            storage(Choice.CLOSED_WINDOWS_REFUSED, passes(ODRL + "access-grant-constraints-all-satisfied"),
+                    passes(ODRL + "access-grant-left-operands-accepted")),
+            storage(Choice.INCOMPLETE_GRANTS_COMPLETED, passes(GRANTS + "access-grant-incomplete-refused"),
+                    passes(GRANTS + "access-grant-document-shape")),
+            storage(Choice.IS_ANY_OF_REFUSED, passes(ODRL + "access-grant-left-operands-accepted"),
+                    passes(ODRL + "access-grant-refinement-format")),
+            storage(Choice.ONLY_THE_OWNER_SUBSCRIBES, passes(WEBHOOK + "webhook-subscription-get-delete"),
+                    doesNotApply(WEBHOOK + "webhook-subscription-listed"),
+                    doesNotApply(NOTIFICATIONS + "subscription-unreadable-topic-refused")),
+            storage(Choice.CANCELLATIONS_TAKE_A_MOMENT, passes(WEBHOOK + "webhook-subscription-get-delete")),
+            storage(Choice.COMPLEX_FILTERS_REFUSED_IN_TEXT, passes(INDEX + "type-search-too-complex")),
+            storage(Choice.SEARCH_WITHOUT_A_COUNT, passes(INDEX + "type-search-extension-format-filtered"),
+                    passes(INDEX + "type-search-authorization-filtered")),
+            storage(Choice.SEARCH_ITEMS_WITHOUT_DECLARED_TYPES, passes(INDEX + "type-search-by-type"),
+                    passes(INDEX + "type-search-next-page")),
+            storage(Choice.TYPE_INDEX_IN_PAGES, passes(INDEX + "type-index-reflects-create"),
+                    passes(INDEX + "type-index-lists-readable-types"),
+                    passes(INDEX + "type-index-omits-unreadable-type"),
+                    passes(INDEX + "type-search-content-types-identical")),
+            storage(Choice.DESCRIBEDBY_LINK_REFUSED, passes(INDEX + "type-search-relations-not-enumerated")),
+            storage(Choice.ALTERED_PAGE_LINKS_ARE_BAD_REQUESTS, passes(INDEX + "type-search-unrecognized-page-link")),
+            storage(Choice.POLICIES_WITHOUT_UID_REFUSED, passes(GRANTS + "access-request-create"),
+                    passes(GRANTS + "access-grant-document-shape"), passes(ODRL + "access-grant-asset-collection"),
+                    passes(INDEX + "type-search-revoked-not-shown"),
+                    passes(NOTIFICATIONS + "subscription-after-revocation-refused")),
+            as(RefAuthorizationServer.Choice.MISSING_RESOURCE_IS_INVALID_TARGET,
+                    passes(AS + "authz-token-exchange-missing-resource")),
+            as(RefAuthorizationServer.Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED,
+                    passes(AS + "authz-issued-token-accepted-by-storage"), doesNotApply(CID + "authn-cid-valid-credential"),
+                    doesNotApply(CID + "authn-cid-referenced-method"), doesNotApply(OIDC + "authn-oidc-valid-id-token")),
+            as(RefAuthorizationServer.Choice.PROVIDER_METADATA_CHECKED, passes(OIDC + "authn-oidc-valid-id-token")),
+            as(RefAuthorizationServer.Choice.SERVICES_WITHOUT_ID_IGNORED, passes(OIDC + "authn-oidc-valid-id-token")),
+            as(RefAuthorizationServer.Choice.CLOCK_BEHIND, passes(CID + "authn-cid-valid-credential"),
+                    passes(OIDC + "authn-oidc-valid-id-token"), passes(SAML + "authn-saml-valid-assertion"),
+                    passes(DATA + "createDataResource")));
 
     /** How many deployments run at once; each is a storage and an authorization server of its own. */
     private static final int PARALLEL = 6;
@@ -204,19 +318,22 @@ class LegalChoicesSelfTest {
     }
 
     /**
-     * Every choice that can be made with the others, made at once, against all of {@code core/}: no MUST
-     * definition fails, those no choice above names included.
+     * Every choice that can be made with the others, made at once, against every definition: none
+     * fails, those no choice above names included.
      */
     @Test
-    void noMustDefinitionOfTheCoreFailsWhateverTheStorageChooses() {
+    void noDefinitionFailsWhateverTheDeploymentChooses() {
         Set<Choice> choices = EnumSet.allOf(Choice.class);
         // These leave the others nothing to do, or say the opposite of one of them.
-        choices.removeAll(EnumSet.of(Choice.GRANTS_REFUSED, Choice.ONLY_CONTAINERS_MOVE,
-                Choice.MOVES_ANNOUNCED_AS_DELETE_AND_CREATE));
+        choices.removeAll(EnumSet.of(Choice.GRANTS_REFUSED, Choice.GRANTS_NOT_DELETABLE, Choice.ACCESS_PROFILE_OF_ITS_OWN,
+                Choice.POLICIES_WITHOUT_UID_REFUSED, Choice.TYPE_INDEX_LAGS, Choice.ONLY_THE_OWNER_SUBSCRIBES,
+                Choice.ONLY_CONTAINERS_MOVE, Choice.MOVES_ANNOUNCED_AS_DELETE_AND_CREATE));
+        Set<RefAuthorizationServer.Choice> servers = EnumSet.complementOf(
+                EnumSet.of(RefAuthorizationServer.Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED));
         RunResult run = run(s -> {
             choices.forEach(s.storage()::choose);
-            s.authorizationServer().choose(RefAuthorizationServer.Choice.MISSING_RESOURCE_IS_INVALID_TARGET);
-        }, definitions.tests().stream().filter(t -> t.id().startsWith("core/")).toList());
+            servers.forEach(s.authorizationServer()::choose);
+        }, definitions.tests());
 
         Map<String, Outcome> undecided = new TreeMap<>();
         run.results().stream().filter(r -> r.outcome() == Outcome.FAILED || r.outcome() == Outcome.CANT_TELL)
@@ -233,7 +350,8 @@ class LegalChoicesSelfTest {
         assertThat(definitions.tests()).filteredOn(t -> missed.contains(t.id()))
                 .extracting(TestDefinition::level).containsOnly("SHOULD");
         assertThat(CHOICES).extracting(Legal::name).contains(
-                java.util.Arrays.stream(Choice.values()).map(Choice::name).toArray(String[]::new));
+                java.util.Arrays.stream(Choice.values()).map(Choice::name).toArray(String[]::new)).contains(
+                java.util.Arrays.stream(RefAuthorizationServer.Choice.values()).map(c -> "AS " + c).toArray(String[]::new));
     }
 
     private static RunResult run(Consumer<ReferenceScenario> chooses, List<TestDefinition> tests) {

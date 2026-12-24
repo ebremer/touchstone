@@ -25,6 +25,8 @@ entries:
       Exercises the whole trust path: sub is dereferenced, the OpenIdProvider service
       matches iss, the key is discovered, and the access token's sub is the ID Token's
       subject.
+      No suite is mandatory, and the list of token types is OPTIONAL, so an authorization server
+      that does not say it takes this one is not asked to (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -44,7 +46,7 @@ entries:
       - https://example.org/touchstone/req/lws10-authn-openid/validation-locate-issuer-service-and-verify
     mirrors: lws10/auth/oidc/manifest.jsonld#authn-oidc-valid-id-token
     steps:
-      - label: the authorization server takes ID Tokens for https subjects (otherwise this test does not apply)
+      - label: the authorization server says it takes ID Tokens for https subjects (otherwise this test does not apply)
         precondition: true
         request:
           method: GET
@@ -54,7 +56,6 @@ entries:
           statusCode: 200
           json:
             - pointer: /subject_token_types_supported
-              optional: true
               hasValue: urn:ietf:params:oauth:token-type:id_token
             - pointer: /subject_identifier_types_supported
               optional: true

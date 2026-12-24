@@ -165,7 +165,8 @@ entries:
       his own subscriptions. The storage owner's view can hold every subscriber's. The
       listing "SHOULD support LWS Paging", and a definition cannot walk an unknown number of
       pages, so a listing that spans pages even for bob makes the test inapplicable rather
-      than failing a server that pages correctly (D-0072).
+      than failing a server that pages correctly (D-0072). So does a storage that lets bob read
+      and not subscribe: no draft has it let every reader (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -184,8 +185,10 @@ entries:
           authorization:
             read: [bob]
     steps:
-      - label: bob subscribes to a resource he may read, delivering to this test's inbox
+      - label: bob subscribes to a resource he may read, delivering to this test's inbox (otherwise this test does not apply)
+        precondition: true
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: POST
           url: "${service.NotificationService}"
@@ -243,7 +246,7 @@ entries:
     comment: >-
       "Each subscription resource listed in this container MUST support GET and DELETE
       operations." GET returns the subscription; DELETE cancels it, after which it is gone
-      from the listing.
+      from the listing. Polled: the DELETE may be answered 202, and done after that (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -287,6 +290,7 @@ entries:
         response:
           statusCode: "2xx"
       - label: it is gone
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${subscription}"
@@ -294,6 +298,7 @@ entries:
         response:
           statusCode: [404, 410]
       - label: and no longer listed
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${service.NotificationService}"

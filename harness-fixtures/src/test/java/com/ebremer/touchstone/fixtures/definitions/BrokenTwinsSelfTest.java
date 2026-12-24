@@ -274,11 +274,11 @@ class BrokenTwinsSelfTest {
                     NOTIFICATIONS + "notification-subscription-survives-partial-revocation"),
             // access grants and requests
             storage(Defect.GRANT_SERVICE_NOT_A_CONTAINER, GRANTS + "access-grant-endpoint-is-container"),
-            storage(Defect.GRANT_READ_BACK_INCOMPLETE, GRANTS + "access-grant-create", GRANTS + "access-grant-document-shape"),
+            storage(Defect.GRANT_READ_BACK_INCOMPLETE, GRANTS + "access-grant-create", GRANTS + "access-grant-document-shape",
+                    GRANTS + "access-request-create"),
             storage(Defect.PUBLIC_GRANTS_IGNORED, ODRL + "getContainer-public-read", ODRL + "readDataResource-public-read"),
             storage(Defect.UNKNOWN_GRANT_PROPERTIES_REFUSED, GRANTS + "access-grant-extra-properties-accepted"),
             storage(Defect.ACCESS_EXTENSIONS_REFUSED, GRANTS + "access-grant-extensions-accepted"),
-            storage(Defect.ACCESS_REQUESTS_REFUSED, GRANTS + "access-request-create"),
             storage(Defect.ACCESS_REQUESTS_NOT_CANCELLABLE, GRANTS + "access-request-cancel"),
             storage(Defect.REQUEST_SERVICE_WITHOUT_CONFORMS_TO, GRANTS + "access-service-conforms-to",
                     DISCOVERY + "discovery-additional-services-conform-to"),
@@ -286,7 +286,7 @@ class BrokenTwinsSelfTest {
             storage(Defect.CONTAINER_GRANTS_REACH_CONTENTS, ODRL + "access-grant-container-target-not-contents"),
             storage(Defect.ASSET_COLLECTIONS_IGNORED, ODRL + "access-grant-asset-collection",
                     ODRL + "access-grant-refinement-format", ODRL + "access-grant-refinement-type"),
-            storage(Defect.GRANT_ASSIGNER_NOT_REQUIRED, GRANTS + "access-grant-incomplete-refused"),
+            storage(Defect.GRANT_ASSIGNEE_NOT_REQUIRED, GRANTS + "access-grant-incomplete-refused"),
             storage(Defect.FILTERED_LISTING_WITHOUT_METADATA, CONTAINERS + "container-listing-filtered-metadata"),
             // access tokens
             storage(Defect.AUDIENCE_UNCHECKED, STORAGE_AUTHZ + "authz-token-wrong-audience-rejected"),
@@ -300,7 +300,8 @@ class BrokenTwinsSelfTest {
                     STORAGE_AUTHZ + "notification-service-challenge"),
             // type index and type search
             storage(Defect.INDEX_SERVICE_WITHOUT_ENDPOINT, INDEX + "index-services-advertised"),
-            storage(Defect.TYPE_INDEX_EMPTY, INDEX + "type-index-lists-readable-types"),
+            storage(Defect.TYPE_INDEX_EMPTY, INDEX + "type-index-reflects-create"),
+            storage(Defect.TYPE_INDEX_FOR_THE_OWNER_ONLY, INDEX + "type-index-lists-readable-types"),
             storage(Defect.INDEX_RESPONSES_SHAREABLE, INDEX + "type-index-not-shared", INDEX + "type-search-not-shared"),
             storage(Defect.SEARCH_PROFILE_DROPPED, INDEX + "type-search-by-type"),
             storage(Defect.TYPE_GROUPS_ORED, INDEX + "type-search-and-or"),

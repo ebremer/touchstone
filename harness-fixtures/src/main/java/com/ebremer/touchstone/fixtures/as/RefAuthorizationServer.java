@@ -100,7 +100,15 @@ public final class RefAuthorizationServer implements AutoCloseable {
     /** Something the RFCs leave to an authorization server, done otherwise than the reference does it, as {@code lws.Choice} (D-0172). */
     public enum Choice {
         /** A token request without a resource is refused with invalid_target, which RFC 8707 section 2 has for a resource that is "invalid, missing, unknown, or malformed". */
-        MISSING_RESOURCE_IS_INVALID_TARGET
+        MISSING_RESOURCE_IS_INVALID_TARGET,
+        /** Only did:key subjects are taken, and neither ID Tokens nor assertions; the metadata does not say so, since subject_token_types_supported is OPTIONAL (LWS OAuth Profile sections 4 and 5.2.4). */
+        ONLY_DID_KEY_SUBJECTS_AND_UNLISTED,
+        /** An OpenID Provider whose metadata does not list RS256 is not trusted: it "MUST be included" (OpenID Connect Discovery 1.0 section 3). */
+        PROVIDER_METADATA_CHECKED,
+        /** A service without an id in a controlled identifier document is not read (Controlled Identifiers 1.0 section 2.1.4). */
+        SERVICES_WITHOUT_ID_IGNORED,
+        /** The server's clock is 45 seconds behind, and it allows for no difference: the suites leave a leeway to the implementer. */
+        CLOCK_BEHIND
     }
 
     static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
@@ -121,7 +129,8 @@ public final class RefAuthorizationServer implements AutoCloseable {
     private final Set<String> resources = ConcurrentHashMap.newKeySet();
     private final Map<String, PublicKey> samlIdps = new ConcurrentHashMap<>();
     private final Set<Defect> defects = ConcurrentHashMap.newKeySet();
-    private final SubjectTokens subjectTokens = new SubjectTokens(samlIdps, defects::contains);
+    private final SubjectTokens subjectTokens = new SubjectTokens(samlIdps, defects::contains,
+            choice -> this.choices.contains(choice));
     private volatile RSAKey current;
 
     private final Set<Choice> choices = ConcurrentHashMap.newKeySet();
@@ -406,7 +415,8 @@ public final class RefAuthorizationServer implements AutoCloseable {
                     .add(defects.contains(Defect.METADATA_WITHOUT_TOKEN_EXCHANGE) ? "authorization_code" : TOKEN_EXCHANGE);
             if (defects.contains(Defect.METADATA_TOKEN_TYPES_NOT_URIS)) {
                 m.putArray("subject_token_types_supported").add("jwt").add("id_token").add("saml2");
-            } else if (!defects.contains(Defect.METADATA_WITHOUT_TOKEN_TYPES)) {
+            } else if (!defects.contains(Defect.METADATA_WITHOUT_TOKEN_TYPES)
+                    && !choices.contains(Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED)) {
                 m.putArray("subject_token_types_supported")
                         .add(SubjectTokens.JWT).add(SubjectTokens.ID_TOKEN).add(SubjectTokens.SAML2);
             }

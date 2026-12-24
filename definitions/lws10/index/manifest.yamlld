@@ -80,7 +80,10 @@ entries:
     comment: >-
       bob may read a resource that declares a type unique to this test, by Link rel=type and in
        its Turtle. bob's GET of the TypeIndexService answers a TypeIndex in application/ld+json
-       (in the LWS profile) that lists that type (polled: membership "MAY be eventually consistent").
+       (in the LWS profile) that lists that type, on any of its pages. Membership "MAY be
+       eventually consistent", and no interval is given, so alice's own index must list the type
+       first: once it does, what is left is bob's authorization, to which that allowance "MUST NOT
+       be applied" (D-0174). type-index-reflects-create has the wait.
     status: Proposed
     level: MUST
     source:
@@ -121,9 +124,25 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${visible}"
+      - label: alice's type index lists the type (otherwise the index has not caught up yet, and this test does not apply)
+        precondition: true
+        poll: {within: 60, every: 3}
+        pages: 20
+        request:
+          method: GET
+          url: "${service.TypeIndexService}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${test.container}#Alpha"
       - label: bob's type index lists the type
         as: bob
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: GET
           url: "${service.TypeIndexService}"
@@ -139,14 +158,75 @@ entries:
                 - pointer: /id
                   equalsIri: "${test.container}#Alpha"
 
+  - id: "#type-index-reflects-create"
+    type: ValidationTest
+    name: type-index-reflects-create
+    label: The type index comes to list the type of a new resource
+    comment: >-
+      "Following a write that changes a resource's derivable types ... (creation, update, or
+       deletion), a server SHOULD reflect the change within a bounded, implementation-defined
+       interval." alice creates a resource that declares a type unique to this test, by Link rel=type
+       and in its Turtle, and once her search finds it by that type, her type index comes to list the
+       type within a minute. type-index-lists-readable-types applies only where it does (D-0174).
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-index/#type-derivation
+      - https://w3c.github.io/lws-protocol/lws10-index/#type-index-get
+    traits: [Get, Discovery]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-index/reflect-change-bounded
+    prereqs:
+      advertises:
+        service: [TypeIndexService, TypeSearchService]
+      hierarchy:
+        - dataResource: created
+          contentType: text/turtle
+          body: "<> a <${test.container}#Alpha> ."
+          linkHeaders:
+            - rel: type
+              href: "${test.container}#Alpha"
+    steps:
+      - label: alice's search finds the resource (otherwise the server derives no declared type, and this test does not apply)
+        precondition: true
+        poll: {within: 60, every: 3}
+        request:
+          method: QUERY
+          url: "${service.TypeSearchService}"
+          contentType: "${media.typeQuery}"
+          bodyJSON:
+            type: ["${test.container}#Alpha"]
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${created}"
+      - label: her type index comes to list the type
+        poll: {within: 60, every: 3}
+        pages: 20
+        request:
+          method: GET
+          url: "${service.TypeIndexService}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${test.container}#Alpha"
+
   - id: "#type-index-omits-unreadable-type"
     type: ValidationTest
     name: type-index-omits-unreadable-type
     label: The type index omits a type borne only by resources the client may not read
     comment: >-
       Two resources declare types unique to this test: bob may read the one of type Alpha, not
-       the one of type Beta. Once alice's search finds the Beta resource (so it is indexed) and
-       bob's type index lists Alpha, bob's type index must not list Beta: "Unauthorized entries
+       the one of type Beta. Once alice's own type index lists both (so they are indexed), bob's
+       must list Alpha and not Beta, on any of its pages: "Unauthorized entries
        MUST be omitted entirely", and no response may reveal "that a specific type exists in the
        storage at all" without the authorization.
     status: Proposed
@@ -195,9 +275,29 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${hidden}"
+      - label: alice's type index lists both types (otherwise the index has not caught up yet, and this test does not apply)
+        precondition: true
+        poll: {within: 60, every: 3}
+        pages: 20
+        request:
+          method: GET
+          url: "${service.TypeIndexService}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${test.container}#Alpha"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${test.container}#Beta"
       - label: bob's type index lists Alpha, and not Beta
         as: bob
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: GET
           url: "${service.TypeIndexService}"
@@ -257,7 +357,9 @@ entries:
        a ContainerPage in application/ld+json with the LWS profile (application/lws+json until
        the editor's draft of 23 November 2026, w3c/lws-protocol#307), whose Content-Type names the
        profile and whose items include the resource, carrying "at least the matched resource's id
-       and its type". Polled: membership "MAY be eventually consistent".
+       and its type, mirroring a container member": DataResource, since a member's further types are
+       the server's to list or not (lws10-core section 7.1.2; D-0174). Polled: membership "MAY be
+       eventually consistent".
     status: Proposed
     level: MUST
     source:
@@ -322,7 +424,7 @@ entries:
                 - pointer: /id
                   equalsIri: "${one}"
                 - pointer: /type
-                  hasValue: "${test.container}#Alpha"
+                  hasValue: DataResource
 
   - id: "#type-search-and-or"
     type: ValidationTest
@@ -1318,7 +1420,8 @@ entries:
             - rel: type
               href: "${test.container}#Alpha"
     steps:
-      - label: grant bob read on the resource
+      - label: grant bob read on the resource (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -1329,6 +1432,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -1357,7 +1461,8 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${target}"
-      - label: alice revokes the grant
+      - label: alice revokes the grant (DELETE is only RECOMMENDED; otherwise this test does not apply)
+        precondition: true
         request:
           method: DELETE
           url: "${grant}"
@@ -1366,6 +1471,7 @@ entries:
       - label: bob can no longer read the resource (otherwise revocation did not take effect, and this test does not apply)
         precondition: true
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${target}"
@@ -1522,7 +1628,9 @@ entries:
        the resource, finds it in no search, and his type index does not list Alpha; once alice
        grants him read, his search finds it, and his type index lists Alpha. The test does not
        ask for Alpha in the item's type: items carry "its type, mirroring a container member",
-       which a member's LWS class satisfies.
+       which a member's LWS class satisfies. A page of the index may be gone by the time it is
+       read, since the types of other tests come and go, and "clients SHOULD restart": so the step
+       that expects no Alpha is tried again for a few seconds (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -1556,6 +1664,21 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${typed}"
+      - label: alice's type index lists the type (otherwise the index has not caught up yet, and this test does not apply)
+        precondition: true
+        poll: {within: 60, every: 3}
+        pages: 20
+        request:
+          method: GET
+          url: "${service.TypeIndexService}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${test.container}#Alpha"
       - label: bob, who may not read it, does not find it
         as: bob
         request:
@@ -1574,6 +1697,8 @@ entries:
                   equalsIri: "${typed}"
       - label: bob's type index does not list Alpha
         as: bob
+        pages: 20
+        poll: {within: 10, every: 2}
         request:
           method: GET
           url: "${service.TypeIndexService}"
@@ -1586,7 +1711,8 @@ entries:
               none:
                 - pointer: /id
                   equalsIri: "${test.container}#Alpha"
-      - label: grant bob read on the resource
+      - label: grant bob read on the resource (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -1597,6 +1723,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -1611,6 +1738,7 @@ entries:
       - label: bob can read the resource now (otherwise the grant did not take effect, and this test does not apply)
         precondition: true
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${typed}"
@@ -1635,6 +1763,7 @@ entries:
       - label: bob's type index lists Alpha
         as: bob
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: GET
           url: "${service.TypeIndexService}"
@@ -1997,8 +2126,8 @@ entries:
       Search results are "paginated according to the standard LWS pagination model ... page URIs
        are conveyed in Link headers ... and are dereferenced to retrieve subsequent pages". Five
        resources share type Alpha; when the search splits them into pages, the next page is 200
-       application/ld+json, holds only Alpha resources, and does not repeat page one's first item. Applies
-       when the server's page holds fewer than five.
+       application/ld+json, holds data resources, as all five are, and does not repeat page one's
+       first item. Applies when the server's page holds fewer than five.
     status: Proposed
     level: MUST
     source:
@@ -2089,7 +2218,7 @@ entries:
           json:
             - pointer: /items/0/id
               captureIri: firstItem
-      - label: the next page holds more Alpha resources, not page one's first
+      - label: the next page holds more data resources, not page one's first
         request:
           method: GET
           url: "${next}"
@@ -2107,7 +2236,7 @@ entries:
             - pointer: /items
               every:
                 - pointer: /type
-                  hasValue: "${test.container}#Alpha"
+                  hasValue: DataResource
             - pointer: /items
               none:
                 - pointer: /id
@@ -2501,7 +2630,9 @@ entries:
        MUST be rejected with 422", and "A server MUST NOT silently truncate or otherwise narrow such a
        filter". Type [Alpha] followed by 99 types nothing bears matches nothing: the server either
        refuses it with 422 or answers 200 without the Alpha resource. A server that dropped the
-       groups past its limit would return it.
+       groups past its limit would return it, or others. The body may name no item, each of which has
+       DataResource among its types; it is not read as JSON, since the draft gives the 422 no format
+       (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -2647,22 +2778,19 @@ entries:
               - "${test.container}#None-99"
         response:
           statusCode: [200, 422]
-          json:
-            - pointer: /items
-              optional: true
-              none:
-                - pointer: /id
-                  equalsIri: "${one}"
+          bodyMatches: '^(?![\s\S]*DataResource")'
 
   - id: "#type-search-unrecognized-page-link"
     type: NegativeTest
     name: type-search-unrecognized-page-link
-    label: A page link the server does not recognize is answered 404 or 410
+    label: A page link the server does not recognize is refused with 404, 410 or 400
     comment: >-
       "A pagination reference (a previously issued page link) that the server no longer recognizes
        or that has expired MUST result in 404 (Not Found) or 410 (Gone)." A test cannot make a link
        expire, so it takes the rel=first link of a search and alters it, giving a link the server
-       cannot recognize. Applies when the search response carries rel=first.
+       cannot recognize. The server never issued that one, so it may also call the request a bad one,
+       400 (D-0174); what it may not do is answer it as a page. Applies when the search response
+       carries rel=first.
     status: Proposed
     level: MUST
     source:
@@ -2688,13 +2816,13 @@ entries:
           linkHeaders:
             - rel: first
               capture: first
-      - label: the first-page link, altered, is 404 or 410
+      - label: the first-page link, altered, is 404, 410 or 400
         request:
           method: GET
           url: "${first}-touchstone-unrecognized"
           accept: "${media.lws}"
         response:
-          statusCode: [404, 410]
+          statusCode: [400, 404, 410]
 
   - id: "#type-search-content-location-protected"
     type: ValidationTest
@@ -2780,10 +2908,12 @@ entries:
     comment: >-
       "A server MUST NOT enumerate its set of additional indexed relations — not in the storage
        description nor elsewhere", since which relations are indexed is to stay unobservable
-       (section 8). Once a search by describedby has shown the server indexes it, the storage
-       description must not name it. Elsewhere is not a place a test can search; the storage
-       description is the one the clause names, and accept-query-no-disclosure covers
-       Accept-Query. Applies when the server indexes describedby.
+       (section 8). Once a search by license has shown the server indexes it, the storage
+       description must not name it as a value, on its own or in a list. Elsewhere is not a place a
+       test can search; the storage description is the one the clause names, and
+       accept-query-no-disclosure covers Accept-Query. Applies when the server indexes license.
+       Until D-0174 the relation was describedby, which a client may not set (lws10-core section
+       8.1.1).
     status: Proposed
     level: MUST
     source:
@@ -2802,10 +2932,10 @@ entries:
           linkHeaders:
             - rel: type
               href: "${test.container}#Alpha"
-            - rel: describedby
-              href: "${test.container}#ShapeOne"
+            - rel: license
+              href: "${test.container}#LicenseOne"
     steps:
-      - label: "[Alpha] with describedby [ShapeOne] finds the resource (otherwise describedby is not indexed, and this test does not apply)"
+      - label: "[Alpha] with license [LicenseOne] finds the resource (otherwise license is not indexed, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
         request:
@@ -2814,7 +2944,7 @@ entries:
           contentType: "${media.typeQuery}"
           bodyJSON:
             type: ["${test.container}#Alpha"]
-            describedby: ["${test.container}#ShapeOne"]
+            license: ["${test.container}#LicenseOne"]
         response:
           statusCode: 200
           json:
@@ -2829,7 +2959,7 @@ entries:
           accept: "${media.storageDescription}"
         response:
           statusCode: 200
-          bodyMatches: '(?i)^(?![\s\S]*describedby)'
+          bodyMatches: '(?i)^(?![\s\S]*\blicense"\s*[,\]}])'
 
   - id: "#type-search-extension-format-filtered"
     type: ValidationTest
@@ -2843,7 +2973,7 @@ entries:
        specification's own example), when Accept-Query names it, and a SELECT of the resources
        of one type, answered as a ContainerPage (the service "still uses" the LWS profile "for its
        responses"). alice's search finds both Alpha resources; bob's finds the one he may read,
-       counts one, and does not name the other. A server whose extension answers in another form
+       does not name the other, and counts one if it gives a count, which is optional. A server whose extension answers in another form
        makes the test inapplicable.
     status: Proposed
     level: MUST
@@ -2903,8 +3033,9 @@ entries:
               some:
                 - pointer: /id
                   equalsIri: "${hidden}"
-      - label: bob's finds only the one he may read, and counts one
+      - label: bob's finds only the one he may read, and counts one if it counts
         as: bob
+        poll: {within: 60, every: 3}
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -2923,6 +3054,7 @@ entries:
                 - pointer: /id
                   equalsIri: "${hidden}"
             - pointer: /totalItems
+              optional: true
               equals: 1
 
   - id: "#type-search-result-item-metadata"

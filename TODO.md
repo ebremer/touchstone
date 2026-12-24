@@ -32,58 +32,34 @@ Small, for servers that are allowed but unlikely:
 
 ## 2026-12-24 — the other 91 MUST tests against the drafts, at `1ee1da9`
 
-`access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), read as those of `core/` were: three readers who had not written them, each finding then checked
-against the drafts, the RFCs, the tests and the engine. The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. Entries 119 and 120 above have what is small here too.
+`access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), read as those of `core/` were. The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. The findings that
+needed no change of the format are fixed, and five questions decided (D-0174). Entries 119 and 120 above have what is small here too.
 
-A server that obeys the drafts fails these. The tests can change without the format:
-
-- [ ] **121. A grant that the storage refuses.** No draft has a storage grant what it is asked, or let bob subscribe, and DELETE of a grant is RECOMMENDED only (access 7). Seen in a run: the reference
-  with `GRANTS_REFUSED` fails 12 MUST tests, ten of `access/`, `type-search-revoked-not-shown` and `type-search-content-types-identical`; with `GRANTS_NOT_DELETABLE`, the first of the
-  two. Also `access-request-create` and bob's subscription in `webhook-subscription-listed`. D-0172 has the like in `core/` not apply. Where the acceptance is the subject (`access-grant-create`, `access-request-create`), what
-  a refusal means is Erich's to say.
-- [ ] **122. The ODRL profile taken for granted.** Six tests send an ODRL policy to any grant service: `access-grant-create`, `access-request-create`, `access-grant-document-shape`, `access-grant-incomplete-refused`,
-  `access-grant-container-target-not-contents`, `access-grant-asset-collection`. Only a server that advertises the profile is bound by it (odrl 2; access 1 and 5.4 allow others). The other five have `prereqs.advertises` for this.
-- [ ] **123. Policies without `uid`.** "A Policy MUST have one uid" (ODRL model 2.1), which the profile takes over (odrl 4.2), and none that Touchstone sends has one, the engine's own grants for a prerequisite
-  included. A server that validates them refuses all. It was D-0130's fourth point.
-- [ ] **124. A window that closed in 2000.** `access-grant-constraints-all-satisfied` wants 201 for a grant that can never apply. One that opens in 2998 tests the same.
-- [ ] **125. A 422 without a JSON body** fails `type-search-too-complex`, whose `json` is read on both answers. Index 7.2 defines no format for errors.
-- [ ] **126. `totalItems` in the answer to a SPARQL search** is required by `type-search-extension-format-filtered`. Index 8 binds a count that is given; `type-search-authorization-filtered` has it optional.
-- [ ] **127. The declared type in an item's `type`,** wanted by `type-search-by-type` and `type-search-next-page`. An item's type is "mirroring a container member" (index 7.1), where a
-  server MAY list user-defined types (core 7.1.2). D-0090 dropped it from one test for this and left these open.
-- [ ] **128. The type index beyond its first page.** `type-index-lists-readable-types`, `type-index-omits-unreadable-type` and `type-search-content-types-identical` look for a type on page 1 of an index that covers the whole
-  storage. They also give it 60 s to catch up, which index 5 leaves to the server, as in 116.
-- [ ] **129. A create with a `describedby` link.** `type-search-relations-not-enumerated` sets up with one, and core 8.1.1 has the server reject it: *cantTell*, so "not conformant". D-0130 moved its neighbours to `license`.
-- [ ] **130. Authentication suites the server does not have.** `subject_token_types_supported` is OPTIONAL (OAuth 5.2.4), and no suite is mandatory (4). Where the list is left out, `authn-cid-valid-credential`,
-  `authn-cid-referenced-method` and `authn-oidc-valid-id-token` want the suite all the same.
-- [ ] **131. A grant that takes a moment.** Eleven tests read, or subscribe, as the grantee in the request after the grant. Access 1 leaves the "interaction" with the enforcement layer out of scope and gives no time. Poll the steps that
-  expect access.
-- [ ] **132. The harness's own credentials.** Its OpenID Provider does not list RS256, which "MUST be included" (Discovery 3); its subjects' `service` has no `id` (CID 2.1.4 says both MUST and OPTIONAL); and a SAML assertion is valid from the very second it is
-  made, so a server whose clock is behind refuses it. All three are the harness's to put right.
+- [ ] **Erich: review** D-0174's five points.
+- [ ] **WG issues (139),** which the tests answer in the meantime: no draft names an algorithm that an authorization server has to accept, and every positive test uses ES256 with P-256; whether an issuer may serve registered
+  agents only (open question 9; the CID subjects are new in every run); a bare fragment as `kid`, which is the drafts' example, while CID 3.3 wants a URL (open question 6); and whether the access token's `sub` may be another URI
+  of the agent's (119).
 
 These need a change of the format, which Erich approves:
 
+- [ ] **123. The engine's own grants have no `uid`,** so a storage that validates policies refuses them, and the tests that rest on one do not apply. EXECUTION.md section 4.3 writes them out.
+- [ ] **132. The access tokens the engine signs** say `iat` now, where the other credentials allow for a clock that is behind. EXECUTION.md section 5.2.
 - [ ] **133. Signatures the engine cannot check** are judged as wrong: a Multikey, P-384, an RSA key whose JWK `alg` is RS256 or PS256, a component with a parameter, `@query-param`. Webhook 5 allows any algorithm and any
   verification method of CID 1.0. *cantTell*, as for a JWT (D-0148). The engine also takes the first signature only, and looks for the key on the target's own host, not on its `origins`. EXECUTION.md section 5.4.
-- [ ] **134. A fixture host at `http`.** The three tests of 130 give an `http` subject to a server that has to take `https` ones only (OAuth 5.2.4). Halcyon does so (D-0096). EXECUTION.md section 5.3.
+- [ ] **134. A fixture host at `http`.** The three positive tests of the CID and OpenID suites give an `http` subject to a server that has to take `https` ones only (OAuth 5.2.4). Halcyon does so (D-0096). EXECUTION.md section 5.3.
 - [ ] **135. An access token without `kid`** fails every positive exchange where the JWKS has more than one key. It is OPTIONAL (RFC 7515 section 4.1.4; RFC 9068 section 4). Try each key that fits. EXECUTION.md section 7, item 9.
 - [ ] **136. A collection of one.** `access-grant-create` and `access-grant-document-shape` want arrays for `access`, `permission` and `action`; the drafts say "a collection of one or more", and compaction with the
   LWS context, which the same drafts ask for, writes one member bare. D-0133 took a lone value for the same words. No operator can say "one or an array of" yet.
-
-**Erich: decide** on these, where the text can be read either way:
-
-- [ ] **137. An altered page link.** `type-search-unrecognized-page-link` wants 404 or 410 for a link the server never issued; index 7.2 has them for "a previously issued page link". A server may call a cursor it cannot verify a 400. D-0069 took the plain sense.
-- [ ] **138. The mark against reuse.** `type-index-not-shared` and `type-search-not-shared` take `Cache-Control: private` or `no-store` only; the draft gives them "for example" (index 8), and `Vary: Authorization` may do.
-- [ ] **139. What an authorization server has to accept.** No draft names an algorithm, and every positive test uses ES256 with P-256; an issuer may serve registered agents only (open question 9, and the CID subjects are new in every run);
-  a bare fragment as `kid` is the drafts' example, while CID 3.3 wants a URL (open question 6); and the access token's `sub` may be another URI of the agent's (119).
-- [ ] **140. Grants a server could complete.** `access-grant-incomplete-refused` wants a refusal where `type`, `storage`, a policy's `type` or `assigner` is missing, which a server could fill in, or where the optional `inbox` is no URI. The drafts have
-  them REQUIRED on the document and do not say what the server answers. The steps without `access`, `action`, `assignee`, `target` or `permission` are sound.
-- [ ] **141. Subscriptions.** A cancelled one must be gone at once (`webhook-subscription-get-delete`), though 202 is taken for the DELETE; an expiry in 2999 must be accepted, where a server may have a longest one; and `isAnyOf` must be
-  supported for `format` and `purpose`, where the ODRL profile names the operands and no operators.
+- [ ] **138. `Vary: Authorization` as the mark against reuse.** `type-index-not-shared` and `type-search-not-shared` take `Cache-Control: private` or `no-store` only; the draft gives them "for example" (index 8). Erich: accept it
+  too. No expectation can say "one header or the other" yet.
+- [ ] **141. A subscription's expiry in 2999** must be accepted by `webhook-subscription-expires-supported`, where a server may have a longest one. Erich: relax it. That takes a variable for a date an hour from now.
+- [ ] **143. A page that is gone while a result is read.** `pages` fails the step when a later page is a 404 or 410, though the result may have shrunk since page 1, and "clients SHOULD restart" (index 7.2). Seen in a self-test, where
+  another test's types were deleted in between. Read it from the start again. EXECUTION.md section 4.6. The ten seconds of polling in `type-search-content-types-identical` can go then.
 
 Small, for servers that are allowed but unlikely:
 
 - [ ] **142.** 403 for an agent without any grant that searches; a create refused because the server restricts the targets of `rel="type"` (core 8.1.2), which leaves most index tests at *cantTell*; a page that repeats an item of the last;
-  `describedby` in the storage description for another reason; and, where alice has a static token, `resource` in every token request is the container of a test that is over and deleted.
+  and, where alice has a static token, `resource` in every token request is the container of a test that is over and deleted.
 
 ## 2026-12-22 — a full code review, at `214bb58`
 

@@ -93,9 +93,24 @@ final class SubjectTokens {
     /** Whether the server shows a defect on purpose (D-0117). */
     private final Predicate<RefAuthorizationServer.Defect> broken;
 
-    SubjectTokens(Map<String, PublicKey> samlIdps, Predicate<RefAuthorizationServer.Defect> broken) {
+    /** Whether the server does another way what the drafts leave to it (D-0172). */
+    private final Predicate<RefAuthorizationServer.Choice> chose;
+
+    SubjectTokens(Map<String, PublicKey> samlIdps, Predicate<RefAuthorizationServer.Defect> broken,
+                  Predicate<RefAuthorizationServer.Choice> chose) {
         this.samlIdps = samlIdps;
         this.broken = broken;
+        this.chose = chose;
+    }
+
+    /** The time by this server's clock. */
+    private Instant clock() {
+        return chose.test(RefAuthorizationServer.Choice.CLOCK_BEHIND) ? Instant.now().minusSeconds(45) : Instant.now();
+    }
+
+    /** How far, in seconds, another clock may be from this server's. */
+    private long leeway() {
+        return chose.test(RefAuthorizationServer.Choice.CLOCK_BEHIND) ? 0 : SKEW;
     }
 
     void dereferenceOnly(RefAuthorizationServer.Documents documents) {
@@ -116,6 +131,10 @@ final class SubjectTokens {
     }
 
     private Subject verified(String token, String type, String audience) throws Invalid {
+        if (chose.test(RefAuthorizationServer.Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED)
+                && !(type.equals(JWT) && String.valueOf(claims(parse(token)).getSubject()).startsWith("did:key:"))) {
+            throw new Invalid("this server takes did:key subjects only");
+        }
         return switch (type) {
             case JWT -> {
                 SignedJWT jwt = parse(token);
@@ -296,7 +315,7 @@ final class SubjectTokens {
     }
 
     /** sub = iss = client_id, aud includes this server, exp in the future, iat present and not ahead. */
-    private static JWTClaimsSet selfIssued(SignedJWT jwt, String audience) throws Invalid {
+    private JWTClaimsSet selfIssued(SignedJWT jwt, String audience) throws Invalid {
         JWTClaimsSet c = claims(jwt);
         String sub = c.getSubject();
         Object clientId = c.getClaim("client_id");
@@ -340,7 +359,8 @@ final class SubjectTokens {
         }
         boolean named = false;
         for (JsonNode service : doc.path("service")) {
-            if (hasType(service.path("type"), "OpenIdProvider") && issuer.equals(service.path("serviceEndpoint").asText())) {
+            if (hasType(service.path("type"), "OpenIdProvider") && issuer.equals(service.path("serviceEndpoint").asText())
+                    && (service.hasNonNull("id") || !chose.test(RefAuthorizationServer.Choice.SERVICES_WITHOUT_ID_IGNORED))) {
                 named = true;
             }
         }
@@ -350,6 +370,10 @@ final class SubjectTokens {
         JsonNode discovery = fetch(issuer.replaceAll("/$", "") + "/.well-known/openid-configuration", "application/json");
         if (!issuer.equals(discovery.path("issuer").asText())) {
             throw new Invalid("the OpenID Provider's discovery document names another issuer");
+        }
+        if (chose.test(RefAuthorizationServer.Choice.PROVIDER_METADATA_CHECKED)
+                && !hasType(discovery.path("id_token_signing_alg_values_supported"), "RS256")) {
+            throw new Invalid("the OpenID Provider's discovery document does not list RS256");
         }
         String text = providerKeys(discovery.path("jwks_uri").asText());
         JWK key;
@@ -463,12 +487,12 @@ final class SubjectTokens {
             throw new Invalid("the assertion's signature cannot be checked: " + e.getMessage());
         }
         Element conditions = child(assertion, "Conditions");
-        long now = Instant.now().getEpochSecond();
+        long now = clock().getEpochSecond();
         if (conditions == null) {
             throw new Invalid("the assertion has no Conditions");
         }
-        if (instant(conditions.getAttribute("NotBefore")) > now + SKEW
-                || instant(conditions.getAttribute("NotOnOrAfter")) <= now - SKEW) {
+        if (instant(conditions.getAttribute("NotBefore")) > now + leeway()
+                || instant(conditions.getAttribute("NotOnOrAfter")) <= now - leeway()) {
             throw new Invalid("the assertion is outside its validity period");
         }
         List<String> audiences = new ArrayList<>();
@@ -491,7 +515,7 @@ final class SubjectTokens {
      * The LWS client identifier, which a SAML token has in the Recipient of a SubjectConfirmationData (SAML
      * suite section 4). A confirmation out of its period confirms nothing any more (SAML Core section 2.4.1.2).
      */
-    private static String recipient(Element subject, long now) throws Invalid {
+    private String recipient(Element subject, long now) throws Invalid {
         String problem = "no SubjectConfirmationData names a Recipient, so the client the assertion was issued to is unknown";
         for (Node n = subject.getFirstChild(); n != null; n = n.getNextSibling()) {
             if (!(n instanceof Element e) || !SAML.equals(e.getNamespaceURI()) || !"SubjectConfirmation".equals(e.getLocalName())) {
@@ -502,8 +526,8 @@ final class SubjectTokens {
             if (recipient.isEmpty()) {
                 continue;
             }
-            if ((data.hasAttribute("NotBefore") && instant(data.getAttribute("NotBefore")) > now + SKEW)
-                    || (data.hasAttribute("NotOnOrAfter") && instant(data.getAttribute("NotOnOrAfter")) <= now - SKEW)) {
+            if ((data.hasAttribute("NotBefore") && instant(data.getAttribute("NotBefore")) > now + leeway())
+                    || (data.hasAttribute("NotOnOrAfter") && instant(data.getAttribute("NotOnOrAfter")) <= now - leeway())) {
                 problem = "the confirmation of the assertion's subject is outside its validity period";
                 continue;
             }
@@ -574,21 +598,21 @@ final class SubjectTokens {
     }
 
     /** exp present and in the future; iat present and not ahead of now. */
-    private static void times(JWTClaimsSet c) throws Invalid {
-        Instant now = Instant.now();
+    private void times(JWTClaimsSet c) throws Invalid {
+        Instant now = clock();
         if (c.getExpirationTime() == null) {
             throw new Invalid("exp is required");
         }
-        if (!c.getExpirationTime().toInstant().isAfter(now.minusSeconds(SKEW))) {
+        if (!c.getExpirationTime().toInstant().isAfter(now.minusSeconds(leeway()))) {
             throw new Invalid("the credential has expired");
         }
         if (c.getIssueTime() == null) {
             throw new Invalid("iat is required");
         }
-        if (c.getIssueTime().toInstant().isAfter(now.plusSeconds(SKEW))) {
+        if (c.getIssueTime().toInstant().isAfter(now.plusSeconds(leeway()))) {
             throw new Invalid("iat lies in the future");
         }
-        if (c.getNotBeforeTime() != null && c.getNotBeforeTime().toInstant().isAfter(now.plusSeconds(SKEW))) {
+        if (c.getNotBeforeTime() != null && c.getNotBeforeTime().toInstant().isAfter(now.plusSeconds(leeway()))) {
             throw new Invalid("the credential is not valid yet");
         }
     }

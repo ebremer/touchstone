@@ -1235,6 +1235,7 @@ entries:
     steps:
       - label: bob finds its linkset
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${moved}"
@@ -1316,6 +1317,7 @@ entries:
     steps:
       - label: bob finds its linkset
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${moved}"
@@ -1692,6 +1694,7 @@ entries:
     steps:
       - label: bob finds the container's linkset
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${moved}"

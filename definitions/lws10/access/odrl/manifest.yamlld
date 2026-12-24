@@ -50,16 +50,19 @@ entries:
           authorization:
             read: [anonymous]
     as: anonymous
-    request:
-      method: GET
-      url: "${notes}"
-      accept: "${media.lws}"
-    response:
-      statusCode: 200
-      contentType: "${media.lws}"
-      json:
-        - pointer: /type
-          hasValue: Container
+    steps:
+      - label: anyone can read the container
+        poll: {within: 30, every: 2}
+        request:
+          method: GET
+          url: "${notes}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          contentType: "${media.lws}"
+          json:
+            - pointer: /type
+              hasValue: Container
 
   - id: "#readDataResource-public-read"
     type: ValidationTest
@@ -87,13 +90,16 @@ entries:
           authorization:
             read: [anonymous]
     as: anonymous
-    request:
-      method: GET
-      url: "${created}"
-    response:
-      statusCode: 200
-      contentType: text/plain
-      bodyURL: ../../fixtures/shoppinglist.txt
+    steps:
+      - label: anyone can read the data resource
+        poll: {within: 30, every: 2}
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          contentType: text/plain
+          bodyURL: ../../fixtures/shoppinglist.txt
 
   - id: "#access-grant-authenticated-agent"
     type: ValidationTest
@@ -124,6 +130,7 @@ entries:
     steps:
       - label: bob can read it
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${created}"
@@ -168,6 +175,8 @@ entries:
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-values
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-required
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/TR/lws10-odrl-profile/"}]
       hierarchy:
         - container: box
         - dataResource: inside
@@ -175,7 +184,8 @@ entries:
           contentType: text/plain
           body: in the box, not shared
     steps:
-      - label: grant bob read on the container by its URI
+      - label: grant bob read on the container by its URI (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -186,6 +196,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -199,6 +210,7 @@ entries:
             cleanup: true
       - label: bob can read the container
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${box}"
@@ -233,6 +245,8 @@ entries:
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-asset-collection
       - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-values
     prereqs:
+      advertises:
+        service: [{type: AccessGrantService, conformsTo: "https://www.w3.org/TR/lws10-odrl-profile/"}]
       hierarchy:
         - container: box
         - dataResource: inside
@@ -249,7 +263,8 @@ entries:
           contentType: text/plain
           body: beside the box
     steps:
-      - label: grant bob read on the container's asset collection
+      - label: grant bob read on the container's asset collection (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -260,6 +275,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -275,6 +291,7 @@ entries:
             cleanup: true
       - label: bob can read the container
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${box}"
@@ -283,6 +300,7 @@ entries:
           statusCode: 200
       - label: the data resource in it
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${inside}"
@@ -291,6 +309,7 @@ entries:
           bodyMatches: '^in the box$'
       - label: and the one in the container below it
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${deep}"
@@ -312,12 +331,15 @@ entries:
     label: A grant's constraints must all be satisfied before it permits access
     comment: >-
       "When multiple constraint objects are present, all of them MUST be satisfied." A grant
-      to bob with two dateTime constraints, one met (on or after 2000-01-01) and one not (on
-      or before 2000-01-02), must not let him read; a server treating the list as "any of"
-      would. A second grant whose constraints are both met then must: that shows the server
-      evaluates dateTime at all, rather than refusing everything constrained. Applies only
-      where the grant service advertises the Access Profile, which is what obliges a server to
-      support the dateTime leftOperand.
+      to bob with two dateTime constraints, one met (before the end of 2999) and one not (on or
+      after 2998-01-01), must not let him read; a server treating the list as "any of" would. A
+      second grant, on another resource, whose constraints are both met must: that shows the
+      server evaluates dateTime at all, rather than refusing everything constrained, and, since
+      it was made later, that the first has had its time to take effect. Applies only where the
+      grant service advertises the Access Profile, which is what obliges a server to support the
+      dateTime leftOperand, and where the storage makes both grants. The window that is not open
+      lies ahead: a server may refuse a grant whose window has closed, since it can never apply
+      (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -337,8 +359,12 @@ entries:
         - dataResource: created
           contentType: text/plain
           body: only within the window
+        - dataResource: within
+          contentType: text/plain
+          body: the window is open
     steps:
-      - label: grant bob read, constrained to a window that has closed
+      - label: grant bob read, constrained to a window that has not opened yet (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -349,6 +375,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -358,23 +385,17 @@ entries:
                     constraint:
                       - leftOperand: dateTime
                         operator: gteq
-                        rightOperand: {"@value": "2000-01-01T00:00:00Z", type: "xsd:dateTime"}
+                        rightOperand: {"@value": "2998-01-01T00:00:00Z", type: "xsd:dateTime"}
                       - leftOperand: dateTime
                         operator: lteq
-                        rightOperand: {"@value": "2000-01-02T00:00:00Z", type: "xsd:dateTime"}
+                        rightOperand: {"@value": "2999-12-31T23:59:59Z", type: "xsd:dateTime"}
         response:
           statusCode: 201
           location:
-            capture: closed
+            capture: ahead
             cleanup: true
-      - label: one constraint met is not enough, so bob cannot read
-        as: bob
-        request:
-          method: GET
-          url: "${created}"
-        response:
-          statusCode: [403, 404]
-      - label: grant bob read again, constrained to a window that is open
+      - label: grant bob read on another resource, constrained to a window that is open (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -385,12 +406,13 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
                     assigner: "${identity.alice.cidUrl}"
                     assignee: "${identity.bob.cidUrl}"
-                    target: "${created}"
+                    target: "${within}"
                     constraint:
                       - leftOperand: dateTime
                         operator: gteq
@@ -403,13 +425,21 @@ entries:
           location:
             capture: open
             cleanup: true
-      - label: with both met, bob can read
+      - label: with both met, bob can read that one
+        as: bob
+        poll: {within: 30, every: 2}
+        request:
+          method: GET
+          url: "${within}"
+        response:
+          statusCode: 200
+      - label: but one constraint met is not enough, so he cannot read the first
         as: bob
         request:
           method: GET
           url: "${created}"
         response:
-          statusCode: 200
+          statusCode: [403, 404]
 
   - id: "#access-grant-left-operands-accepted"
     type: ValidationTest
@@ -418,9 +448,12 @@ entries:
     comment: >-
       "A server advertising support for this profile MUST support the following leftOperand
       values in constraints": client, purpose and dateTime, and "in refinements": format and
-      type. A grant using each one in turn, with the operator the draft's own example uses for
-      it (format and type refining an asset collection of the test container), must be
-      accepted. A server that refuses one does not support it. Whether each is enforced is for
+      type. A grant using each one in turn, with an operator the draft's own text uses for it
+      (format and type refining an asset collection of the test container), must be accepted: eq,
+      or lteq for dateTime. The profile names no operator a server must support, so isAnyOf is
+      not asked for. The engine first makes a plain grant, and where the storage refuses that,
+      this test does not apply; a server that makes it and refuses one of these does not support
+      the operand (D-0174). Whether each is enforced is for
       the tests that follow; purpose has none, since the draft does not say how a request
       states its purpose. The rightOperands are encoded as the profile of 15 December 2026
       has it: URIs as node objects, dateTime as a typed value object (D-0130).
@@ -445,6 +478,9 @@ entries:
         - dataResource: created
           contentType: text/plain
           body: constrained five ways
+        - container: granted
+          authorization:
+            read: [bob]
     steps:
       - label: a client constraint is accepted
         request:
@@ -457,6 +493,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -483,6 +520,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -493,8 +531,8 @@ entries:
                       source: "${test.container}"
                       refinement:
                         - leftOperand: format
-                          operator: isAnyOf
-                          rightOperand: [text/plain, application/json]
+                          operator: eq
+                          rightOperand: text/plain
         response:
           statusCode: 201
           location:
@@ -511,6 +549,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -539,6 +578,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -547,8 +587,8 @@ entries:
                     target: "${created}"
                     constraint:
                       - leftOperand: purpose
-                        operator: isAnyOf
-                        rightOperand: [{id: "urn:touchstone:purpose:conformance-testing"}, {id: "urn:touchstone:purpose:research"}]
+                        operator: eq
+                        rightOperand: {id: "urn:touchstone:purpose:conformance-testing"}
         response:
           statusCode: 201
           location:
@@ -565,6 +605,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -584,14 +625,14 @@ entries:
   - id: "#access-grant-refinement-format"
     type: ValidationTest
     name: access-grant-refinement-format
-    label: A format refinement narrows an asset collection to the listed media types
+    label: A format refinement narrows an asset collection to the media type it names
     comment: >-
       format represents "the media type of a Storage Resource", and since the profile of 15
       December 2026 it narrows an asset collection (a refinement) rather than constraining a
-      permission (D-0130); with isAnyOf, a member is covered if its media type matches any
-      listed value. One grant gives bob read on the test container's asset collection, refined
-      to text/plain or application/json: he can read its text/plain member and not its text/csv
-      one. Was access-grant-constraint-format.
+      permission (D-0130). One grant gives bob read on the test container's asset collection,
+      refined to text/plain: he can read its text/plain member and not its text/csv one. The
+      operator is eq, since the profile obliges a server to support no other (D-0174). Was
+      access-grant-constraint-format.
     status: Proposed
     level: MUST
     source:
@@ -610,12 +651,13 @@ entries:
       hierarchy:
         - dataResource: plain
           contentType: text/plain
-          body: a listed media type
+          body: the media type named
         - dataResource: csv
           contentType: text/csv
-          body: "not,a,listed,media,type"
+          body: "not,the,media,type,named"
     steps:
-      - label: grant bob read on the test container's members, for text/plain and application/json only
+      - label: grant bob read on the test container's members, for text/plain only (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -626,6 +668,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -636,8 +679,8 @@ entries:
                       source: "${test.container}"
                       refinement:
                         - leftOperand: format
-                          operator: isAnyOf
-                          rightOperand: [text/plain, application/json]
+                          operator: eq
+                          rightOperand: text/plain
         response:
           statusCode: 201
           location:
@@ -645,6 +688,7 @@ entries:
             cleanup: true
       - label: bob can read the text/plain resource
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${plain}"
@@ -690,7 +734,8 @@ entries:
           contentType: text/plain
           body: a data resource
     steps:
-      - label: grant bob read on the test container's members, for data resources only
+      - label: grant bob read on the test container's members, for data resources only (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -701,6 +746,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -720,6 +766,7 @@ entries:
             cleanup: true
       - label: bob can read the data resource
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${doc}"
@@ -740,8 +787,9 @@ entries:
     comment: >-
       client represents "the client identifier for an HTTP request". A grant to bob
       limited to a client identifier his client does not have must not let him read. An
-      unconstrained grant then must: that shows the refusal came from the constraint, not
-      from bob.
+      unconstrained grant on another resource must: that shows the refusal came from the
+      constraint, not from bob, and, since it was made later, that the first grant has had its
+      time to take effect.
     status: Proposed
     level: MUST
     source:
@@ -758,8 +806,12 @@ entries:
         - dataResource: created
           contentType: text/plain
           body: for one client application only
+        - dataResource: open
+          contentType: text/plain
+          body: for any client application of bob's
     steps:
-      - label: grant bob read, for a client that is not his
+      - label: grant bob read, for a client that is not his (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -770,6 +822,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -785,14 +838,8 @@ entries:
           location:
             capture: constrained
             cleanup: true
-      - label: bob's own client cannot read
-        as: bob
-        request:
-          method: GET
-          url: "${created}"
-        response:
-          statusCode: [403, 404]
-      - label: grant bob read without a constraint
+      - label: grant bob read on another resource, without a constraint (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -803,21 +850,30 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
                     assigner: "${identity.alice.cidUrl}"
                     assignee: "${identity.bob.cidUrl}"
-                    target: "${created}"
+                    target: "${open}"
         response:
           statusCode: 201
           location:
             capture: unconstrained
             cleanup: true
-      - label: now bob can read
+      - label: bob can read that one
+        as: bob
+        poll: {within: 30, every: 2}
+        request:
+          method: GET
+          url: "${open}"
+        response:
+          statusCode: 200
+      - label: but his own client cannot read the first
         as: bob
         request:
           method: GET
           url: "${created}"
         response:
-          statusCode: 200
+          statusCode: [403, 404]
