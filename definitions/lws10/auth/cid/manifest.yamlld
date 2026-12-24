@@ -301,10 +301,10 @@ entries:
       with that public key, which anyone has: a verifier that lets the token's alg choose how the
       key is used accepts it from whoever wrote it (RFC 8725 section 2.1). It is otherwise in order.
     note: >-
-      The MAC's key is the public key as PEM text, as OpenSSL writes it (EXECUTION.md section
-      5.3). A verifier can only be fooled by the form in which it holds the key itself, so a pass
-      shows that this form is refused, and says nothing of another, such as DER or a JWK's
-      text (D-0163).
+      A verifier can only be fooled by the form in which it holds the key itself, so the MAC is
+      keyed with it in three, one in each step: as PEM text, as DER, and as the text of the JWK in
+      the subject's document (EXECUTION.md section 5.3). A pass says nothing of a form that was
+      not tried (D-0163, D-0169).
     status: Proposed
     level: MUST
     source:
@@ -334,7 +334,7 @@ entries:
             - pointer: /subject_identifier_types_supported
               optional: true
               hasValue: https
-      - label: exchange the defective credential
+      - label: exchange the credential whose MAC is keyed with the PEM text
         request:
           method: POST
           url: "${as.tokenEndpoint}"
@@ -342,6 +342,36 @@ entries:
             grant_type: urn:ietf:params:oauth:grant-type:token-exchange
             resource: "${as.resource}"
             subject_token: "${credential.cid-hmac-public-key}"
+            subject_token_type: urn:ietf:params:oauth:token-type:jwt
+        response:
+          statusCode: 400
+          contentType: application/json
+          json:
+            - pointer: /error
+              equals: invalid_request
+      - label: exchange the credential whose MAC is keyed with the DER form of the key
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.cid-hmac-public-key-der}"
+            subject_token_type: urn:ietf:params:oauth:token-type:jwt
+        response:
+          statusCode: 400
+          contentType: application/json
+          json:
+            - pointer: /error
+              equals: invalid_request
+      - label: exchange the credential whose MAC is keyed with the text of the key's JWK
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.cid-hmac-public-key-jwk}"
             subject_token_type: urn:ietf:params:oauth:token-type:jwt
         response:
           statusCode: 400
@@ -836,10 +866,10 @@ entries:
       alg choose how the key is used accepts it from whoever wrote it (RFC 8725 section 2.1). It
       is otherwise in order.
     note: >-
-      The MAC's key is the public key as PEM text, as OpenSSL writes it (EXECUTION.md section
-      5.3). A verifier can only be fooled by the form in which it holds the key itself, so a pass
-      shows that this form is refused, and says nothing of another, such as DER or a JWK's
-      text (D-0163).
+      A verifier can only be fooled by the form in which it holds the key itself, so the MAC is
+      keyed with it in two, one in each step: as PEM text and as DER (EXECUTION.md section 5.3). It
+      is not tried as a JWK's text, since no document gives this key as a JWK, and each verifier
+      would write its own. A pass says nothing of a form that was not tried (D-0163, D-0169).
     status: Proposed
     level: MUST
     source:
@@ -868,7 +898,7 @@ entries:
             - pointer: /subject_token_types_supported
               optional: true
               hasValue: urn:ietf:params:oauth:token-type:jwt
-      - label: exchange the defective credential
+      - label: exchange the credential whose MAC is keyed with the PEM text
         request:
           method: POST
           url: "${as.tokenEndpoint}"
@@ -876,6 +906,21 @@ entries:
             grant_type: urn:ietf:params:oauth:grant-type:token-exchange
             resource: "${as.resource}"
             subject_token: "${credential.didkey-hmac-public-key}"
+            subject_token_type: urn:ietf:params:oauth:token-type:jwt
+        response:
+          statusCode: 400
+          contentType: application/json
+          json:
+            - pointer: /error
+              equals: invalid_request
+      - label: exchange the credential whose MAC is keyed with the DER form of the key
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.didkey-hmac-public-key-der}"
             subject_token_type: urn:ietf:params:oauth:token-type:jwt
         response:
           statusCode: 400

@@ -520,7 +520,22 @@
       The JWS header alg is "HS256", and the signature part is an HMAC with SHA-256 whose
       key is the octets of the signer's public key as PEM (EXECUTION.md section 5.3),
       which anyone can compute. The rest of the header and the claims are unchanged. For a
-      JWT credential only (format 0.23.0).
+      JWT credential (format 0.23.0) or an access token (format 0.25.0).
+    isDefinedBy: https://www.w3.org/ns/lws-tests/v1
+  - id: lwst:HmacWithPublicKeyDer
+    type: lwst:Fault
+    label: "MAC keyed with the public key, DER"
+    comment: >-
+      As HmacWithPublicKey, but the MAC's key is the octets that the PEM text encodes, the
+      DER SubjectPublicKeyInfo (format 0.25.0).
+    isDefinedBy: https://www.w3.org/ns/lws-tests/v1
+  - id: lwst:HmacWithPublicKeyJwk
+    type: lwst:Fault
+    label: "MAC keyed with the public key, JWK"
+    comment: >-
+      As HmacWithPublicKey, but the MAC's key is the JSON text of the JWK in the document
+      that publishes the key, without whitespace. Not for a did:key subject, whose key no
+      document gives as a JWK (format 0.25.0).
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1
   - id: lwst:specification
     type: rdf:Property

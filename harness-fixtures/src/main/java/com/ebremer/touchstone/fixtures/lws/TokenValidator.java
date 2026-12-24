@@ -1,13 +1,25 @@
 package com.ebremer.touchstone.fixtures.lws;
 
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
+import javax.crypto.spec.SecretKeySpec;
+
+import com.ebremer.touchstone.fixtures.as.MacSecret;
+import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.KeySourceException;
+import com.nimbusds.jose.jwk.JWK;
+import com.nimbusds.jose.jwk.JWKMatcher;
+import com.nimbusds.jose.jwk.JWKSelector;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
 import com.nimbusds.jose.proc.DefaultJOSEObjectTypeVerifier;
+import com.nimbusds.jose.proc.JWSKeySelector;
 import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -46,6 +58,7 @@ public final class TokenValidator {
     private final JWKSource<SecurityContext> jwks;
     private final String audience;
     private final Set<Check> unchecked;
+    private final MacSecret confusion;
 
     /** @param audience the storage URI, which a valid token's {@code aud} includes */
     public TokenValidator(String issuer, URL jwksUri, String audience) {
@@ -58,20 +71,25 @@ public final class TokenValidator {
 
     /** With the keys from {@code jwks} directly, for an authorization server in the same process. */
     public TokenValidator(String issuer, JWKSource<SecurityContext> jwks, String audience) {
-        this(issuer, jwks, audience, Set.of());
+        this(issuer, jwks, audience, Set.of(), null);
     }
 
-    private TokenValidator(String issuer, JWKSource<SecurityContext> jwks, String audience, Set<Check> unchecked) {
+    private TokenValidator(String issuer, JWKSource<SecurityContext> jwks, String audience, Set<Check> unchecked,
+            MacSecret confusion) {
         this.issuer = issuer;
         this.jwks = jwks;
         this.audience = audience;
         this.unchecked = Set.copyOf(unchecked);
+        this.confusion = confusion;
         this.processor = new DefaultJWTProcessor<>();
         // RFC 9068 section 4: a resource server verifies that typ is one of these two, and rejects a token
         // with any other, so that no other JWT of the issuer, such as an ID Token, passes for an access token.
         processor.setJWSTypeVerifier(new DefaultJOSEObjectTypeVerifier<>(
                 new JOSEObjectType("at+jwt"), new JOSEObjectType("application/at+jwt")));
-        processor.setJWSKeySelector(new JWSVerificationKeySelector<>(JWSAlgorithm.RS256, jwks));
+        JWSKeySelector<SecurityContext> rs256 = new JWSVerificationKeySelector<>(JWSAlgorithm.RS256, jwks);
+        processor.setJWSKeySelector(confusion == null ? rs256
+                : (header, context) -> JWSAlgorithm.HS256.equals(header.getAlgorithm()) ? macSecrets(header, context)
+                        : rs256.selectJWSKeys(header, context));
         DefaultJWTClaimsVerifier<SecurityContext> claims = new DefaultJWTClaimsVerifier<>(
                 unchecked.contains(Check.AUDIENCE) ? null : audience,
                 unchecked.contains(Check.ISSUER) ? new JWTClaimsSet.Builder().build()
@@ -83,7 +101,28 @@ public final class TokenValidator {
 
     /** This validator with {@code checks} left out: what a broken twin of the reference storage uses. */
     TokenValidator without(Set<Check> checks) {
-        return new TokenValidator(issuer, jwks, audience, checks);
+        return new TokenValidator(issuer, jwks, audience, checks, confusion);
+    }
+
+    /**
+     * This validator, but asking the token how to use the key: with HS256, the public key in {@code form} is the
+     * secret of a MAC. What a broken twin of the reference storage uses.
+     */
+    TokenValidator confusedBy(MacSecret form) {
+        return new TokenValidator(issuer, jwks, audience, unchecked, form);
+    }
+
+    private List<SecretKeySpec> macSecrets(JWSHeader header, SecurityContext context) throws KeySourceException {
+        JWKSelector named = new JWKSelector(new JWKMatcher.Builder().keyID(header.getKeyID()).build());
+        List<SecretKeySpec> secrets = new ArrayList<>();
+        for (JWK key : jwks.get(named, context)) {
+            try {
+                secrets.add(new SecretKeySpec(confusion.of(key.toRSAKey().toRSAPublicKey(), key.toJSONString()), "HmacSHA256"));
+            } catch (JOSEException e) {
+                throw new KeySourceException("not a usable RSA key: " + e.getMessage(), e);
+            }
+        }
+        return secrets;
     }
 
     /** @return the validated subject (sub claim) */

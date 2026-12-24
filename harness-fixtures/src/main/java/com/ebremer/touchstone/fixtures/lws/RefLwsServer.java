@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 import com.ebremer.touchstone.fixtures.Refs;
+import com.ebremer.touchstone.fixtures.as.MacSecret;
 import com.ebremer.touchstone.fixtures.as.RefAuthorizationServer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -869,6 +870,15 @@ public final class RefLwsServer implements AutoCloseable {
      */
     public void inject(Defect defect) {
         defects.add(defect);
+        if (validator != null) {
+            switch (defect) {
+                case PUBLIC_KEY_TAKEN_AS_MAC_SECRET -> validator = validator.confusedBy(MacSecret.PEM);
+                case PUBLIC_KEY_DER_TAKEN_AS_MAC_SECRET -> validator = validator.confusedBy(MacSecret.DER);
+                case PUBLIC_JWK_TAKEN_AS_MAC_SECRET -> validator = validator.confusedBy(MacSecret.JWK);
+                default -> {
+                }
+            }
+        }
         if (validator != null && (defect == Defect.AUDIENCE_UNCHECKED || defect == Defect.ISSUER_UNCHECKED
                 || defect == Defect.NOT_BEFORE_UNCHECKED || defect == Defect.ISSUED_AT_UNCHECKED)) {
             Set<TokenValidator.Check> unchecked = java.util.EnumSet.noneOf(TokenValidator.Check.class);

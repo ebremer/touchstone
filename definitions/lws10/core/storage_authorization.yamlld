@@ -654,6 +654,80 @@ entries:
           - paramName: error
             paramValue: invalid_token
 
+  - id: "#authz-token-hmac-public-key-rejected"
+    type: NegativeTest
+    name: authz-token-hmac-public-key-rejected
+    label: An access token whose MAC is keyed with its issuer's public key (HS256) is refused with 401 and invalid_token
+    comment: >-
+      The storage must validate the token's signature with the key that the authorization server's
+      jwks_uri gives, a public key for an asymmetric algorithm. This token says HS256 instead, and
+      its MAC is keyed with that public key, which anyone can fetch: a storage that lets the token's
+      alg choose how the key is used accepts a token for any agent from whoever wrote it (RFC 8725
+      section 2.1). The token is alice's, and otherwise in order.
+    note: >-
+      A verifier can only be fooled by the form in which it holds the key itself, so the MAC is
+      keyed with it in three, one in each step: as PEM text, as DER, and as the text of the JWK in
+      the JWKS (EXECUTION.md section 5.3). A pass says nothing of a form that was not tried. The
+      key is public, so the test needs no key of the authorization server's. It is inapplicable
+      where alice's token is not a JWT, or the JWKS has no public key for it (D-0169).
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-validation-verification
+      - https://www.rfc-editor.org/rfc/rfc7515#section-5.2
+      - https://www.rfc-editor.org/rfc/rfc8725#section-2.1
+    traits: [Get, Container, Private, Authz]
+    requires: [Authentication]
+    requirements:
+      - https://example.org/touchstone/req/lws10-oauth/authz-jwt-signature-jwks-rotation
+      - https://example.org/touchstone/req/lws10-oauth/authz-token-validation-checklist
+    steps:
+      - label: read as alice with a token whose MAC is keyed with the PEM text of the key
+        as: alice-hmac-public-key
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 401
+          authenticationChallenge:
+            wwwAuthenticate: Bearer
+            params:
+              - paramName: resource_metadata
+                present: true
+              - paramName: error
+                paramValue: invalid_token
+      - label: read as alice with a token whose MAC is keyed with the DER form of the key
+        as: alice-hmac-public-key-der
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 401
+          authenticationChallenge:
+            wwwAuthenticate: Bearer
+            params:
+              - paramName: resource_metadata
+                present: true
+              - paramName: error
+                paramValue: invalid_token
+      - label: read as alice with a token whose MAC is keyed with the text of the key's JWK
+        as: alice-hmac-public-key-jwk
+        request:
+          method: GET
+          url: "${test.container}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 401
+          authenticationChallenge:
+            wwwAuthenticate: Bearer
+            params:
+              - paramName: resource_metadata
+                present: true
+              - paramName: error
+                paramValue: invalid_token
+
   - id: "#authz-token-unknown-key-rejected"
     type: NegativeTest
     name: authz-token-unknown-key-rejected

@@ -90,7 +90,11 @@ public final class RefAuthorizationServer implements AutoCloseable {
         /** An ID Token's {@code aud} need not include the client that its {@code azp} names. */
         ID_TOKEN_CLIENT_NOT_IN_AUDIENCE,
         /** A JWT credential's {@code alg} decides how the key that signs it is used: with HS256, its PEM text is a secret. */
-        PUBLIC_KEY_TAKEN_AS_MAC_SECRET
+        PUBLIC_KEY_TAKEN_AS_MAC_SECRET,
+        /** The same, by a server that holds the key as DER. */
+        PUBLIC_KEY_DER_TAKEN_AS_MAC_SECRET,
+        /** The same, by a server that holds the key as the text of the JWK it found. */
+        PUBLIC_JWK_TAKEN_AS_MAC_SECRET
     }
 
     static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";

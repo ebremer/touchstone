@@ -43,8 +43,8 @@ import com.nimbusds.jose.util.Base64URL;
 
 /**
  * Compact JWS minting, decoding and the three signature faults a real token can be given
- * without the issuer's key (vocab.yamlld): SignatureCorrupted, AlgNone and UnknownKeyId. A fourth,
- * HmacWithPublicKey, needs only the public half of the key, and is given to a subject credential.
+ * without the issuer's key (vocab.yamlld): SignatureCorrupted, AlgNone and UnknownKeyId. The three
+ * of HmacWithPublicKey need only the public half of the key.
  */
 final class Jwts {
 
@@ -118,28 +118,68 @@ final class Jwts {
     }
 
     /**
-     * HmacWithPublicKey: the header's alg set to HS256, and in the signature's place a MAC keyed with {@code key}'s
-     * public half as {@link #pem PEM text}; claims unchanged. A verifier that takes the algorithm from the token
-     * and hands it the key it has accepts this, though anyone can make it (RFC 8725 section 2.1).
+     * The HmacWithPublicKey faults: the header's alg set to HS256, and in the signature's place a MAC keyed with
+     * {@code secret}, one of the {@linkplain #macSecret forms} of the public key; claims unchanged. A verifier that
+     * takes the algorithm from the token and hands it the key it has accepts this, though anyone can make it
+     * (RFC 8725 section 2.1).
      */
-    static String hmacWithPublicKey(String token, ECKey key) {
+    static String hmacWithPublicKey(String token, byte[] secret) {
         Decoded d = decode(token);
         ObjectNode header = d.header().deepCopy();
         header.put("alg", "HS256");
         String input = B64.encodeToString(header.toString().getBytes(StandardCharsets.UTF_8)) + "." + d.parts()[1];
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(pem(key).getBytes(StandardCharsets.US_ASCII), "HmacSHA256"));
+            mac.init(new SecretKeySpec(secret, "HmacSHA256"));
             return input + "." + B64.encodeToString(mac.doFinal(input.getBytes(StandardCharsets.US_ASCII)));
-        } catch (GeneralSecurityException | JOSEException e) {
+        } catch (GeneralSecurityException e) {
             throw new IllegalStateException("cannot compute an HMAC: " + e.getMessage(), e);
         }
     }
 
-    /** The public key as {@code openssl ec -pubout} writes it: RFC 7468, lines of 64, a line feed after the last too. */
-    private static String pem(ECKey key) throws JOSEException {
-        String body = Base64.getMimeEncoder(64, new byte[] {'\n'}).encodeToString(key.toECPublicKey().getEncoded());
+    /**
+     * The octets of a public key in the form that {@code fault} names, exact to the last one, since a verifier is
+     * only fooled by the form in which it holds the key itself (EXECUTION.md section 5.3).
+     *
+     * @param jwk the key as its owner publishes it: for the Jwk form, its members in their order
+     * @throws IllegalArgumentException when it is no public key that has the form
+     */
+    static byte[] macSecret(String fault, JsonNode jwk) {
+        return switch (fault) {
+            case "HmacWithPublicKey" -> pem(der(jwk)).getBytes(StandardCharsets.US_ASCII);
+            case "HmacWithPublicKeyDer" -> der(jwk);
+            case "HmacWithPublicKeyJwk" -> {
+                der(jwk); // a public key at all
+                yield jwk.toString().getBytes(StandardCharsets.UTF_8);
+            }
+            default -> throw new IllegalArgumentException("not a fault with a MAC: " + fault);
+        };
+    }
+
+    /** As {@code openssl pkey -pubout} writes it: RFC 7468, lines of 64, a line feed after the last too. */
+    private static String pem(byte[] der) {
+        String body = Base64.getMimeEncoder(64, new byte[] {'\n'}).encodeToString(der);
         return "-----BEGIN PUBLIC KEY-----\n" + body + "\n-----END PUBLIC KEY-----\n";
+    }
+
+    /** The SubjectPublicKeyInfo (RFC 5280 section 4.1) of a public JWK. */
+    private static byte[] der(JsonNode jwk) {
+        try {
+            return switch (JWK.parse(jwk.toString())) {
+                case ECKey ec -> ec.toECPublicKey().getEncoded();
+                case RSAKey rsa -> rsa.toRSAPublicKey().getEncoded();
+                case OctetKeyPair okp -> {
+                    byte[] prefix = edPrefix(okp.getCurve(), false);
+                    byte[] x = okp.getDecodedX();
+                    byte[] der = Arrays.copyOf(prefix, prefix.length + x.length);
+                    System.arraycopy(x, 0, der, prefix.length, x.length);
+                    yield der;
+                }
+                default -> throw new IllegalArgumentException("a key of type " + jwk.path("kty").asText() + " is not public");
+            };
+        } catch (java.text.ParseException | JOSEException | GeneralSecurityException e) {
+            throw new IllegalArgumentException("not a usable public key: " + e.getMessage(), e);
+        }
     }
 
     /** UnknownKeyId: the same header and claims, re-signed by a fresh key whose kid nobody publishes. */

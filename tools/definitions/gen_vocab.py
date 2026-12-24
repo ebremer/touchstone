@@ -106,7 +106,9 @@ V = [
     ("MissingAuthorizedParty", I, "Fault", "Missing azp", "The azp claim is removed; validly signed.", None, None),
     ("UntrustedIssuer", I, "Fault", "Untrusted OpenID Provider", "Issued and validly signed by a second harness OpenID Provider at ${fixtures.baseUrl}rogue-op, which publishes discovery and JWKS but is not named in the subject's controlled identifier document.", None, None),
     ("Unsigned", I, "Fault", "Unsigned assertion", "The SAML assertion carries no ds:Signature.", None, None),
-    ("HmacWithPublicKey", I, "Fault", "MAC keyed with the public key", "The JWS header alg is \"HS256\", and the signature part is an HMAC with SHA-256 whose key is the octets of the signer's public key as PEM (EXECUTION.md section 5.3), which anyone can compute. The rest of the header and the claims are unchanged. For a JWT credential only (format 0.23.0).", None, None),
+    ("HmacWithPublicKey", I, "Fault", "MAC keyed with the public key", "The JWS header alg is \"HS256\", and the signature part is an HMAC with SHA-256 whose key is the octets of the signer's public key as PEM (EXECUTION.md section 5.3), which anyone can compute. The rest of the header and the claims are unchanged. For a JWT credential (format 0.23.0) or an access token (format 0.25.0).", None, None),
+    ("HmacWithPublicKeyDer", I, "Fault", "MAC keyed with the public key, DER", "As HmacWithPublicKey, but the MAC's key is the octets that the PEM text encodes, the DER SubjectPublicKeyInfo (format 0.25.0).", None, None),
+    ("HmacWithPublicKeyJwk", I, "Fault", "MAC keyed with the public key, JWK", "As HmacWithPublicKey, but the MAC's key is the JSON text of the JWK in the document that publishes the key, without whitespace. Not for a did:key subject, whose key no document gives as a JWK (format 0.25.0).", None, None),
 
     # ---- manifest and test properties
     ("specification", P, None, "specification", "A dated specification snapshot the manifest's tests were checked against.", "mf:Manifest", "rdfs:Resource"),

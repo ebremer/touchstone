@@ -25,7 +25,7 @@ Touchstone is a Java 21 Maven project with seven modules, plus the data they ope
 | `harness-mcp` | A Model Context Protocol server over the same engine, for AI agents; started on stdio, it also drives registered clients. |
 | `catalog/` | The requirements catalog: one Turtle file per specification document. |
 | `driver/` | The driver protocol and its schema, starter kits for adapters in ten languages, and the adapters Touchstone keeps for clients (Factoidal's and SAI-JS's). |
-| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.24.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
+| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.25.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
 | `tools/` | Python and Node scripts that check the definitions, extract clauses from a draft, and detect drift. |
 | `targets.yaml` | The registry of servers Touchstone is allowed to test. |
 
@@ -163,8 +163,8 @@ Where alice's and bob's access tokens come from depends on the target:
 4. **None,** on a target that does not enforce authentication.
 
 A fault identity is its basis with one defect. The signature faults (a corrupted
-signature, `alg: none`, an unknown key) are derived from any real token; the others need
-the signing key. [Authentication](auth.md) and [Targets and credentials](targets.md) cover
+signature, `alg: none`, an unknown key, HS256 keyed with the public key) are derived from any
+real token; the others need the signing key. [Authentication](auth.md) and [Targets and credentials](targets.md) cover
 the details.
 
 ## Capabilities
@@ -229,7 +229,7 @@ provides both.
 
 `./mvnw verify` runs the loop in `DefinitionsSelfTest`:
 
-- against the secured deployment, all 281 definitions run, and every one passes except ten
+- against the secured deployment, all 282 definitions run, and every one passes except ten
   that are inapplicable: the single-page pagination test, because the reference splits that
   container into pages; the two move tests for a storage that moves less than the reference,
   which moves data resources and containers and keeps their URIs; the five for a storage

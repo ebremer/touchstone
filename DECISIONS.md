@@ -7595,8 +7595,40 @@ decides whether they are sent. No format, protocol or verdict changes.
   unspecified for an `aud` of several values, as here. The OpenID suite's section 5 has the verifier find the public portion of the key that
   signed the token instead. No reading makes that key's text a secret, so there is no verifier that may accept this token.
 - **Twin:** `PUBLIC_KEY_TAKEN_AS_MAC_SECRET`, which now treats a provider's key as it does a subject's.
-- **Still left out,** as each changes the format, which Erich approves: the fault on an access token at the storage, since section 5.3 gives it to
+- **Still left out** (now D-0169), as each changes the format, which Erich approves: the fault on an access token at the storage, since section 5.3 gives it to
   JWT credentials only and does not say which of the authorization server's keys it would take; and the key as DER or as a JWK's text, which a
   verifier that reads a JWKS is the likelier to hold.
 
 No target server has been tried with it yet.
+
+### D-0169 — format 0.25.0: the public key as DER and as a JWK's text, and the same attack on the storage (proposed)
+2026-12-23. The rest of what D-0163 and D-0168 left out. Drafted for Erich to approve, since it changes the format. **282 server tests**
+(206 MUST, 58 SHOULD, 18 MAY); what they cover of the catalog does not change, and no older definition changes meaning.
+
+- **Two faults, `HmacWithPublicKeyDer` and `HmacWithPublicKeyJwk`,** differ from `HmacWithPublicKey` in the MAC's key alone. A verifier is
+  fooled only by the form in which it holds the key, so a server that holds DER passed the test of the PEM text.
+- **The JWK's text** is that of the document that publishes the key: every member, in its order, without whitespace. A did:key subject's key is
+  in no such document, and each verifier would write its own, so the fault does not apply to it.
+- **An access token has all three faults.** The key is the one the storage would verify the token with, found in the authorization server's JWKS
+  as a `jwt` expectation finds it. It is public, so the test needs no `HarnessIssuedTokens`, and runs wherever alice's token is a JWT.
+  Where the token is opaque, or the JWKS has no public key for it, the test does not apply.
+- **`core/storage_authorization#authz-token-hmac-public-key-rejected`** (MUST): such a token gets 401 and `invalid_token`, in each of the three
+  forms. It is the worst place for this fault, since whoever wrote the token may name any agent.
+- **The three tests that exist** try the forms in further steps: PEM, DER and JWK for an HTTPS subject and for an ID Token, PEM and DER for a did:key.
+- **The PEM form** now has a definition for RSA and Edwards keys, which an authorization server may sign with: what `openssl pkey -pubout`
+  writes. For a P-256 key it is what it was.
+- **The forms are exact,** as in D-0163: `EnginePartsTest` compares the MACs of all three with OpenSSL's, and the RSA and Ed25519 keys with its files.
+- **Twins:** one for each form, of the authorization server and of the storage, with a writer of the forms that is not the engine's. Each fails
+  at its own form and refuses the other two.
+
+**For Erich to review:**
+1. **Three faults, or one with a property** that names the key's form. Three need no new property and no rule for where it may stand; a
+   property would take a further form without a new term.
+2. **Steps, or a test for each form.** With steps the count stays readable, and the report names the form at which a server fails; but it stops
+   there, so a server that is fooled by two learns of the second after it has mended the first.
+3. **Whether the JWK's text earns its place.** PEM and DER are what libraries hand out. A verifier must have kept the JSON to be fooled by
+   this one, and I know of no case. It costs one request in each of three tests.
+4. **Forms still left out:** the PEM text without its last line feed, which a server that trims its configuration would hold, and an RSA key as
+   PKCS #1. Each would be one more fault, and the first is the likelier.
+
+No target server has been tried with these yet.
