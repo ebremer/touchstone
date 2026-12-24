@@ -10,7 +10,7 @@ while it obeys every MUST. Three readers who had not written them did so indepen
 against the text of the drafts and RFCs, and against the engine. Eight are fixed without a change of the format (D-0172) and five with
 format 0.26.0 (D-0173); `LegalChoicesSelfTest` holds the tests to all of them. The other 91 MUST tests (`access/`, `auth/`, `index/`, `notifications/`) are not read yet.
 
-- [ ] **Erich: review** D-0172's four points, and format 0.26.0 with D-0173's six.
+- [ ] **Erich: review** D-0172's four points.
 
 **Erich: decide** on these, where the text can be read either way or the question is the level:
 

@@ -9,7 +9,7 @@ deterministically.
 
 **Status: Phases 0–6 complete, running the YAML-LD definitions; for clients, phases C0–C8 of
 [CLIENT-TESTING.md](CLIENT-TESTING.md) are built, all but C6's pilot.** The tests are 284
-YAML-LD definitions (`definitions/`, format 0.26.0, D-0173; it, 0.24.0 and 0.17.0 to 0.22.0 await review, DECISIONS.md) that mirror
+YAML-LD definitions (`definitions/`, format 0.26.0, D-0173; 0.24.0 and 0.17.0 to 0.22.0 await review, DECISIONS.md) that mirror
 and extend the LWS test group's JSON-LD suite, follow the specifications as of **18 December
 2026** (the 18 December core Working Draft, the LWS OAuth Profile, and the access requests
 and grants and their ODRL profile), and cover

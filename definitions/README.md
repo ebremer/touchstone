@@ -1,7 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.26.0 (2026-12-24, DECISIONS.md D-0173), proposed, awaiting review;
-0.25.0 (2026-12-23, D-0169) was approved by Erich;
+**Status: format version 0.26.0 (2026-12-24, DECISIONS.md D-0173), approved by Erich;
+0.25.0 (2026-12-23, D-0169) was too;
 0.24.0 (D-0166), the same day, awaits review; 0.23.0 (D-0163), the same day, was approved by Erich;
 0.22.0 (D-0133), 0.21.0 (D-0130) and 0.20.0 (D-0128) await review;
 0.19.0 (D-0122), 0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
@@ -383,7 +383,7 @@ These affect how tests are written, and are worth raising with the WG:
 
 ## Format version
 
-Format version 0.26.0 (2026-12-24, D-0173, proposed, awaiting review) adds `captureIri`, which binds a URL
+Format version 0.26.0 (2026-12-24, D-0173, approved by Erich) adds `captureIri`, which binds a URL
 that a header or a JSON body gives, resolved against the request URL, and no longer fails a server for four
 other things the specifications leave to it: weak entity tags, links of a 201 that say whose they are,
 a notification service in a realm of its own, and a clock skew of more than a minute (`EXECUTION.md` sections
