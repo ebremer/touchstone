@@ -167,7 +167,13 @@ public final class Engine {
 
     /** The same, ended early when {@code stop} asks for it (D-0149). */
     public static TestResult runOne(Target target, Definitions definitions, TestDefinition test, RunStop stop) {
+        return runOne(target, definitions, test, RunTracing.NONE, stop);
+    }
+
+    /** The same, described as a trace to {@code tracing} (D-0167). */
+    public static TestResult runOne(Target target, Definitions definitions, TestDefinition test, RunTracing tracing,
+                                    RunStop stop) {
         return run(target, definitions, List.of(test), UUID.randomUUID().toString().substring(0, 8),
-                Instant.now().toString(), ProgressListener.NONE, RunTracing.NONE, stop).results().getFirst();
+                Instant.now().toString(), ProgressListener.NONE, tracing, stop).results().getFirst();
     }
 }

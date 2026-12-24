@@ -7555,3 +7555,31 @@ definition changes and nothing does for a target that does not set it. The tests
 
 **Corrected on the way:** `docs/index.md` gave the catalog 279 MUST requirements. It has 277: the update of the test counts for D-0163 had
 changed this one as well. TODO.md still listed a reference server that renames what it moves, which D-0117 had built.
+
+### D-0167 — traces of drives, client sessions and the MCP server's runs (proposed)
+2026-12-23. D-0136 gave `touchstone run` traces and left these for later (TODO.md); Erich asked for the next open item that needed no
+decision. Its principle holds for them: a module describes its spans through `opentelemetry-api`, and whoever starts the process
+decides whether they are sent. No format, protocol or verdict changes.
+
+- **A module `harness-traces`** holds the SDK and the exporter that were in `harness-cli`, now that three programs use them.
+- **A drive** is a trace of the rules driven and of every operation the client was asked for (`DriveTracing`). An operation's arguments and
+  result are left out, since credentials are among them. `--otlp-endpoint` or the environment turns it on, as for `run`.
+- **A client session** is a trace of its exchanges, each made from the entry in the traffic log, so redacted as that is, and with the rules it passed or
+  failed (`SessionTracing`). Headers and bodies are left out, and all of an inbox's address but its host.
+- **A drive and its session are one trace.** The driver sends `traceparent` with the request that starts the session, and nowhere else, so
+  the client's traffic is what it would have been. The service takes up a trace that is recorded, and gives any other session one of its own.
+- **The MCP server** sends its runs and its drives when its environment names an endpoint, and no tool has a say in it (DESIGN.md section 7.1).
+- **A server that keeps running** says in its log, once each, that spans are not being sent and that they are again, and tries every minute.
+  `run` still gives up for good. Both servers send what is left when they are stopped.
+
+**For Erich to review:**
+1. **The promise that a session leaves nothing behind.** A trace may outlive it. So the service takes `--otlp-endpoint` and does not act on
+   an endpoint in the environment alone, unlike the other programs; its pages say when sessions are traced and what of them; and the session API
+   has `traced`. The alternative was to have no traces of sessions. The public service is not changed.
+2. **What a session's trace shows its operator:** the client's name, and the method, URL, status and time of each request. The operator could
+   log as much already, at the proxy in front.
+3. **An adapter no longer inherits `OTEL_*`** from the driver, since `OTEL_EXPORTER_OTLP_HEADERS` can hold a credential, and the client under
+   test has no need of it. One that is instrumented itself now needs its settings in `adapters.yaml`.
+4. **An MCP server's driven client** has a trace that ends when the client is stopped, without the results, which the session has.
+
+**Not tried** against a Tempo, as D-0136 was not: against receivers of the tests' own, and the packaged programs by hand.

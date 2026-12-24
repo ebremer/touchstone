@@ -40,6 +40,11 @@
       <artifactId>slf4j-api</artifactId>
     </dependency>
     <dependency>
+      <!-- Describes a drive as spans (DriveTracing); records nothing by itself, as in harness-core (D-0136). -->
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-api</artifactId>
+    </dependency>
+    <dependency>
       <!-- Before harness-clients, whose jar is shaded and carries a copy of these classes. -->
       <groupId>com.ebremer.touchstone</groupId>
       <artifactId>harness-fixtures</artifactId>
@@ -65,6 +70,11 @@
     <dependency>
       <groupId>org.assertj</groupId>
       <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-sdk-testing</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

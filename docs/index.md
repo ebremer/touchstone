@@ -40,7 +40,7 @@ A touchstone is the dark stone assayers once used to test gold against a known s
   [authentication suites](auth.md).
 - **Reports in standard formats.** Each run writes W3C [EARL](https://www.w3.org/TR/EARL10-Schema/)
   for implementation reports, plus HTML, Markdown, PDF, JSON and JUnit XML. See
-  [reports and verdicts](reports.md). A run can also be sent as an OpenTelemetry trace to Grafana
+  [reports and verdicts](reports.md). Runs, drives and client sessions can also be sent as OpenTelemetry traces to Grafana
   Tempo or another backend ([traces](traces.md)).
 - **One engine, three front ends.** The same engine runs behind a
   [command-line tool](cli.md), a [Docker image and GitHub Action](distribution.md) for CI,

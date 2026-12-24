@@ -40,8 +40,11 @@ final class DriveRunner {
     private final Variables variables;
     private final Duration timeout;
     private final boolean pauses;
+    private final DriveTracing tracing;
 
-    DriveRunner(AdapterConnection client, SessionClient session, Variables variables, Duration timeout, boolean pauses) {
+    DriveRunner(AdapterConnection client, SessionClient session, Variables variables, Duration timeout, boolean pauses,
+            DriveTracing tracing) {
+        this.tracing = tracing;
         this.client = client;
         this.session = session;
         this.variables = variables;
@@ -83,7 +86,7 @@ final class DriveRunner {
         boolean taskStarted = false;
         boolean taskStep = rule.drive().stream().anyMatch(DriveStep::startTask);
         if (rule.task() != null && !taskStep) {
-            session.startTask(rule.name());
+            startTask(rule);
             taskStarted = true;
         }
         int i = 0;
@@ -91,14 +94,16 @@ final class DriveRunner {
             i++;
             if (step.startTask()) {
                 if (!taskStarted) {
-                    session.startTask(rule.name());
+                    startTask(rule);
                     taskStarted = true;
                 }
                 continue;
             }
             if (step.waitSeconds() > 0) {
                 if (pauses) {
-                    Thread.sleep(step.waitSeconds() * 1000L);
+                    try (DriveTracing.Traced pause = tracing.part("pause")) {
+                        Thread.sleep(step.waitSeconds() * 1000L);
+                    }
                 }
                 continue;
             }
@@ -107,7 +112,8 @@ final class DriveRunner {
             if (unresolved.name != null) {
                 return DriveNote.stopped(rule.name(), i, "${" + unresolved.name + "} has no value");
             }
-            Reply reply = client.call(step.op(), (ObjectNode) args, timeout);
+            Reply reply = tracing.call(client, step.op(), (ObjectNode) args, timeout,
+                    e -> e.status() != null && step.allows(e.status()));
             if (!reply.ok()) {
                 Reply.Error e = reply.error();
                 if (e.status() != null && step.allows(e.status())) {
@@ -125,6 +131,12 @@ final class DriveRunner {
             }
         }
         return DriveNote.completed(rule.name());
+    }
+
+    private void startTask(RuleDefinition rule) throws IOException, InterruptedException {
+        try (DriveTracing.Traced task = tracing.part("start the task")) {
+            session.startTask(rule.name());
+        }
     }
 
     private static List<String> strings(JsonNode node, List<String> out) {

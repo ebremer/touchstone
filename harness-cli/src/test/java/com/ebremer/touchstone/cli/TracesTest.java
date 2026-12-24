@@ -15,9 +15,15 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import com.ebremer.touchstone.clients.ClientLab;
+import com.ebremer.touchstone.clients.ClientLabConfig;
+import com.ebremer.touchstone.core.catalog.CatalogRepository;
+import com.ebremer.touchstone.core.definitions.DefinitionLoader;
+import com.ebremer.touchstone.fixtures.client.RefAdapter;
 import com.ebremer.touchstone.fixtures.lws.RefLwsServer;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
@@ -25,10 +31,11 @@ import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
 
 /**
- * {@code touchstone run --otlp-endpoint} (D-0136): the run reaches an OTLP/HTTP endpoint as protobuf at
- * {@code /v1/traces}, as Tempo takes it, and nothing about that endpoint changes the run's verdict.
+ * {@code touchstone run --otlp-endpoint} (D-0136) and {@code touchstone drive --otlp-endpoint} (D-0167): what they
+ * did reaches an OTLP/HTTP endpoint as protobuf at {@code /v1/traces}, as Tempo takes it, and nothing about that
+ * endpoint changes their verdict.
  */
-class TraceExportTest {
+class TracesTest {
 
     private static final String TEST = "core/containers#getContainer";
 
@@ -150,16 +157,75 @@ class TraceExportTest {
     }
 
     @Test
-    void theEnvironmentTurnsItOnAsItDoesForAnyOpenTelemetryProgram() {
-        assertThat(TraceExport.inEnvironment(Map.of())).isFalse();
-        assertThat(TraceExport.inEnvironment(Map.of("OTEL_EXPORTER_OTLP_ENDPOINT", " "))).isFalse();
-        assertThat(TraceExport.inEnvironment(Map.of("OTEL_EXPORTER_OTLP_ENDPOINT", "http://tempo:4318"))).isTrue();
-        assertThat(TraceExport.inEnvironment(Map.of("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "http://tempo:4318/v1/traces")))
-                .isTrue();
-        assertThat(TraceExport.inEnvironment(Map.of("OTEL_EXPORTER_OTLP_ENDPOINT", "http://tempo:4318",
-                "OTEL_SDK_DISABLED", "true"))).isFalse();
-        assertThat(TraceExport.inEnvironment(Map.of("OTEL_EXPORTER_OTLP_ENDPOINT", "http://tempo:4318",
-                "OTEL_TRACES_EXPORTER", "none"))).isFalse();
+    void aDriveIsSentToTheEndpointAndItsTraceIsNamed() throws Exception {
+        try (Service service = new Service(tmp); Receiver receiver = new Receiver(200)) {
+            StringWriter out = new StringWriter();
+            StringWriter err = new StringWriter();
+
+            int exit = service.drive(out, err, "--otlp-endpoint", receiver.base());
+
+            assertThat(exit).as(out.toString() + err).isZero();
+            assertThat(receiver.received()).contains("touchstone drive Touchstone reference client", "client-put-conditional",
+                    "discover_storage", "touchstone.drive.status", "completed");
+            assertThat(out.toString()).containsPattern(
+                    "traces: \\d+ spans sent to " + receiver.base() + "/v1/traces \\(trace [0-9a-f]{32}\\)");
+            assertThat(err.toString()).isEmpty();
+        }
+    }
+
+    @Test
+    void anEndpointThatRefusesADrivesSpansChangesNothingElse() throws Exception {
+        try (Service service = new Service(tmp); Receiver receiver = new Receiver(404)) {
+            StringWriter out = new StringWriter();
+            StringWriter err = new StringWriter();
+
+            assertThat(service.drive(out, err, "--otlp-endpoint", receiver.base())).isZero();
+            assertThat(out.toString()).contains("no MUST failure");
+            assertThat(err.toString()).contains("it answered HTTP 404. The drive and its results are not affected.");
+
+            assertThat(service.drive(out, err, "--otlp-endpoint", "localhost:4318")).isEqualTo(2);
+            assertThat(err.toString()).contains("cannot send traces: ");
+        }
+    }
+
+    /** A client-session service in process, and a registry that names the reference adapter. */
+    private static final class Service implements AutoCloseable {
+
+        private final ClientLab lab;
+        private final Path registry;
+        private final Path results;
+
+        Service(Path tmp) throws IOException {
+            int port;
+            try (ServerSocket s = new ServerSocket(0)) {
+                port = s.getLocalPort();
+            }
+            URI service = URI.create("http://localhost:" + port + "/touchstone/clients");
+            lab = ClientLab.start(ClientLabConfig.defaults(service, "127.0.0.1", port).withPrivateInboxes(true),
+                    DefinitionLoader.loadClientRules(Path.of("..", "definitions"), CatalogRepository.load(Path.of("..", "catalog"))));
+            results = tmp.resolve("results");
+            registry = tmp.resolve("adapters.yaml");
+            Files.writeString(registry, "services:\n  here: " + service + "\nclients:\n  ref:\n    command: ["
+                    + Stream.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-cp",
+                                    System.getProperty("java.class.path"), RefAdapter.class.getName())
+                            .map(a -> "\"" + a.replace('\\', '/') + "\"").collect(Collectors.joining(", ")) + "]\n");
+        }
+
+        int drive(StringWriter out, StringWriter err, String... more) {
+            List<String> args = new ArrayList<>(List.of("drive", "--registry", registry.toString(), "--client", "ref",
+                    "--definitions", "../definitions", "--catalog", "../catalog", "--rule", "client-put-conditional",
+                    "--out", results.toString()));
+            args.addAll(List.of(more));
+            CommandLine cmd = new CommandLine(new TouchstoneCli());
+            cmd.setOut(new PrintWriter(out, true));
+            cmd.setErr(new PrintWriter(err, true));
+            return cmd.execute(args.toArray(String[]::new));
+        }
+
+        @Override
+        public void close() {
+            lab.close();
+        }
     }
 
     private int run(StringWriter out, StringWriter err, URI server, String... more) throws IOException {

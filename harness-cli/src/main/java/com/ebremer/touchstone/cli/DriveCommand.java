@@ -19,7 +19,9 @@ import com.ebremer.touchstone.core.definitions.ClientRules;
 import com.ebremer.touchstone.core.definitions.DefinitionLoader;
 import com.ebremer.touchstone.driver.AdapterRegistry;
 import com.ebremer.touchstone.driver.DriveNote;
+import com.ebremer.touchstone.driver.DriveTracing;
 import com.ebremer.touchstone.driver.Driver;
+import com.ebremer.touchstone.traces.TraceExport;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import picocli.CommandLine.Command;
@@ -77,6 +79,10 @@ final class DriveCommand implements Callable<Integer> {
     @Option(names = "--inbox-public-base", description = "The inbox as the session reaches it, ending in /inbox/; needed for a public service.")
     private URI inboxPublicBase;
 
+    @Option(names = "--otlp-endpoint", description = "Send the drive as an OpenTelemetry trace to this OTLP/HTTP endpoint,"
+            + " such as Grafana Tempo's http://localhost:4318 (default: OTEL_EXPORTER_OTLP_ENDPOINT; without either, nothing is sent).")
+    private String otlpEndpoint;
+
     @Option(names = "--show-page", description = "Print the session page with its key, which opens it.")
     private boolean showPage;
 
@@ -107,9 +113,32 @@ final class DriveCommand implements Callable<Integer> {
                 DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(Instant.now()) + "-" + client);
         Driver.Options options = new Driver.Options(areas == null ? Driver.AREAS : areas, rules,
                 Duration.ofSeconds(operationTimeout), inboxHost, inboxPort, inboxPublicBase, true);
+        TraceExport traces = null;
+        if (otlpEndpoint != null || TraceExport.inEnvironment(System.getenv())) {
+            try {
+                traces = TraceExport.to(otlpEndpoint);
+            } catch (RuntimeException e) {
+                err.println("cannot send traces: " + TouchstoneCli.describe(e));
+                return TouchstoneCli.HARNESS_ERROR;
+            }
+        }
+        try (TraceExport export = traces) {
+            DriveTracing tracing = export == null ? DriveTracing.NONE : DriveTracing.of(export.tracer());
+            int exit = drive(adapters, base, clientRules, options, dir, tracing);
+            if (export != null) {
+                TraceExport.Summary sent = export.finish(tracing.traceId(), "The drive and its results");
+                (sent.complete() ? spec.commandLine().getOut() : err).println(sent.text());
+            }
+            return exit;
+        }
+    }
+
+    private int drive(AdapterRegistry adapters, URI base, ClientRules clientRules, Driver.Options options, Path dir,
+            DriveTracing tracing) throws IOException, InterruptedException {
+        PrintWriter err = spec.commandLine().getErr();
         Driver.Report report;
         try {
-            report = Driver.drive(adapters.launcher(client, dir.resolve("adapter-logs")), base, clientRules, options);
+            report = Driver.drive(adapters.launcher(client, dir.resolve("adapter-logs")), base, clientRules, options, tracing);
         } catch (IOException | RuntimeException e) {
             err.println(TouchstoneCli.describe(e));
             return TouchstoneCli.HARNESS_ERROR;

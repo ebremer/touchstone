@@ -64,9 +64,15 @@ public final class SessionClient {
      * @param settings the session's settings: the client under test, the areas, and that it is driven
      */
     public static SessionClient start(URI service, ObjectNode settings) throws IOException, InterruptedException {
+        return start(service, settings, Map.of());
+    }
+
+    /** The same, with headers that name the trace the session is to be part of (D-0167). */
+    static SessionClient start(URI service, ObjectNode settings, Map<String, String> trace)
+            throws IOException, InterruptedException {
         SessionClient bootstrap = new SessionClient(null, null, null, null, null, null);
         HttpResponse<String> r = bootstrap.send("POST", URI.create(service + "/sessions"), null, settings.toString(),
-                "application/json");
+                "application/json", trace);
         if (r.statusCode() != 201) {
             throw new IOException("the client-session service refused the session: " + r.statusCode() + " " + r.body());
         }
@@ -255,6 +261,11 @@ public final class SessionClient {
 
     private HttpResponse<String> send(String method, URI url, String bearer, String body, String contentType)
             throws IOException, InterruptedException {
+        return send(method, url, bearer, body, contentType, Map.of());
+    }
+
+    private HttpResponse<String> send(String method, URI url, String bearer, String body, String contentType,
+            Map<String, String> more) throws IOException, InterruptedException {
         HttpRequest.Builder b = HttpRequest.newBuilder(url).timeout(Duration.ofSeconds(30))
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
                         : HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
@@ -264,6 +275,7 @@ public final class SessionClient {
         if (contentType != null) {
             b.header("Content-Type", contentType);
         }
+        more.forEach(b::header);
         HttpRequest request = b.build();
         HttpResponse<String> r = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         // The session API takes so many requests a second: a 429 was not acted on, so it is sent again.

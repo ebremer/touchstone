@@ -423,7 +423,8 @@ to §7:
      - session creation is rate-limited per address.
 
    Everything is in memory. Nothing outlives a session except an export the developer
-   downloads.
+   downloads, and a trace without headers or bodies when the operator has sessions traced, which
+   takes an option of its own and which the pages tell the developer (D-0167).
 3. **Outbound requests only to the public internet:**
    - The session's authorization server dereferences nothing: it validates credentials with
      the session's own identity documents, OpenID Provider and SAML identity provider's key, in

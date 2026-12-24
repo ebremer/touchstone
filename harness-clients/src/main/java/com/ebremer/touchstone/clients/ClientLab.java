@@ -85,8 +85,15 @@ public final class ClientLab implements AutoCloseable {
             + " Content-Location, Content-Range, Last-Modified, WWW-Authenticate, Vary, Retry-After";
 
     private final ClientLabConfig config;
+    /** Where the pages say what is kept, and what they say there when the operator has sessions traced (D-0167). */
+    private static final String TRACED_MARK = "<!-- traced -->";
+    private static final String TRACED = " There is one exception: the operator of this service has a trace of each"
+            + " session sent to a system of their own, which may keep it. It says of each request its method, URL, time and"
+            + " status, who sent it, and which rules it passed or failed. It holds no headers, no bodies and no"
+            + " credentials.";
     private final ClientRules rules;
     private final SessionManager sessions;
+    private final SessionTracing tracing;
     private final Server server;
     private final ServerConnector connector;
     /** The connector for the second origin (D-0126), when the service listens for it on a port of its own. */
@@ -97,7 +104,8 @@ public final class ClientLab implements AutoCloseable {
     private final ProxyTargets proxyTargets;
     private final org.eclipse.jetty.client.HttpClient proxyHttp;
 
-    private ClientLab(ClientLabConfig config, ClientRules rules, Clock clock, ProxyTargets proxyTargets) {
+    private ClientLab(ClientLabConfig config, ClientRules rules, Clock clock, ProxyTargets proxyTargets, SessionTracing tracing) {
+        this.tracing = tracing;
         this.config = config;
         this.rules = rules;
         this.proxyTargets = proxyTargets;
@@ -131,13 +139,23 @@ public final class ClientLab implements AutoCloseable {
         return start(config, rules, Clock.systemUTC());
     }
 
+    /** The same, its sessions described to {@code tracing} (D-0167). */
+    public static ClientLab start(ClientLabConfig config, ClientRules rules, SessionTracing tracing) {
+        return start(config, rules, Clock.systemUTC(), ProxyTargets.NONE, tracing);
+    }
+
     static ClientLab start(ClientLabConfig config, ClientRules rules, Clock clock) {
         return start(config, rules, clock, ProxyTargets.NONE);
     }
 
     /** A service whose sessions may also front the real servers {@code proxyTargets} registers. */
     static ClientLab start(ClientLabConfig config, ClientRules rules, Clock clock, ProxyTargets proxyTargets) {
-        ClientLab lab = new ClientLab(config, rules, clock, proxyTargets);
+        return start(config, rules, clock, proxyTargets, SessionTracing.NONE);
+    }
+
+    static ClientLab start(ClientLabConfig config, ClientRules rules, Clock clock, ProxyTargets proxyTargets,
+                           SessionTracing tracing) {
+        ClientLab lab = new ClientLab(config, rules, clock, proxyTargets, tracing);
         try {
             lab.server.start();
         } catch (Exception e) {
@@ -181,6 +199,7 @@ public final class ClientLab implements AutoCloseable {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         } finally {
+            sessions.endTraces();
             outbound.close();
             if (proxyHttp != null) {
                 try {
@@ -277,11 +296,11 @@ public final class ClientLab implements AutoCloseable {
         long millis = (System.nanoTime() - started) / 1_000_000;
         String url = s.secrets.url(d.inbox().toString());
         byte[] body = d.body();
-        s.recorder.append(seq -> {
+        s.trace.exchange(s.recorder.append(seq -> {
             Observed observed = new Observed(seq, "POST", url, requestHeaders, body, answer.status(), annotations);
             return new Exchange(seq, at.toString(), millis, "POST", url, requestHeaders, req, answer.status(),
                     responseHeaders, res, annotations, s.judge.judge(observed));
-        });
+        }));
     }
 
     /**
@@ -673,6 +692,7 @@ public final class ClientLab implements AutoCloseable {
             }
             Session s = created.session();
             settings.applyTo(s);
+            s.trace = tracing.start(s, request.getHeaders().get("traceparent"));
             s.deliverWith(d -> deliver(s, d));
             LOG.info("session {} started; {} live", s.id, sessions.size());
             ObjectNode body = describe(s);
@@ -1042,6 +1062,7 @@ public final class ClientLab implements AutoCloseable {
             body.put("client", s.clientId);
             body.set("clientUnderTest", SessionReports.clientUnderTest(s.clientUnderTest));
             body.put("driven", s.driven);
+            body.put("traced", tracing.on());
             ArrayNode areas = body.putArray("areas");
             s.areas().forEach(areas::add);
             ObjectNode exports = body.putObject("exports");
@@ -1127,6 +1148,9 @@ public final class ClientLab implements AutoCloseable {
                     return;
                 }
                 bytes = in.readAllBytes();
+            }
+            if (tracing.on() && name.endsWith(".html")) {
+                bytes = new String(bytes, StandardCharsets.UTF_8).replace(TRACED_MARK, TRACED).getBytes(StandardCharsets.UTF_8);
             }
             response.setStatus(200);
             response.getHeaders().put(HttpHeader.CONTENT_TYPE, type);
@@ -1248,12 +1272,12 @@ public final class ClientLab implements AutoCloseable {
             long millis = (System.nanoTime() - started) / 1_000_000;
             String shown = session.secrets.url(url);
             byte[] body = session.secrets.body(judgedBody);
-            session.recorder.append(seq -> {
+            session.trace.exchange(session.recorder.append(seq -> {
                 // Judged under the log's lock, in the order of the log (OBSERVATION.md section 6).
                 Observed observed = new Observed(seq, method, shown, shownRequest, body, status, annotations);
                 return new Exchange(seq, at.toString(), millis, method, shown, shownRequest, req, status,
                         shownResponse, res, annotations, session.judge.judge(observed));
-            });
+            }));
         }
 
         /**

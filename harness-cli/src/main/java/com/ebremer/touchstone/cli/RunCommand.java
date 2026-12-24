@@ -28,6 +28,7 @@ import com.ebremer.touchstone.core.results.Outcome;
 import com.ebremer.touchstone.core.results.Results;
 import com.ebremer.touchstone.core.results.RunResult;
 import com.ebremer.touchstone.core.results.TestResult;
+import com.ebremer.touchstone.traces.TraceExport;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
@@ -156,7 +157,7 @@ final class RunCommand implements Callable<Integer> {
         TraceExport traces = null;
         if (otlpEndpoint != null || TraceExport.inEnvironment(System.getenv())) {
             try {
-                traces = TraceExport.to(otlpEndpoint, propagateTrace);
+                traces = TraceExport.to(otlpEndpoint);
             } catch (RuntimeException e) {
                 // Asked for and impossible: better said now than after a run nobody can look up.
                 err.println("cannot send traces: " + TouchstoneCli.describe(e));
@@ -170,10 +171,10 @@ final class RunCommand implements Callable<Integer> {
         String runId = UUID.randomUUID().toString().substring(0, 8);
         // The guard is closed last, so an exit waits for the reports and for the traces.
         try (ExitGuard guard = new ExitGuard(runId, targetId, err); TraceExport export = traces) {
-            int exit = run(target, catalog, definitions, selected, runId,
-                    export == null ? RunTracing.NONE : export.tracing(), guard.stop());
+            RunTracing tracing = export == null ? RunTracing.NONE : RunTracing.of(export.tracer(), propagateTrace);
+            int exit = run(target, catalog, definitions, selected, runId, tracing, guard.stop());
             if (export != null) {
-                TraceExport.Summary sent = export.finish();
+                TraceExport.Summary sent = export.finish(tracing.traceId(), "The run and its reports");
                 (sent.complete() ? out : err).println(sent.text());
             }
             return exit;

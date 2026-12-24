@@ -393,7 +393,8 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   ([docs/traces.md](docs/traces.md)). → **Done (D-0136)**.
 - [ ] **Try it against a Tempo.** It has been tested against an OTLP receiver of the tests' own, not a Tempo.
 - [ ] **Erich: review** D-0136's two points.
-- [ ] **Traces of client sessions,** `touchstone drive` and the MCP server's runs.
+- [x] **Traces of client sessions,** `touchstone drive` and the MCP server's runs. → **Done (D-0167)**.
+- [ ] **Erich: review** D-0167's four points.
 - [x] **The GitHub Action** did not pass `OTEL_*` to the harness, and **`OTEL_EXPORTER_OTLP_PROTOCOL=grpc`** in the
   environment stopped a traced run with a message that did not say why. → **Done (D-0138)**.
 

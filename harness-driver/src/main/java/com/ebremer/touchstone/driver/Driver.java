@@ -134,8 +134,28 @@ public final class Driver {
      */
     public static Report drive(AdapterLauncher launcher, URI service, ClientRules rules, Options options)
             throws IOException, InterruptedException {
+        return drive(launcher, service, rules, options, DriveTracing.NONE);
+    }
+
+    /** The same, described to {@code tracing}, and that closed (D-0167). */
+    public static Report drive(AdapterLauncher launcher, URI service, ClientRules rules, Options options, DriveTracing tracing)
+            throws IOException, InterruptedException {
+        try {
+            Report report = driven(launcher, service, rules, options, tracing);
+            tracing.result(report);
+            return report;
+        } catch (IOException | InterruptedException | RuntimeException e) {
+            tracing.failed(e);
+            throw e;
+        } finally {
+            tracing.close();
+        }
+    }
+
+    private static Report driven(AdapterLauncher launcher, URI service, ClientRules rules, Options options, DriveTracing tracing)
+            throws IOException, InterruptedException {
         List<DriveNote> notes = new ArrayList<>();
-        DriveSession driven = DriveSession.open(launcher, service, options);
+        DriveSession driven = DriveSession.open(launcher, service, options, tracing);
         try {
             LOG.info("driving {} through session {}", driven.hello().client().name(), driven.session().id());
             for (RuleDefinition rule : inScope(rules, options)) {

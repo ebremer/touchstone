@@ -41,8 +41,12 @@ response can leak one.
 - Bodies are truncated after 2,048 characters.
 
 - [Traces](traces.md) sent over OTLP hold no headers and no bodies; their URLs and texts are redacted
-  and truncated in the same way. They go only where the person starting the run says, never where a
-  target or an MCP tool does.
+  and truncated in the same way. They go only where the person starting the run or the server says, never
+  where a target, a client or an MCP tool does.
+- A client session leaves nothing behind when it ends, unless the operator of the service has sessions
+  [traced](traces.md#client-sessions). That takes an option of its own, and the service's pages say so.
+- An adapter does not inherit the driver's `OTEL_*` variables, which may hold the credential of the place
+  traces go to.
 
 Name-based redaction cannot catch a secret under a non-standard name, which is one more
 reason bodies are truncated. [Reports and verdicts](reports.md#redaction) has the full

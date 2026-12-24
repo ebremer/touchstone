@@ -33,6 +33,7 @@ java -jar harness-clients/target/touchstone-clients.jar \
 | `--proxy-targets` | none | A target registry of real servers deployed behind the service, which proxy sessions front ([Proxy mode](#proxy-mode)). |
 | `--second-origin` | none | Another origin that reaches the service, a scheme and an authority such as `http://127.0.0.1:18091`, for the third decoy ([A second origin](#a-second-origin)). |
 | `--second-port` | none | A port to listen on for the second origin, on `--bind`. Without it, requests for the second origin must reach `--port`, with its host in their `Host` header. |
+| `--otlp-endpoint` | none | Send each session as an OpenTelemetry trace to this OTLP/HTTP endpoint ([docs/traces.md](../docs/traces.md#client-sessions)). It may keep what a session otherwise takes with it, so the pages say when it is on, and `OTEL_EXPORTER_OTLP_ENDPOINT` alone does not turn it on. The other `OTEL_*` variables count. |
 
 The rules are loaded and checked at start: YAML, schema, JSON-LD and the lint of
 `OBSERVATION.md` section 2. A rule that fails stops the service with exit code 2.
@@ -96,7 +97,7 @@ The session API takes the key as a Bearer token:
 
 | Request | Answer |
 |---|---|
-| `GET <base>/sessions/{id}` | the session: URLs, identities, the client under test, the areas in scope, the export URLs, traps, limits, expiry |
+| `GET <base>/sessions/{id}` | the session: URLs, identities, the client under test, the areas in scope, whether it is `traced`, the export URLs, traps, limits, expiry |
 | `PATCH <base>/sessions/{id}` | changes the settings, with a body like the one that starts a session; `clientUnderTest: null` forgets the name. Returns the session |
 | `GET <base>/sessions/{id}/exchanges?after=N&limit=M` | the traffic log after exchange `N`, at most `M` (≤ 500) |
 | `GET <base>/sessions/{id}/results` | each rule's outcome, trials, specification links and first failure with how to fix it, and the verdict |
@@ -287,6 +288,7 @@ the self-test leaves it off, because one server test needs a linkset that refuse
 | URLs the ledger remembers | 10,000 in each of its maps; a URL first seen beyond that is not remembered |
 | access token lifetime | 1 hour |
 
-Everything is in memory; an ended session leaves nothing. The OpenID Provider holds at most 10
+Everything is in memory; an ended session leaves nothing, except its trace when the operator has them sent
+(`--otlp-endpoint`). The OpenID Provider holds at most 10
 clients, with 5 redirect URIs each, and 100 sign-ins in progress; a sign-in lasts 10 minutes and
 an authorization code one minute. A session sends at most 500 notifications.

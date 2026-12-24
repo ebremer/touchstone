@@ -38,7 +38,7 @@ tests drive the client, or `touchstone drive` does, through an adapter that spea
 Three consumers, CLI, CI and MCP, over one engine: templates and derived variables,
 prerequisites and access grants, RFC 8288 links and RFC 9110 challenges, JSON pointer,
 JWT and content-negotiation expectations, per-test isolation, EARL + HTML + Markdown + PDF
-+ JSON + JUnit reports with run diff, OpenTelemetry traces of a run over OTLP
++ JSON + JUnit reports with run diff, OpenTelemetry traces over OTLP
 ([docs/traces.md](docs/traces.md)), and a Spring AI **MCP server** (streamable HTTP +
 stdio) exposing the harness as tools. On stdio it also drives a client, for a client developer
 working with an AI agent ([docs/mcp-client-development.md](docs/mcp-client-development.md)).
@@ -54,7 +54,8 @@ and `CLAUDE.md` (session ground rules) before working on this repo.
 | `harness-fixtures` | reference LWS server (open/secured/broken), reference authorization server (and its broken twin), the reference deployment the self-test loop runs against |
 | `harness-clients` | client-session service for testing LWS clients ([CLIENT-TESTING.md](CLIENT-TESTING.md)): a reference storage and authorization server per session, every request recorded; `java -jar harness-clients/target/touchstone-clients.jar` |
 | `harness-driver` | the client driver ([harness-driver/README.md](harness-driver/README.md)): drives an LWS client through a client session, through an adapter that speaks `touchstone-driver/1` ([driver/PROTOCOL.md](driver/PROTOCOL.md)) — no Spring |
-| `harness-cli` | picocli front end (`run`, `coverage`, `diff`, `drive`, `driver check`); `run --otlp-endpoint` sends a run as an OpenTelemetry trace ([docs/traces.md](docs/traces.md)) |
+| `harness-traces` | sends runs, drives and client sessions as OpenTelemetry traces over OTLP ([docs/traces.md](docs/traces.md)); the other modules only describe them, through `opentelemetry-api` |
+| `harness-cli` | picocli front end (`run`, `coverage`, `diff`, `drive`, `driver check`) |
 | `harness-mcp` | Spring AI MCP server over the core engine, with read-only tools over a client session; on stdio, also the tools that drive a client |
 | `catalog/` | requirements catalog (Turtle), 9 spec modules, versioned per spec draft |
 | `driver/` | the driver protocol `touchstone-driver/1` and its schema, starter kits for adapters in ten languages (`kits/`) and the failing clients that test them (`kit-tests/`), and the adapters Touchstone keeps for clients (`adapters/`: Factoidal's and SAI-JS's) |

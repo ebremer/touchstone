@@ -14,6 +14,7 @@ on:
       - 'tools/driver/**'
       - 'harness-driver/**'
       - 'harness-cli/**'
+      - 'harness-traces/**'
       - 'harness-core/**'
       - '.github/workflows/driver-kits.yml'
   pull_request:
@@ -23,6 +24,7 @@ on:
       - 'tools/driver/**'
       - 'harness-driver/**'
       - 'harness-cli/**'
+      - 'harness-traces/**'
       - 'harness-core/**'
       - '.github/workflows/driver-kits.yml'
 

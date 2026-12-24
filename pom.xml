@@ -14,6 +14,7 @@
 
   <modules>
     <module>harness-core</module>
+    <module>harness-traces</module>
     <module>harness-fixtures</module>
     <module>harness-clients</module>
     <module>harness-driver</module>

@@ -18,12 +18,17 @@ import com.ebremer.touchstone.core.definitions.RuleDefinition;
 import com.ebremer.touchstone.driver.AdapterRegistry;
 import com.ebremer.touchstone.driver.DriveNote;
 import com.ebremer.touchstone.driver.DriveSession;
+import com.ebremer.touchstone.driver.DriveTracing;
 import com.ebremer.touchstone.driver.Driver;
 import com.ebremer.touchstone.driver.SessionClient;
 import com.ebremer.touchstone.mcp.config.Catalog;
 import com.ebremer.touchstone.mcp.config.DriverProperties;
 import com.ebremer.touchstone.mcp.config.TouchstoneProperties;
+import com.ebremer.touchstone.mcp.config.Traces;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -117,15 +122,25 @@ public class DrivenSessions implements DisposableBean {
         }
     }
 
+    private static final Logger log = LoggerFactory.getLogger(DrivenSessions.class);
+
     private final DriverProperties props;
     private final TouchstoneProperties touchstone;
     private final Catalog catalog;
+    private final Traces traces;
     private final Map<String, Driven> sessions = new ConcurrentHashMap<>();
     private final Map<String, DriveJob> jobs = new ConcurrentHashMap<>();
     private final AtomicInteger jobIds = new AtomicInteger();
     private volatile ClientRules rules;
 
     public DrivenSessions(DriverProperties props, TouchstoneProperties touchstone, Catalog catalog) {
+        this(props, touchstone, catalog, Traces.NONE);
+    }
+
+    /** Each driven client described as a trace to {@code traces}, from when it starts until it is stopped (D-0167). */
+    @Autowired
+    public DrivenSessions(DriverProperties props, TouchstoneProperties touchstone, Catalog catalog, Traces traces) {
+        this.traces = traces;
         this.props = props;
         this.touchstone = touchstone;
         this.catalog = catalog;
@@ -179,8 +194,8 @@ public class DrivenSessions implements DisposableBean {
                     return d;
                 }
             }
-            DriveSession driving = DriveSession.open(registry.launcher(clientId, props.logs()), registry.service(null),
-                    options(areas));
+            DriveSession driving = traced(tracing -> DriveSession.open(registry.launcher(clientId, props.logs()),
+                    registry.service(null), options(areas), tracing));
             return remember(new Driven(clientId, driving.session(), driving));
         }
         Driven known = sessions.get(session.trim());
@@ -189,13 +204,45 @@ public class DrivenSessions implements DisposableBean {
                 throw new IllegalArgumentException("session " + known.session.id() + " drives " + known.clientId + ", not " + clientId);
             }
             if (known.driving == null) {
-                known.driving = DriveSession.attach(registry.launcher(clientId, props.logs()), known.session, options(areas));
+                known.driving = traced(tracing -> DriveSession.attach(registry.launcher(clientId, props.logs()),
+                        known.session, options(areas), tracing));
             }
             return known;
         }
         SessionClient attached = attach(registry, session);
-        DriveSession driving = DriveSession.attach(registry.launcher(clientId, props.logs()), attached, options(areas));
+        DriveSession driving = traced(tracing -> DriveSession.attach(registry.launcher(clientId, props.logs()),
+                attached, options(areas), tracing));
         return remember(new Driven(clientId, attached, driving));
+    }
+
+    /** How a client is started and its session set up. */
+    private interface Start {
+        DriveSession with(DriveTracing tracing) throws IOException, InterruptedException;
+    }
+
+    /** Starts a client; the trace of one that does not start ends there, and any other with {@link #close}. */
+    private DriveSession traced(Start start) throws IOException, InterruptedException {
+        DriveTracing tracing = traces.drive();
+        DriveSession driving = null;
+        try {
+            driving = start.with(tracing);
+            if (tracing.traceId() != null) {
+                log.info("the drive in session {} is trace {}", driving.session().id(), tracing.traceId());
+            }
+            return driving;
+        } finally {
+            if (driving == null) {
+                tracing.close();
+            }
+        }
+    }
+
+    private static void close(DriveSession driving) {
+        try {
+            driving.close();
+        } finally {
+            driving.tracing().close();
+        }
     }
 
     /** A session to start a task in or arm a fault in: one this server drives, by id, or one of a registered service. */
@@ -261,7 +308,7 @@ public class DrivenSessions implements DisposableBean {
         DriveSession driving = d.driving;
         d.driving = null;
         if (driving != null) {
-            driving.close();
+            close(driving);
         }
         return d;
     }
@@ -277,7 +324,7 @@ public class DrivenSessions implements DisposableBean {
             DriveSession driving = d.driving;
             d.driving = null;
             if (driving != null) {
-                driving.close();
+                close(driving);
             }
         }
     }

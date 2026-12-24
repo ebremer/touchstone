@@ -122,8 +122,8 @@ Delete the container by hand, or ignore it.
 
 ## The traces do not arrive
 
-A run given an OTLP endpoint ([Traces](traces.md)) ends with one line that begins `traces:`. Nothing in it
-bears on the verdict.
+A run or a drive given an OTLP endpoint ([Traces](traces.md)) ends with one line that begins `traces:`. Nothing in it
+bears on the verdict. The MCP server and the client-session service say the same things in their logs.
 
 | What you see | Cause and fix |
 |---|---|
@@ -135,9 +135,13 @@ bears on the verdict.
 | `cannot send traces: the OTLP endpoint must be an http or https URL, not localhost:4318` | Write the scheme: `http://localhost:4318`. |
 | `... The environment asks for OTLP as grpc, and Touchstone sends it as http/protobuf, by convention to port 4318` | The endpoint in the environment is probably one for gRPC, port 4317, set for other programs. Give the run the HTTP one, with `--otlp-endpoint`. |
 | `--propagate-trace needs an OTLP endpoint ...` | The option adds to a trace that is sent. Give it an endpoint, or leave it out. |
+| in a server's log: `traces are not being sent to ...` | As above, by the reason it gives. The endpoint is tried again every minute, and `traces are sent to ... again` says when it answers. |
+| in a server's log: `no traces are sent: ...` | The settings cannot work, and the reason says why. The MCP server runs without traces; the client-session service does not start. |
+| the client-session service sends nothing, and `OTEL_EXPORTER_OTLP_ENDPOINT` is set | On purpose: it takes `--otlp-endpoint` ([Client sessions](traces.md#client-sessions)). |
+| the drive's trace has no requests of the client in it | The client-session service sends them, to the endpoint it was started with, and the last when the session ends. The public one sends none. |
 | the spans were sent, and Grafana finds no such trace | Look again after a few seconds, with a time range that covers the run, and in the tenant the run wrote to. |
 
-The messages that begin `cannot send traces`, and the one about `--propagate-trace`, stop the run before it
+The messages that begin `cannot send traces`, and the one about `--propagate-trace`, stop the command before it
 starts (exit code 2); with the others it has run as usual.
 
 ## A conneg test reports different RDF
