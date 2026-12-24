@@ -105,7 +105,9 @@ entries:
       The negative half of conditional GET. A server may decline to support conditional
       requests and always answer 200, which passes; what it may not do is answer 304 to
       a validator that does not match, which would starve clients of every update. RFC
-      9110 makes the evaluation a MUST for any server that performs it.
+      9110 makes the evaluation a MUST for any server that performs it. Whether a tag goes stale
+      with the content is asked of strong tags only: a weak one may stay as it is through a
+      change the server considers insignificant (RFC 9110 section 8.8.1).
     status: Proposed
     level: MUST
     source:
@@ -140,6 +142,16 @@ entries:
         response:
           statusCode: 200
           bodyMatches: first revision
+      - label: its entity tag is strong (otherwise the rest of this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          otherHeaders:
+            - headerName: ETag
+              matches: '^"'
       - label: change the resource, so the held validator goes stale
         request:
           method: PUT
@@ -168,7 +180,9 @@ entries:
       Optimistic concurrency. The update operation "is rejected if the resource has been
       modified since it was last read", the HTTP binding answers 412, and RFC 9110 forbids
       performing the method when If-Match fails. The final read is the real assertion: a
-      412 that wrote anyway is worse than no check at all.
+      412 that wrote anyway is worse than no check at all. It is asked of a server whose tags
+      are weak too, since no weak tag matches in If-Match, stale or not (RFC 9110 section
+      13.1.1); that is why the first write carries the current tag only where it is strong.
     status: Proposed
     level: MUST
     source:
@@ -196,13 +210,13 @@ entries:
             - headerName: ETag
               present: true
               capture: stale
-      - label: a first conditional write succeeds
+      - label: a first write, conditional where the tag is strong, succeeds
         request:
           method: PUT
           url: "${created}"
           contentType: text/plain
           body: second content
-          ifMatch: "${stale}"
+          ifMatch: current
         response:
           statusCode: [200, 204]
       - label: the same validator, now stale, is refused
@@ -264,7 +278,7 @@ entries:
           url: "${created}"
           contentType: text/plain
           body: changed content
-          ifMatch: "${stale}"
+          ifMatch: current
         response:
           statusCode: [200, 204]
       - label: a DELETE with the stale validator is refused
@@ -324,7 +338,7 @@ entries:
           contentType: application/json
           bodyJSON:
             title: changed
-          ifMatch: "${stale}"
+          ifMatch: current
         response:
           statusCode: [200, 204]
       - label: a PATCH with the stale validator is refused

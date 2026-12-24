@@ -95,7 +95,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
             - pointer: /type
               equals: WebhookSubscription
       - label: cancel the subscription (tidying up, not judged)
@@ -143,7 +143,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
             - pointer: /expires
               optional: true
               jsonType: string
@@ -200,7 +200,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: bob's listing fits on one page (otherwise this test does not apply)
         precondition: true
         as: bob
@@ -272,7 +272,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: GET returns the subscription
         request:
           method: GET
@@ -346,7 +346,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: create a data resource in it
         request:
           method: POST
@@ -435,7 +435,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: create a data resource in it
         request:
           method: POST
@@ -518,7 +518,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: create a data resource in it
         request:
           method: POST
@@ -634,7 +634,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: create a data resource in it
         request:
           method: POST
@@ -743,7 +743,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: create a data resource in it
         request:
           method: POST
@@ -856,7 +856,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: update the resource (1)
         request:
           method: PUT
@@ -955,7 +955,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: update the resource (1)
         request:
           method: PUT

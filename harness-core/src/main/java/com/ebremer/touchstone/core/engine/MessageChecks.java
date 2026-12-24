@@ -43,10 +43,16 @@ final class MessageChecks {
         return String.join(" or ", expected);
     }
 
-    /** EXECUTION.md section 7.4, on the {@code Link} field lines of a message whose URL is {@code base}. */
+    /** EXECUTION.md section 7.4, on the {@code Link} field lines of a message whose URL is {@code base}, and which is about it. */
     static boolean links(JsonNode expectations, List<String> fieldLines, URI base, Templates.Resolver resolver,
                          BiConsumer<String, String> bind, List<AssertionResult> results) {
-        List<LinkValues.Link> links = LinkValues.parse(fieldLines, base);
+        return links(expectations, fieldLines, base, base, resolver, bind, results);
+    }
+
+    /** The same, on a message whose links are of {@code context}: the new resource, on a 201. */
+    static boolean links(JsonNode expectations, List<String> fieldLines, URI base, URI context,
+                         Templates.Resolver resolver, BiConsumer<String, String> bind, List<AssertionResult> results) {
+        List<LinkValues.Link> links = LinkValues.parse(fieldLines, base, context);
         String actual = fieldLines.isEmpty() ? "no Link" : String.join(", ", fieldLines);
         for (JsonNode e : expectations) {
             String rel = e.path("rel").asText();
@@ -78,8 +84,11 @@ final class MessageChecks {
         return true;
     }
 
-    /** EXECUTION.md section 7.5, on header fields that {@code header} returns by name, case-insensitively. */
-    static boolean headers(JsonNode expectations, Function<String, List<String>> header, Templates.Resolver resolver,
+    /**
+     * EXECUTION.md section 7.5, on header fields that {@code header} returns by name, case-insensitively, of a
+     * message whose URL is {@code base}.
+     */
+    static boolean headers(JsonNode expectations, Function<String, List<String>> header, URI base, Templates.Resolver resolver,
                            BiConsumer<String, String> bind, List<AssertionResult> results) {
         for (JsonNode e : expectations) {
             String name = e.path("headerName").asText();
@@ -117,6 +126,14 @@ final class MessageChecks {
                             return false;
                         }
                         bind.accept(op.getValue().asText(), combined);
+                        continue;
+                    }
+                    case "captureIri" -> {
+                        String iri = lines.isEmpty() ? null : LinkValues.iri(base, combined);
+                        if (!check(iri != null, "header " + name + " captured", "a URI reference", actual, results)) {
+                            return false;
+                        }
+                        bind.accept(op.getValue().asText(), iri);
                         continue;
                     }
                     default -> {

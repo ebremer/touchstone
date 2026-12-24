@@ -59,6 +59,8 @@ public final class TokenValidator {
     private final String audience;
     private final Set<Check> unchecked;
     private final MacSecret confusion;
+    /** The clock skew allowed, or null for Nimbus's own, a minute. */
+    private final java.time.Duration skew;
 
     /** @param audience the storage URI, which a valid token's {@code aud} includes */
     public TokenValidator(String issuer, URL jwksUri, String audience) {
@@ -71,16 +73,17 @@ public final class TokenValidator {
 
     /** With the keys from {@code jwks} directly, for an authorization server in the same process. */
     public TokenValidator(String issuer, JWKSource<SecurityContext> jwks, String audience) {
-        this(issuer, jwks, audience, Set.of(), null);
+        this(issuer, jwks, audience, Set.of(), null, null);
     }
 
     private TokenValidator(String issuer, JWKSource<SecurityContext> jwks, String audience, Set<Check> unchecked,
-            MacSecret confusion) {
+            MacSecret confusion, java.time.Duration skew) {
         this.issuer = issuer;
         this.jwks = jwks;
         this.audience = audience;
         this.unchecked = Set.copyOf(unchecked);
         this.confusion = confusion;
+        this.skew = skew;
         this.processor = new DefaultJWTProcessor<>();
         // RFC 9068 section 4: a resource server verifies that typ is one of these two, and rejects a token
         // with any other, so that no other JWT of the issuer, such as an ID Token, passes for an access token.
@@ -95,13 +98,26 @@ public final class TokenValidator {
                 unchecked.contains(Check.ISSUER) ? new JWTClaimsSet.Builder().build()
                         : new JWTClaimsSet.Builder().issuer(issuer).build(),
                 Set.of("sub", "iss", "aud", "exp"));
+        if (skew != null) {
+            claims.setMaxClockSkew((int) skew.toSeconds());
+        }
         processor.setJWTClaimsSetVerifier(!unchecked.contains(Check.NOT_BEFORE) ? claims
                 : (set, context) -> claims.verify(new JWTClaimsSet.Builder(set).notBeforeTime(null).build(), context));
     }
 
     /** This validator with {@code checks} left out: what a broken twin of the reference storage uses. */
     TokenValidator without(Set<Check> checks) {
-        return new TokenValidator(issuer, jwks, audience, checks, confusion);
+        return new TokenValidator(issuer, jwks, audience, checks, confusion, skew);
+    }
+
+    /** This validator for resources whose realm URI is {@code realm}, which a token's {@code aud} must then include. */
+    TokenValidator forAudience(String realm) {
+        return realm.equals(audience) ? this : new TokenValidator(issuer, jwks, realm, unchecked, confusion, skew);
+    }
+
+    /** This validator allowing {@code clockSkew} between the clocks of the storage and the authorization server. */
+    TokenValidator allowing(java.time.Duration clockSkew) {
+        return new TokenValidator(issuer, jwks, audience, unchecked, confusion, clockSkew);
     }
 
     /**
@@ -109,7 +125,7 @@ public final class TokenValidator {
      * secret of a MAC. What a broken twin of the reference storage uses.
      */
     TokenValidator confusedBy(MacSecret form) {
-        return new TokenValidator(issuer, jwks, audience, unchecked, form);
+        return new TokenValidator(issuer, jwks, audience, unchecked, form, skew);
     }
 
     private List<SecretKeySpec> macSecrets(JWSHeader header, SecurityContext context) throws KeySourceException {

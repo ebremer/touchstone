@@ -149,6 +149,7 @@
     "maximum":   {"@id": "lwst:maximum"},
     "minus":     {"@id": "lwst:minus"},
     "capture":   {"@id": "lwst:capture"},
+    "captureIri": {"@id": "lwst:captureIri"},
     "cleanup":   {"@id": "lwst:cleanup", "@type": "xsd:boolean"},
 
     "area":                  {"@id": "lwst:area"},

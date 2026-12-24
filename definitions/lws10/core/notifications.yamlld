@@ -114,7 +114,7 @@ entries:
               equals: WebhookSubscription
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: cancel the subscription (tidying up, not judged)
         request:
           method: DELETE
@@ -265,7 +265,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: allowed
+              captureIri: allowed
       - label: cancel that subscription (tidying up, not judged)
         as: bob
         request:
@@ -369,7 +369,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: granted
+              captureIri: granted
       - label: cancel that subscription (tidying up, not judged)
         as: bob
         request:
@@ -457,7 +457,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: create a data resource in it
         request:
           method: POST
@@ -568,7 +568,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: replace its content
         request:
           method: PUT
@@ -644,7 +644,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: delete the data resource
         request:
           method: DELETE
@@ -734,7 +734,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: alice creates a member bob is not granted
         request:
           method: POST
@@ -872,7 +872,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: alice updates the resource bob may still read
         request:
           method: PUT
@@ -1048,7 +1048,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: alice updates the resource bob may still read
         request:
           method: PUT
@@ -1163,7 +1163,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: create a data resource in it
         request:
           method: POST
@@ -1246,7 +1246,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: create a data resource in the subcontainer
         request:
           method: POST
@@ -1329,7 +1329,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: update the sibling first
         request:
           method: PUT
@@ -1419,7 +1419,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: create a first data resource in it
         request:
           method: POST

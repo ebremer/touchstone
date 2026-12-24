@@ -123,13 +123,23 @@ final class Evaluator {
         if (!expect.has("linkHeaders")) {
             return true;
         }
-        return MessageChecks.links(expect.get("linkHeaders"), resp.header("Link"), req.uri(), scope, scope::bind,
-                results);
+        return MessageChecks.links(expect.get("linkHeaders"), resp.header("Link"), req.uri(), linkContext(), scope,
+                scope::bind, results);
+    }
+
+    /** What the links of the response are links of: on a 201, the new resource its Location names; else what was asked for. */
+    private URI linkContext() {
+        String location = resp.status() == 201 ? resp.first("Location") : null;
+        try {
+            return location == null ? req.uri() : References.resolve(req.uri(), location);
+        } catch (IllegalArgumentException e) {
+            return req.uri();
+        }
     }
 
     // 5. otherHeaders
     private boolean otherHeaders() {
-        return MessageChecks.headers(expect.path("otherHeaders"), resp::header, scope, scope::bind, results);
+        return MessageChecks.headers(expect.path("otherHeaders"), resp::header, req.uri(), scope, scope::bind, results);
     }
 
     // 6. authenticationChallenge

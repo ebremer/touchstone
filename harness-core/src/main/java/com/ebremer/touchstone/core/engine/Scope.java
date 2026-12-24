@@ -37,6 +37,7 @@ final class Scope implements Templates.Resolver {
     private final TestDefinition test;
     private final Map<String, String> bound = new LinkedHashMap<>();
     private final Map<String, String> credentials = new HashMap<>();
+    /** The access token of each identity, by its name and the realm it is for. */
     private final Map<String, Optional<String>> tokens = new HashMap<>();
     /** The id of this test's inbox once {@code ${test.inbox}} is first used (section 5.4). */
     private String inbox;
@@ -176,19 +177,22 @@ final class Scope implements Templates.Resolver {
      * anonymous and on a target that does not enforce authentication (EXECUTION.md section 5.2).
      * An identity acts only on the target's origins, so for any other URL the test cannot tell:
      * its token is not sent there, and a request without one would be judged as if it had been.
+     *
+     * @param realm the realm {@code url} is in, or null for the storage's
      */
-    Map<String, String> authorization(String identity, URI url) {
+    Map<String, String> authorization(String identity, URI url, Credentials.Realm realm) {
         if (!run.reach().admits(url) && !run.credentials().isAnonymous(identity)) {
             throw Unresolvable.cantTell(url + " is not on an origin of the target, so no request is sent there as "
                     + identity + " (EXECUTION.md section 5.2); if it is part of the target, name its origin in the"
                     + " target's " + Reach.ORIGINS + " property");
         }
-        Optional<String> token = tokens.get(identity);
+        String held = realm == null ? identity : identity + " " + realm.uri();
+        Optional<String> token = tokens.get(held);
         if (token == null) {
-            token = run.credentials().accessToken(identity, this);
+            token = run.credentials().accessToken(identity, this, realm);
             // A run outlives a minted token (exp is five minutes), so only a test's scope keeps one.
             if (test != null) {
-                tokens.put(identity, token);
+                tokens.put(held, token);
             }
         }
         return token.map(t -> Map.of("Authorization", "Bearer " + t)).orElse(Map.of());

@@ -7704,3 +7704,32 @@ of the findings above failed there. It is the opposite of the twins, and the nex
    read together, the MUST leaves it no duty that a test could see.
 3. **A misspelt type in `appliesTo`** now passes, since a type of the storage's own cannot be told from it.
 4. **`deleteDataResource-unauthorized` mirrors a test of lws-test-suite** that wants 401. The two now differ.
+
+### D-0173 — format 0.26.0: five things a server may do, which the format did not let it (proposed)
+2026-12-24. The five findings of D-0172's reading that needed a change of the format. Each failed a server that obeys the drafts, or, where a refusal was
+expected, passed it for the wrong reason. **284 server tests**, as before; what they cover of the catalog does not change.
+
+- **Weak entity tags.** `ifMatch: current` sent a weak tag as it was, and `If-Match` never holds with one (RFC 9110 section 13.1.1), so every such write was
+  answered 412. It now sends no `If-Match` then, and neither does the engine's own cleanup. The three `conditional-*-stale-if-match-412` tests make their first write with `current` and keep the
+  old tag for the second, so they apply to weak tags too. `conditional-get-stale-validator-200` applies to strong ones only: a weak tag may stay as it is
+  through a change (section 8.8.1).
+- **`captureIri`** binds a URL that a header or a JSON body gives, resolved against the request URL. `capture` bound it as written, and a relative reference
+  was then resolved against the target's base URL, or compared with an absolute one: `move-new-identifier-response` failed the draft's own example (core 9.5). 33 captures in six files use it. It is an operator
+  of its own, since `capture` also binds tokens and dates, which must stay as they are.
+- **The links of a 201 are the new resource's**, whether they have no `anchor` or one that names it (RFC 8288 section 3.2). Those with the anchor were dropped.
+- **Another realm.** A notification service may be a protected resource with a realm of its own, and must then refuse the storage's token (OAuth Profile 5.2.6.2). The engine does what a
+  client does: from the 401's challenge it gets the identity a token for that realm, and sends the request once more.
+- **Clock skew.** Where the harness cannot mint an expired token it holds a real one, and sent it 60 s after its `exp`. The profile allows a skew and gives no bound (5.2.6.2). It now asks the
+  storage every 10 s until the token is refused, for 330 s at most. A storage without a skew is waited for less than before.
+
+**How it is tested.** Six more `Choice`s, at least one for each finding. Against the format and the engine as they were, `LegalChoicesSelfTest` failed on the first four. The skew shows
+only where the harness has no signing key, which no self-test ran without. The new `CredentialsSelfTest` does, with exchanged and with static tokens, and it failed there too. `RealmsTest` has what a server may
+answer to a token for its realm. No target server has been tried with the format yet.
+
+**For Erich to review:**
+1. **Only the storage's own authorization server.** Where the other realm names another, the tests do not apply, and the report says which realm. The run's credentials are for the one.
+2. **A static token** is for the storage, so on such a target the tests of the service do not apply. Before, they failed.
+3. **The second try is made even where a 4xx is expected.** Otherwise a faulty token would be refused for its realm, and the test of its fault would pass untried.
+4. **330 seconds** is a bound the drafts do not have: five minutes, a common default, and a margin for the clocks. A storage with a longer skew still fails.
+5. **A link on a 201 that is anchored at the container** is now the container's and is ignored, where the engine took it for the new resource's.
+6. **A server with weak tags only** passes the tests of a stale `If-Match`, since no weak tag holds there. That it would also refuse the current one is RFC 9110's rule, and no finding.

@@ -284,7 +284,10 @@ public final class DefinitionLint {
     static void captures(JsonNode response, Set<String> out) {
         add(response.path("location").path("capture"), out);
         response.path("linkHeaders").forEach(l -> add(l.path("capture"), out));
-        response.path("otherHeaders").forEach(h -> add(h.path("capture"), out));
+        response.path("otherHeaders").forEach(h -> {
+            add(h.path("capture"), out);
+            add(h.path("captureIri"), out);
+        });
         JsonNode challenge = response.path("authenticationChallenge");
         add(challenge.path("asUri").path("capture"), out);
         add(challenge.path("realm").path("capture"), out);
@@ -295,13 +298,16 @@ public final class DefinitionLint {
     }
 
     private static void jsonCaptures(JsonNode expectations, Set<String> out) {
-        expectations.forEach(e -> add(e.path("capture"), out));
+        expectations.forEach(e -> {
+            add(e.path("capture"), out);
+            add(e.path("captureIri"), out);
+        });
     }
 
     /** Whether an expectation on an array's elements ({@code some}, {@code every}, {@code none}) has a capture, at any depth. */
     static boolean capturesInElements(JsonNode expectations, boolean elements) {
         for (JsonNode e : expectations) {
-            if (elements && e.has("capture")) {
+            if (elements && (e.has("capture") || e.has("captureIri"))) {
                 return true;
             }
             for (String nested : List.of("some", "every", "none")) {

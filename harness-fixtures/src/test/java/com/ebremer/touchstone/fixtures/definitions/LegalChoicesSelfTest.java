@@ -77,6 +77,9 @@ class LegalChoicesSelfTest {
     private static final String NOTIFICATIONS = "core/notifications#";
     private static final String STORAGE_AUTHZ = "core/storage_authorization#";
     private static final String AS = "core/authorization_server#";
+    private static final String CONDITIONAL = "core/conditional_requests#";
+    private static final String LINKSETS = "core/linksets#";
+    private static final String WEBHOOK = "notifications/webhook/manifest#";
 
     static final List<Legal> CHOICES = List.of(
             storage(Choice.FORGED_LINKSET_LINK_REFUSED,
@@ -119,6 +122,38 @@ class LegalChoicesSelfTest {
                     passes(MOVING + "move-announced-as-one-activity")),
             storage(Choice.MOVES_ANNOUNCED_AS_DELETE_AND_CREATE, doesNotApply(MOVING + "move-notification"),
                     misses(MOVING + "move-announced-as-one-activity")),
+            storage(Choice.WEAK_ENTITY_TAGS, passes(CONDITIONAL + "conditional-get-304"),
+                    passes(CONDITIONAL + "conditional-put-stale-if-match-412"),
+                    passes(CONDITIONAL + "conditional-delete-stale-if-match-412"),
+                    passes(CONDITIONAL + "conditional-patch-stale-if-match-412"),
+                    doesNotApply(CONDITIONAL + "conditional-get-stale-validator-200"),
+                    doesNotApply(CONDITIONAL + "update-changes-strong-etag"),
+                    doesNotApply(CONDITIONAL + "delete-updates-parent-strong-etag"),
+                    passes(DATA + "updateDataResource"), passes(DATA + "deleteDataResource"),
+                    passes(DATA + "patch-json-patch-baseline"), passes(CONTAINERS + "delete-empty-container"),
+                    passes(CONTAINERS + "delete-non-empty-container-409"),
+                    passes(LINKSETS + "linkset-replaced-by-combined-update"), passes(LINKSETS + "linkset-conditional-412"),
+                    passes(MOVING + "move-data-resource"), passes(NOTIFICATIONS + "notification-delivered-update")),
+            storage(Choice.MEMBERS_LISTED_BY_RELATIVE_REFERENCES, passes(MOVING + "move-container"),
+                    passes("core/pagination#pagination-next-page")),
+            new Legal(Choice.MOVE_ANSWERED_WITH_RELATIVE_REFERENCES.name(), s -> {
+                s.storage().moveCapability(true, false);
+                s.storage().choose(Choice.MOVE_ANSWERED_WITH_RELATIVE_REFERENCES);
+            }, Map.of(MOVING + "move-new-identifier-response", Outcome.PASSED)),
+            storage(Choice.LINKS_OF_A_CREATE_ANCHORED, passes(CONTAINERS + "createContainer"),
+                    passes(CONTAINERS + "createContainer-type-link"), passes(DATA + "createDataResource"),
+                    passes(DATA + "createDataResource-type-link"), passes(LINKSETS + "linkset-ready-at-create"),
+                    passes(CONTAINERS + "delete-container-recursive-deep")),
+            storage(Choice.NOTIFICATIONS_IN_A_REALM_OF_THEIR_OWN,
+                    passes(STORAGE_AUTHZ + "notification-service-challenge"),
+                    passes(NOTIFICATIONS + "subscription-create"),
+                    passes(NOTIFICATIONS + "subscription-missing-type-refused"),
+                    passes(NOTIFICATIONS + "subscription-unreadable-topic-refused"),
+                    passes(NOTIFICATIONS + "notification-delivered-create"),
+                    passes(NOTIFICATIONS + "notification-stops-after-revocation"),
+                    passes(MOVING + "move-notification"), passes(WEBHOOK + "webhook-subscription-listed"),
+                    passes(WEBHOOK + "webhook-subscription-get-delete")),
+            storage(Choice.CLOCK_SKEW_OF_FIVE_MINUTES, passes(STORAGE_AUTHZ + "authz-expired-token-rejected")),
             new Legal("AS " + RefAuthorizationServer.Choice.MISSING_RESOURCE_IS_INVALID_TARGET,
                     s -> s.authorizationServer().choose(RefAuthorizationServer.Choice.MISSING_RESOURCE_IS_INVALID_TARGET),
                     Map.of(AS + "authz-token-exchange-missing-resource", Outcome.PASSED)));
@@ -163,7 +198,9 @@ class LegalChoicesSelfTest {
         for (Future<List<String>> run : runs) {
             surprises.addAll(run.get());
         }
-        assertThat(surprises).as("definitions with another outcome than the choice should give them").isEmpty();
+        assertThat(surprises).as("definitions with another outcome than the choice should give them:\n"
+                + surprises.stream().map(x -> x.lines().findFirst().orElse("")).sorted().collect(Collectors.joining("\n")))
+                .isEmpty();
     }
 
     /**

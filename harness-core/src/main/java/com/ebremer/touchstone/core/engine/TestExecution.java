@@ -231,7 +231,6 @@ final class TestExecution {
             }
             headers.add(Http.header("Link", LinkValues.serialize(links)));
         }
-        scope.authorization("alice", parent).forEach((k, v) -> headers.add(Http.header(k, v)));
         byte[] body;
         String text;
         if (entry.has("bodyURL")) {
@@ -244,7 +243,7 @@ final class TestExecution {
             text = Templates.expand(entry.path("body").asText(), scope);
             body = text.getBytes(StandardCharsets.UTF_8);
         }
-        Req req = new Req("POST", parent, List.copyOf(headers), body, text);
+        Req req = new Req("POST", parent, List.copyOf(headers), body, text).as("alice", scope);
         Resp resp;
         try {
             resp = run.send(req);
@@ -328,10 +327,8 @@ final class TestExecution {
             permission.put("assignee", assignee);
             permission.put("target", resource.toString());
             String text = body.toString();
-            List<Map.Entry<String, String>> headers = new ArrayList<>();
-            headers.add(Http.header("Content-Type", RunSession.LWS_PROFILE));
-            scope.authorization("alice", URI.create(service)).forEach((k, v) -> headers.add(Http.header(k, v)));
-            Req req = new Req("POST", URI.create(service), List.copyOf(headers), text.getBytes(StandardCharsets.UTF_8), text);
+            Req req = new Req("POST", URI.create(service), List.of(Http.header("Content-Type", RunSession.LWS_PROFILE)),
+                    text.getBytes(StandardCharsets.UTF_8), text).as("alice", scope);
             Resp resp;
             try {
                 resp = run.send(req);
@@ -406,6 +403,11 @@ final class TestExecution {
             } catch (IOException e) {
                 steps.add(new StepResult(label, Http.trace(req, null), List.of(), "transport error: " + e));
                 end(Outcome.CANT_TELL, "step '" + step.label() + "': " + e);
+                return false;
+            } catch (Unresolvable e) {
+                // Refused for a realm the identity has no token for (section 5.2).
+                steps.add(new StepResult(label, Http.trace(req, null), List.of(), e.getMessage()));
+                end(e.outcome(), "step '" + step.label() + "': " + e.getMessage());
                 return false;
             }
             Resp resp = sent.response();
@@ -536,7 +538,7 @@ final class TestExecution {
         }
     }
 
-    /** Keeps the attempts a 429 or 503 had sent again, before the attempt that was judged (section 4.5). */
+    /** Keeps the attempts sent again, after a 429 or 503 (section 4.5) or for another realm (section 5.2), before the one judged. */
     private void record(String label, RateLimits.Result sent) {
         for (RateLimits.Refusal r : sent.retried()) {
             steps.add(new StepResult(label + " (" + r.note() + ")", Http.trace(r.req(), r.resp()), List.of(), null));
@@ -562,9 +564,7 @@ final class TestExecution {
                 continue;
             }
             try {
-                List<Map.Entry<String, String>> headers = new ArrayList<>();
-                scope.authorization(c.identity(), c.uri()).forEach((k, v) -> headers.add(Http.header(k, v)));
-                int status = run.send(new Req("DELETE", c.uri(), List.copyOf(headers), null, null)).status();
+                int status = run.send(new Req("DELETE", c.uri(), List.of(), null, null).as(c.identity(), scope)).status();
                 if (status / 100 != 2 && status != 404 && status != 410) {
                     LOG.warn("test {}: {} left on the target: DELETE answered {}", test.id(), c.uri(), status);
                 }

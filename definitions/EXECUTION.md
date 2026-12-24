@@ -1,8 +1,8 @@
 # Executing the LWS test definitions
 
-**Status: format 0.25.0 (2026-12-23, DECISIONS.md D-0169, approved by Erich; 0.24.0 the same day, D-0166, awaiting review; 0.23.0 the same day, D-0163; 0.22.0 on 2026-12-19, D-0133, awaiting review; 0.21.0 on 2026-12-15, D-0130, awaiting review; 0.20.0 on 2026-12-07, D-0128, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.26.0 (2026-12-24, DECISIONS.md D-0173, proposed, awaiting review); 0.25.0 on 2026-12-23, D-0169, approved by Erich; 0.24.0 the same day, D-0166, awaiting review; 0.23.0 the same day, D-0163; 0.22.0 on 2026-12-19, D-0133, awaiting review; 0.21.0 on 2026-12-15, D-0130, awaiting review; 0.20.0 on 2026-12-07, D-0128, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
-2026-09-23, D-0053).** This is the contract an engine that runs `definitions/` must implement.
+2026-09-23, D-0053.** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
 0.10.0 let them judge token requests, 0.11.0 the notifications a client's inbox receives, and
 0.12.0 the assertions of a session's SAML identity provider, and 0.16.0 gave them a drive
@@ -11,6 +11,12 @@ frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2
 0.24.0 lets a target pin the key of the harness OpenID Provider (section 5.3). No definition changes.
 0.25.0 adds the faults HmacWithPublicKeyDer and HmacWithPublicKeyJwk, and gives all three of the kind to
 an access token too (sections 5.2 and 5.3). No older definition changes meaning.
+0.26.0 no longer fails a server for five things the specifications leave to it. A weak entity tag is not
+sent in `If-Match` (section 6, item 3). `captureIri` binds a URL that a header or a JSON body gives as a
+relative reference (section 7, items 5 and 8). The links of a 201 are the new resource's (section 7, item
+4). A resource in a realm of its own gets a token for that realm (section 5.2). An expired token is given
+the storage's clock skew where the harness cannot mint one (section 5.2). A definition that captured a URL
+with `capture` now says `captureIri`; no other older definition changes meaning.
 0.20.0 lets a test declare what the storage description must advertise for it to apply,
 `prereqs.advertises` (section 4.3), where it wrote a precondition step that read the description.
 No older definition changes meaning.
@@ -263,8 +269,9 @@ complete by then, body included, is a timeout. A response body larger than the e
 (16 MiB, unless the target configuration sets another limit) is not read to its end; the engine
 then has no answer to judge, as after a transport error, and the test is *cantTell* (D-0143).
 Redirects are never followed: a 3xx is the
-response under test. Nothing is retried, except a step that polls (section 4.4) and a request
-the server refuses for now with 429 or 503 (section 4.5).
+response under test. Nothing is retried, except a step that polls (section 4.4), a request
+the server refuses for now with 429 or 503 (section 4.5), and one that is in another realm than
+its token (section 5.2).
 
 ### 4.3 Prerequisites
 
@@ -466,9 +473,35 @@ exactly as `vocab.yamlld` defines it.
   where it is a symmetric one, the identity cannot be produced.
 - **Need the AS signing key:** every other fault needs HarnessIssuedTokens.
 - **Expired** has a fallback: without that capability, the engine holds a real token
-  until its `exp` plus 60 s has passed, provided that is at most 600 s away.
+  until its `exp` has passed, provided that is at most 600 s away. The LWS OAuth Profile checks time
+  "subject to an allowable clock skew between systems", without a bound, so the engine then (since
+  0.26.0) sends a GET of `${test.container}` with the token, or of the resource whose realm it is for,
+  every 10 s until the answer is a 401, and at most until 330 s after its `exp`: a skew of five minutes,
+  and a margin for the clocks. A storage that still takes the token then is judged on that.
 
 An identity that cannot be produced makes the test *inapplicable*.
+
+**Another realm** (since 0.26.0, D-0173). An access token is for one realm, the protection space whose URI
+its `aud` includes (LWS OAuth Profile sections 5.2.5 and 5.2.6), and a target may have more than one: its
+notification service, say, may be a protected resource of its own. A client learns that from the 401, and
+gets a token for the realm it names. So does the engine. When a request made as an identity, with a token,
+is answered 401 with a `Bearer` challenge that carries `realm` and `resource_metadata`, and no such challenge
+names the realm the token is for (`${as.realm}` at first), then:
+
+1. The protected resource metadata at `resource_metadata` must name `${as.uri}` among its
+   `authorization_servers`, since the run's credentials are for that server. If it does not, the test is
+   *inapplicable*, naming the realm; if it cannot be read, *cantTell*.
+2. The engine gets the identity a token for that realm: one it mints has it as its `aud`; a subject
+   credential is exchanged with `resource` the URL that answered the 401, and a token whose `aud` lacks the
+   realm is not presented (section 5.2.3 there), which makes the test *inapplicable*. So does a static token,
+   which is for the storage. A fault identity's token for the realm has its fault.
+3. It sends the request again, once. That answer is the one judged, and the 401 stays in the step's
+   record.
+
+This is so whatever `statusCode` the step expects: refused because it is for another realm, a faulty token
+would pass a test of its fault without having been put to it. Which realm a URL is in is remembered for the
+run, so later requests there carry the right token at once. A 401 that names the token's own realm, or none,
+is judged as it came, and so is one to a request without a token.
 
 **Where an identity acts** (D-0139). Every identity but `anonymous` acts on the target's origins
 only: that of the URL the target is registered by, that of the storage root its description
@@ -624,7 +657,8 @@ delivery target.
      (since 0.18.0);
    - `If-Match` from `ifMatch`, where the value `current` means the engine first HEADs
      the URL as the same identity and sends the ETag it returns, or no If-Match if there
-     is none. A HEAD still answered 429 or 503 after waiting (section 4.5) does not say
+     is none or, since 0.26.0, if it is a weak one, with which no `If-Match` holds (RFC 9110
+     section 13.1.1). A HEAD still answered 429 or 503 after waiting (section 4.5) does not say
      whether there is one: *cantTell* (D-0148);
    - `Link` from `linkHeaders`, with each entry serialized as
      `<href>; rel="rel"[; type="mediaType"]`, joined by `, ` into one field;
@@ -657,8 +691,10 @@ passes:
    new resource (section 10).
 4. **`linkHeaders`.** Parse every `Link` field line per RFC 8288 section 3:
    comma-separated link-values, quoted parameters, space-separated relation lists.
-   Resolve targets against the request URL, and ignore values whose `anchor` does not
-   resolve to the request URL. For each expectation, a *matching link* is one that:
+   Resolve targets and `anchor`s against the request URL. The links of a response are those of
+   one resource: the request URL's, except (since 0.26.0) on a 201 with a `Location`, where they are
+   the new resource's, which the `Location` names. A value without an `anchor` is a link of that
+   resource; ignore one whose `anchor` names another. For each expectation, a *matching link* is one that:
    - has `rel` among its relation types (registered names compared case-insensitively,
      URIs exactly); and
    - equals `href` after resolution, if `href` is given; and
@@ -675,6 +711,9 @@ passes:
    - `differsFrom`: the header is present and no line equals the value.
    - `matches`: the pattern finds a match in some line or in the combined value.
    - `capture`: binds the combined value.
+   - `captureIri` (since 0.26.0): the combined value is a URI reference (RFC 3986 section 4.1), and what
+     it resolves to against the request URL is bound. A header that is absent, or whose value is no URI
+     reference, fails.
 6. **`authenticationChallenge`.** Parse every `WWW-Authenticate` line into challenges
    per RFC 9110 section 11.6.1. auth-params may be tokens or quoted strings (unquote the
    latter), and their order is irrelevant. The expectation passes if some challenge has
@@ -728,6 +767,10 @@ passes:
      `none` needs no element to.
    - `capture`: binds the selected value (a string as-is, otherwise its compact JSON). Never
      inside `some`, `every` or `none`, where more than one element may match.
+   - `captureIri` (since 0.26.0): the selected value is a string and a URI reference, and what it
+     resolves to against the request URL, as for `equalsIri`, is bound. Anything else fails. Not inside
+     `some`, `every` or `none` either. A URL that a later step uses is captured this way, since a
+     server may give it as a relative reference.
 9. **`jwt`.** Expand `token` and decode the compact JWS header and payload; a
    malformed token fails.
    - With `jwks`: fetch the JWKS anonymously and select the key named by the header's
@@ -799,7 +842,7 @@ passes:
 
 - **At test end.** DELETE every location registered with `cleanup: true`, and every grant
   a prerequisite created, in reverse order, as the identity that created it. Then DELETE `${test.container}` with
-  `Depth: infinity` and `If-Match: current`.
+  `Depth: infinity` and an `If-Match` as for `ifMatch: current` (section 6, item 3).
 - **At run end.** Do the same for `${run.root}`. If the server refuses recursive delete
   (it is a MAY), delete bottom-up by listing. Cleanup failures are logged with the URL
   left behind and never change an outcome (D-0027).

@@ -187,15 +187,17 @@ cannot grant it either, the test is inapplicable.
 |---|---|
 | `method`, `url` | `url` is a template; a relative one resolves against the target's base URL. |
 | `accept`, `contentType` | The `Accept` and `Content-Type` headers. |
-| `ifMatch` | A template, or `current`: HEAD first and send the ETag, if there is one. |
+| `ifMatch` | A template, or `current`: HEAD first and send the ETag, if there is one and it is strong. `If-Match` never holds with a weak one. |
 | `linkHeaders` | `rel`, `href` and `mediaType`, sent as one `Link` header. |
 | `otherHeaders` | `headerName` and `headerValue` pairs, in order. |
 | `body`, `bodyURL`, `bodyJSON`, `bodyForm` | At most one: a template, a fixture file sent byte for byte, a JSON value, or form fields. |
 
 The identity's `Authorization` header is added unless the identity is anonymous.
 Redirects are never followed, and every request has a 30-second timeout unless the target
-sets another. Nothing is retried, except a polled step, and a request the server refuses for
-now with 429 or 503 and a `Retry-After`, which is waited out (EXECUTION.md section 4.5).
+sets another. Nothing is retried, except a polled step; a request the server refuses for
+now with 429 or 503 and a `Retry-After`, which is waited out (EXECUTION.md section 4.5); and one whose
+401 names another realm than its token is for, which is sent once more with a token for that realm
+(section 5.2).
 
 ## Variables
 
@@ -215,7 +217,7 @@ expression takes its JSON value, so `"${now+300}"` becomes a number.
 | `as.issuer`, `as.tokenEndpoint`, `as.jwksUri` | From the authorization server's metadata. |
 | `service.<Type>` | A service's endpoint in the storage description, such as `service.AccessGrantService`. |
 | `identity.<name>.cidUrl`, `credential.<name>` | An identity's CID URL, its agent IRI (`identity.<name>.webid` before format 0.15.0); a subject credential minted for this test. |
-| a prerequisite or capture | Bound by `prereqs`, or by a `capture` in an earlier step. |
+| a prerequisite or capture | Bound by `prereqs`, or by a `capture` or `captureIri` in an earlier step. |
 
 A variable that cannot be resolved ends the test. If the reason is an optional feature, a
 service, an identity or a fixture host the target lacks, the test is inapplicable;
@@ -240,7 +242,7 @@ Expectations are checked in a fixed order, and the first that fails ends the tes
 | `statusCode` | The status equals one listed, or falls in a listed class such as `"4xx"`. |
 | `contentType` | The response's media type essence equals it (or, for a media variable, its essence). |
 | `location` | `Location` is present. Its resolved value is captured, and with `cleanup: true` deleted at test end. |
-| `linkHeaders` | A link has the `rel`, and the `href` and `mediaType` if given; `absent: true` inverts it. Parsed per RFC 8288. |
+| `linkHeaders` | A link has the `rel`, and the `href` and `mediaType` if given; `absent: true` inverts it. Parsed per RFC 8288. On a 201 they are the links of the new resource. |
 | `otherHeaders` | The header has `headerValue`, is `present`, `differsFrom` a value, or `matches` a pattern. |
 | `authenticationChallenge` | A `WWW-Authenticate` challenge has the scheme and every parameter, each `present`, equal to a `paramValue`, matching a pattern, or with the scheme and authority of a URL (`sameOrigin`). Parsed per RFC 9110, in any order. |
 | `bodyEmpty`, `bodyMatches`, `bodyURL` | The body is empty, matches a pattern, or equals a fixture byte for byte. |
@@ -249,7 +251,9 @@ Expectations are checked in a fixed order, and the first that fails ends the tes
 | `connegEquivalent` | The URL fetched once per media type answers 200 in each, with byte-identical bodies. |
 | `rdfIsomorphicWith` | The URL fetched again with this media type answers 200, and the two responses, each read as RDF by its own `Content-Type`, are isomorphic datasets. Since 0.14.0. |
 
-Any of these may `capture` what it matched for later steps. Regular expressions use the
+Any of these may `capture` what it matched for later steps. A URL in `otherHeaders` or `json` is bound with
+`captureIri` instead, which resolves it against the request URL, since a server may give a relative reference;
+`location` and `linkHeaders` always do so. Regular expressions use the
 subset that Java, Python and ECMAScript agree on. Put them in single quotes in YAML.
 
 ## Identities and capabilities
@@ -332,6 +336,6 @@ committed directly.
 - [`definitions/EXECUTION.md`]({% include src.html path="definitions/EXECUTION.md" %}): the
   contract, key by key
 - [The JSON Schema]({% include src.html path="definitions/schema/definitions.schema.json" %}),
-  format 0.25.0
+  format 0.26.0
 - [`definitions/COVERAGE.md`]({% include src.html path="definitions/COVERAGE.md" %}): every
   test, and what it replaced

@@ -896,7 +896,7 @@ entries:
             - pointer: /items/0/type
               hasValue: Container
             - pointer: /items/0/id
-              capture: arrived
+              captureIri: arrived
       - label: which still holds the data resource
         request:
           method: GET
@@ -1449,7 +1449,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: move the resource
         request:
           method: PATCH
@@ -1593,7 +1593,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: move the resource
         request:
           method: PATCH
@@ -1954,11 +1954,11 @@ entries:
           otherHeaders:
             - headerName: Content-Location
               present: true
-              capture: newLinkset
+              captureIri: newLinkset
           json:
             - pointer: /linkset/0/anchor
               jsonType: string
-              capture: renamed
+              captureIri: renamed
             - pointer: /linkset/0/up
               some:
                 - pointer: /href

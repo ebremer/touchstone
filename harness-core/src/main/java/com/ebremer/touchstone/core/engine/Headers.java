@@ -90,6 +90,14 @@ final class Headers {
         return v;
     }
 
+    /**
+     * An entity tag that {@code If-Match} can be given, or null: a weak one matches nothing there, not even itself
+     * (RFC 9110 section 13.1.1).
+     */
+    static String strong(String entityTag) {
+        return entityTag == null || entityTag.startsWith("W/") ? null : entityTag;
+    }
+
     /** A media type's essence: type/subtype in lower case, parameters dropped (EXECUTION.md section 8). */
     static String essence(String mediaType) {
         if (mediaType == null) {

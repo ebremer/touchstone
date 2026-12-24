@@ -67,8 +67,8 @@ identities:
     fault: Expired
     comment: >-
       Minted when HarnessIssuedTokens is declared. Otherwise derived by holding a real
-      alice token until its exp has passed plus 60 s of clock skew, when that exp is no
-      more than 600 s away; if neither is possible the identity is unavailable and tests
+      alice token until its exp has passed and the storage refuses it, which it is given 330 s
+      of clock skew to do, when that exp is no more than 600 s away; if neither is possible the identity is unavailable and tests
       using it are inapplicable.
 
   - id: "#alice-bad-signature"
