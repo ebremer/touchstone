@@ -26,7 +26,7 @@ STEPS = [
     ("driver protocol schema " + ("regenerated" if WRITE else "is current"),
      [sys.executable, "../driver/gen_schema.py", *GEN]),
     ("driver protocol schema accepts and rejects", ["node", "../driver/check_schema.js"]),
-    ("driver starter kits name every operation", [sys.executable, "../driver/check_kits.py"]),
+    ("driver starter kits name every operation and argument", [sys.executable, "../driver/check_kits.py"]),
     ("catalog clauses match their hashes",
      [sys.executable, "../extractor/clause_hash.py", "--check", *CATALOGS]),
 ]

@@ -53,6 +53,42 @@ final class AdapterRunner
         'search' => 'search',
     ];
 
+    /**
+     * The arguments of each operation. An argument it lacks is unsupported (section 8), unless it is null,
+     * which is absent (section 4).
+     */
+    private const ARGUMENTS = [
+        'configure' => ['auth', 'userAgent', 'timeoutSeconds'],
+        'discover_storage' => ['url'],
+        'head' => ['url'],
+        'read' => ['url', 'accept', 'ifNoneMatch', 'rangeStart', 'rangeEnd'],
+        'list_container' => ['url', 'limit'],
+        'create' => ['container', 'body', 'contentType', 'slug', 'types', 'links'],
+        'create_container' => ['parent', 'slug'],
+        'update' => ['url', 'body', 'contentType', 'ifMatch', 'ifNoneMatch', 'links'],
+        'patch' => ['url', 'patch', 'ifMatch'],
+        'delete' => ['url', 'recursive', 'ifMatch'],
+        'read_linkset' => ['url'],
+        'update_linkset' => ['linksetUrl', 'linkset', 'ifMatch'],
+        'patch_linkset' => ['linksetUrl', 'patch', 'ifMatch'],
+        'move' => ['url', 'destination', 'ifMatch'],
+        'request_access' => ['serviceUrl', 'request'],
+        'get_access_request' => ['url'],
+        'list_access_requests' => ['serviceUrl', 'limit'],
+        'cancel_access_request' => ['url'],
+        'grant_access' => ['serviceUrl', 'grant'],
+        'get_access_grant' => ['url'],
+        'list_access_grants' => ['serviceUrl', 'limit'],
+        'revoke_access_grant' => ['url'],
+        'subscribe' => ['serviceUrl', 'topics', 'inbox', 'expires'],
+        'list_subscriptions' => ['serviceUrl', 'limit'],
+        'get_subscription' => ['url'],
+        'unsubscribe' => ['url'],
+        'verify_notification' => ['method', 'url', 'headers', 'bodyBase64', 'trustedStorages'],
+        'list_types' => ['serviceUrl', 'limit'],
+        'search' => ['serviceUrl', 'query', 'limit'],
+    ];
+
     /** The error kinds of section 4.2. */
     private const KINDS = ['http', 'authentication', 'protocol', 'verification', 'transport', 'invalidArguments',
         'unsupported', 'internal'];
@@ -91,6 +127,12 @@ final class AdapterRunner
             try {
                 $method = self::METHODS[$op] ?? throw AdapterError::unsupported($op);
                 $args = ($request->args ?? null) instanceof \stdClass ? $request->args : new \stdClass();
+                foreach (get_object_vars($args) as $name => $value) {
+                    // Refused, rather than ignored in silence.
+                    if ($value !== null && !in_array($name, self::ARGUMENTS[$op], true)) {
+                        throw AdapterError::unsupported("the argument $name of $op");
+                    }
+                }
                 $response = self::success($id, self::result($adapter->$method($args)));
             } catch (AdapterError $e) {
                 $response = self::failure($id, $e);

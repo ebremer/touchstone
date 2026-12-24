@@ -13,6 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.ebremer.touchstone.core.definitions.DriverProtocol;
 import com.ebremer.touchstone.fixtures.client.RefLwsClient.Flaw;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,6 +50,18 @@ class RefAdapterTest {
     @AfterEach
     void stop() {
         storage.stop(0);
+    }
+
+    /** Section 8 has it answer an argument it does not know unsupported, so it has to know them all. */
+    @Test
+    void itKnowsEveryArgumentOfItsOperations() {
+        for (String op : RefAdapter.OPERATIONS) {
+            if (!op.equals("shutdown")) {
+                assertThat(RefAdapter.ARGUMENTS.get(op)).as(op).isEqualTo(DriverProtocol.arguments(op));
+            }
+        }
+        ObjectNode args = JSON.createObjectNode().put("url", url).put("noSuchArgument", true);
+        assertThat(catchThrowableOfType(RefAdapter.Failure.class, () -> adapter.call("head", args)).kind()).isEqualTo("unsupported");
     }
 
     @Test

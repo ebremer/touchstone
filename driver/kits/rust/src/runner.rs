@@ -49,6 +49,50 @@ pub const OPERATIONS: [&str; 29] = [
     "search",
 ];
 
+/// The arguments of an operation. An argument it lacks is unsupported (section 8), unless it is null,
+/// which is absent (section 4).
+fn arguments(op: &str) -> &'static [&'static str] {
+    match op {
+        "configure" => &["auth", "userAgent", "timeoutSeconds"],
+        "discover_storage" => &["url"],
+        "head" => &["url"],
+        "read" => &["url", "accept", "ifNoneMatch", "rangeStart", "rangeEnd"],
+        "list_container" => &["url", "limit"],
+        "create" => &["container", "body", "contentType", "slug", "types", "links"],
+        "create_container" => &["parent", "slug"],
+        "update" => &[
+            "url",
+            "body",
+            "contentType",
+            "ifMatch",
+            "ifNoneMatch",
+            "links",
+        ],
+        "patch" => &["url", "patch", "ifMatch"],
+        "delete" => &["url", "recursive", "ifMatch"],
+        "read_linkset" => &["url"],
+        "update_linkset" => &["linksetUrl", "linkset", "ifMatch"],
+        "patch_linkset" => &["linksetUrl", "patch", "ifMatch"],
+        "move" => &["url", "destination", "ifMatch"],
+        "request_access" => &["serviceUrl", "request"],
+        "get_access_request" => &["url"],
+        "list_access_requests" => &["serviceUrl", "limit"],
+        "cancel_access_request" => &["url"],
+        "grant_access" => &["serviceUrl", "grant"],
+        "get_access_grant" => &["url"],
+        "list_access_grants" => &["serviceUrl", "limit"],
+        "revoke_access_grant" => &["url"],
+        "subscribe" => &["serviceUrl", "topics", "inbox", "expires"],
+        "list_subscriptions" => &["serviceUrl", "limit"],
+        "get_subscription" => &["url"],
+        "unsubscribe" => &["url"],
+        "verify_notification" => &["method", "url", "headers", "bodyBase64", "trustedStorages"],
+        "list_types" => &["serviceUrl", "limit"],
+        "search" => &["serviceUrl", "query", "limit"],
+        _ => &[],
+    }
+}
+
 /// Serves the driver on stdin and stdout until end of input or `shutdown`, and returns the exit
 /// status: success then, failure when stdout breaks. Return it from `main`. From here on, whatever
 /// else the process prints to stdout goes to stderr, so a stray `println!` in your adapter or your
@@ -217,7 +261,18 @@ fn respond<A: LwsDriverAdapter + ?Sized>(
     } else {
         match request.get("args") {
             None | Some(Value::Null) => call(adapter, op, &Value::Object(Map::new())),
-            Some(args @ Value::Object(_)) => call(adapter, op, args),
+            Some(args @ Value::Object(given)) => {
+                // Refused, rather than ignored in silence.
+                let unknown = given.iter().find(|(name, value)| {
+                    !value.is_null() && !arguments(op).contains(&name.as_str())
+                });
+                match unknown {
+                    Some((name, _)) => Err(AdapterError::unsupported(format!(
+                        "the argument {name} of {op}"
+                    ))),
+                    None => call(adapter, op, args),
+                }
+            }
             Some(_) => Err(AdapterError::invalid_arguments("args is a JSON object")),
         }
     };

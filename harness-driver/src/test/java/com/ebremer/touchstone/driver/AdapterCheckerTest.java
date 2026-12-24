@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+import com.ebremer.touchstone.driver.fakes.HeedlessAdapter;
 import com.ebremer.touchstone.driver.fakes.LingeringAdapter;
 import com.ebremer.touchstone.driver.fakes.MisdeclaringAdapter;
 import com.ebremer.touchstone.driver.fakes.OverdeclaringAdapter;
@@ -27,7 +28,7 @@ class AdapterCheckerTest {
         assertThat(r.passed()).isTrue();
         assertThat(r.checks()).extracting(AdapterChecker.Check::name)
                 .contains("hello", "configure", "listed operation read", "unlisted operation move",
-                        "an operation the protocol does not define", "shutdown");
+                        "an operation the protocol does not define", "an argument the protocol does not define", "shutdown");
     }
 
     @Test
@@ -45,6 +46,28 @@ class AdapterCheckerTest {
                 tmp.resolve("boast.log"), Duration.ofSeconds(30));
         assertThat(r.checks()).filteredOn(c -> !c.passed()).extracting(AdapterChecker.Check::name)
                 .containsExactly("listed operation move");
+    }
+
+    /** Section 8: "An adapter answers an operation or an argument it does not know unsupported". */
+    @Test
+    void anUnknownArgumentIgnoredInSilenceFails(@TempDir Path tmp) {
+        AdapterChecker.Result r = AdapterChecker.check(command(HeedlessAdapter.class), null, Map.of(),
+                tmp.resolve("heedless.log"), Duration.ofSeconds(30));
+        assertThat(r.checks()).filteredOn(c -> !c.passed()).singleElement().satisfies(c -> {
+            assertThat(c.name()).isEqualTo("an argument the protocol does not define");
+            assertThat(c.detail()).contains("configure (a result)", "read (transport)", "search (transport)");
+        });
+    }
+
+    /** Each operation is asked, since an adapter may read each one's arguments in its own way. */
+    @Test
+    void anUnknownArgumentThatOneOperationIgnoresFails(@TempDir Path tmp) {
+        List<String> command = new java.util.ArrayList<>(command(HeedlessAdapter.class));
+        command.add("read");
+        AdapterChecker.Result r = AdapterChecker.check(command, null, Map.of(), tmp.resolve("heedless.log"),
+                Duration.ofSeconds(30));
+        assertThat(r.checks()).filteredOn(c -> !c.passed()).extracting(AdapterChecker.Check::detail)
+                .containsExactly("not answered unsupported by read (transport)");
     }
 
     /** It exits when its input closes, which is not what {@code shutdown} asks: the check used to close it first. */

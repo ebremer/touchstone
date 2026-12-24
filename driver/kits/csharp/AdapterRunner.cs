@@ -62,6 +62,43 @@ public static class AdapterRunner
     ];
 
     /// <summary>
+    /// The arguments of each operation. An argument it lacks is unsupported (section 8), unless it is
+    /// null, which is absent (section 4).
+    /// </summary>
+    private static readonly Dictionary<string, string[]> Arguments = new()
+    {
+        ["configure"] = ["auth", "userAgent", "timeoutSeconds"],
+        ["discover_storage"] = ["url"],
+        ["head"] = ["url"],
+        ["read"] = ["url", "accept", "ifNoneMatch", "rangeStart", "rangeEnd"],
+        ["list_container"] = ["url", "limit"],
+        ["create"] = ["container", "body", "contentType", "slug", "types", "links"],
+        ["create_container"] = ["parent", "slug"],
+        ["update"] = ["url", "body", "contentType", "ifMatch", "ifNoneMatch", "links"],
+        ["patch"] = ["url", "patch", "ifMatch"],
+        ["delete"] = ["url", "recursive", "ifMatch"],
+        ["read_linkset"] = ["url"],
+        ["update_linkset"] = ["linksetUrl", "linkset", "ifMatch"],
+        ["patch_linkset"] = ["linksetUrl", "patch", "ifMatch"],
+        ["move"] = ["url", "destination", "ifMatch"],
+        ["request_access"] = ["serviceUrl", "request"],
+        ["get_access_request"] = ["url"],
+        ["list_access_requests"] = ["serviceUrl", "limit"],
+        ["cancel_access_request"] = ["url"],
+        ["grant_access"] = ["serviceUrl", "grant"],
+        ["get_access_grant"] = ["url"],
+        ["list_access_grants"] = ["serviceUrl", "limit"],
+        ["revoke_access_grant"] = ["url"],
+        ["subscribe"] = ["serviceUrl", "topics", "inbox", "expires"],
+        ["list_subscriptions"] = ["serviceUrl", "limit"],
+        ["get_subscription"] = ["url"],
+        ["unsubscribe"] = ["url"],
+        ["verify_notification"] = ["method", "url", "headers", "bodyBase64", "trustedStorages"],
+        ["list_types"] = ["serviceUrl", "limit"],
+        ["search"] = ["serviceUrl", "query", "limit"],
+    };
+
+    /// <summary>
     /// Serves the driver on stdin and stdout until end of input or shutdown, and returns the exit
     /// status: 0 then, 1 when stdout breaks.
     /// </summary>
@@ -229,6 +266,14 @@ public static class AdapterRunner
                 break;
             default:
                 throw AdapterException.InvalidArguments("args is a JSON object");
+        }
+        foreach ((string name, JsonNode? value) in args)
+        {
+            // Refused, rather than ignored in silence.
+            if (value is not null && !Arguments[operation.Op].Contains(name))
+            {
+                throw AdapterException.Unsupported($"the argument {name} of {operation.Op}");
+            }
         }
         JsonObject? result = await operation.Call(adapter, args);
         if (result is null)

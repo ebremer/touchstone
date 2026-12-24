@@ -7,6 +7,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -79,6 +80,41 @@ public final class AdapterRunner {
         add("search", "search", LwsDriverAdapter::search);
     }
 
+    /**
+     * The arguments of each operation. An argument it lacks is unsupported (section 8), unless it is null,
+     * which is absent (section 4).
+     */
+    private static final Map<String, Set<String>> ARGUMENTS = Map.ofEntries(
+            Map.entry("configure", Set.of("auth", "userAgent", "timeoutSeconds")),
+            Map.entry("discover_storage", Set.of("url")),
+            Map.entry("head", Set.of("url")),
+            Map.entry("read", Set.of("url", "accept", "ifNoneMatch", "rangeStart", "rangeEnd")),
+            Map.entry("list_container", Set.of("url", "limit")),
+            Map.entry("create", Set.of("container", "body", "contentType", "slug", "types", "links")),
+            Map.entry("create_container", Set.of("parent", "slug")),
+            Map.entry("update", Set.of("url", "body", "contentType", "ifMatch", "ifNoneMatch", "links")),
+            Map.entry("patch", Set.of("url", "patch", "ifMatch")),
+            Map.entry("delete", Set.of("url", "recursive", "ifMatch")),
+            Map.entry("read_linkset", Set.of("url")),
+            Map.entry("update_linkset", Set.of("linksetUrl", "linkset", "ifMatch")),
+            Map.entry("patch_linkset", Set.of("linksetUrl", "patch", "ifMatch")),
+            Map.entry("move", Set.of("url", "destination", "ifMatch")),
+            Map.entry("request_access", Set.of("serviceUrl", "request")),
+            Map.entry("get_access_request", Set.of("url")),
+            Map.entry("list_access_requests", Set.of("serviceUrl", "limit")),
+            Map.entry("cancel_access_request", Set.of("url")),
+            Map.entry("grant_access", Set.of("serviceUrl", "grant")),
+            Map.entry("get_access_grant", Set.of("url")),
+            Map.entry("list_access_grants", Set.of("serviceUrl", "limit")),
+            Map.entry("revoke_access_grant", Set.of("url")),
+            Map.entry("subscribe", Set.of("serviceUrl", "topics", "inbox", "expires")),
+            Map.entry("list_subscriptions", Set.of("serviceUrl", "limit")),
+            Map.entry("get_subscription", Set.of("url")),
+            Map.entry("unsubscribe", Set.of("url")),
+            Map.entry("verify_notification", Set.of("method", "url", "headers", "bodyBase64", "trustedStorages")),
+            Map.entry("list_types", Set.of("serviceUrl", "limit")),
+            Map.entry("search", Set.of("serviceUrl", "query", "limit")));
+
     /** The error kinds of section 4.2. */
     private static final Set<String> KINDS = Set.of("http", "authentication", "protocol", "verification", "transport",
             "invalidArguments", "unsupported", "internal");
@@ -126,6 +162,7 @@ public final class AdapterRunner {
                         throw AdapterError.unsupported(op);
                     }
                     JsonNode args = request.path("args").isObject() ? request.get("args") : JSON.createObjectNode();
+                    checkArguments(op, args);
                     JsonNode result = call.on(adapter, args);
                     write(protocol, ok(id, result == null ? JSON.createObjectNode() : result));
                 } catch (AdapterError e) {
@@ -138,6 +175,16 @@ public final class AdapterRunner {
             }
         } catch (IOException e) {
             e.printStackTrace(System.err);
+        }
+    }
+
+    /** Refuses an argument this version of the protocol does not define, rather than ignore it in silence. */
+    private static void checkArguments(String op, JsonNode args) throws AdapterError {
+        for (Iterator<String> names = args.fieldNames(); names.hasNext();) {
+            String name = names.next();
+            if (!args.get(name).isNull() && !ARGUMENTS.get(op).contains(name)) {
+                throw AdapterError.unsupported("the argument " + name + " of " + op);
+            }
         }
     }
 

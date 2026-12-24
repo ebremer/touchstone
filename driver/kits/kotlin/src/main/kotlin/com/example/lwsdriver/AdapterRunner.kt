@@ -71,6 +71,42 @@ object AdapterRunner {
         "search" to LwsDriverAdapter::search,
     )
 
+    /**
+     * The arguments of each operation. An argument it lacks is unsupported (section 8), unless it is null,
+     * which is absent (section 4).
+     */
+    private val ARGUMENTS = mapOf(
+        "configure" to setOf("auth", "userAgent", "timeoutSeconds"),
+        "discover_storage" to setOf("url"),
+        "head" to setOf("url"),
+        "read" to setOf("url", "accept", "ifNoneMatch", "rangeStart", "rangeEnd"),
+        "list_container" to setOf("url", "limit"),
+        "create" to setOf("container", "body", "contentType", "slug", "types", "links"),
+        "create_container" to setOf("parent", "slug"),
+        "update" to setOf("url", "body", "contentType", "ifMatch", "ifNoneMatch", "links"),
+        "patch" to setOf("url", "patch", "ifMatch"),
+        "delete" to setOf("url", "recursive", "ifMatch"),
+        "read_linkset" to setOf("url"),
+        "update_linkset" to setOf("linksetUrl", "linkset", "ifMatch"),
+        "patch_linkset" to setOf("linksetUrl", "patch", "ifMatch"),
+        "move" to setOf("url", "destination", "ifMatch"),
+        "request_access" to setOf("serviceUrl", "request"),
+        "get_access_request" to setOf("url"),
+        "list_access_requests" to setOf("serviceUrl", "limit"),
+        "cancel_access_request" to setOf("url"),
+        "grant_access" to setOf("serviceUrl", "grant"),
+        "get_access_grant" to setOf("url"),
+        "list_access_grants" to setOf("serviceUrl", "limit"),
+        "revoke_access_grant" to setOf("url"),
+        "subscribe" to setOf("serviceUrl", "topics", "inbox", "expires"),
+        "list_subscriptions" to setOf("serviceUrl", "limit"),
+        "get_subscription" to setOf("url"),
+        "unsubscribe" to setOf("url"),
+        "verify_notification" to setOf("method", "url", "headers", "bodyBase64", "trustedStorages"),
+        "list_types" to setOf("serviceUrl", "limit"),
+        "search" to setOf("serviceUrl", "query", "limit"),
+    )
+
     /** The error kinds of section 4.2. */
     private val KINDS = setOf(
         "http", "authentication", "protocol", "verification", "transport", "invalidArguments", "unsupported", "internal",
@@ -112,7 +148,9 @@ object AdapterRunner {
                 }
                 val response = try {
                     val call = OPERATIONS[op] ?: throw AdapterError.unsupported(op)
-                    val result = call(adapter, request["args"] as? JsonObject ?: EMPTY)
+                    val args = request["args"] as? JsonObject ?: EMPTY
+                    checkArguments(op, args)
+                    val result = call(adapter, args)
                     check(isJson(result)) { "the result of $op holds a number that is not JSON, such as NaN" }
                     ok(id, result)
                 } catch (e: AdapterError) {
@@ -124,6 +162,14 @@ object AdapterRunner {
                 }
                 write(protocol, response)
             }
+        }
+    }
+
+    /** Refuses an argument this version of the protocol does not define, rather than ignore it in silence. */
+    private fun checkArguments(op: String, args: JsonObject) {
+        val unknown = args.entries.firstOrNull { (name, value) -> value !is JsonNull && name !in ARGUMENTS.getValue(op) }
+        if (unknown != null) {
+            throw AdapterError.unsupported("the argument ${unknown.key} of $op")
         }
     }
 

@@ -12,6 +12,42 @@ import { AdapterError, LwsDriverAdapter, OPERATIONS } from "./lws-driver-adapter
 
 export const PROTOCOL = "touchstone-driver/1";
 
+/**
+ * The arguments of each operation. An argument it lacks is unsupported (section 8), unless it is null,
+ * which is absent (section 4).
+ */
+const ARGUMENTS = new Map([
+  ["configure", ["auth", "userAgent", "timeoutSeconds"]],
+  ["discover_storage", ["url"]],
+  ["head", ["url"]],
+  ["read", ["url", "accept", "ifNoneMatch", "rangeStart", "rangeEnd"]],
+  ["list_container", ["url", "limit"]],
+  ["create", ["container", "body", "contentType", "slug", "types", "links"]],
+  ["create_container", ["parent", "slug"]],
+  ["update", ["url", "body", "contentType", "ifMatch", "ifNoneMatch", "links"]],
+  ["patch", ["url", "patch", "ifMatch"]],
+  ["delete", ["url", "recursive", "ifMatch"]],
+  ["read_linkset", ["url"]],
+  ["update_linkset", ["linksetUrl", "linkset", "ifMatch"]],
+  ["patch_linkset", ["linksetUrl", "patch", "ifMatch"]],
+  ["move", ["url", "destination", "ifMatch"]],
+  ["request_access", ["serviceUrl", "request"]],
+  ["get_access_request", ["url"]],
+  ["list_access_requests", ["serviceUrl", "limit"]],
+  ["cancel_access_request", ["url"]],
+  ["grant_access", ["serviceUrl", "grant"]],
+  ["get_access_grant", ["url"]],
+  ["list_access_grants", ["serviceUrl", "limit"]],
+  ["revoke_access_grant", ["url"]],
+  ["subscribe", ["serviceUrl", "topics", "inbox", "expires"]],
+  ["list_subscriptions", ["serviceUrl", "limit"]],
+  ["get_subscription", ["url"]],
+  ["unsubscribe", ["url"]],
+  ["verify_notification", ["method", "url", "headers", "bodyBase64", "trustedStorages"]],
+  ["list_types", ["serviceUrl", "limit"]],
+  ["search", ["serviceUrl", "query", "limit"]],
+]);
+
 // Whatever the adapter or its client logs goes to stderr, which the driver keeps as the adapter's log.
 for (const name of ["log", "info", "debug", "dirxml"]) {
   console[name] = console.error;
@@ -122,6 +158,12 @@ async function respond(adapter, line) {
     const args = request.args ?? {};
     if (typeof args !== "object" || Array.isArray(args)) {
       throw AdapterError.invalidArguments("args is a JSON object");
+    }
+    for (const [name, value] of Object.entries(args)) {
+      // Refused, rather than ignored in silence.
+      if (value !== null && !ARGUMENTS.get(op).includes(name)) {
+        throw AdapterError.unsupported(`the argument ${name} of ${op}`);
+      }
     }
     const result = (await adapter[method](args)) ?? {};
     if (typeof result !== "object" || Array.isArray(result)) {

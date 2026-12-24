@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <exception>
 #include <iostream>
+#include <map>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -24,6 +25,43 @@ namespace {
 using OrderedJson = nlohmann::ordered_json;
 
 constexpr auto kReplace = Json::error_handler_t::replace;
+
+/// The arguments of each operation. An argument it lacks is unsupported (section 8), unless it is null,
+/// which is absent (section 4).
+const std::map<std::string, std::set<std::string>>& arguments() {
+    static const std::map<std::string, std::set<std::string>> table = {
+        {"configure", {"auth", "userAgent", "timeoutSeconds"}},
+        {"discover_storage", {"url"}},
+        {"head", {"url"}},
+        {"read", {"url", "accept", "ifNoneMatch", "rangeStart", "rangeEnd"}},
+        {"list_container", {"url", "limit"}},
+        {"create", {"container", "body", "contentType", "slug", "types", "links"}},
+        {"create_container", {"parent", "slug"}},
+        {"update", {"url", "body", "contentType", "ifMatch", "ifNoneMatch", "links"}},
+        {"patch", {"url", "patch", "ifMatch"}},
+        {"delete", {"url", "recursive", "ifMatch"}},
+        {"read_linkset", {"url"}},
+        {"update_linkset", {"linksetUrl", "linkset", "ifMatch"}},
+        {"patch_linkset", {"linksetUrl", "patch", "ifMatch"}},
+        {"move", {"url", "destination", "ifMatch"}},
+        {"request_access", {"serviceUrl", "request"}},
+        {"get_access_request", {"url"}},
+        {"list_access_requests", {"serviceUrl", "limit"}},
+        {"cancel_access_request", {"url"}},
+        {"grant_access", {"serviceUrl", "grant"}},
+        {"get_access_grant", {"url"}},
+        {"list_access_grants", {"serviceUrl", "limit"}},
+        {"revoke_access_grant", {"url"}},
+        {"subscribe", {"serviceUrl", "topics", "inbox", "expires"}},
+        {"list_subscriptions", {"serviceUrl", "limit"}},
+        {"get_subscription", {"url"}},
+        {"unsubscribe", {"url"}},
+        {"verify_notification", {"method", "url", "headers", "bodyBase64", "trustedStorages"}},
+        {"list_types", {"serviceUrl", "limit"}},
+        {"search", {"serviceUrl", "query", "limit"}},
+    };
+    return table;
+}
 
 /// The hello: the client, its authentication, and every operation the adapter implements.
 std::string hello(const LwsDriverAdapter& adapter, const std::vector<Operation>& operations) {
@@ -92,6 +130,12 @@ std::string respond(LwsDriverAdapter& adapter, const std::vector<Operation>& ope
             if (op == o.name) call = &o;
         }
         if (call == nullptr) throw AdapterError::unsupported(op.empty() ? "an operation without a name" : op);
+        for (const auto& [name, value] : args.items()) {
+            // Refused, rather than ignored in silence.
+            if (!value.is_null() && arguments().at(op).count(name) == 0) {
+                throw AdapterError::unsupported("the argument " + name + " of " + op);
+            }
+        }
         Json result = (adapter.*(call->method))(args);
         if (result.is_null()) result = Json::object();
         if (!result.is_object()) throw std::logic_error("the result of " + op + " is not a JSON object");
