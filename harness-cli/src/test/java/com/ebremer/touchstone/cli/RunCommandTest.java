@@ -41,7 +41,7 @@ class RunCommandTest {
             int exit = run(out, targetsFile(scenario), Path.of("../definitions"), "all");
 
             assertThat(out.toString())
-                    .contains("275 passed, 0 failed, 0 cantTell, 10 inapplicable")
+                    .contains("281 passed, 0 failed, 0 cantTell, 10 inapplicable")
                     .contains("conformant: no MUST test failed or ended cantTell")
                     .contains("[passed      ] MUST   core/containers#getContainer")
                     .contains("(run.json, report.json, report.md, report.html, report.pdf, earl.ttl, junit.xml)")

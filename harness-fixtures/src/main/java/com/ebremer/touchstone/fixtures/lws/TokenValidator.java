@@ -22,6 +22,7 @@ import com.nimbusds.jose.proc.DefaultJOSEObjectTypeVerifier;
 import com.nimbusds.jose.proc.JWSKeySelector;
 import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jose.util.DefaultResourceRetriever;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.proc.DefaultJWTClaimsVerifier;
 import com.nimbusds.jwt.proc.DefaultJWTProcessor;
@@ -62,9 +63,12 @@ public final class TokenValidator {
     /** The clock skew allowed, or null for Nimbus's own, a minute. */
     private final java.time.Duration skew;
 
+    /** How long a fetch of the JWKS may take, in milliseconds. Nimbus's own limit, 500, refuses a good token on a busy computer. */
+    private static final int JWKS_TIMEOUT = 10_000;
+
     /** @param audience the storage URI, which a valid token's {@code aud} includes */
     public TokenValidator(String issuer, URL jwksUri, String audience) {
-        this(issuer, JWKSourceBuilder.<SecurityContext>create(jwksUri)
+        this(issuer, JWKSourceBuilder.<SecurityContext>create(jwksUri, new DefaultResourceRetriever(JWKS_TIMEOUT, JWKS_TIMEOUT))
                 .cache(false)
                 .refreshAheadCache(false)
                 .rateLimited(false)
