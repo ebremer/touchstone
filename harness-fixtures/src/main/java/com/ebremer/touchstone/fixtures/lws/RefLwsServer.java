@@ -425,6 +425,8 @@ public final class RefLwsServer implements AutoCloseable {
     static final java.time.Duration BATCH_WINDOW = java.time.Duration.ofMillis(500);
     /** The defects injected: what makes this storage a broken twin (Defect, D-0117). */
     private final Set<Defect> defects = ConcurrentHashMap.newKeySet();
+    /** What the drafts leave to a server and this one does otherwise than the reference (Choice, D-0172). */
+    private final Set<Choice> choices = ConcurrentHashMap.newKeySet();
     /** Old path to new, for each resource and linkset a storage that does not keep identifiers moved. */
     private final ConcurrentMap<String, String> redirects = new ConcurrentHashMap<>();
     /** Linksets of deleted resources, by the linkset's path ({@link Defect#LINKSET_OUTLIVES_RESOURCE}). */
@@ -905,6 +907,18 @@ public final class RefLwsServer implements AutoCloseable {
 
     private boolean broken(Defect defect) {
         return defects.contains(defect);
+    }
+
+    /**
+     * Has this storage make {@code choice} from now on, which the drafts leave to it, where the
+     * reference does otherwise: it is as compliant as before (D-0172). Choices are never undone.
+     */
+    public void choose(Choice choice) {
+        choices.add(choice);
+    }
+
+    private boolean chose(Choice choice) {
+        return choices.contains(choice);
     }
 
     /** Arms {@code fault}: it fires once, on the next request it applies to. */
@@ -1395,7 +1409,9 @@ public final class RefLwsServer implements AutoCloseable {
                 };
                 Node node = store.get(resource);
                 if (node == null ? subject == null : !allowed(action, node, absolute(request, resource), subject, client)) {
-                    if (subject == null) {
+                    if (subject == null && action.equals("delete") && chose(Choice.ANONYMOUS_DELETE_ANSWERED_404)) {
+                        status(request, response, callback, 404);
+                    } else if (subject == null) {
                         challenge(request, response, callback, null);
                     } else {
                         status(request, response, callback, 403);
@@ -2674,6 +2690,9 @@ public final class RefLwsServer implements AutoCloseable {
             if (node.container && !containerMoves && !broken(Defect.CONTAINER_MOVES_WITHOUT_CAPABILITY)) {
                 return 409;
             }
+            if (!node.container && chose(Choice.ONLY_CONTAINERS_MOVE)) {
+                return 409;
+            }
             if (node.container && !broken(Defect.MOVE_ALLOWS_CYCLES)
                     && (destination.equals(path) || inside(destination, path))) {
                 return 409;
@@ -2788,7 +2807,7 @@ public final class RefLwsServer implements AutoCloseable {
                 }
             }
             if (!broken(Defect.MOVE_NOT_ANNOUNCED)) {
-                announceMove(request, now, node, origin, destination, before);
+                announceMove(request, path, now, node, origin, destination, before);
             }
             return now;
         }
@@ -2891,6 +2910,14 @@ public final class RefLwsServer implements AutoCloseable {
                 methodNotAllowed(request, response, callback, dataResourceMethods(parent));
                 return;
             }
+            // "Any attempt by a client to modify them is an error and MUST be rejected as such by the
+            // server" (section 8.1.1). The reference creates the resource without the link, which the
+            // client learns from the linkset link it is answered; this storage says so with a 409.
+            String forged = sentLinksetLink(request);
+            if (forged != null && chose(Choice.FORGED_LINKSET_LINK_REFUSED)) {
+                status(request, response, callback, 409);
+                return;
+            }
             boolean isContainer = typeLinks(request).contains(LWS_NS + "Container");
             String slug = sanitize(request.getHeaders().get("Slug"));
             String childPath;
@@ -2918,11 +2945,7 @@ public final class RefLwsServer implements AutoCloseable {
             child.parent = path;
             child.linksetReady = !broken(Defect.LINKSET_CREATED_LAZILY);
             if (broken(Defect.CLIENT_LINKSET_LINK_HONOURED)) {
-                java.util.regex.Matcher m = java.util.regex.Pattern.compile("<([^>]*)>\\s*;[^,<]*\\brel=\"?linkset\"?")
-                        .matcher(String.join(", ", request.getHeaders().getValuesList("Link")));
-                if (m.find()) {
-                    child.clientLinkset = m.group(1);
-                }
+                child.clientLinkset = forged;
             }
             childPath = traps.flatResourceUris()
                     ? FLAT_PREFIX + UUID.randomUUID() + (isContainer ? "/" : "")
@@ -2979,6 +3002,13 @@ public final class RefLwsServer implements AutoCloseable {
             callback.succeeded();
         }
 
+        /** The target of the linkset link the request's Link headers name, or null. */
+        private String sentLinksetLink(Request request) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("<([^>]*)>\\s*;[^,<]*\\brel=\"?linkset\"?")
+                    .matcher(String.join(", ", request.getHeaders().getValuesList("Link")));
+            return m.find() ? m.group(1) : null;
+        }
+
         // ---- update ----
 
         /**
@@ -3016,6 +3046,11 @@ public final class RefLwsServer implements AutoCloseable {
             }
             String sentType = request.getHeaders().get("Content-Type");
             String contentType = sentType != null ? sentType : node.contentType;
+            if (chose(Choice.PUT_IN_ANOTHER_TYPE_REFUSED) && !contentType.split(";", 2)[0].trim()
+                    .equalsIgnoreCase(node.contentType.split(";", 2)[0].trim())) {
+                status(request, response, callback, 415);
+                return;
+            }
             // A PUT changes the content only, "with no default impact on the associated linkset";
             // its Link headers replace the client's links only in a combined update, which the
             // client asks for with Prefer: set-linkset (lws10-core section 9.3). The reference
@@ -3498,10 +3533,24 @@ public final class RefLwsServer implements AutoCloseable {
                     // appliesTo is left out where only data resources move: absent, the capability
                     // covers data resources only (section 6.1.3).
                     if (containerMoves) {
-                        move.putArray("appliesTo").add("DataResource").add("Container");
+                        ArrayNode types = move.putArray("appliesTo");
+                        if (!chose(Choice.ONLY_CONTAINERS_MOVE)) {
+                            types.add("DataResource");
+                        }
+                        if (!chose(Choice.A_CAPABILITY_FOR_EACH_KIND_OF_MOVE)) {
+                            types.add("Container");
+                        }
+                        if (chose(Choice.MOVES_OF_A_TYPE_OF_ITS_OWN)) {
+                            types.add(EXTENSION_NS + "Notebook");
+                        }
                     }
                     if (preservesIdentifier != null) {
                         move.put("preservesIdentifier", preservesIdentifier);
+                    }
+                    if (containerMoves && chose(Choice.A_CAPABILITY_FOR_EACH_KIND_OF_MOVE)) {
+                        ObjectNode containers = move.deepCopy();
+                        containers.putArray("appliesTo").add("Container");
+                        capabilities.add(containers);
                     }
                 }
             }
@@ -4626,16 +4675,28 @@ public final class RefLwsServer implements AutoCloseable {
          * it now, with one Move activity (section 9.6, "Notifications"): its origin the container
          * the resource left, its target the one it joined.
          */
-        private void announceMove(Request request, String path, Node node, String origin, String target,
+        private void announceMove(Request request, String was, String path, Node node, String origin, String target,
                                   Set<String> before) {
             String uri = absolute(request, path);
             for (Subscription s : subscriptions.values()) {
                 if ((!before.contains(s.id()) && !covers(request, s, uri, path)) || !hears(s, node, uri)) {
                     continue;
                 }
+                if (chose(Choice.MOVES_ANNOUNCED_AS_DELETE_AND_CREATE)) {
+                    ObjectNode left = activity("Delete", absolute(request, was), node);
+                    left.put("origin", absolute(request, origin));
+                    deliver(request, s.inbox(), left, s.id());
+                    ObjectNode joined = activity("Create", uri, node);
+                    joined.put("target", absolute(request, target));
+                    deliver(request, s.inbox(), joined, s.id());
+                    continue;
+                }
                 ObjectNode activity = activity("Move", uri, node);
-                activity.put("origin", absolute(request, origin));
-                activity.put("target", absolute(request, target));
+                if (!chose(Choice.MOVES_ANNOUNCED_WITHOUT_CONTAINERS)) {
+                    boolean reversed = broken(Defect.MOVE_NAMES_CONTAINERS_REVERSED);
+                    activity.put("origin", absolute(request, reversed ? target : origin));
+                    activity.put("target", absolute(request, reversed ? origin : target));
+                }
                 deliver(request, s.inbox(), activity, s.id());
             }
         }
@@ -5084,7 +5145,8 @@ public final class RefLwsServer implements AutoCloseable {
                         send(response, callback, bytes(document), method.equals("GET"));
                     }
                     case "DELETE" -> {
-                        if (!grantsService && broken(Defect.ACCESS_REQUESTS_NOT_CANCELLABLE)) {
+                        if (!grantsService && broken(Defect.ACCESS_REQUESTS_NOT_CANCELLABLE)
+                                || grantsService && chose(Choice.GRANTS_NOT_DELETABLE)) {
                             methodNotAllowed(request, response, callback, "GET, HEAD");
                             return;
                         }
@@ -5156,6 +5218,10 @@ public final class RefLwsServer implements AutoCloseable {
                         "@context", "id", "type", "storage", "access", "inbox").containsAll(fieldNames(body)))
                         || broken(Defect.ACCESS_EXTENSIONS_REFUSED) && extended(body)) {
                     status(request, response, callback, 400);
+                    return;
+                }
+                if (grantsService && chose(Choice.GRANTS_REFUSED)) {
+                    status(request, response, callback, 403);
                     return;
                 }
                 String id = UUID.randomUUID().toString();

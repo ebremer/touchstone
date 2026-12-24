@@ -151,9 +151,13 @@ entries:
     label: A client Link header cannot override the server-managed linkset link
     comment: >-
       Clients may supply user-managed metadata as Link headers on create, but server-
-      managed metadata "MUST NOT be overridden by client-provided links", and the
-      linkset link is server-managed. The forged target must appear neither on the 201
-      nor on a later read.
+      managed metadata "MUST NOT be overridden by client-provided links". The linkset link is
+      one a client can never change: "Any attempt by a client to modify them is an error and
+      MUST be rejected as such by the server" (section 8.1.1). So a server may refuse a create
+      that names a linkset of the client's own, or make the resource with its own linkset link
+      and not the client's. The forged target must appear neither in the answer nor on a later
+      read; a server that refuses the create leaves nothing to read, so the test ends there and
+      does not apply.
     status: Proposed
     level: MUST
     source:
@@ -163,7 +167,23 @@ entries:
     requirements:
       - https://example.org/touchstone/req/lws10-core/create-server-managed-metadata-protected
     steps:
-      - label: create a data resource while claiming a linkset of the client's choosing
+      - label: a create that claims a linkset of the client's choosing is refused, or answered without it
+        request:
+          method: POST
+          url: "${test.container}"
+          contentType: text/plain
+          body: metadata override attempt
+          linkHeaders:
+            - rel: linkset
+              href: https://linkset.invalid/forged
+        response:
+          statusCode: [201, "4xx"]
+          linkHeaders:
+            - rel: linkset
+              href: https://linkset.invalid/forged
+              absent: true
+      - label: such a create makes a resource (otherwise the server refuses it, as it may, and nothing is left to read)
+        precondition: true
         request:
           method: POST
           url: "${test.container}"
@@ -176,12 +196,7 @@ entries:
           statusCode: 201
           location:
             capture: created
-          linkHeaders:
-            - rel: linkset
-            - rel: linkset
-              href: https://linkset.invalid/forged
-              absent: true
-      - label: the resource still advertises its own linkset
+      - label: which advertises its own linkset, not the client's
         request:
           method: GET
           url: "${created}"

@@ -7671,3 +7671,36 @@ that is wrong; and a text resource, which the first test has, cannot take a JSON
 
 **Not tested:** a combined update by PATCH, whose links are "a partial update" to the linkset. The draft does not say what a `Link` header takes
 away, or replaces, in one. No target server has been tried with the test yet.
+
+### D-0172 — eight tests of `core/` that a server obeying the drafts could fail (proposed)
+2026-12-24. All 116 MUST tests of `core/` were read against the drafts for this one fault. 13 findings held; these eight needed no change of
+the format. The other five do, and are in `TODO.md` with those that ask for a decision. **284 server tests** (207 MUST, 59 SHOULD, 18 MAY); what they
+cover of the catalog does not change, and the format stays 0.25.0.
+
+- **`create-server-managed-links-protected`** takes a refusal of the create too: a client's attempt to modify the `linkset` link "MUST be rejected as such by the
+  server" (core 8.1.1). Where the server refuses it, nothing is left to read back, and the rest does not apply.
+- **`deleteDataResource-unauthorized`** takes 404, which core 9.4 allows. It no longer looks for the challenge, which `createDataResource-unauthorized`
+  and `updateDataResource-unauthorized` check, where 401 is the only answer.
+- **`contained-resource-format-after-replace`** does not apply where the server refuses a PUT of another media type (core 9.3, RFC 9110 section 9.3.4).
+- **`move-notification`** wanted a Move with `origin` and `target`. Both are OPTIONAL (core 10.2.2), and that a move is announced as one Move is a SHOULD
+  (9.5). The MUST test now asks that a Move names no other container than the two, and does not apply where none arrives. **New,
+  `move-announced-as-one-activity`** (SHOULD): a Move arrives, and no Delete.
+- **`subscription-after-revocation-refused`, `notification-stops-after-revocation`** and the SHOULD beside them do not apply where the server refuses the grant or has no
+  DELETE for it, which the access draft only recommends.
+- **`discovery-move-capability`** lets `appliesTo` name other types: core 5.1.3.1 gives its two with "such as".
+- **Moves of data resources** are asked only of a storage whose `MoveResource` covers them, in twelve tests: `appliesTo` may be `["Container"]`. It takes a step, since
+  `prereqs.advertises` cannot say "`DataResource`, or no `appliesTo`". And `move-container-refused-without-container-support` looks at every `MoveResource`, not the first that fits.
+- **`authz-token-exchange-missing-resource`** takes `invalid_target` too: RFC 8707 section 2 has it for a resource that is "missing".
+
+**How it is tested.** A new `Choice` is something the drafts allow and the reference does not do: ten of the storage, one of the authorization server.
+`LegalChoicesSelfTest` runs the definitions each bears on, and all of `core/` against those that go together; no MUST may fail. Against the definitions as they were, every one
+of the findings above failed there. It is the opposite of the twins, and the next findings can use it.
+
+**Twin:** `MOVE_NAMES_CONTAINERS_REVERSED` for `move-notification`; `MOVE_NOT_ANNOUNCED` is now for the new SHOULD.
+
+**For Erich to review:**
+1. **A server that refuses the forged link gets "inapplicable",** not "passed", though it does what 8.1.1 says. A pass would take a test of its own for the answer.
+2. **A server that never sends a Move** no longer fails a MUST, but the new SHOULD. Core 10.2.3 has "MUST support" for Move and 9.5 "SHOULD describe ... with a single Move";
+   read together, the MUST leaves it no duty that a test could see.
+3. **A misspelt type in `appliesTo`** now passes, since a type of the storage's own cannot be told from it.
+4. **`deleteDataResource-unauthorized` mirrors a test of lws-test-suite** that wants 401. The two now differ.

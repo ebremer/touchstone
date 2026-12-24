@@ -8,7 +8,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **283 tests**: 207 MUST, 58 SHOULD, 18 MAY; 189 validation tests, 94 negative tests.
+- **284 tests**: 207 MUST, 59 SHOULD, 18 MAY; 190 validation tests, 94 negative tests.
 - **60 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 47 MUST, 9 SHOULD, 4 MAY. They cite 77 of the 100 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 obligation no task of a session asks a client to meet, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **311 catalog requirements** cited, 271 of the 298 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 18 December 2026.
@@ -27,7 +27,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `core/data_resources` | 24 | 9 | 14 | 1 |
 | `core/discovery` | 11 | 9 | 2 | 0 |
 | `core/linksets` | 23 | 18 | 3 | 2 |
-| `core/moving` | 22 | 15 | 7 | 0 |
+| `core/moving` | 23 | 15 | 8 | 0 |
 | `core/notifications` | 17 | 14 | 2 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
 | `core/storage_authorization` | 20 | 20 | 0 | 0 |
@@ -49,7 +49,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `readDataResource` | `access/odrl/manifest#readDataResource-public-read`, `core/data_resources#readDataResource` | Adds ETag, rel=type and the storage link; the body is byte-exact against a fixture whose size is measured, not assumed. The public half is readDataResource-public-read. |
 | `updateDataResource` | `core/data_resources#updateDataResource` | Accepts 200 or 204, sends If-Match, verifies by reading back; no Link assertion on the PUT response. |
 | `deleteDataResource` | `core/data_resources#deleteDataResource` | 204 (the WD's MUST) instead of 200; checks the resource is gone and delisted. |
-| `deleteDataResource-unauthorized` | `core/storage_authorization#deleteDataResource-unauthorized` | Also checks that the resource survives. |
+| `deleteDataResource-unauthorized` | `core/storage_authorization#deleteDataResource-unauthorized` | Also checks that the resource survives, and takes the 404 that section 9.4 allows (D-0172). |
 | `getLinkset` | `core/linksets#getLinkset` | Follows rel=linkset instead of GETting /.meta; checks media type, ETag and linkset shape. |
 | `getContainer-containmentIntegrity` | `core/containers#getContainer-containmentIntegrity` | Matches the listing by content (some), not against a fixture listing ideas/ that no test created. |
 | `authz-server-metadata-well-known` | `core/authorization_server#authz-server-metadata-well-known` | AS discovered from the 401 challenge; asserts RFC 8414 members instead of an exact fixture carrying the id-token typo. |
@@ -348,6 +348,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `move-needs-create-in-destination` | Negative | MUST | Authentication |  |
 | `move-needs-delete-of-resource` | Negative | MUST | Authentication |  |
 | `move-notification` | Validation | MUST | ReachableFixtures |  |
+| `move-announced-as-one-activity` | Validation | SHOULD | ReachableFixtures |  |
 | `move-container-needs-delete-of-subtree` | Negative | MUST | Authentication |  |
 | `move-capability-keeps-type-link` | Validation | MUST |  |  |
 | `move-new-identifier-response` | Validation | MUST |  |  |

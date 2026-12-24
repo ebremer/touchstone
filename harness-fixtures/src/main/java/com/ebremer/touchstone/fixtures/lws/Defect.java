@@ -223,6 +223,8 @@ public enum Defect {
     MOVES_WITHOUT_CAPABILITY,
     /** A move is not announced to subscribers. */
     MOVE_NOT_ANNOUNCED,
+    /** A Move names the container joined as its origin and the container left as its target. */
+    MOVE_NAMES_CONTAINERS_REVERSED,
     /** Moving a container checks the agent may delete the container only, not what it holds. */
     MOVE_CHECKS_ONLY_THE_CONTAINER,
     /** A container move the agent may not make for part of the subtree moves the container and leaves that part behind. */

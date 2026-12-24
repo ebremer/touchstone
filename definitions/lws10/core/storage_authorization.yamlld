@@ -380,19 +380,20 @@ entries:
   - id: "#deleteDataResource-unauthorized"
     type: NegativeTest
     name: deleteDataResource-unauthorized
-    label: An anonymous DELETE is refused with 401 and deletes nothing
+    label: An anonymous DELETE is refused with 401 or 404 and deletes nothing
     comment: >-
-      Section 8.5 requires 401 when no valid authentication is provided.
+      Section 9.4: a DELETE is refused with "401 Unauthorized (if no valid authentication is
+      provided)", and "In cases where revealing resource existence poses a security risk, the
+      server MAY return 404 Not Found instead." The challenge a 401 carries is checked where 401
+      is the only answer, as by updateDataResource-unauthorized.
     status: Proposed
     level: MUST
     source:
-      - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-server-discovery
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#delete-resource
     traits: [Delete, DataResource, Private, Authn]
     requires: [Authentication]
     requirements:
       - https://example.org/touchstone/req/lws10-core/delete-401-403-404-semantics
-      - https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge
     mirrors: lws10/manifest.jsonld#deleteDataResource-unauthorized
     prereqs:
       hierarchy:
@@ -406,12 +407,7 @@ entries:
           method: DELETE
           url: "${created}"
         response:
-          statusCode: 401
-          authenticationChallenge:
-            wwwAuthenticate: Bearer
-            params:
-              - paramName: resource_metadata
-                present: true
+          statusCode: [401, 404]
       - label: the resource survives
         request:
           method: GET

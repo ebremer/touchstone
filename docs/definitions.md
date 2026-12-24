@@ -25,7 +25,7 @@ serve that effort in three ways:
    contradicts the current draft, the counterpart follows the draft. For example, DELETE
    expects `204`, discovery uses `rel="https://www.w3.org/ns/lws#storage"` and
    `application/cid`, and a container is read as JSON-LD in the LWS profile.
-2. **They go further.** There are 283 definitions (207 MUST, 58 SHOULD, 18 MAY). They cover
+2. **They go further.** There are 284 definitions (207 MUST, 59 SHOULD, 18 MAY). They cover
    storage discovery, containers, data resources, conditional requests, linksets, moving
    resources between containers, pagination,
    the access-token negative matrix, the authorization server, access grants, notification
@@ -160,14 +160,15 @@ prerequisites and expectations the contract defines. The CLI, the MCP server, th
 image and the GitHub Action all run the definitions through it. [How it
 works](how-it-works.md) follows a run step by step.
 
-Every build runs all 283 against the reference deployment, where 273 pass and ten are
+Every build runs all 284 against the reference deployment, where 274 pass and ten are
 inapplicable: the single-page pagination test (the reference splits that container into
 pages), the two move tests for a storage that moves fewer kinds of resource than the
 reference does, the five for a storage that gives moved resources new URIs, the one for a
 storage that batches notifications, and the one for a storage that exposes metadata in its listings. Other
 deployments run those instead. Every test is aimed at by at least one broken twin, the
 reference with one defect or a legal variant of it that does not do what a SHOULD asks, and
-fails against it.
+fails against it. Other variants do what the drafts allow and the reference does not, and no
+MUST test may fail against those.
 
 The definitions replaced the YAML test manifests Touchstone ran before, which followed the
 21 August 2026 draft. 30 of those 33 tests have a successor among the definitions. The
