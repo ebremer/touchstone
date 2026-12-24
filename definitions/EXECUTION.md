@@ -1,6 +1,6 @@
 # Executing the LWS test definitions
 
-**Status: format 0.28.0 (2026-12-24, DECISIONS.md D-0178, approved by Erich); 0.27.0 the same day, D-0175, approved by Erich; 0.26.0 the same day, D-0173, approved by Erich; 0.25.0 on 2026-12-23, D-0169, approved by Erich; 0.24.0 the same day, D-0166, approved 2026-12-24; 0.23.0 the same day, D-0163; 0.22.0 on 2026-12-19, D-0133, approved 2026-12-24; 0.21.0 on 2026-12-15, D-0130, approved 2026-12-24; 0.20.0 on 2026-12-07, D-0128, approved 2026-12-24; 0.19.0 on 2026-12-01, D-0122, approved 2026-12-24; 0.18.0 the same day, D-0116, approved 2026-12-24; 0.17.0 the same day, D-0115, approved 2026-12-24; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, approved 2026-12-24; 0.14.0 on 2026-10-19, D-0100, approved 2026-12-24; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.29.0 (2026-12-24, DECISIONS.md D-0180, approved by Erich); 0.28.0 the same day, D-0178, approved by Erich; 0.27.0 the same day, D-0175, approved by Erich; 0.26.0 the same day, D-0173, approved by Erich; 0.25.0 on 2026-12-23, D-0169, approved by Erich; 0.24.0 the same day, D-0166, approved 2026-12-24; 0.23.0 the same day, D-0163; 0.22.0 on 2026-12-19, D-0133, approved 2026-12-24; 0.21.0 on 2026-12-15, D-0130, approved 2026-12-24; 0.20.0 on 2026-12-07, D-0128, approved 2026-12-24; 0.19.0 on 2026-12-01, D-0122, approved 2026-12-24; 0.18.0 the same day, D-0116, approved 2026-12-24; 0.17.0 the same day, D-0115, approved 2026-12-24; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, approved 2026-12-24; 0.14.0 on 2026-10-19, D-0100, approved 2026-12-24; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
 2026-09-23, D-0053.** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
@@ -29,6 +29,9 @@ meaning.
 have every polled step wait longer (section 4.4). A token endpoint that wants its clients to authenticate makes a test
 inapplicable, and a target can name a client (section 5.5). `OBSERVATION.md` has the area `access` and lets a condition name
 the role `decoyStorage`. No older definition changes meaning.
+0.29.0 makes a test inapplicable where the storage does not take the links a prerequisite is created with (section 4.3,
+item 3), and derives `as.*` from the run root and not from a test's container, which is gone when that test is over
+(section 3). No older definition changes meaning.
 0.20.0 lets a test declare what the storage description must advertise for it to apply,
 `prereqs.advertises` (section 4.3), where it wrote a precondition step that read the description.
 No older definition changes meaning.
@@ -183,7 +186,7 @@ becomes an object. Anywhere else the value is converted to a string.
 | `media.storageDescription` | `application/cid`: a storage description's media type, CID 1.0's own (lws10-core, "Storage Description Resource"; since 0.18.0). |
 | `media.typeQuery` | `application/lws-query+json`: the Type Search Service's baseline query format (lws10-index; since 0.18.0). |
 | `storage` | Derived: the target of the `Link` whose rel is `https://www.w3.org/ns/lws#storage` on a GET of `${test.container}` as alice with `Accept: application/ld+json; profile="https://www.w3.org/ns/lws/v1", application/lws+json;q=0.5`, resolved against that URL. (The second media type is the LWS profile's predecessor, for a target on a draft before 23 November 2026, since 0.17.0.) |
-| `as.resource` | Derived (since 0.14.0, in place of `as.realm`; since 0.21.0 the requested URI): from an anonymous GET of `${test.container}`, which must answer 401 with a `Bearer` challenge carrying `resource_metadata` and `realm`: the URL of that GET, which is the `resource` of a token request (LWS OAuth Profile section 5.2.5.1, since 15 December 2026). |
+| `as.resource` | Derived (since 0.14.0, in place of `as.realm`; since 0.21.0 the requested URI): from an anonymous GET of `${run.root}` (since 0.29.0; `${test.container}` before), which must answer 401 with a `Bearer` challenge carrying `resource_metadata` and `realm`: the URL of that GET, which is the `resource` of a token request (LWS OAuth Profile section 5.2.5.1, since 15 December 2026). |
 | `as.realm` | Derived (since 0.21.0): the `realm` of that challenge, an absolute URI, the realm URI of the requested resource, which an access token's `aud` must include (LWS OAuth Profile sections 5.2.1 and 5.2.5.2). |
 | | *A challenge of the drafts from 19 October to 14 December 2026,* with `resource_metadata` but no `realm`, is still read, so that a server that has not followed the profile of 15 December can be tested: `as.resource` and `as.realm` are then both the target of the 401's `Link` whose rel is `https://www.w3.org/ns/lws#storage`, resolved against the request URL, as those drafts had it (D-0130). The tests of the realm fail such a server. |
 | `as.uri` | Derived: the first string in `authorization_servers` of the JSON document at the challenge's `resource_metadata`, resolved against the request URL and fetched anonymously with `Accept: application/json` (RFC 9728, lws10-core section 5.2.2). |
@@ -197,6 +200,12 @@ becomes an object. Anywhere else the value is converted to a string.
 | `test.inbox` | This test's inbox on the fixture host (section 5.4): `${fixtures.baseUrl}inbox/` followed by a fresh `${uuid}` and `/`, the same for every use within one test. Defined only when the target declares ReachableFixtures. |
 | `self.cidUrl`, `self.kid`, `self.publicJwk` | Inside identity templates only: the identity being minted. `self.webid`, the name before 0.15.0, is `self.cidUrl`. |
 | *captured* | Bound by a prerequisite entry (section 4.3), or by `capture` in an earlier step of the same test, or earlier in the same step for `jwt`. Names match `^[a-z][A-Za-z0-9]*$`. A capture never rebinds a name. |
+
+The run root is what `as.*` is derived from because it is there for as long as the run is. The values are kept
+for the run, and `${as.resource}` is sent in token requests to its end; an authorization server may refuse one for a
+resource that is not there (RFC 8707 section 2: `invalid_target`, for one that is "unknown"). Where a value is needed before
+there is a run root, for the token alice creates it with, the GET is of `${target.baseUrl}`, or of the storage while that is
+not known either.
 
 Derived variables are computed on first use and cached. `storage`, `as.*` and the
 storage description are cached per run; the rest per test. `run.id` is fixed for the run.
@@ -329,6 +338,14 @@ exchanges it examines. Entries are processed in order, always as alice:
    `Location` that cannot be a new resource (section 10) included,
    ends the test as *cantTell*, naming the entry. Creation is what other tests examine;
    here it is setup, and a setup failure is not a finding.
+
+   *Links the storage does not take (since 0.29.0).* A server may restrict the links a client gives a
+   resource: of further `type` targets, lws10-core section 8.1.2 says that "server implementations MAY
+   restrict the use of other target URIs". So when a create that has `linkHeaders` is answered with a 4xx
+   other than 429, the engine sends it once more, as it was but without the `Link` header. If the answer is
+   201, the links are what the storage refused, and the test is *inapplicable*, naming the entry. If it is
+   anything else, the test is *cantTell*, as above. What the second request created is in the test's
+   container and is deleted with it.
 4. **Grant.** For `authorization`, the engine groups the actions by assignee, in the
    order read, modify, create, delete. For each assignee it POSTs to
    `${service.AccessGrantService}` with Content-Type
@@ -904,7 +921,7 @@ passes:
 |---|---|---|
 | passed | every step passed | `earl:passed` |
 | failed | a non-precondition expectation failed | `earl:failed` |
-| inapplicable | a capability, identity, service or precondition is absent | `earl:inapplicable` |
+| inapplicable | a capability, identity, service or precondition is absent, or the storage does not take the links of a prerequisite (section 4.3) | `earl:inapplicable` |
 | cantTell | the engine could not decide: transport error, timeout, setup failure, a polled step with `otherwise: cantTell` whose time ran out (section 4.4), a 429 or 503 that waiting did not overcome (section 4.5), an unresolvable variable that is not an optional feature, or a run that was ended before the test had (section 4.1) | `earl:cantTell` |
 | untested | not run (deselected) | `earl:untested` |
 

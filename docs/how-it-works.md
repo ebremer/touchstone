@@ -25,7 +25,7 @@ Touchstone is a Java 21 Maven project with seven modules, plus the data they ope
 | `harness-mcp` | A Model Context Protocol server over the same engine, for AI agents; started on stdio, it also drives registered clients. |
 | `catalog/` | The requirements catalog: one Turtle file per specification document. |
 | `driver/` | The driver protocol and its schema, starter kits for adapters in ten languages, and the adapters Touchstone keeps for clients (Factoidal's and SAI-JS's). |
-| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.28.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
+| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.29.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
 | `tools/` | Python and Node scripts that check the definitions, extract clauses from a draft, and detect drift. |
 | `targets.yaml` | The registry of servers Touchstone is allowed to test. |
 
@@ -217,7 +217,7 @@ provides both.
   behind writes. Client sessions set them all; the server self-test sets them once, to
   prove they are legal. Other legal choices can be set one at a time: moves that give a
   resource a new identifier and leave a 301 behind, longer pages, batched notifications, a
-  type search that also takes SPARQL, and 52 more (`Choice`), such as refusing a create that
+  type search that also takes SPARQL, and 54 more (`Choice`), such as refusing a create that
   names a linkset of the client's own, where the reference ignores the link.
 
   It can be broken on purpose, too. Each of its 183 defects (`Defect`) is one thing the drafts

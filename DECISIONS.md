@@ -7915,10 +7915,23 @@ So does the DELETE of `type-search-reflects-delete`, which failed such a server.
   speaks of are listed just before, Turtle among them, so a server without the profile in Turtle has to select another.
 - **A single value where the draft says "a set"** (`service`, `capability`, `conformsTo`, `appliesTo`). The same section writes "a string or a set of strings" where one value may stand alone. `asArray` stays with the access drafts, whose words are "a collection of one or more".
 
-**Left for the next change of the format**, in `TODO.md` 142: a create refused for its `rel="type"` link, and the `resource` of a token request.
+**Left for the next change of the format** (D-0180): a create refused for its `rel="type"` link, and the `resource` of a token request.
 
 **How it is tested.** Ten more `Choice`s of the storage and one of the authorization server (`NO_JWT_CREDENTIALS`). With the definitions as they were, each of them failed at least one test; now none does. Every test's outcome was also compared, choice by choice, with that against the plain reference, which found
 `type-search-reflects-delete`, `pagination-single-page` and a precondition that read one page only. Three twins that break something and want conditions too (`CONDITIONAL_ONLY`) hold the tests to finding the fault behind a 428. No target server has been tried with it.
 
 **Review point.** The access token's `sub` still has to be the subject identifier of the credential. The OAuth Profile asks for "a URI identifying the agent" and does not say that it is the same one (`FEEDBACK.md` 18), so a server that names agents by URIs of its own fails `authz-token-exchange-valid` and the suites' tests of a valid
 credential. The harness cannot tell such a URI from another agent's, and an access token for the wrong agent is the graver fault. The alternative is to have the tests not apply where `sub` is another URI.
+
+### D-0180 — format 0.29.0: links a storage does not take, and a resource that is there for the whole run (approved)
+2026-12-24. The two cases D-0179 left for a change of the format (`TODO.md` 142). **Erich approved the format as drafted** (2026-12-24). `EXECUTION.md` and the schema's `$id` change, the rest of the schema, the context and the vocabulary do not. 291 server tests, as before.
+
+- **A prerequisite refused for its links** (section 4.3, item 3). Core 8.1.2: "server implementations MAY restrict the use of other target URIs" of `type`. A storage that answers such a create with 4xx left 26 index tests at *cantTell*, which counts against it. The engine now sends the create once more without its `Link` header.
+  If that is answered 201, the links are what the storage refused, and the test is *inapplicable*. If not, the create itself fails, and the test stays *cantTell*. The rule holds for a 4xx to any `linkHeaders`, but not for a 429 or a 5xx.
+  - *Not chosen:* taking every 4xx to such a create for a refusal of its links. It needs no second request, but a storage that refuses creates for a reason of its own would then have 26 tests that do not apply, and nothing said against it.
+- **`as.*` from the run root** (section 3). With a static token for alice, the engine first needed the 401 in some test, and took `${as.resource}` from that test's container. Every token request of the run then named it, also after it was deleted. An authorization server that looks the resource up refuses that with `invalid_target`, for one that is "unknown" (RFC 8707 section 2).
+  The run root is there until the end. A run in which alice's token is exchanged or minted already used the target's base URL, which the document now says.
+- **A test D-0179 missed.** `contained-resource-extra-types-are-uris` (MAY) declared a type in its first step, and failed a storage that refuses it. The create is a prerequisite now.
+
+**How it is tested.** `Choice`s `OTHER_TYPES_REFUSED` and `OTHER_TYPES_LEFT_OUT` of the storage; the second fails nothing but the SHOULD that types come from links. `RESOURCES_LOOKED_UP` of the authorization server, with a static token and one test at a time in `CredentialsSelfTest`: the engine as it was failed two MUST tests there.
+`RefusedLinksTest` has the engine's rule, with the cases that stay *cantTell*. No target server has been tried with it.

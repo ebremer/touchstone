@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -121,7 +122,9 @@ public final class RefAuthorizationServer implements AutoCloseable {
         /** A client has to authenticate, as {@link #CLIENT_ID}, or its token exchange is refused with invalid_client: RFC 8693 section 2.1 leaves "the supported methods of client authentication and whether or not to allow unauthenticated or unidentified clients" to the server. */
         CLIENTS_AUTHENTICATE,
         /** No JWT is taken as a subject token, and the metadata says so, though it lists did:key: no draft ties the DID methods a server knows to a kind of credential (LWS OAuth Profile section 5.2.4). */
-        NO_JWT_CREDENTIALS
+        NO_JWT_CREDENTIALS,
+        /** A token request that names a container which is not there is refused with invalid_target, which RFC 8707 section 2 has for a resource that is "unknown". */
+        RESOURCES_LOOKED_UP
     }
 
     /** The client {@link Choice#CLIENTS_AUTHENTICATE} knows, and its secret; both have characters that HTTP Basic needs encoded first (RFC 6749 section 2.3.1). */
@@ -150,6 +153,7 @@ public final class RefAuthorizationServer implements AutoCloseable {
     private final Endpoints endpoints = new Endpoints();
     private final List<RSAKey> keys = new CopyOnWriteArrayList<>();
     private final Set<String> resources = ConcurrentHashMap.newKeySet();
+    private final List<Predicate<String>> there = new CopyOnWriteArrayList<>();
     private final Map<String, PublicKey> samlIdps = new ConcurrentHashMap<>();
     private final Set<Defect> defects = ConcurrentHashMap.newKeySet();
     private final SubjectTokens subjectTokens = new SubjectTokens(samlIdps, defects::contains,
@@ -269,6 +273,11 @@ public final class RefAuthorizationServer implements AutoCloseable {
      */
     public void addResource(String storage) {
         resources.add(storage);
+    }
+
+    /** Lets this server ask a storage whether what a URI of its names is there ({@link Choice#RESOURCES_LOOKED_UP}). */
+    public void askWhatIsThere(Predicate<String> storage) {
+        there.add(storage);
     }
 
     /**
@@ -509,7 +518,8 @@ public final class RefAuthorizationServer implements AutoCloseable {
                 // ... MUST reject any request in which the resource parameter identifies a resource
                 // that does not belong to a realm for which it issues access tokens, using the
                 // invalid_target error code".
-                if (realmOf(resource) == null) {
+                if (realmOf(resource) == null || choices.contains(Choice.RESOURCES_LOOKED_UP)
+                        && !there.stream().allMatch(storage -> storage.test(resource))) {
                     error(response, callback, "invalid_target", "this server issues no tokens for " + resource);
                     return;
                 }

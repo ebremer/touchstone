@@ -368,18 +368,17 @@ final class RunSession implements AutoCloseable {
 
     /**
      * The Bearer challenge an anonymous GET draws, from which {@code ${as.resource}} and
-     * {@code ${as.uri}} are derived (section 3). The probe is the test container, as section 3
-     * says. Provisioning needs the values before any test container exists, when alice's token is
-     * minted to create the run root, and then probes the base URL the same way; either way they
-     * are derived once per run.
+     * {@code ${as.uri}} are derived (section 3), once per run. The probe is the run root, which is
+     * there for as long as the run is: a test's container is gone when the next test asks for a token
+     * for it (D-0180). Where alice's own token has to be minted to create the run root, it is the
+     * base URL.
      */
     Challenge challenge(Scope scope) {
         return derive("as.challenge", () -> {
-            String container = scope.bound("test.container");
             // Before the storage root is known, only a storage description that drew a 401 asks
             // for alice's token, so the storage is then the probe that answers with the challenge.
             URI base = target.baseUrl() != null ? target.baseUrl() : target.storage();
-            URI uri = container != null ? URI.create(container) : runRoot != null ? runRoot : base;
+            URI uri = runRoot != null ? runRoot : base;
             Resp resp = fetch("${as.uri}", get(uri, null));
             if (RateLimits.isRefusal(resp.status())) {
                 throw Unresolvable.cantTell("an anonymous GET of " + uri + " answered " + resp.status()

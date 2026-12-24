@@ -223,6 +223,7 @@
   "Links with any relation type that is not server-managed MAY be freely added or removed by clients in the linkset resource",
   "MAY consider as server-managed more relation types",
   "MAY describe other representations that the server can produce through content negotiation",
+  "MAY restrict the use of other target URIs",
   "MUST NOT be overridden by client-provided links",
   "MUST be a set of capabilities",
   "MUST be invoked explicitly via the Prefer header to prevent unintentional metadata overwrites",

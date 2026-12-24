@@ -25,8 +25,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class StopWithClientsTest {
 
+    // Most of it is for the server to start, from a classpath on a slow disk and a busy machine; its exit has a limit below.
     @Test
-    @Timeout(120)
+    @Timeout(300)
     void aConnectedClientDoesNotHoldTheServersExit(@TempDir Path work) throws Exception {
         ConfigurableApplicationContext server = SpringApplication.run(TouchstoneMcpApplication.class, "--server.port=0",
                 "--touchstone.runs=" + work.resolve("runs"), "--touchstone.targets=" + work.resolve("targets.yaml"));

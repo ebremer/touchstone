@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * {@code ${as.uri}} and {@code ${as.resource}} (EXECUTION.md section 3, D-0100): from the RFC 9728
- * challenge an anonymous GET of the test container draws, the protected resource metadata it
+ * challenge an anonymous GET of the run root draws, the protected resource metadata it
  * names and the storage its Link names; from the challenge of the drafts before 19 October 2026
  * for a server that still sends it; and not at all from a 401 that names no storage.
  */
@@ -53,7 +53,7 @@ class ChallengeDiscoveryTest {
             assertThat(result.outcome()).as(result.reason()).isEqualTo(Outcome.PASSED);
             assertThat(storage.probed).containsExactly(
                     "as=https://as.example/tenant res=" + stub.base().resolve("/storage/"));
-            assertThat(storage.requests).contains("GET /.well-known/oauth-protected-resource/c2/ application/json");
+            assertThat(storage.requests).contains("GET /.well-known/oauth-protected-resource/c1/ application/json");
         }
     }
 

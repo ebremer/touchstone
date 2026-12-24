@@ -85,6 +85,26 @@ class CredentialsSelfTest {
         }
     }
 
+    /**
+     * With static tokens the engine learns the authorization server from the first test that needs it. The token
+     * requests of the tests after it name something that is there all the same, not that test's container (D-0180).
+     * One test runs at a time, so that each finds the container of the one before gone.
+     */
+    @Test
+    void aTokenRequestNamesWhatIsThereForTheWholeRun() throws Exception {
+        String agent = "https://alice.example/";
+        try (RefAuthorizationServer as = RefAuthorizationServer.start(0);
+                RefLwsServer storage = RefLwsServer.startSecured(0, as, agent)) {
+            as.choose(RefAuthorizationServer.Choice.RESOURCES_LOOKED_UP);
+            Collection<TestResult> results = run(storage.baseUri(), Map.of("cidUrl.alice", agent, "parallelism", "1",
+                    "token.alice", as.issue(agent, "touchstone", storage.audience(), Duration.ofMinutes(5))),
+                    Set.of("authz-server-metadata-well-known", "authz-token-exchange-valid", "authn-cid-valid-credential",
+                            "authn-cid-didkey-valid-credential", "authn-oidc-valid-id-token"));
+
+            assertThat(results).as(details(results)).allMatch(r -> r.outcome() == Outcome.PASSED);
+        }
+    }
+
     /** The token is past its exp, and the storage takes it for some seconds more: that is a clock skew, and no finding. */
     @Test
     void anExpiredTokenIsGivenTheStoragesClockSkew() throws Exception {

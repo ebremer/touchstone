@@ -16,17 +16,15 @@ while it obeys every MUST. Three readers who had not written them did so indepen
 against the text of the drafts and RFCs, and against the engine. Eight are fixed without a change of the format (D-0172) and five with
 format 0.26.0 (D-0173); `LegalChoicesSelfTest` holds the tests to all of them. The other 91 MUST tests are read too, in the next section.
 
-- [ ] **Run the target servers with format 0.28.0** (D-0178). None has been tried since 0.25.0.
+- [ ] **Run the target servers with format 0.29.0** (D-0180). None has been tried since 0.25.0.
 
 ## 2026-12-24 — the other 91 MUST tests against the drafts, at `1ee1da9`
 
 `access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), read as those of `core/` were. The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. The findings that
-needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175).
+needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175). What was small
+in both readings is fixed too (D-0179), and with format 0.29.0 (D-0180).
 
-Small, for servers that are allowed but unlikely, and for the next change of the format (D-0179):
-
-- [ ] **142.** A create refused because the server restricts the targets of `rel="type"` (core 8.1.2) leaves most index tests at *cantTell*: a prerequisite with `linkHeaders` that is answered 4xx should make
-  the test inapplicable (`EXECUTION.md` 4.3). And where alice has a static token, `resource` in every token request is the container of a test that is over and deleted: `${as.resource}` should come from the run root (section 3).
+- [ ] **Erich: decide** whether an access token's `sub` has to be the credential's own subject identifier (the review point of D-0179).
 
 ## 2026-12-22 — a full code review, at `214bb58`
 

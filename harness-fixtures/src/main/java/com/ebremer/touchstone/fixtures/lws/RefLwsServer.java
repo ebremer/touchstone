@@ -808,6 +808,14 @@ public final class RefLwsServer implements AutoCloseable {
         storageOwner = owner;
         store.get(STORAGE_PATH).owner = owner;
         as.addResource(audience());
+        as.askWhatIsThere(this::holds);
+    }
+
+    /** Whether {@code uri} is not a container of this storage's, or is one that is there. */
+    private boolean holds(String uri) {
+        String storage = audience();
+        return !uri.startsWith(storage) || !uri.endsWith("/")
+                || store.containsKey(STORAGE_PATH + uri.substring(storage.length()));
     }
 
     /** The handler that serves this storage, for a mounted one to be placed in another server. */
@@ -3024,6 +3032,10 @@ public final class RefLwsServer implements AutoCloseable {
                 status(request, response, callback, 409);
                 return;
             }
+            if (chose(Choice.OTHER_TYPES_REFUSED) && !typesOfItsOwn(request).isEmpty()) {
+                status(request, response, callback, 409);
+                return;
+            }
             boolean isContainer = typeLinks(request).contains(LWS_NS + "Container");
             String slug = sanitize(request.getHeaders().get("Slug"));
             String childPath;
@@ -3182,6 +3194,10 @@ public final class RefLwsServer implements AutoCloseable {
             boolean reindexed = !broken(Defect.INDEX_STALE_AFTER_UPDATE);
             // All of it is read before any of it is stored: the two change together, or not at all.
             String uri = absolute(request, path);
+            if (combined && chose(Choice.OTHER_TYPES_REFUSED) && !typesOfItsOwn(request).isEmpty()) {
+                status(request, response, callback, 409);
+                return;
+            }
             Set<String> linkTypes = combined && reindexed ? linkTypes(request) : node.linkTypes;
             Map<String, Set<String>> links = combined ? declaredLinks(request, uri) : null;
             ObjectNode linkset = combined ? sentLinkset(request, uri, false) : null;
@@ -4201,6 +4217,11 @@ public final class RefLwsServer implements AutoCloseable {
          */
         /** The types a request's Link rel="type" headers declare, LWS's own classes aside. */
         private Set<String> linkTypes(Request request) {
+            return chose(Choice.OTHER_TYPES_LEFT_OUT) ? Set.of() : typesOfItsOwn(request);
+        }
+
+        /** The types a client gives a resource of its own accord, whatever the storage makes of them. */
+        private static Set<String> typesOfItsOwn(Request request) {
             Set<String> types = typeLinks(request);
             types.removeIf(iri -> iri.startsWith(LWS_NS) || !ABSOLUTE_IRI.matcher(iri).matches());
             return Set.copyOf(types);
