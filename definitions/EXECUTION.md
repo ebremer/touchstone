@@ -1,6 +1,6 @@
 # Executing the LWS test definitions
 
-**Status: format 0.26.0 (2026-12-24, DECISIONS.md D-0173, approved by Erich); 0.25.0 on 2026-12-23, D-0169, approved by Erich; 0.24.0 the same day, D-0166, awaiting review; 0.23.0 the same day, D-0163; 0.22.0 on 2026-12-19, D-0133, awaiting review; 0.21.0 on 2026-12-15, D-0130, awaiting review; 0.20.0 on 2026-12-07, D-0128, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.27.0 (2026-12-24, DECISIONS.md D-0175, proposed, awaiting review); 0.26.0 the same day, D-0173, approved by Erich; 0.25.0 on 2026-12-23, D-0169, approved by Erich; 0.24.0 the same day, D-0166, awaiting review; 0.23.0 the same day, D-0163; 0.22.0 on 2026-12-19, D-0133, awaiting review; 0.21.0 on 2026-12-15, D-0130, awaiting review; 0.20.0 on 2026-12-07, D-0128, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
 2026-09-23, D-0053.** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
@@ -17,6 +17,14 @@ relative reference (section 7, items 5 and 8). The links of a 201 are the new re
 4). A resource in a realm of its own gets a token for that realm (section 5.2). An expired token is given
 the storage's clock skew where the harness cannot mint one (section 5.2). A definition that captured a URL
 with `capture` now says `captureIri`; no other older definition changes meaning.
+0.27.0 no longer fails a server, or leaves it untested, for nine more. The engine's own grants have a `uid`
+(section 4.3). A paged result is read again when a page of it is gone (section 4.6). The access tokens the engine
+signs say that they are a minute old, and one that runs out is replaced (section 5.2). A refused `http` subject is no
+finding (section 5.3). What the fixture host cannot establish about a delivery's signature is *cantTell*, and it knows
+more keys and algorithms (section 5.4). One of several header expectations may do, with `anyOf` (section 7, item 5). A
+collection of one may be written bare, with `asArray` (section 7, item 8). An access token without a `kid` is checked
+with each key (section 7, item 9). `dateTime+N` is a date relative to now (section 3). No older definition changes
+meaning.
 0.20.0 lets a test declare what the storage description must advertise for it to apply,
 `prereqs.advertises` (section 4.3), where it wrote a precondition step that read the description.
 No older definition changes meaning.
@@ -147,7 +155,7 @@ exactly one media variable (the schema allows no other template there).
 
 ```
 expression := name ( "." name )*          e.g. test.container, identity.bob.cidUrl, created
-            | "now" ( ("+" | "-") digits )?
+            | ( "now" | "dateTime" ) ( ("+" | "-") digits )?
 name       := [A-Za-z][A-Za-z0-9_-]*
 ```
 
@@ -166,6 +174,7 @@ becomes an object. Anywhere else the value is converted to a string.
 | `test.container` | The test's own container (section 4.2): empty when step 1 runs. |
 | `uuid` | A fresh random UUID, lower case, each time it is evaluated. |
 | `now`, `now+N`, `now-N` | Current time in whole seconds since the epoch, offset by N seconds. |
+| `dateTime`, `dateTime+N`, `dateTime-N` | The same instants as a string, an `xsd:dateTime` in UTC with whole seconds, such as `2026-12-24T17:00:00Z` (since 0.27.0). |
 | `media.lws` | `application/ld+json; profile="https://www.w3.org/ns/lws/v1"`: JSON-LD in the LWS profile, the media type of a container representation, a subscription request and response, a webhook delivery, the access services' JSON-LD and the index services' default response (lws10-core section 10.1; since 0.18.0). |
 | `media.storageDescription` | `application/cid`: a storage description's media type, CID 1.0's own (lws10-core, "Storage Description Resource"; since 0.18.0). |
 | `media.typeQuery` | `application/lws-query+json`: the Type Search Service's baseline query format (lws10-index; since 0.18.0). |
@@ -325,12 +334,14 @@ exchanges it examines. Entries are processed in order, always as alice:
    ```json
    {"@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"],
     "type": ["AccessGrant"], "storage": "${storage}",
-    "access": [{"type": ["Agreement"], "profile": "https://www.w3.org/TR/lws10-odrl-profile/",
+    "access": [{"type": ["Agreement"], "uid": "urn:uuid:${uuid}",
+                "profile": "https://www.w3.org/TR/lws10-odrl-profile/",
                 "permission": [{"action": ["<actions>"], "assigner": "${identity.alice.cidUrl}",
                                 "assignee": "<assignee>", "target": "<the entry's URI>"}]}]}
    ```
 
-   The policy is an ODRL Agreement of the LWS ODRL Access Profile (D-0130); before the profile
+   The policy is an ODRL Agreement of the LWS ODRL Access Profile (D-0130), and has a `uid` since 0.27.0: "A Policy
+   MUST have one uid" (ODRL Information Model section 2.1). Before the profile
    of 15 December 2026 it was `{"type": ["AccessPolicy"], "action": ..., "assignee": ...,
    "target": {"type": "StorageResource", "value": [...]}}`. The target is the entry's URI, a
    single Storage Resource, which for a container does not cover what it contains.
@@ -425,7 +436,10 @@ model", with page URIs in `Link` headers that are dereferenced to retrieve the n
    not answer 200 with a JSON object whose `items` is an array, or when a `next` link names a page
    already read. Page M linking yet another page, or a page still refused after waiting, ends the
    test *cantTell*: the step cannot judge a result it has not read.
-5. In a polled step, every attempt reads the pages again; a failure in step 4 is an attempt that
+5. When a later page answers 404 or 410, the result may have changed since page 1 was read, and "Clients SHOULD
+   restart" (lws10-index section 7.2). So the engine starts again from item 1, twice at most, before item 4 applies
+   (since 0.27.0), if the step's method is GET or QUERY. What was read before stays in the step's record.
+6. In a polled step, every attempt reads the pages again; a failure in step 4 is an attempt that
    does not hold yet (section 4.4).
 
 Every page after the first appears in the step's record as an exchange of its own.
@@ -449,7 +463,8 @@ token comes from depends on the target configuration:
    touchstone reference scenario. It mints an RFC 9068 JWT:
    - header: `typ at+jwt`, alg `RS256` or `ES256`, `kid` of its current key;
    - claims: `iss ${as.issuer}`, `aud [${as.realm}]` (since 0.21.0; `${as.resource}` before), `sub` the identity's CID URL,
-     `client_id` the harness client, `iat now`, `exp now+300`, and a fresh `jti`.
+     `client_id` the harness client, `iat now-60`, `exp now+240` (since 0.27.0; `now` and `now+300` before), and a
+     fresh `jti`. The storage's clock may be behind the harness's, and no draft has it allow for that.
 2. **Configured subject credential.** Otherwise, if the target configuration gives the
    identity a subject credential (for example a did:key private JWK), the engine exchanges
    it at `${as.tokenEndpoint}` exactly as the token-exchange tests do.
@@ -457,6 +472,9 @@ token comes from depends on the target configuration:
    environment variable `TOUCHSTONE_TOKEN_<NAME>` (upper case, `-` becomes `_`).
 4. **Open target.** On a target that does not enforce authentication, alice and bob
    send nothing.
+
+A test keeps an identity's token until 30 s before its `exp` and then gets another (since 0.27.0), from items 1 and 2,
+since a test may run longer than a token lasts. A fault identity's token is not replaced.
 
 `identity.alice.cidUrl` and `identity.bob.cidUrl` come from the target configuration
 (`cidUrl.<name>` property or `TOUCHSTONE_CID_URL_<NAME>`). The names before 0.15.0,
@@ -469,7 +487,7 @@ exactly as `vocab.yamlld` defines it.
 - **Need the AS's public key:** HmacWithPublicKey, HmacWithPublicKeyDer and HmacWithPublicKeyJwk
   (since 0.25.0, section 5.3) are derived from a real token too. The key is the one the storage would
   verify that token with: in the JWKS at `${as.jwksUri}`, fetched anonymously, the key named by the
-  token's `kid`, or the only key, if there is one and no `kid`. Without a `jwks_uri` or such a key, or
+  token's `kid`, or, if it has none, the only key or the first that verifies the token (since 0.27.0). Without a `jwks_uri` or such a key, or
   where it is a symmetric one, the identity cannot be produced.
 - **Need the AS signing key:** every other fault needs HarnessIssuedTokens.
 - **Expired** has a fallback: without that capability, the engine holds a real token
@@ -561,6 +579,12 @@ where the fault says "validly signed". UntrustedIssuer is minted by a second pro
 `${fixtures.baseUrl}rogue-op`, which serves its own discovery and JWKS but is named by no
 identity document.
 
+**A subject at `http`** (since 0.27.0). The CID URLs above are under `${fixtures.baseUrl}`, which may be an `http` URL on
+a target of one's own. An authorization server "MUST support the https subject identifier type" (LWS OAuth Profile
+section 5.2.4), and no draft has it take an `http` one. So when a step sends a credential of a subject whose CID URL is
+an `http` URL, expects another status than a 4xx, and is answered 4xx, the test is *inapplicable*, naming the URL. A
+server that takes the credential is judged as any other.
+
 **HmacWithPublicKey** (since 0.23.0) makes the credential a verifier accepts if it lets the token's
 `alg` choose how the key is used. It applies to a JWT credential, and since 0.25.0 to an access token
 (section 5.2). The basis token's `alg` becomes `HS256`, every other header member and the claims stay
@@ -622,25 +646,35 @@ delivery target.
   - `contentDigest` is what the fixture host found in the `Content-Digest` header (RFC
     9530): `present`, the `algorithms` named, and `valid`, true when every `sha-256` or
     `sha-512` digest given matches the body and at least one was given (null when absent).
-  - `signature` is what it found in `Signature-Input` and `Signature` (RFC 9421), for the
-    first label present in both:
-    - `present`, `label`, the `covered` component identifiers in order, and the `created`,
+  - `signature` is what it found in `Signature-Input` and `Signature` (RFC 9421) for one of the labels present in
+    both. A sender may add signatures of its own (section 4.3 there), so the host looks at the first ten labels (at
+    the first only, before 0.27.0) and records, in this order of preference: one that verifies; one it cannot decide
+    on; one whose key it found; the first.
+    - `present`, `label`, the names of the `covered` components in order, and the `created`,
       `keyid` and `alg` parameters (null when absent);
     - `keyResolved`, `keyInAuthentication` and `storageDescriptionIdMatches`: the keyid, a URL
       with a fragment, is split at the `#`; the part before it is fetched anonymously as the
       storage description (`Accept: application/cid, application/lws+cid;q=0.5,
       application/ld+json;q=0.4, application/json;q=0.3`). These say whether its `verificationMethod` has an `id` equal
       to the keyid or its fragment, whether `authentication` references that method, and
-      whether the document's top-level `id` equals the URL fetched. Only a URL on the target's
-      own host is fetched (section 10); anything else leaves the key unresolved;
+      whether the document's top-level `id` equals the URL fetched. Only a URL on the target's own host, or on one of
+      its origins (section 5.2, since 0.27.0), is fetched (section 10);
     - `verified`: the signature base is rebuilt (RFC 9421 section 2.5) with `@method`,
-      `@scheme`, `@authority`, `@path`, `@target-uri` and `@query` taken from `${test.inbox}`
+      `@scheme`, `@authority`, `@path`, `@target-uri`, `@request-target` and `@query` taken from `${test.inbox}`
       as the server was given it (not from the request as a proxy in front of the fixture host
       delivered it), header components from the request, and `@signature-params` verbatim. It
-      is then verified with the method's `publicKeyJwk` under `alg`, or under the algorithm
-      the key's type implies when `alg` is absent: `ecdsa-p256-sha256`, `ed25519`,
-      `rsa-pss-sha512` or `rsa-v1_5-sha256`;
-    - `reason`: why `verified` is false, or null.
+      is then verified with the method's key, a `publicKeyJwk` or, since 0.27.0, a `publicKeyMultibase` (Ed25519,
+      P-256 or P-384), under `alg`: `ecdsa-p256-sha256`, `ecdsa-p384-sha384`, `ed25519`, `rsa-pss-sha512` or
+      `rsa-v1_5-sha256`. Without `alg`, the key says which: the JWK's `alg`, whose JWS algorithms RFC 9421 section
+      3.3.7 allows, else its type and curve, and an RSA key that does not say may be for either of the two;
+    - `reason`: why `verified` is not true, or null.
+
+    A fact that the host cannot establish is null (since 0.27.0), and `reason` says why: the draft allows any algorithm
+    of RFC 9421 and any verification method of CID 1.0, and the host does not know them all. That is so for another
+    algorithm, curve or kind of verification method, a component with parameters, a derived component it does
+    not know, a storage description on none of the target's origins, and one that is answered 429 or 503 or not at all.
+    When a step reads the record, and its `json` expectations hold or not depending on whether the null facts are
+    taken for true, the test is *cantTell*, as for a JWT (section 7, item 9).
 
   The fixture host records these facts and judges none of them; tests do.
 - The record exists while the test runs and is discarded when it ends.
@@ -714,6 +748,9 @@ passes:
    - `captureIri` (since 0.26.0): the combined value is a URI reference (RFC 3986 section 4.1), and what
      it resolves to against the request URL is bound. A header that is absent, or whose value is no URI
      reference, fails.
+
+   An entry `{anyOf: [...]}` (since 0.27.0) has two or more such expectations, on the same header or on several, and
+   passes if one of them does. They capture nothing.
 6. **`authenticationChallenge`.** Parse every `WWW-Authenticate` line into challenges
    per RFC 9110 section 11.6.1. auth-params may be tokens or quoted strings (unquote the
    latter), and their order is irrelevant. The expectation passes if some challenge has
@@ -744,6 +781,9 @@ passes:
    - If the pointer selects nothing, the expectation fails. With `optional: true` it
      passes vacuously instead. `exists: false` passes precisely when nothing is
      selected.
+   - `asArray: true` (since 0.27.0): a selected value that is not an array counts as an array with that one element,
+     before any operator reads it, wherever it stands in the expectation. JSON-LD writes a collection of one either
+     way, and the drafts' "collection of one or more" does not say which.
    - `equals`: deep JSON equality with the expanded value; numbers compare numerically,
      objects ignore member order.
    - `equalsIri`: the selected string, resolved against the request URL, equals the
@@ -774,7 +814,9 @@ passes:
 9. **`jwt`.** Expand `token` and decode the compact JWS header and payload; a
    malformed token fails.
    - With `jwks`: fetch the JWKS anonymously and select the key named by the header's
-     `kid` (or the only key, if there is one and no kid). Verify the signature. A
+     `kid`. A token without one, which RFC 7515 section 4.1.4 allows, may be signed with any key there that is not for
+     encryption (since 0.27.0; only the key of a JWKS with one, before). The signature must verify with a key selected,
+     and is *cantTell* when it verifies with none and the engine cannot decide on one. A
      header `alg` of `none` always fails. The engine verifies the RSA algorithms of RFC 7518
      (`RS…`, `PS…`), `ES256`, `ES384`, `ES512` and `EdDSA` (RFC 8037); any other asymmetric
      one it cannot decide on, which is *cantTell* (D-0148).
@@ -866,4 +908,4 @@ passes:
   pre-registered targets are addressed (DESIGN.md 7.1). The fixture host serves only the
   documents section 5's identities define and the inboxes of the tests that are running
   (section 5.4). The only request it makes on its own is the storage-description fetch of
-  section 5.4, and only to the target's host.
+  section 5.4, and only to the target's host or, since 0.27.0, one of its origins.

@@ -88,9 +88,15 @@ final class MessageChecks {
      * EXECUTION.md section 7.5, on header fields that {@code header} returns by name, case-insensitively, of a
      * message whose URL is {@code base}.
      */
-    static boolean headers(JsonNode expectations, Function<String, List<String>> header, URI base, Templates.Resolver resolver,
+    static boolean headers(Iterable<JsonNode> expectations, Function<String, List<String>> header, URI base, Templates.Resolver resolver,
                            BiConsumer<String, String> bind, List<AssertionResult> results) {
         for (JsonNode e : expectations) {
+            if (e.has("anyOf")) {
+                if (!anyOf(e.get("anyOf"), header, base, resolver, results)) {
+                    return false;
+                }
+                continue;
+            }
             String name = e.path("headerName").asText();
             List<String> lines = header.apply(name);
             String combined = String.join(", ", lines);
@@ -147,6 +153,27 @@ final class MessageChecks {
             }
         }
         return true;
+    }
+
+    /** Since 0.27.0: one of several expectations on header fields holds. None of them captures. */
+    private static boolean anyOf(JsonNode alternatives, Function<String, List<String>> header, URI base,
+                                 Templates.Resolver resolver, List<AssertionResult> results) {
+        List<String> tried = new ArrayList<>();
+        List<String> expected = new ArrayList<>();
+        List<String> actual = new ArrayList<>();
+        for (JsonNode alternative : alternatives) {
+            List<AssertionResult> checks = new ArrayList<>();
+            boolean holds = headers(List.of(alternative), header, base, resolver, (name, value) -> { }, checks);
+            if (holds) {
+                results.addAll(checks);
+                return true;
+            }
+            AssertionResult failed = checks.getLast();
+            tried.add(failed.description());
+            expected.add(failed.expected());
+            actual.add(failed.actual());
+        }
+        return check(false, String.join(", or ", tried), String.join(", or ", expected), String.join("; ", actual), results);
     }
 
     private static boolean check(boolean ok, String description, String expected, String actual,

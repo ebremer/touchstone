@@ -306,7 +306,8 @@ class DefinitionsSelfTest {
      * An authorization server that keeps an OpenID Provider's JWKS and does not fetch it again for a
      * {@code kid} it lacks, over two runs. The harness's provider has a new key in each, so the second
      * run's valid ID Token is refused, which is no fault of the server's; with the key pinned by the
-     * target ({@code oidc.opKey}, D-0166) both runs pass, and its negative tests with them.
+     * target ({@code oidc.opKey}, D-0166) both runs pass, and its negative tests with them. The fixture host is at
+     * {@code http}, so that the refusal is no finding whatever its reason (EXECUTION.md section 5.3, D-0175).
      */
     @Test
     void aPinnedProviderKeyServesAVerifierThatKeepsTheProvidersKeys() throws Exception {
@@ -325,8 +326,8 @@ class DefinitionsSelfTest {
                 RunResult second = Engine.run(target, definitions, openid, Engine.ProgressListener.NONE);
 
                 assertThat(notPassed(first)).as(details(first)).isEmpty();
-                assertThat(failed(second)).as(details(second)).isEqualTo(
-                        pinned ? Set.of() : Set.of("auth/oidc/manifest#authn-oidc-valid-id-token"));
+                assertThat(notPassed(second)).as(details(second)).isEqualTo(
+                        pinned ? Map.of() : Map.of("auth/oidc/manifest#authn-oidc-valid-id-token", Outcome.INAPPLICABLE));
             }
         }
     }

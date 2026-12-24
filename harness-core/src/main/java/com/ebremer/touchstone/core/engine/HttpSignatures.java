@@ -1,15 +1,8 @@
 package com.ebremer.touchstone.core.engine;
 
-import java.math.BigInteger;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
 import java.security.MessageDigest;
-import java.security.PublicKey;
-import java.security.Signature;
-import java.security.spec.MGF1ParameterSpec;
-import java.security.spec.PSSParameterSpec;
-import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -20,7 +13,6 @@ import java.util.function.Function;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.nimbusds.jose.jwk.JWK;
 
 /**
  * What the fixture host learns about a delivery's HTTP Message Signature (RFC 9421) and its
@@ -41,16 +33,16 @@ final class HttpSignatures {
      *
      * @param inbox       the inbox URL the server was given (scheme, authority and path of the base)
      * @param headers     the request headers, names in any case
-     * @param description fetches the storage description a keyid's URL names, or returns null when
-     *                    it may not or cannot be fetched
+     * @param description fetches the storage description a keyid's URL names: null when there is none there,
+     *                    and {@link Undecided} when this host may not or could not ask
      * @return {@code {"signature": {...}, "contentDigest": {...}}}
      */
     static ObjectNode inspect(URI inbox, String method, Map<String, List<String>> headers, byte[] body,
                               Function<URI, JsonNode> description) {
-        Map<String, String> h = new LinkedHashMap<>();
-        headers.forEach((k, v) -> h.put(k.toLowerCase(Locale.ROOT), String.join(", ", v)));
+        Map<String, List<String>> h = new LinkedHashMap<>();
+        headers.forEach((k, v) -> h.put(k.toLowerCase(Locale.ROOT), v));
         ObjectNode out = Templates.JSON.createObjectNode();
-        out.set("contentDigest", contentDigest(h.get("content-digest"), body));
+        out.set("contentDigest", contentDigest(h.containsKey("content-digest") ? String.join(", ", h.get("content-digest")) : null, body));
         out.set("signature", signature(inbox, method, h, description));
         return out;
     }
@@ -96,40 +88,98 @@ final class HttpSignatures {
 
     // ------------------------------------------------------------------ the signature (RFC 9421)
 
-    private static ObjectNode signature(URI inbox, String method, Map<String, String> h,
+    /** The most signatures of one delivery that are checked: how many there are is the sender's word. */
+    static final int MAX_SIGNATURES = 10;
+
+    /**
+     * What this host cannot establish, though a receiver might: an algorithm or a key it does not know, a component it
+     * cannot rebuild, a storage description it may not fetch. It is recorded as null, never as false, since it is
+     * nothing against the server (EXECUTION.md section 5.4).
+     */
+    static final class Undecided extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        Undecided(String message) {
+            super(message, null, false, false);
+        }
+    }
+
+    /**
+     * The facts of the delivery's signature. A sender may add signatures of its own to the one the webhook suite
+     * describes (RFC 9421 section 4.3), so with several the one recorded is one that verifies, else one that this host
+     * cannot decide on, else one whose key the storage publishes, else the first.
+     */
+    private static ObjectNode signature(URI inbox, String method, Map<String, List<String>> h,
                                         Function<URI, JsonNode> description) {
-        ObjectNode s = Templates.JSON.createObjectNode();
-        String input = h.get("signature-input");
-        String sigs = h.get("signature");
-        s.put("present", input != null && sigs != null);
+        ObjectNode none = Templates.JSON.createObjectNode();
+        List<String> input = h.get("signature-input");
+        List<String> sigs = h.get("signature");
+        none.put("present", input != null && sigs != null);
         if (input == null || sigs == null) {
-            return fail(s, "no Signature-Input and Signature");
+            return fail(none, "no Signature-Input and Signature");
         }
-        Map<String, String> inputs = dictionary(input);
-        Map<String, String> signatures = dictionary(sigs);
-        String label = inputs.keySet().stream().filter(signatures::containsKey).findFirst().orElse(null);
-        if (label == null) {
-            return fail(s, "no label appears in both Signature-Input and Signature");
+        Map<String, String> inputs = dictionary(String.join(", ", input));
+        Map<String, String> signatures = dictionary(String.join(", ", sigs));
+        List<String> labels = inputs.keySet().stream().filter(signatures::containsKey).limit(MAX_SIGNATURES).toList();
+        if (labels.isEmpty()) {
+            return fail(none, "no label appears in both Signature-Input and Signature");
         }
-        s.put("label", label);
-        String params = inputs.get(label);
-        int close = params.indexOf(')');
-        if (!params.startsWith("(") || close < 0) {
-            return fail(s, "Signature-Input is not an inner list");
-        }
-        List<String> covered = new ArrayList<>();
-        for (String item : params.substring(1, close).trim().split("\\s+")) {
-            if (item.length() >= 2 && item.startsWith("\"") && item.endsWith("\"")) {
-                covered.add(item.substring(1, item.length() - 1));
-            } else if (!item.isEmpty()) {
-                return fail(s, "a covered component is not a quoted string: " + item);
+        Map<URI, Object> read = new java.util.HashMap<>();
+        Function<URI, JsonNode> once = uri -> {
+            Object known = read.computeIfAbsent(uri, u -> {
+                try {
+                    return java.util.Optional.ofNullable(description.apply(u));
+                } catch (Undecided e) {
+                    return e;
+                }
+            });
+            if (known instanceof Undecided e) {
+                throw e;
+            }
+            return (JsonNode) ((java.util.Optional<?>) known).orElse(null);
+        };
+        ObjectNode best = null;
+        for (String label : labels) {
+            ObjectNode s = Templates.JSON.createObjectNode();
+            s.put("present", true);
+            s.put("label", label);
+            check(s, inputs.get(label), signatures.get(label), inbox, method, h, once);
+            if (best == null || rank(s) > rank(best)) {
+                best = s;
             }
         }
-        var c = s.putArray("covered");
-        covered.forEach(c::add);
+        return best;
+    }
+
+    private static int rank(ObjectNode s) {
+        return s.path("verified").asBoolean() ? 3 : s.path("verified").isNull() ? 2 : s.path("keyResolved").asBoolean() ? 1 : 0;
+    }
+
+    /** Records in {@code s} what one member of {@code Signature-Input}, with its signature, comes to. */
+    private static void check(ObjectNode s, String params, String sig, URI inbox, String method,
+                              Map<String, List<String>> h, Function<URI, JsonNode> description) {
+        int close = closing(params);
+        if (close < 0) {
+            fail(s, "Signature-Input is not an inner list");
+            return;
+        }
+        List<Component> covered = new ArrayList<>();
+        for (String item : splitTopLevel(params.substring(1, close).trim(), ' ')) {
+            if (item.isBlank()) {
+                continue;
+            }
+            Component c = Component.of(item);
+            if (c == null) {
+                fail(s, "a covered component is not a quoted string: " + item);
+                return;
+            }
+            covered.add(c);
+        }
+        var names = s.putArray("covered");
+        covered.forEach(c -> names.add(c.name()));
         Map<String, String> p = parameters(params.substring(close + 1));
         String created = p.get("created");
-        if (created != null && created.matches("\\d+")) {
+        if (created != null && created.matches("\\d{1,18}")) {
             s.put("created", Long.parseLong(created));
         } else {
             s.putNull("created");
@@ -141,17 +191,29 @@ final class HttpSignatures {
 
         // the key the keyid names, in the storage description
         if (keyid == null || !keyid.contains("#")) {
-            return fail(s, "the keyid is not a URL with a fragment");
+            fail(s, "the keyid is not a URL with a fragment");
+            return;
         }
         URI storage;
         try {
             storage = URI.create(keyid.substring(0, keyid.indexOf('#')));
         } catch (IllegalArgumentException e) {
-            return fail(s, "the keyid is not a URL: " + keyid);
+            fail(s, "the keyid is not a URL: " + keyid);
+            return;
         }
-        JsonNode doc = description.apply(storage);
+        JsonNode doc;
+        try {
+            doc = description.apply(storage);
+        } catch (Undecided e) {
+            s.putNull("storageDescriptionIdMatches");
+            s.putNull("keyResolved");
+            s.putNull("keyInAuthentication");
+            undecided(s, e.getMessage());
+            return;
+        }
         if (doc == null) {
-            return fail(s, "could not fetch the storage description at " + storage);
+            fail(s, "there is no storage description to read at " + storage);
+            return;
         }
         s.put("storageDescriptionIdMatches", storage.toString().equals(doc.path("id").asText(null)));
         String fragment = keyid.substring(keyid.indexOf('#'));
@@ -166,7 +228,8 @@ final class HttpSignatures {
         s.put("keyResolved", vm != null);
         if (vm == null) {
             s.put("keyInAuthentication", false);
-            return fail(s, "no verificationMethod in the storage description has the id " + keyid);
+            fail(s, "no verificationMethod in the storage description has the id " + keyid);
+            return;
         }
         String vmId = vm.path("id").asText();
         boolean inAuthentication = false;
@@ -178,51 +241,76 @@ final class HttpSignatures {
         }
         s.put("keyInAuthentication", inAuthentication);
 
-        // the signature base (RFC 9421 section 2.5), rebuilt from the inbox URL the server was given
-        StringBuilder base = new StringBuilder();
-        for (String component : covered) {
-            String value;
-            switch (component) {
-                case "@method" -> value = method.toUpperCase(Locale.ROOT);
-                case "@scheme" -> value = inbox.getScheme().toLowerCase(Locale.ROOT);
-                case "@authority" -> value = inbox.getRawAuthority().toLowerCase(Locale.ROOT);
-                case "@path" -> value = inbox.getRawPath() == null || inbox.getRawPath().isEmpty() ? "/" : inbox.getRawPath();
-                case "@target-uri" -> value = inbox.toString();
-                case "@query" -> value = "?" + (inbox.getRawQuery() == null ? "" : inbox.getRawQuery());
-                default -> {
-                    if (component.startsWith("@")) {
-                        return fail(s, "unsupported derived component " + component);
-                    }
-                    value = h.get(component);
-                    if (value == null) {
-                        return fail(s, "covered header " + component + " is absent");
-                    }
-                    value = value.trim();
-                }
-            }
-            base.append('"').append(component).append("\": ").append(value).append('\n');
-        }
-        base.append("\"@signature-params\": ").append(params);
-
-        String sig = signatures.get(label);
         if (!sig.startsWith(":") || !sig.endsWith(":") || sig.length() < 2) {
-            return fail(s, "the Signature value is not a byte sequence");
+            fail(s, "the Signature value is not a byte sequence");
+            return;
         }
         try {
             byte[] bytes = Base64.getDecoder().decode(sig.substring(1, sig.length() - 1));
-            JWK jwk = JWK.parse(vm.path("publicKeyJwk").toString());
-            String algorithm = alg != null ? alg : inferAlg(jwk);
-            boolean ok = verify(algorithm, jwk, base.toString().getBytes(StandardCharsets.UTF_8), bytes);
-            s.put("verified", ok);
-            if (ok) {
+            byte[] base = base(covered, params, inbox, method, h);
+            if (VerificationKeys.verifies(vm, alg, base, bytes)) {
+                s.put("verified", true);
                 s.putNull("reason");
             } else {
-                s.put("reason", "the signature does not verify with " + vmId + " (" + algorithm + ")");
+                fail(s, "the signature does not verify with " + vmId + (alg == null ? "" : " (" + alg + ")"));
             }
-        } catch (Exception e) {
-            return fail(s, "cannot verify: " + e.getMessage());
+        } catch (Undecided e) {
+            undecided(s, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            fail(s, "cannot verify: " + e.getMessage());
         }
-        return s;
+    }
+
+    /**
+     * The signature base (RFC 9421 section 2.5), rebuilt from the inbox URL the server was given.
+     *
+     * @throws IllegalArgumentException when no signer could have had one: it covers what the request does not have
+     * @throws Undecided                when it covers something this host does not rebuild
+     */
+    private static byte[] base(List<Component> covered, String params, URI inbox, String method, Map<String, List<String>> h) {
+        StringBuilder base = new StringBuilder();
+        String path = inbox.getRawPath() == null || inbox.getRawPath().isEmpty() ? "/" : inbox.getRawPath();
+        String query = inbox.getRawQuery();
+        for (Component c : covered) {
+            if (c.parameters()) {
+                throw new Undecided("this host does not rebuild a component with a parameter: " + c.identifier());
+            }
+            String value = switch (c.name()) {
+                case "@method" -> method.toUpperCase(Locale.ROOT);
+                case "@scheme" -> inbox.getScheme().toLowerCase(Locale.ROOT);
+                case "@authority" -> inbox.getRawAuthority().toLowerCase(Locale.ROOT);
+                case "@path" -> path;
+                case "@target-uri" -> inbox.toString();
+                case "@request-target" -> path + (query == null ? "" : "?" + query);
+                case "@query" -> "?" + (query == null ? "" : query);
+                case "@status" -> throw new IllegalArgumentException("@status is covered, which a request does not have");
+                default -> {
+                    if (c.name().startsWith("@")) {
+                        throw new Undecided("this host does not know the derived component " + c.name());
+                    }
+                    List<String> lines = h.get(c.name());
+                    if (lines == null) {
+                        throw new IllegalArgumentException("covered header " + c.name() + " is absent");
+                    }
+                    yield String.join(", ", lines.stream().map(String::trim).toList());
+                }
+            };
+            base.append(c.identifier()).append(": ").append(value).append('\n');
+        }
+        return base.append("\"@signature-params\": ").append(params).toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** A covered component: its identifier as the signer wrote it, its name, and whether it has parameters. */
+    private record Component(String identifier, String name, boolean parameters) {
+
+        /** Null when {@code item} is not a quoted string, with or without parameters. */
+        static Component of(String item) {
+            int end = item.startsWith("\"") ? item.indexOf('"', 1) : -1;
+            if (end < 0 || end + 1 < item.length() && item.charAt(end + 1) != ';') {
+                return null;
+            }
+            return new Component(item, item.substring(1, end), end + 1 < item.length());
+        }
     }
 
     private static ObjectNode fail(ObjectNode s, String reason) {
@@ -231,53 +319,17 @@ final class HttpSignatures {
         return s;
     }
 
+    private static void undecided(ObjectNode s, String reason) {
+        s.putNull("verified");
+        s.put("reason", reason);
+    }
+
     private static void putOrNull(ObjectNode n, String key, String value) {
         if (value == null) {
             n.putNull(key);
         } else {
             n.put(key, value);
         }
-    }
-
-    private static String inferAlg(JWK jwk) {
-        return switch (jwk.getKeyType().getValue()) {
-            case "EC" -> "ecdsa-p256-sha256";
-            case "OKP" -> "ed25519";
-            case "RSA" -> "rsa-pss-sha512";
-            default -> "unknown";
-        };
-    }
-
-    private static boolean verify(String alg, JWK jwk, byte[] data, byte[] sig) throws Exception {
-        Signature v;
-        PublicKey key;
-        switch (alg) {
-            case "ecdsa-p256-sha256" -> {
-                v = Signature.getInstance("SHA256withECDSAinP1363Format");
-                key = jwk.toECKey().toECPublicKey();
-            }
-            case "ed25519" -> {
-                v = Signature.getInstance("Ed25519");
-                byte[] x = Base64.getUrlDecoder().decode(jwk.toJSONObject().get("x").toString());
-                byte[] spki = new byte[12 + x.length];
-                System.arraycopy(new BigInteger("302a300506032b6570032100", 16).toByteArray(), 0, spki, 0, 12);
-                System.arraycopy(x, 0, spki, 12, x.length);
-                key = KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(spki));
-            }
-            case "rsa-pss-sha512" -> {
-                v = Signature.getInstance("RSASSA-PSS");
-                v.setParameter(new PSSParameterSpec("SHA-512", "MGF1", MGF1ParameterSpec.SHA512, 64, 1));
-                key = jwk.toRSAKey().toRSAPublicKey();
-            }
-            case "rsa-v1_5-sha256" -> {
-                v = Signature.getInstance("SHA256withRSA");
-                key = jwk.toRSAKey().toRSAPublicKey();
-            }
-            default -> throw new IllegalArgumentException("unsupported alg " + alg);
-        }
-        v.initVerify(key);
-        v.update(data);
-        return v.verify(sig);
     }
 
     // ------------------------------------------------------------------ RFC 8941, as far as needed
@@ -308,6 +360,25 @@ final class HttpSignatures {
             out.put(eq < 0 ? t : t.substring(0, eq).trim(), eq < 0 ? "?1" : t.substring(eq + 1).trim());
         }
         return out;
+    }
+
+    /** Where the inner list that {@code text} starts with ends, or -1. A quoted string may have a parenthesis in it. */
+    private static int closing(String text) {
+        if (!text.startsWith("(")) {
+            return -1;
+        }
+        boolean quoted = false;
+        for (int i = 1; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == '\\' && quoted) {
+                i++;
+            } else if (ch == '"') {
+                quoted = !quoted;
+            } else if (ch == ')' && !quoted) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private static List<String> splitTopLevel(String s, char sep) {

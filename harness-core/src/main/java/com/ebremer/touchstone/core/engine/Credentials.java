@@ -247,9 +247,9 @@ final class Credentials {
         } catch (IOException | IllegalArgumentException e) {
             throw Unresolvable.cantTell("cannot read the JWKS at " + url + ": " + e.getMessage());
         }
-        JsonNode key = kid == null && keys.size() == 1 ? keys.get(0) : null;
+        JsonNode key = null;
         for (JsonNode k : keys) {
-            if (key == null && kid != null && kid.equals(k.path("kid").asText(null))) {
+            if (key == null && (kid != null ? kid.equals(k.path("kid").asText(null)) : keys.size() == 1 || verifies(token, k))) {
                 key = k;
             }
         }
@@ -265,6 +265,26 @@ final class Credentials {
                     + url + " is " + e.getMessage());
         }
         return Jwts.hmacWithPublicKey(token, secret);
+    }
+
+    private static boolean verifies(String token, JsonNode key) {
+        try {
+            return Jwts.verify(token, JWK.parse(key.toString()));
+        } catch (java.text.ParseException | UnsupportedOperationException e) {
+            return false;
+        }
+    }
+
+    /**
+     * The CID URL of the subject of a credential that is an {@code http} URI, since the fixture host is at one; else
+     * null. The LWS OAuth Profile has an authorization server take {@code https} subjects (section 5.2.4), and no draft
+     * has it take these (5.3).
+     */
+    String httpSubject(String name, Scope scope) {
+        IdentityDefinition id = identity(name);
+        IdentityDefinition base = id.basis() == null ? id : identity(id.basis());
+        String subject = suite(base).equals("didkey") ? "" : cidUrl(base.name(), scope);
+        return subject.regionMatches(true, 0, "http:", 0, 5) ? subject : null;
     }
 
     // ------------------------------------------------------------------ other realms (5.2)
@@ -369,8 +389,10 @@ final class Credentials {
         claims.putArray("aud").add(storage);
         claims.put("sub", subject);
         claims.put("client_id", target.properties().getOrDefault("as.clientId", "touchstone"));
-        claims.put("iat", now);
-        claims.put("exp", now + 300);
+        // A minute old, as the subject credentials are (identities.yamlld): the storage's clock may be behind. The
+        // lifetime stays the 300 seconds that the LWS OAuth Profile recommends at most.
+        claims.put("iat", now - 60);
+        claims.put("exp", now + 240);
         claims.put("jti", UUID.randomUUID().toString());
         if (fault != null) {
             switch (fault) {
@@ -392,6 +414,26 @@ final class Credentials {
             }
         }
         return Jwts.sign(header, claims, key);
+    }
+
+    /** How long before its {@code exp} a token is replaced, in seconds (5.2). */
+    private static final int REPLACED_BEFORE = 30;
+
+    /**
+     * Whether {@code token} is about to expire, so that a client would get another: a test may run longer than one lasts.
+     * Never for a fault identity, whose token is what the test is about, nor for a static token, which has no other.
+     */
+    boolean runsOut(String name, String token) {
+        if (isAnonymous(name) || identity(name).fault() != null
+                || !harnessIssued() && !target.properties().containsKey("didkey.jwk." + name)) {
+            return false;
+        }
+        try {
+            long exp = Jwts.decode(token).claims().path("exp").asLong(0);
+            return exp != 0 && exp - Instant.now().getEpochSecond() < REPLACED_BEFORE;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /** How far off a real token's exp may be for the Expired fault to wait for it, in seconds (5.2). */

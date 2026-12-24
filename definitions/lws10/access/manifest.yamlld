@@ -118,7 +118,10 @@ entries:
             - pointer: /storage
               equalsIri: "${storage}"
             - pointer: /access
-              jsonType: array
+              asArray: true
+              some:
+                - pointer: /permission
+                  exists: true
 
   - id: "#access-grant-revoke"
     type: ValidationTest
@@ -588,12 +591,13 @@ entries:
     name: access-grant-document-shape
     label: An access grant reads back in the access data model, with every required property
     comment: >-
-      access-grant-create checks the type, the storage and that access is an array. This
+      access-grant-create checks the type, the storage and that access has a permission. This
       checks the rest of the model a stored grant must keep: an @context including the LWS
       context and, since its policies use the ODRL Access Profile, the profile's own context; and
       an access collection whose every policy is an ODRL Agreement in the profile, with a
       permission collection whose every permission has an action collection, an assigner, an
-      assignee and a target (D-0130).
+      assignee and a target (D-0130). A collection of one may be written bare, as JSON-LD
+      compaction with the LWS context writes it (D-0175).
     status: Proposed
     level: MUST
     source:
@@ -673,25 +677,28 @@ entries:
             - pointer: /storage
               equalsIri: "${storage}"
             - pointer: /access
-              jsonType: array
-            - pointer: /access
+              asArray: true
               some:
                 - pointer: /permission
+                  asArray: true
                   some:
                     - pointer: /assignee
                       equalsIri: "${identity.bob.cidUrl}"
             - pointer: /access
+              asArray: true
               every:
                 - pointer: /type
                   hasValue: Agreement
                 - pointer: /profile
                   equalsIri: https://www.w3.org/TR/lws10-odrl-profile/
                 - pointer: /permission
-                  jsonType: array
-                - pointer: /permission
+                  asArray: true
                   every:
                     - pointer: /action
-                      jsonType: array
+                      asArray: true
+                      some:
+                        - pointer: ""
+                          exists: true
                     - pointer: /assigner
                       jsonType: string
                     - pointer: /assignee

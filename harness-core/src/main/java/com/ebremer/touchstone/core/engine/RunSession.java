@@ -692,7 +692,7 @@ final class RunSession implements AutoCloseable {
         return needed;
     }
 
-    private static void collectCredentials(JsonNode node, Set<String> out) {
+    static void collectCredentials(JsonNode node, Set<String> out) {
         if (node == null) {
             return;
         }

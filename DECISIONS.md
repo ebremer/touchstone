@@ -7784,3 +7784,38 @@ No target server has been tried with the changed tests yet.
 3. **An unlisted suite is not tested.** An authorization server that has the CID or the OpenID suite and does not say so (it SHOULD) is no longer asked for it.
 4. **`access-inbox-uri` has no server test any more,** only a client rule. No draft says what a server does with an inbox that is no URI.
 5. **A type index that never lists a declared type** fails the new SHOULD and no MUST, since the draft allows a lag and gives it no bound.
+
+### D-0175 — format 0.27.0: nine more things a server may do, which the format did not let it (proposed)
+2026-12-24. The findings of `TODO.md` 123, 132 to 136, 138, 141 and 143, from the readings of D-0172 and D-0174, which needed a change of the format. Each failed a server that obeys the drafts, or left it
+untested. The definitions stay 285, and no requirement gains or loses a test.
+
+**New in the format**
+- **`asArray: true`** on a JSON expectation takes a value that is no array for a collection of one, before `some`, `every`, `none` or `count` reads it. The drafts say "a collection of one or more", and compaction with the LWS
+  context writes one member bare. `access-grant-create` and `access-grant-document-shape` use it for `access`, `permission` and `action`.
+- **`anyOf`** among `otherHeaders` holds if one of its expectations does. `type-index-not-shared` and `type-search-not-shared` take `Vary: Authorization` (or `*`) as well as `Cache-Control: private` or `no-store`, which the draft
+  gives as examples (index 8; Erich, D-0174).
+- **`${dateTime+N}`** is an `xsd:dateTime` relative to now. `webhook-subscription-expires-supported` asks for an hour, not for the year 2999 (Erich, D-0174).
+
+**What the engine does otherwise**
+- **Its own grants have a `uid`,** as the tests' have since D-0174. A storage that validates policies refused them, and what rested on them did not apply.
+- **Its access tokens say they are a minute old.** They still live 300 s, so 240 are left, and one with less than 30 s left is replaced. A fault identity's is not, since the test is about that token.
+- **Webhook signatures** (webhook section 5 allows any algorithm of RFC 9421 and any verification method of CID 1.0). The engine now knows P-384, Multikeys of Ed25519, P-256 and P-384, and the RSA algorithm a JWK names. It looks at up to ten
+  signatures, since a gateway may add its own (RFC 9421 section 4.3), and looks for the key on all of the target's `origins`. What it cannot establish is null, no longer false, and where that decides a test it is *cantTell*, as with a JWT (D-0148).
+- **`http` subjects.** An authorization server has to take `https` subjects (OAuth Profile 5.2.4). Where the fixture host is at `http` and the credential is refused, the test does not apply.
+- **An access token without a `kid`** is checked with each key of the JWKS that is not for encryption. A key there that the engine cannot read makes the test *cantTell*, where it counted as missing.
+- **A page that is gone** (404 or 410) makes a GET or QUERY step read the result from the start again, twice at most: "Clients SHOULD restart" (index 7.2). The ten seconds of polling that D-0174 gave
+  `type-search-content-types-identical` are gone.
+
+**How it is tested.** Six more `Choice`s of the storage and two of the authorization server; `CLOCK_BEHIND` now covers the storage and the tokens issued, and with `POLICIES_WITHOUT_UID_REFUSED` the tests that rest on the engine's grants pass.
+With the definitions and the engine of 0.26.0, `LegalChoicesSelfTest` failed on every one of these ten. `HttpSignaturesTest`, `PagedStepsTest`, `RealmsTest` and `EnginePartsTest` have what no deployment shows: the kinds of key, a result
+that is always gone, and the age of a token. The schema has five more negative controls. No target server has been tried with the format yet.
+
+**What Erich is asked,** besides the format itself:
+1. **Unknown is not wrong.** A storage that signs with an algorithm the engine does not know gets *cantTell* on `webhook-signature-verifies`, so a run with it is no evidence that the storage signs rightly.
+2. **A refused `http` subject** makes the positive tests inapplicable, whatever the server refused it for: the harness cannot tell, so a real fault shows only with a fixture host at `https`.
+   An example is the server that keeps the JWKS of the harness's OpenID Provider (D-0166): it *failed* `authn-oidc-valid-id-token` in a second run, which is now *inapplicable*. On a
+   server that refuses every `http` subject the negative tests still pass; the positive test is what shows that they mean something.
+3. **Two restarts** is a bound the draft does not have. A result whose next page is still gone after them fails.
+4. **240 seconds** is what is left of the engine's tokens. A storage whose clock is ahead by more than that refuses them, where it could have been 300.
+5. **`Vary: *`** counts as a mark against reuse too, since no cache can reuse such a response without asking the server.
+6. **An hour** for a subscription's expiry is no rule of the draft either. A server whose longest is shorter still fails.

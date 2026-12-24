@@ -54,6 +54,10 @@ final class JsonChecks {
             }
             return fail(results, label + " selects a value", "a value at " + pointer, "nothing");
         }
+        if (e.path("asArray").asBoolean(false) && !selected.isArray()) {
+            // Since 0.27.0: JSON-LD writes a collection of one as an array or as its one member, bare.
+            selected = Templates.JSON.createArrayNode().add(selected);
+        }
         for (Iterator<Map.Entry<String, JsonNode>> it = e.properties().iterator(); it.hasNext(); ) {
             Map.Entry<String, JsonNode> op = it.next();
             String name = op.getKey();
@@ -61,7 +65,7 @@ final class JsonChecks {
             boolean ok;
             String expected;
             switch (name) {
-                case "pointer", "optional" -> {
+                case "pointer", "optional", "asArray" -> {
                     continue;
                 }
                 case "exists" -> {

@@ -107,9 +107,19 @@ public final class RefAuthorizationServer implements AutoCloseable {
         PROVIDER_METADATA_CHECKED,
         /** A service without an id in a controlled identifier document is not read (Controlled Identifiers 1.0 section 2.1.4). */
         SERVICES_WITHOUT_ID_IGNORED,
-        /** The server's clock is 45 seconds behind, and it allows for no difference: the suites leave a leeway to the implementer. */
-        CLOCK_BEHIND
+        /** The server's clock is 45 seconds behind, and so is its storage's, and neither allows for a difference: the suites leave a leeway to the implementer. */
+        CLOCK_BEHIND,
+        /** A subject with an http URI is refused with invalid_request: the server "MUST support the https subject identifier type", and need support no other (LWS OAuth Profile section 5.2.4). */
+        ONLY_HTTPS_SUBJECTS,
+        /** An access token does not name its key, though the server publishes two: kid is OPTIONAL (RFC 7515 section 4.1.4). */
+        TOKENS_WITHOUT_KID
     }
+
+    /** How far a clock is behind that {@link Choice#CLOCK_BEHIND} says is. */
+    public static final int SECONDS_BEHIND = 45;
+
+    /** A key that is published and signs nothing yet, as before a rotation. */
+    private final RSAKey standby = generateKey("standby");
 
     static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
     static final String ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token";
@@ -138,6 +148,11 @@ public final class RefAuthorizationServer implements AutoCloseable {
     /** Has this authorization server make {@code choice} from now on: it is as compliant as before (D-0172). */
     public void choose(Choice choice) {
         choices.add(choice);
+    }
+
+    /** Whether the server makes {@code choice}. */
+    public boolean chose(Choice choice) {
+        return choices.contains(choice);
     }
 
     /** Breaks this authorization server on purpose: from now on it shows {@code defect} (D-0117). */
@@ -297,7 +312,9 @@ public final class RefAuthorizationServer implements AutoCloseable {
 
     /** Public JWK set as served at {@link #jwksUri()} (only currently-trusted keys). */
     public JWKSet publicJwks() {
-        return new JWKSet(keys.stream().map(k -> (com.nimbusds.jose.jwk.JWK) k.toPublicJWK()).toList());
+        return new JWKSet(java.util.stream.Stream.concat(
+                chose(Choice.TOKENS_WITHOUT_KID) ? java.util.stream.Stream.of(standby) : java.util.stream.Stream.empty(), keys.stream())
+                .map(k -> (com.nimbusds.jose.jwk.JWK) k.toPublicJWK()).toList());
     }
 
     /**
@@ -340,7 +357,7 @@ public final class RefAuthorizationServer implements AutoCloseable {
      * authentication yet.
      */
     public String issue(String subject, String clientId, String resource, java.time.Duration lifetime) {
-        Instant now = Instant.now();
+        Instant now = chose(Choice.CLOCK_BEHIND) ? Instant.now().minusSeconds(SECONDS_BEHIND) : Instant.now();
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
                 .issuer(issuer())
                 .audience(resource)
@@ -352,7 +369,8 @@ public final class RefAuthorizationServer implements AutoCloseable {
                 .build();
         try {
             RSAKey key = current;
-            SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.getKeyID()).type(AT_JWT)
+            SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
+                    .keyID(chose(Choice.TOKENS_WITHOUT_KID) ? null : key.getKeyID()).type(AT_JWT)
                     .build(), claims);
             jwt.sign(new RSASSASigner(key));
             return jwt.serialize();

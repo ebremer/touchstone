@@ -1004,6 +1004,15 @@
     domain: lwst:JsonExpectation
     range: xsd:boolean
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1
+  - id: lwst:asArray
+    type: rdf:Property
+    label: "asArray"
+    comment: >-
+      When true, a selected value that is not an array counts as an array with that one
+      element, as JSON-LD reads it (since format 0.27.0).
+    domain: lwst:JsonExpectation
+    range: xsd:boolean
+    isDefinedBy: https://www.w3.org/ns/lws-tests/v1
   - id: lwst:some
     type: rdf:Property
     label: "some"
@@ -1288,9 +1297,8 @@
     type: rdf:Property
     label: "anyOf"
     comment: >-
-      At least one of these conditions holds.
-    domain: lwst:ExchangeCondition
-    range: lwst:ExchangeCondition
+      At least one of these holds: conditions on an exchange, in a client rule, or
+      expectations on header fields, on a response (since format 0.27.0).
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1
   - id: lwst:server
     type: rdf:Property

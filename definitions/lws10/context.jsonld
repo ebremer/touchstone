@@ -123,6 +123,7 @@
     "json":                    {"@id": "lwst:json", "@container": "@set"},
     "pointer":                 {"@id": "lwst:pointer"},
     "optional":                {"@id": "lwst:optional", "@type": "xsd:boolean"},
+    "asArray":                 {"@id": "lwst:asArray", "@type": "xsd:boolean"},
     "some":                    {"@id": "lwst:some", "@container": "@set"},
     "every":                   {"@id": "lwst:every", "@container": "@set"},
     "none":                    {"@id": "lwst:none", "@container": "@set"},

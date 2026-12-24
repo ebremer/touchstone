@@ -16,7 +16,6 @@ import com.ebremer.touchstone.core.engine.Http.Resp;
 import com.ebremer.touchstone.core.results.AssertionResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.nimbusds.jose.jwk.JWK;
-import com.nimbusds.jose.jwk.JWKSet;
 
 /**
  * Evaluates a step's {@code response} against what came back (EXECUTION.md section 7), in the
@@ -257,7 +256,17 @@ final class Evaluator {
         if (!check(root != null && !root.isMissingNode(), "body", "JSON", abbreviate(resp.text()))) {
             return false;
         }
-        return JsonChecks.check("json", root, expect.get("json"), scope, req.uri(), scope::bind, results);
+        boolean holds = JsonChecks.check("json", root, expect.get("json"), scope, req.uri(), scope::bind, results);
+        if (scope.isInbox(req.uri())) {
+            // What the fixture host could not establish may be true or false: when that decides, nothing is decided.
+            Inboxes.Undecided undecided = Inboxes.undecided(root);
+            if (undecided != null && holds != JsonChecks.check("json", undecided.ifTrue(), expect.get("json"), scope, req.uri(),
+                    (name, value) -> { }, new ArrayList<>())) {
+                throw Unresolvable.cantTell("the fixture host cannot check the signature of a delivery: " + undecided.reason()
+                        + " (EXECUTION.md section 5.4)");
+            }
+        }
+        return holds;
     }
 
     // 9. jwt
@@ -278,19 +287,26 @@ final class Evaluator {
             if (!check(!alg.equalsIgnoreCase("none"), "jwt alg", "a signing algorithm", alg)) {
                 return false;
             }
-            JWKSet keys = jwks(Templates.expand(e.get("jwks").asText(), scope));
+            Jwts.Keys keys = jwks(Templates.expand(e.get("jwks").asText(), scope));
             String kid = decoded.header().path("kid").asText(null);
-            JWK key = kid != null ? keys.getKeyByKeyId(kid) : keys.getKeys().size() == 1 ? keys.getKeys().getFirst() : null;
-            if (!check(key != null, "jwt key", "a key in the JWKS for kid " + kid, keys.getKeys().size() + " keys")) {
+            List<JWK> candidates = Jwts.candidates(kid, keys.known());
+            String undecided = keys.unknownFor(kid);
+            if (undecided == null && !check(!candidates.isEmpty(), "jwt key",
+                    kid == null ? "a key in the JWKS" : "a key in the JWKS for kid " + kid, keys.known().size() + " keys")) {
                 return false;
             }
-            boolean verifies;
-            try {
-                verifies = Jwts.verify(token, key);
-            } catch (UnsupportedOperationException ex) {
-                throw Unresolvable.cantTell("the signature of the token cannot be checked: " + ex.getMessage());
+            boolean verifies = false;
+            for (JWK key : candidates) {
+                try {
+                    verifies |= Jwts.verify(token, key);
+                } catch (UnsupportedOperationException ex) {
+                    undecided = ex.getMessage();
+                }
             }
-            if (!check(verifies, "jwt signature", "verifies with " + key.getKeyID(), "does not verify")) {
+            if (!verifies && undecided != null) {
+                throw Unresolvable.cantTell("the signature of the token cannot be checked: " + undecided);
+            }
+            if (!check(verifies, "jwt signature", "verifies with " + (kid == null ? "a key in the JWKS" : kid), "does not verify")) {
                 return false;
             }
         }
@@ -298,15 +314,15 @@ final class Evaluator {
                 && JsonChecks.check("jwt claims", decoded.claims(), e.path("claims"), scope, req.uri(), scope::bind, results);
     }
 
-    private JWKSet jwks(String url) {
+    private Jwts.Keys jwks(String url) {
         Req get = new Req("GET", URI.create(url), List.of(Http.header("Accept", "application/json")), null, null);
         try {
             Resp r = scope.run().send(get);
             if (r.status() != 200) {
                 throw Unresolvable.cantTell("the JWKS at " + url + " answered " + r.status());
             }
-            return JWKSet.parse(r.text());
-        } catch (IOException | java.text.ParseException ex) {
+            return Jwts.keys(Templates.JSON.readTree(r.text()));
+        } catch (IOException | IllegalArgumentException ex) {
             throw Unresolvable.cantTell("cannot read the JWKS at " + url + ": " + ex.getMessage());
         }
     }

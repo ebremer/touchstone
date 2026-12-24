@@ -9,7 +9,7 @@ deterministically.
 
 **Status: Phases 0–6 complete, running the YAML-LD definitions; for clients, phases C0–C8 of
 [CLIENT-TESTING.md](CLIENT-TESTING.md) are built, all but C6's pilot.** The tests are 285
-YAML-LD definitions (`definitions/`, format 0.26.0, D-0173; 0.24.0 and 0.17.0 to 0.22.0 await review, DECISIONS.md) that mirror
+YAML-LD definitions (`definitions/`, format 0.27.0, D-0175; 0.27.0, 0.24.0 and 0.17.0 to 0.22.0 await review, DECISIONS.md) that mirror
 and extend the LWS test group's JSON-LD suite, follow the specifications as of **18 December
 2026** (the 18 December core Working Draft, the LWS OAuth Profile, and the access requests
 and grants and their ODRL profile), and cover
@@ -60,7 +60,7 @@ and `CLAUDE.md` (session ground rules) before working on this repo.
 | `catalog/` | requirements catalog (Turtle), 9 spec modules, versioned per spec draft |
 | `driver/` | the driver protocol `touchstone-driver/1` and its schema, starter kits for adapters in ten languages (`kits/`) and the failing clients that test them (`kit-tests/`), and the adapters Touchstone keeps for clients (`adapters/`: Factoidal's and SAI-JS's) |
 | `adapters.yaml` | the registered client adapters and client-session services that `touchstone drive` and the MCP driving tools may use |
-| `definitions/` | the tests: YAML-LD definitions (format 0.26.0), their execution contract and schema, and the client rules (`lws10/clients/`, `OBSERVATION.md`); mirror and extend lws-test-suite, and export to its JSON-LD (D-0047, D-0051, D-0053) |
+| `definitions/` | the tests: YAML-LD definitions (format 0.27.0), their execution contract and schema, and the client rules (`lws10/clients/`, `OBSERVATION.md`); mirror and extend lws-test-suite, and export to its JSON-LD (D-0047, D-0051, D-0053) |
 | `tools/` | catalog extraction and spec-drift tooling (`extractor/`); checks and generators for `definitions/` (`definitions/`); the driver protocol's schema generator and checks (`driver/`) |
 | `targetservers/` | the LWS server implementations Touchstone is run against, each built from source into a container behind one router; `run-all.sh`, which tests them all, and `interop-all.sh`, which tests every lws-client against every one ([targetservers/README.md](targetservers/README.md)) |
 | `docs/` | documentation site, published with GitHub Pages (Jekyll, just-the-docs): usage, architecture, CLI, reports, MCP, test authoring and distribution |

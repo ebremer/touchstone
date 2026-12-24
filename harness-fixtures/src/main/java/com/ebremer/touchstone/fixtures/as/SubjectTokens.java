@@ -105,7 +105,7 @@ final class SubjectTokens {
 
     /** The time by this server's clock. */
     private Instant clock() {
-        return chose.test(RefAuthorizationServer.Choice.CLOCK_BEHIND) ? Instant.now().minusSeconds(45) : Instant.now();
+        return chose.test(RefAuthorizationServer.Choice.CLOCK_BEHIND) ? Instant.now().minusSeconds(RefAuthorizationServer.SECONDS_BEHIND) : Instant.now();
     }
 
     /** How far, in seconds, another clock may be from this server's. */
@@ -135,6 +135,14 @@ final class SubjectTokens {
                 && !(type.equals(JWT) && String.valueOf(claims(parse(token)).getSubject()).startsWith("did:key:"))) {
             throw new Invalid("this server takes did:key subjects only");
         }
+        Subject subject = byType(token, type, audience);
+        if (chose.test(RefAuthorizationServer.Choice.ONLY_HTTPS_SUBJECTS) && subject.subject().startsWith("http:")) {
+            throw new Invalid("this server takes subjects with https URIs, and DIDs");
+        }
+        return subject;
+    }
+
+    private Subject byType(String token, String type, String audience) throws Invalid {
         return switch (type) {
             case JWT -> {
                 SignedJWT jwt = parse(token);

@@ -1,6 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.26.0 (2026-12-24, DECISIONS.md D-0173), approved by Erich;
+**Status: format version 0.27.0 (2026-12-24, DECISIONS.md D-0175), proposed, awaiting review;
+0.26.0 (D-0173), the same day, was approved by Erich;
 0.25.0 (2026-12-23, D-0169) was too;
 0.24.0 (D-0166), the same day, awaits review; 0.23.0 (D-0163), the same day, was approved by Erich;
 0.22.0 (D-0133), 0.21.0 (D-0130) and 0.20.0 (D-0128) await review;
@@ -179,6 +180,8 @@ could not say:
    from the 401 challenge. The draft defines no `Slug`, no `.meta` convention and no
    token endpoint path. A URL that a header or a JSON body gives is captured with
    `captureIri`, since it may be a relative reference (format 0.26.0).
+   A member the drafts call a collection may hold one value written bare, so an
+   expectation that reads it says `asArray: true` (format 0.27.0).
 7. **Isolation.** A test creates what it needs inside `${test.container}` and depends on
    no other test.
 8. **Conditional writes.** A write that could meet a server requiring conditional
@@ -388,6 +391,14 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.27.0 (2026-12-24, D-0175, proposed, awaiting review) adds `asArray`, which takes a
+lone JSON value for a collection of one; `anyOf` among a response's `otherHeaders`, of which one has to
+hold; and the variable `dateTime`, a date relative to now. The engine no longer fails a server, or
+leaves it untested, for six other things: a policy without a `uid`, a clock that is behind, a webhook
+signature of a kind the engine does not know or beside another one, `http` subjects, access tokens without a
+`kid`, and a page that is gone while a result is read (`EXECUTION.md` sections 3 to 5 and 7). No older definition
+changes meaning.
 
 Format version 0.26.0 (2026-12-24, D-0173, approved by Erich) adds `captureIri`, which binds a URL
 that a header or a JSON body gives, resolved against the request URL, and no longer fails a server for four

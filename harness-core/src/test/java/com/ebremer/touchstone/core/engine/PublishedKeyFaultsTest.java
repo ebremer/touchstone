@@ -56,7 +56,7 @@ class PublishedKeyFaultsTest {
     }
 
     @Test
-    void withoutAKidItIsTheOnlyKey() throws Exception {
+    void withoutAKidItIsTheOnlyKeyOrTheOneThatVerifies() throws Exception {
         Server server = new Server("{\"keys\": [" + KEY.toPublicJWK() + "]}");
         String token = token("{\"alg\":\"ES256\"}");
 
@@ -66,7 +66,11 @@ class PublishedKeyFaultsTest {
 
         TestResult two = run(new Server("{\"keys\": [" + OTHER.toPublicJWK() + ", " + KEY.toPublicJWK() + "]}"), token,
                 "alice-hmac-public-key-der");
-        assertThat(two.outcome()).isEqualTo(Outcome.INAPPLICABLE);
+        assertThat(two.outcome()).as(two.reason()).isEqualTo(Outcome.PASSED);
+
+        TestResult neither = run(new Server("{\"keys\": [" + OTHER.toPublicJWK() + ", " + Jwts.freshEc("k3").toPublicJWK() + "]}"),
+                token, "alice-hmac-public-key-der");
+        assertThat(neither.outcome()).isEqualTo(Outcome.INAPPLICABLE);
     }
 
     /** Every member as published, in its order, and none of the whitespace. */
