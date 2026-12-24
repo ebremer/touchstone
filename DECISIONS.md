@@ -7632,3 +7632,25 @@ No target server has been tried with it yet.
    PKCS #1. Each would be one more fault, and the first is the likelier.
 
 No target server has been tried with these yet.
+
+### D-0170 — in a proxy session, a token request is one before the metadata is read (proposed)
+2026-12-24. Left over from D-0141. A proxy session learns where the token endpoint is from the authorization server's metadata. A client that
+knows the endpoint asks for a token without reading that, and OBSERVATION.md section 11 then made its request a create: "a POST is to a
+`container`". So the first POST after the task of `client-create-container-type-link` (MUST) could be the token request, and a client that made
+no mistake failed the rule; and the two rules on token exchanges never saw the request.
+
+**Now** (OBSERVATION.md section 11, item 4) such a POST is to `asToken`:
+- **by its answer,** when that issues a token: JSON with `access_token` and `token_type`, as the traffic log has it since D-0141;
+- **by the request,** when it is a form that asks for a token exchange. A refused request is often the one a rule is about, and its answer
+  names no token. The request alone does not do where something else is known of the URL, nor where the answer is one that no token
+  endpoint gives: 201, 404, 405 or 410.
+
+Its server is `authorizationServer`, on the first request too; the section now says what the server is.
+
+**For Erich to review:**
+1. **The request's own word.** A token exchange sent to a wrong URL that answers 400 is judged as a token request. It is one, whatever
+   the URL, and both rules are about the request.
+2. **Any endpoint that issues a token is `asToken`,** an OpenID Provider's behind the same proxy too, until the metadata says otherwise. No rule a
+   proxy session can judge tells them apart, since both rules ask for token exchange's `grant_type`.
+
+No rule or schema changes, and the format stays 0.25.0. `ProxyRulesSelfTest`: against the code before, the rule above is `failed`. Client sessions 160 green.

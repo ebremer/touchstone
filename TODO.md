@@ -11,8 +11,7 @@ says what its draft says. The Kotlin kit, the workflows and the target-server sc
 - [ ] **Erich: review** D-0162's four points, D-0163's two tests, and D-0164's three points.
 - [ ] **Later, if wanted:** a definition that a PATCH of the content with `Link` headers and no `Prefer` leaves the linkset
   as it is, as `core/linksets#linkset-unchanged-by-content-update` has for a PUT (D-0164).
-- [ ] **In a proxy session, a token request sent before the metadata is read** is judged as a create in a container:
-  `ProxySession.infer` takes a POST that succeeds for one, unless it knows the URL. Its credentials no longer show (D-0141).
+- [ ] **Erich: review** D-0170's two points: a token request in a proxy session before the metadata is read.
 - [ ] **Not yet seen running:** the Action's `artifact-name` on GitHub (D-0161); `run-all.sh` and `interop-all.sh` as they are
   since D-0157, tried with a stand-in for `docker` only; lws-client's PHP job on GitHub since `9d532c4`.
 

@@ -283,6 +283,76 @@ class ProxyRulesSelfTest {
     }
 
     /**
+     * A token request sent before anything told the proxy where the token endpoint is says itself what it
+     * is, or its answer does (OBSERVATION.md section 11): it is judged as one, and not as a create in a
+     * container, which the task of a rule may be waiting for.
+     */
+    @Test
+    void aTokenRequestIsOneBeforeTheMetadataIsRead() throws Exception {
+        String exchange = "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange";
+        String whole = exchange + "&resource=https%3A%2F%2Fexample.org%2Fa&subject_token=opaque-secret-5";
+        String form = "application/x-www-form-urlencoded";
+        com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", backendPort), 0);
+        server.createContext("/", x -> {
+            String path = x.getRequestURI().getPath();
+            String sent = new String(x.getRequestBody().readAllBytes());
+            boolean token = path.endsWith("/as/token");
+            int status = path.endsWith("/nowhere") ? 404 : token ? sent.contains("resource=") ? 200 : 400
+                    : path.endsWith("/refuses/") ? 401 : 201;
+            byte[] body = (status == 200 ? "{\"access_token\": \"a-token-of-the-server-0123456789\", \"token_type\": \"Bearer\"}"
+                    : "{\"error\": \"invalid_request\"}").getBytes();
+            x.getResponseHeaders().add("Content-Type", "application/json");
+            if (status == 201) {
+                x.getResponseHeaders().add("Location", path + "made");
+            }
+            x.sendResponseHeaders(status, body.length);
+            x.getResponseBody().write(body);
+            x.close();
+        });
+        server.start();
+        JsonNode session = JSON.readTree(start("{\"proxy\": \"ref\"}").body());
+        try {
+            String storage = session.get("storage").asText();
+            String api = session.get("api").asText();
+            String key = session.get("key").asText();
+            String token = base + "/p/ref/as/token";
+            assertThat(post(api + "/tasks/client-create-container-type-link", key).statusCode()).isEqualTo(204);
+            // It says what it is, whether refused or answered.
+            assertThat(send(token, form, exchange)).isEqualTo(400);
+            assertThat(send(token, form, whole)).isEqualTo(200);
+            // With another label only its answer does, and then the one before it.
+            assertThat(send(token, "text/plain", whole)).isEqualTo(200);
+            assertThat(send(token, "text/plain", exchange)).isEqualTo(400);
+            // Not a token request: one that creates, one for the storage itself, and one to nowhere.
+            assertThat(send(storage, "text/plain", "a", "Link", "<https://www.w3.org/ns/lws#Container>; rel=\"type\"")).isEqualTo(201);
+            assertThat(send(storage + "forms/", form, whole)).isEqualTo(201);
+            assertThat(send(storage + "forms/", form, whole)).isEqualTo(201);
+            assertThat(send(base + "/p/ref/nowhere", form, whole)).isEqualTo(404);
+            JsonNode results = JSON.readTree(HTTP.send(HttpRequest.newBuilder(URI.create(session.get("results").asText()))
+                    .header("Authorization", "Bearer " + key).build(), HttpResponse.BodyHandlers.ofString()).body());
+            java.util.Map<String, String> outcomes = new java.util.HashMap<>();
+            results.get("rules").forEach(r -> outcomes.put(r.get("rule").asText(), r.get("outcome").asText()));
+            assertThat(outcomes).containsEntry("client-create-container-type-link", "passed")
+                    // The first request named neither.
+                    .containsEntry("client-token-exchange-resource", "failed")
+                    .containsEntry("client-token-exchange-subject-token", "failed");
+            JsonNode log = JSON.readTree(HTTP.send(HttpRequest.newBuilder(URI.create(api + "/exchanges"))
+                    .header("Authorization", "Bearer " + key).build(), HttpResponse.BodyHandlers.ofString()).body());
+            java.util.List<String> seen = new java.util.ArrayList<>();
+            log.get("exchanges").forEach(x -> seen.add(x.get("status").asInt() + " " + x.at("/annotations/server").asText()
+                    + " " + x.at("/annotations/role").asText()));
+            assertThat(seen).containsExactly("400 authorizationServer asToken", "200 authorizationServer asToken",
+                    "200 authorizationServer asToken", "400 authorizationServer asToken", "201 storage container",
+                    "201 storage container", "201 storage container", "404 storage unknown");
+            assertThat(log.toString()).doesNotContain("opaque-secret", "a-token-of-the-server");
+        } finally {
+            end(session);
+            server.stop(0);
+        }
+    }
+
+    /**
      * A POST the server refuses creates nothing, so there is no answer to lose: the fault waits for one
      * that creates (OBSERVATION.md section 11). The queries are ones {@link URI} refuses.
      */
@@ -458,6 +528,14 @@ class ProxyRulesSelfTest {
     private static HttpResponse<String> start(String settings) throws Exception {
         return HTTP.send(HttpRequest.newBuilder(URI.create(base + "/sessions")).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(settings)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** The status of a POST of {@code body}, labelled {@code type}. */
+    private static int send(String url, String type, String body, String... headers) throws IOException, InterruptedException {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).header("Content-Type", type)
+                .POST(HttpRequest.BodyPublishers.ofString(body));
+        return HTTP.send(headers.length == 0 ? request.build() : request.headers(headers).build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
     private static HttpResponse<String> post(String url, String key) throws IOException, InterruptedException {

@@ -139,6 +139,11 @@ final class Redaction {
         return true;
     }
 
+    /** Whether an answer, read by {@link #parse}, is a token endpoint's that issues a token (RFC 6749 section 5.1). */
+    static boolean issuesToken(JsonNode answer) {
+        return answer != null && answer.path("access_token").isTextual() && answer.path("token_type").isTextual();
+    }
+
     /** {@code text} as a JSON object or array, or null when it is neither. */
     static JsonNode parse(String text) {
         try {

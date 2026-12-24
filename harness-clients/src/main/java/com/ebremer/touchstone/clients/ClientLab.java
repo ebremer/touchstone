@@ -1249,7 +1249,9 @@ public final class ClientLab implements AutoCloseable {
             boolean repeat = judged && session.recorder.repeats(url, method + "\n" + essence + "\n" + digest(requestBody));
             Object members = request.getAttribute(RefLwsServer.MEMBERS_ATTRIBUTE);
             Object fault = request.getAttribute(RefLwsServer.FAULT_ATTRIBUTE);
-            Exchange.Annotations annotations = new Exchange.Annotations(server, role,
+            // A proxy session learns from the answer that a URL is the authorization server's.
+            Exchange.Annotations annotations = new Exchange.Annotations(
+                    ProxySession.ofAuthorizationServer(role) ? "authorizationServer" : server, role,
                     subject == null ? null : session.identityOf(subject.toString()),
                     presented.fingerprint(), presented.places(), issuedVia != null, issuedVia,
                     built == null ? null : built.by(), built == null ? null : session.secrets.url(built.from()), builtFromRole,
@@ -1297,7 +1299,7 @@ public final class ClientLab implements AutoCloseable {
             }
             com.fasterxml.jackson.databind.JsonNode answer = !request.getMethod().equals("POST") || responseText == null
                     ? null : Redaction.parse(responseText);
-            return answer != null && answer.path("access_token").isTextual() && answer.path("token_type").isTextual();
+            return Redaction.issuesToken(answer);
         }
 
         /** The tokens an endpoint issued, so the recorder knows them wherever a client puts them. */
@@ -1346,7 +1348,7 @@ public final class ClientLab implements AutoCloseable {
             first = credential.isEmpty() ? null : credential;
         }
         String query = request.getHttpURI().getQuery();
-        String fromQuery = formValue(query, "access_token");
+        String fromQuery = Secrets.formValue(query, "access_token");
         if (fromQuery == null) {
             fromQuery = tokenAmong(query, tokens);
         }
@@ -1355,7 +1357,7 @@ public final class ClientLab implements AutoCloseable {
             first = first == null ? fromQuery : first;
         }
         if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("application/x-www-form-urlencoded")) {
-            String fromForm = formValue(new String(body, StandardCharsets.UTF_8), "access_token");
+            String fromForm = Secrets.formValue(new String(body, StandardCharsets.UTF_8), "access_token");
             if (fromForm != null) {
                 places.add("form");
                 first = first == null ? fromForm : first;
@@ -1418,19 +1420,6 @@ public final class ClientLab implements AutoCloseable {
         }
         int semi = mediaType.indexOf(';');
         return (semi < 0 ? mediaType : mediaType.substring(0, semi)).trim().toLowerCase(Locale.ROOT);
-    }
-
-    private static String formValue(String encoded, String name) {
-        if (encoded == null) {
-            return null;
-        }
-        for (String pair : encoded.split("&")) {
-            int eq = pair.indexOf('=');
-            if (eq > 0 && Secrets.decode(pair.substring(0, eq)).equals(name)) {
-                return Secrets.decode(pair.substring(eq + 1));
-            }
-        }
-        return null;
     }
 
     private static Map<String, List<String>> headers(HttpFields fields) {
