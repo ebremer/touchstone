@@ -55,11 +55,17 @@ public class HarnessConfig {
         return Executors.newVirtualThreadPerTaskExecutor();
     }
 
+    /** Closed after the runs and the drives, whose last spans it sends. */
+    @Bean(destroyMethod = "close")
+    Traces traces() {
+        return Traces.of(System.getenv());
+    }
+
     /** Closed before {@link #runExecutor}, which its runs use. */
     @Bean(destroyMethod = "close")
     RunStore runStore(TouchstoneProperties props, Catalog catalog, TestDefinitions definitions,
-                      ExecutorService runExecutor) {
-        return new RunStore(props, catalog.all(), definitions, runExecutor);
+                      ExecutorService runExecutor, Traces traces) {
+        return new RunStore(props, catalog.all(), definitions, runExecutor, traces);
     }
 
     /**

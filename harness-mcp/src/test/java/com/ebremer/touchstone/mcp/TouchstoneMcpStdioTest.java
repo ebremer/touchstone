@@ -4,6 +4,8 @@ import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
@@ -31,6 +34,7 @@ import com.ebremer.touchstone.fixtures.client.RefAdapter;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -123,7 +127,8 @@ class TouchstoneMcpStdioTest {
                 + Stream.of(java, "-cp", System.getProperty("java.class.path"), RefAdapter.class.getName())
                         .map(a -> "\"" + a.replace('\\', '/') + "\"").collect(Collectors.joining(", ")) + "]\n");
         Path stderr = work.resolve("stderr-driver.txt");
-        try (ClientLab lab = ClientLab.start(
+        Traces traces = new Traces();
+        try (traces; ClientLab lab = ClientLab.start(
                 ClientLabConfig.defaults(URI.create(service), "127.0.0.1", port).withPrivateInboxes(true),
                 DefinitionLoader.loadClientRules(Path.of("..", "definitions"), CatalogRepository.load(Path.of("..", "catalog"))))) {
             List<String> command = List.of(java, "-cp", System.getProperty("java.class.path"),
@@ -136,7 +141,9 @@ class TouchstoneMcpStdioTest {
                     "--touchstone.driver.registry=" + registry,
                     "--touchstone.driver.logs=" + work.resolve("adapter-logs"),
                     "--logging.file.name=" + work.resolve("touchstone-mcp-driver.log"));
-            Process process = new ProcessBuilder(command).redirectError(stderr.toFile()).start();
+            ProcessBuilder server = new ProcessBuilder(command).redirectError(stderr.toFile());
+            server.environment().put("OTEL_EXPORTER_OTLP_ENDPOINT", traces.base());
+            Process process = server.start();
             try (BufferedWriter in = process.outputWriter(StandardCharsets.UTF_8);
                  BufferedReader out = process.inputReader(StandardCharsets.UTF_8)) {
                 send(in, Map.of("jsonrpc", "2.0", "id", 1, "method", "initialize", "params", Map.of(
@@ -199,6 +206,9 @@ class TouchstoneMcpStdioTest {
                     }
                 }
             }
+            // The drive ends when the server stops, and what the environment asks for is sent before it exits (D-0167).
+            assertThat(traces.received()).contains("touchstone drive Touchstone reference client", "client-put-conditional")
+                    .doesNotContain("Bearer ");
         }
     }
 
@@ -209,14 +219,14 @@ class TouchstoneMcpStdioTest {
     @Test
     void aServerThatIsStoppedEndsItsRunsAndCleansUpTheirTargets() throws Exception {
         Path stderr = work.resolve("stderr-stopped.txt");
-        try (ReferenceScenario sut = ReferenceScenario.start(ReferenceScenario.Kind.SECURED)) {
+        try (ReferenceScenario sut = ReferenceScenario.start(ReferenceScenario.Kind.SECURED); Traces traces = new Traces()) {
             StringBuilder targets = new StringBuilder("targets:\n  ref:\n    baseUrl: " + sut.storageBaseUri()
                     + "\n    adapter: env\n    capabilities: [" + String.join(", ", sut.capabilities()) + "]\n    properties:\n"
                     // Two at a time, so the run is far from over when the server is stopped.
                     + "      parallelism: '2'\n");
             sut.properties().forEach((k, v) -> targets.append("      ").append(k).append(": '").append(v).append("'\n"));
             Files.writeString(work.resolve("targets.yaml"), targets);
-            Process process = new ProcessBuilder(
+            ProcessBuilder server = new ProcessBuilder(
                     Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                     "-cp", System.getProperty("java.class.path"),
                     TouchstoneMcpApplication.class.getName(),
@@ -226,7 +236,9 @@ class TouchstoneMcpStdioTest {
                     "--touchstone.targets=" + work.resolve("targets.yaml"),
                     "--touchstone.runs=" + work.resolve("runs"),
                     "--logging.file.name=" + work.resolve("touchstone-mcp-stopped.log"))
-                    .redirectError(stderr.toFile()).start();
+                    .redirectError(stderr.toFile());
+            server.environment().put("OTEL_EXPORTER_OTLP_ENDPOINT", traces.base());
+            Process process = server.start();
             String runId;
             try (BufferedWriter in = process.outputWriter(StandardCharsets.UTF_8);
                  BufferedReader out = process.inputReader(StandardCharsets.UTF_8)) {
@@ -256,6 +268,39 @@ class TouchstoneMcpStdioTest {
             assertThat(stopped.count(Outcome.FAILED)).isZero();
             assertThat(stopped.results()).filteredOn(t -> t.outcome() == Outcome.CANT_TELL).isNotEmpty()
                     .allSatisfy(t -> assertThat(t.reason()).contains("the server was stopped"));
+            assertThat(traces.received()).as("the run's own span, which ended last").contains("touchstone run ref", runId);
+        }
+    }
+
+    /** Takes the traces of a server whose environment names it, as Tempo does. */
+    private static final class Traces implements AutoCloseable {
+
+        private final HttpServer server;
+        private final List<String> bodies = new CopyOnWriteArrayList<>();
+
+        Traces() throws IOException {
+            server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            server.createContext("/v1/traces", exchange -> {
+                try (exchange) {
+                    // Protobuf carries its strings as they are, which is enough to find one.
+                    bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.ISO_8859_1));
+                    exchange.sendResponseHeaders(200, -1);
+                }
+            });
+            server.start();
+        }
+
+        String base() {
+            return "http://127.0.0.1:" + server.getAddress().getPort();
+        }
+
+        String received() {
+            return String.join("", bodies);
+        }
+
+        @Override
+        public void close() {
+            server.stop(0);
         }
     }
 

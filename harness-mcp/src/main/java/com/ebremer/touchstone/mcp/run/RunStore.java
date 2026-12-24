@@ -32,6 +32,7 @@ import com.ebremer.touchstone.core.results.Redaction;
 import com.ebremer.touchstone.core.results.RunResult;
 import com.ebremer.touchstone.core.results.TestResult;
 import com.ebremer.touchstone.mcp.config.TouchstoneProperties;
+import com.ebremer.touchstone.mcp.config.Traces;
 import com.ebremer.touchstone.mcp.definitions.TestDefinitions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -85,6 +86,7 @@ public final class RunStore implements AutoCloseable {
     private final List<Requirement> catalog;
     private final TestDefinitions definitions;
     private final ExecutorService executor;
+    private final Traces traces;
     private final ConcurrentMap<String, RunJob> jobs = new ConcurrentHashMap<>();
     /** These four are guarded by this. */
     private final Set<Running> running = new HashSet<>();
@@ -95,6 +97,13 @@ public final class RunStore implements AutoCloseable {
 
     public RunStore(TouchstoneProperties props, List<Requirement> catalog, TestDefinitions definitions,
                     ExecutorService executor) {
+        this(props, catalog, definitions, executor, Traces.NONE);
+    }
+
+    /** Each run described as a trace to {@code traces} (D-0167). */
+    public RunStore(TouchstoneProperties props, List<Requirement> catalog, TestDefinitions definitions,
+                    ExecutorService executor, Traces traces) {
+        this.traces = traces;
         this.props = props;
         this.catalog = catalog;
         this.definitions = definitions;
@@ -110,6 +119,7 @@ public final class RunStore implements AutoCloseable {
         jobs.put(runId, job);
 
         executor.submit(() -> {
+            RunTracing tracing = traces.run();
             try {
                 RunResult result = Engine.run(target, definitions.definitions(), tests, runId, startedAt,
                         (id, outcome, completed, total) -> {
@@ -119,7 +129,7 @@ public final class RunStore implements AutoCloseable {
                     } catch (RuntimeException e) {
                         log.debug("progress notification failed (client may have detached): {}", e.toString());
                     }
-                }, RunTracing.NONE, run.stop());
+                }, tracing, run.stop());
                 String reports = writeReports(result);
                 String cancelled = cancelled(result);
                 job.complete(result, cancelled == null ? reports : reports == null ? cancelled : cancelled + "; " + reports);
@@ -128,6 +138,7 @@ public final class RunStore implements AutoCloseable {
                 log.warn("run {} failed", runId, e);
                 job.fail(why(e));
             } finally {
+                traced(run, tracing);
                 hold(job);
                 end(run);
             }
@@ -138,10 +149,18 @@ public final class RunStore implements AutoCloseable {
     /** One test in a run of its own, on the caller's time, and stopped with the server like any run. */
     public TestResult runOne(Target target, TestDefinition test) {
         Running run = begin("run_one " + test.id(), target);
+        RunTracing tracing = traces.run();
         try {
-            return Engine.runOne(target, definitions.definitions(), test, run.stop());
+            return Engine.runOne(target, definitions.definitions(), test, tracing, run.stop());
         } finally {
+            traced(run, tracing);
             end(run);
+        }
+    }
+
+    private static void traced(Running run, RunTracing tracing) {
+        if (tracing.traceId() != null) {
+            log.info("run {} against {} is trace {}", run.runId(), run.targetId(), tracing.traceId());
         }
     }
 

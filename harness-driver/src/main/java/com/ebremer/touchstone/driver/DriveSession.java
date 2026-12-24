@@ -50,13 +50,15 @@ public final class DriveSession implements AutoCloseable {
     private final Map<String, String> services = new LinkedHashMap<>();
     private final String root;
     private final DriveRunner runner;
+    private final DriveTracing tracing;
     private final ReentrantLock turn = new ReentrantLock(true);
     private boolean reconfigured;
     private volatile String broken;
     private volatile boolean closed;
 
     private DriveSession(Adapter main, Adapter verifier, Inbox inbox, SessionClient session, Driver.Options options,
-            ObjectNode auth, String problem, JsonNode storage) {
+            ObjectNode auth, String problem, JsonNode storage, DriveTracing tracing) {
+        this.tracing = tracing;
         this.main = main;
         this.verifier = verifier;
         this.inbox = inbox;
@@ -71,17 +73,43 @@ public final class DriveSession implements AutoCloseable {
         this.root = storage == null ? session.storage().toString()
                 : storage.path("storageRoot").asText(session.storage().toString());
         this.runner = new DriveRunner(main.connection(), session, variables(), options.operationTimeout(),
-                options.pauses());
+                options.pauses(), tracing);
     }
 
     /** Starts the client's adapter and a new session marked driven, and sets the client up. */
     public static DriveSession open(AdapterLauncher launcher, URI service, Driver.Options options)
             throws IOException, InterruptedException {
-        Adapter main = launcher.start();
-        try {
-            return setUp(launcher, main, SessionClient.start(service, settings(main.connection().hello(), options)), options);
+        return open(launcher, service, options, DriveTracing.NONE);
+    }
+
+    /** The same, described to {@code tracing}, which is the caller's to close once the drive is over (D-0167). */
+    public static DriveSession open(AdapterLauncher launcher, URI service, Driver.Options options, DriveTracing tracing)
+            throws IOException, InterruptedException {
+        return start(launcher, options, tracing, hello -> SessionClient.start(service, settings(hello, options),
+                tracing.propagation()));
+    }
+
+    /** The session a client that said hello is driven in. */
+    private interface Sessions {
+        SessionClient of(Hello hello) throws IOException, InterruptedException;
+    }
+
+    private static DriveSession start(AdapterLauncher launcher, Driver.Options options, DriveTracing tracing, Sessions sessions)
+            throws IOException, InterruptedException {
+        tracing.open();
+        Adapter main = null;
+        try (DriveTracing.Traced traced = tracing.part("set up")) {
+            main = launcher.start();
+            Hello hello = main.connection().hello();
+            tracing.client(hello.client());
+            SessionClient session = sessions.of(hello);
+            tracing.session(session.id());
+            return setUp(launcher, main, session, options, tracing);
         } catch (IOException | InterruptedException | RuntimeException e) {
-            main.close();
+            tracing.failed(e);
+            if (main != null) {
+                main.close();
+            }
             throw e;
         }
     }
@@ -89,33 +117,33 @@ public final class DriveSession implements AutoCloseable {
     /** Starts the client's adapter in a session that already exists, such as one its developer opened. */
     public static DriveSession attach(AdapterLauncher launcher, SessionClient session, Driver.Options options)
             throws IOException, InterruptedException {
-        Adapter main = launcher.start();
-        try {
-            return setUp(launcher, main, session, options);
-        } catch (IOException | InterruptedException | RuntimeException e) {
-            main.close();
-            throw e;
-        }
+        return attach(launcher, session, options, DriveTracing.NONE);
     }
 
-    private static DriveSession setUp(AdapterLauncher launcher, Adapter main, SessionClient session, Driver.Options options)
-            throws IOException, InterruptedException {
+    /** The same, described to {@code tracing}, which is the caller's to close once the drive is over (D-0167). */
+    public static DriveSession attach(AdapterLauncher launcher, SessionClient session, Driver.Options options,
+            DriveTracing tracing) throws IOException, InterruptedException {
+        return start(launcher, options, tracing, hello -> session);
+    }
+
+    private static DriveSession setUp(AdapterLauncher launcher, Adapter main, SessionClient session, Driver.Options options,
+            DriveTracing tracing) throws IOException, InterruptedException {
         AdapterConnection client = main.connection();
         Hello hello = client.hello();
         ObjectNode auth = defaultAuth(hello, session);
-        String problem = configure(client, auth, options);
+        String problem = configure(client, auth, options, tracing);
         Adapter verifier = null;
         Inbox inbox = null;
         try {
             if (problem == null && options.areas().contains("notifications") && hello.implementsOperation("verify_notification")) {
                 verifier = launcher.start();
-                problem = configure(verifier.connection(), auth, options);
+                problem = configure(verifier.connection(), auth, options, tracing);
                 inbox = new Inbox(options.inboxHost(), options.inboxPort(), options.inboxPublicBase(), verifier.connection(),
-                        options.operationTimeout());
+                        options.operationTimeout(), tracing);
             }
             JsonNode storage = null;
             if (problem == null) {
-                Reply found = client.call("discover_storage", JSON.createObjectNode().put("url", session.storage().toString()),
+                Reply found = tracing.call(client, "discover_storage", JSON.createObjectNode().put("url", session.storage().toString()),
                         options.operationTimeout());
                 if (found.ok()) {
                     storage = found.result();
@@ -123,7 +151,7 @@ public final class DriveSession implements AutoCloseable {
                     problem = "discover_storage ended in " + found.error().describe();
                 }
             }
-            return new DriveSession(main, verifier, inbox, session, options, auth, problem, storage);
+            return new DriveSession(main, verifier, inbox, session, options, auth, problem, storage, tracing);
         } catch (RuntimeException e) {
             // Nobody gets a session to close; the caller closes the main adapter.
             stop(verifier, inbox);
@@ -142,6 +170,11 @@ public final class DriveSession implements AutoCloseable {
 
     public Hello hello() {
         return main.connection().hello();
+    }
+
+    /** What this drive is described to; the one who opened the drive closes it. */
+    public DriveTracing tracing() {
+        return tracing;
     }
 
     public SessionClient session() {
@@ -172,7 +205,14 @@ public final class DriveSession implements AutoCloseable {
     public DriveNote drive(RuleDefinition rule) throws IOException, InterruptedException {
         turn.lockInterruptibly();
         try {
-            return driveInTurn(rule);
+            if (rule.drive().isEmpty()) {
+                return driveInTurn(rule);
+            }
+            try (DriveTracing.Traced traced = tracing.rule(rule)) {
+                DriveNote note = driveInTurn(rule);
+                traced.result(note);
+                return note;
+            }
         } finally {
             turn.unlock();
         }
@@ -212,10 +252,10 @@ public final class DriveSession implements AutoCloseable {
                 if (bearer) {
                     auth.put("token", session.token("alice"));
                 }
-                String again = configure(client, auth, options);
+                String again = configure(client, auth, options, tracing);
                 if (again == null && bearer && verifier != null) {
                     synchronized (verifier.connection()) {
-                        again = configure(verifier.connection(), auth, options);
+                        again = configure(verifier.connection(), auth, options, tracing);
                     }
                 }
                 if (again != null) {
@@ -224,14 +264,16 @@ public final class DriveSession implements AutoCloseable {
                 reconfigured = false;
             }
             ObjectNode made = JSON.createObjectNode().put("parent", root).put("slug", "drive-" + rule.name());
-            Reply container = client.call("create_container", made, options.operationTimeout());
+            Reply container = tracing.call(client, "create_container", made, options.operationTimeout());
             if (!container.ok()) {
                 return DriveNote.stopped(rule.name(), 0, "creating the drive's container ended in " + container.error().describe());
             }
             String inboxUrl = inbox == null ? "" : inbox.base() + rule.name() + "/";
             DriveNote note = runner.run(rule, container.result().path("location").asText(), inboxUrl);
             reconfigured = rule.drive().stream().anyMatch(s -> "configure".equals(s.op()));
-            session.settleDeliveries(Duration.ofSeconds(10));
+            try (DriveTracing.Traced settling = tracing.part("wait for deliveries")) {
+                session.settleDeliveries(Duration.ofSeconds(10));
+            }
             String unverified = inbox == null ? null : inbox.unverified();
             return unverified == null || note.status() != DriveNote.Status.COMPLETED ? note
                     : DriveNote.stopped(rule.name(), 0, "a notification got no verdict: " + unverified);
@@ -258,7 +300,7 @@ public final class DriveSession implements AutoCloseable {
             if (broken != null) {
                 throw new BrokenAdapterException(broken);
             }
-            Reply r = main.connection().call(op, args, options.operationTimeout());
+            Reply r = tracing.call(main.connection(), op, args, options.operationTimeout());
             if (op.equals("configure")) {
                 reconfigured = true;
             }
@@ -339,10 +381,10 @@ public final class DriveSession implements AutoCloseable {
         return auth;
     }
 
-    private static String configure(AdapterConnection client, ObjectNode auth, Driver.Options options) {
+    private static String configure(AdapterConnection client, ObjectNode auth, Driver.Options options, DriveTracing tracing) {
         ObjectNode args = JSON.createObjectNode();
         args.set("auth", auth);
-        Reply r = client.call("configure", args, options.operationTimeout());
+        Reply r = tracing.call(client, "configure", args, options.operationTimeout());
         return r.ok() ? null : "configure ended in " + r.error().describe();
     }
 

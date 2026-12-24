@@ -305,7 +305,8 @@ targets.
 ## Limits and privacy
 
 - A session ends after two idle hours, or a day at most. Everything lives in memory and is gone
-  when the session ends.
+  when the session ends. An operator can have a [trace](traces.md#client-sessions) of each session sent to a
+  system of their own, without headers or bodies; the service's pages say so when that is on. The public service does not.
 - A request body is at most 1 MiB, and so is the document a JSON Patch makes. A storage holds at
   most 500 resources and 16 MiB, linksets, description resources and subscriptions included. What
   goes past is refused with `413` or `507`, and shows in the log as *limited*. So does a write that
@@ -332,7 +333,8 @@ java -jar harness-clients/target/touchstone-clients.jar --port 18090 \
 The start page is then at `http://localhost:18090/touchstone/clients/`. Add
 `--allow-private-inboxes` to deliver notifications to an inbox on your own machine; a public
 service never sets it. Add `--proxy-targets targets.yaml` to put real servers behind the service
-for proxy mode; the
+for proxy mode, and `--otlp-endpoint` to send each session as an OpenTelemetry
+[trace](traces.md#client-sessions); the
 [harness-clients README](https://github.com/ebremer/touchstone/blob/master/harness-clients/README.md#proxy-mode)
 shows how to register one. Behind a reverse proxy, give the public URL with `--public-base`, forward
 the base path, and `/.well-known/lws-configuration` and `/.well-known/oauth-protected-resource`

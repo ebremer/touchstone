@@ -110,6 +110,7 @@ final class SessionManager {
             holders.remove(s.proxy.target.id(), id);
         }
         if (s != null) {
+            s.trace.end(s);
             s.storage.close();
             s.as.close();
         }
@@ -129,6 +130,11 @@ final class SessionManager {
             starts.values().removeIf(d -> d.isEmpty() || d.peekLast().isBefore(now.minus(Duration.ofHours(1))));
         }
         return ended;
+    }
+
+    /** The service is stopping: the traces of the sessions that live are ended, so that they can be sent. */
+    void endTraces() {
+        sessions.values().forEach(s -> s.trace.end(s));
     }
 
     int size() {

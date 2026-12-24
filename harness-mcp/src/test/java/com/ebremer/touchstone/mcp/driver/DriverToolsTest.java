@@ -25,7 +25,13 @@ import com.ebremer.touchstone.mcp.config.Catalog;
 import com.ebremer.touchstone.mcp.config.ClientSessionProperties;
 import com.ebremer.touchstone.mcp.config.DriverProperties;
 import com.ebremer.touchstone.mcp.config.TouchstoneProperties;
+import com.ebremer.touchstone.mcp.config.Traces;
 import com.ebremer.touchstone.mcp.dto.Dtos.ClientFindingsDto;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.data.SpanData;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -132,6 +138,30 @@ class DriverToolsTest {
         assertThat(now.driven()).isEqualTo(2);
         assertThat(now.unfinished()).isEmpty();
         assertThat(now.verdict()).startsWith("no MUST failure");
+    }
+
+    /** A driven client's trace lasts until the client is stopped, and one that takes it up again begins another (D-0167). */
+    @Test
+    void whatADrivenClientDoesIsATraceUntilItIsStopped() throws Exception {
+        InMemorySpanExporter exporter = InMemorySpanExporter.create();
+        try (SdkTracerProvider provider = SdkTracerProvider.builder()
+                .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build()) {
+            DrivenSessions own = new DrivenSessions(new DriverProperties(work.resolve("adapters.yaml"), work.resolve("logs-traced"),
+                    Duration.ofSeconds(60), null, null, null), touchstone, new Catalog(touchstone), Traces.of(provider.get("test")));
+            DriverTools driving = new DriverTools(own);
+            String session = driving.driveRule("ref", "client-put-conditional", null).session();
+            assertThat(exporter.getFinishedSpanItems()).extracting(SpanData::getName)
+                    .contains("set up", "configure", "client-put-conditional").noneMatch(n -> n.startsWith("touchstone drive"));
+            driving.stopDrivenClient(session);
+            driving.driveRule("ref", "client-put-conditional", session);
+            own.destroy();
+
+            List<SpanData> drives = exporter.getFinishedSpanItems().stream()
+                    .filter(s -> s.getName().equals("touchstone drive Touchstone reference client")).toList();
+            assertThat(drives).hasSize(2).allSatisfy(s -> assertThat(
+                    s.getAttributes().get(AttributeKey.stringKey("touchstone.session.id"))).isEqualTo(session));
+            assertThat(drives).extracting(SpanData::getTraceId).doesNotHaveDuplicates();
+        }
     }
 
     /** In sessions of its own, which the other tests do not see. */

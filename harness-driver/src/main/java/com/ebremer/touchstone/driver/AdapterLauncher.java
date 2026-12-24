@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -48,7 +49,7 @@ public interface AdapterLauncher {
             if (directory != null) {
                 pb.directory(directory.toFile());
             }
-            pb.environment().putAll(environment);
+            prepare(pb.environment(), environment);
             try {
                 Files.createDirectories(log.toAbsolutePath().getParent());
                 pb.redirectError(ProcessBuilder.Redirect.appendTo(log.toFile()));
@@ -83,6 +84,15 @@ public interface AdapterLauncher {
                 throw new BrokenAdapterException("the adapter could not be started: " + e.getMessage());
             }
         };
+    }
+
+    /**
+     * What the adapter finds in its environment: the driver's, and what the registry says. The settings of the
+     * driver's own traces, a credential perhaps among them, are not the client's (D-0167).
+     */
+    static void prepare(Map<String, String> inherited, Map<String, String> registered) {
+        inherited.keySet().removeIf(name -> name.toUpperCase(Locale.ROOT).startsWith("OTEL_"));
+        inherited.putAll(registered);
     }
 
     /**

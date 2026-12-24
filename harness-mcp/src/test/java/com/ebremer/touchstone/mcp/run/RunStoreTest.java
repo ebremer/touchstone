@@ -22,10 +22,16 @@ import com.ebremer.touchstone.fixtures.lws.RefLwsServer;
 import com.ebremer.touchstone.mcp.config.Catalog;
 import com.ebremer.touchstone.mcp.config.Targets;
 import com.ebremer.touchstone.mcp.config.TouchstoneProperties;
+import com.ebremer.touchstone.mcp.config.Traces;
 import com.ebremer.touchstone.mcp.definitions.TestDefinitions;
 import com.ebremer.touchstone.mcp.dto.Dtos.RunStatusDto;
 import com.ebremer.touchstone.mcp.dto.Dtos.TraceDto;
 import com.ebremer.touchstone.mcp.tool.RunTools;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.data.SpanData;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -106,6 +112,28 @@ class RunStoreTest {
         assertThat(job.status()).isEqualTo(RunStatus.FAILED);
         assertThat(job.problem()).contains("test execution failed").contains("AssertionError").doesNotContain("s3cret");
         assertThat(server.residue()).isEmpty();
+    }
+
+    /** Each run of start_run and run_one is a trace of its own, as one of the command line is (D-0167). */
+    @Test
+    void aRunIsATraceWhenTheOperatorHasThemSent() throws Exception {
+        InMemorySpanExporter exporter = InMemorySpanExporter.create();
+        try (SdkTracerProvider provider = SdkTracerProvider.builder()
+                .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build()) {
+            RunStore store = new RunStore(props(work.resolve("runs")), List.of(), definitions, executor,
+                    Traces.of(provider.get("test")));
+            RunTools tools = new RunTools(targets, definitions, store);
+            String runId = tools.startRun(null, null, "ref", "getContainer").runId();
+            assertThat(ended(tools, runId).status()).isEqualTo("COMPLETE");
+            store.runOne(target("ref"), definitions.select("getContainer").getFirst());
+
+            List<SpanData> runs = exporter.getFinishedSpanItems().stream()
+                    .filter(s -> s.getName().equals("touchstone run ref")).toList();
+            assertThat(runs).hasSize(2);
+            assertThat(runs.getFirst().getAttributes().get(AttributeKey.stringKey("touchstone.run.id"))).isEqualTo(runId);
+            assertThat(runs).extracting(SpanData::getTraceId).doesNotHaveDuplicates();
+            assertThat(exporter.getFinishedSpanItems()).hasSizeGreaterThan(6);
+        }
     }
 
     @Test

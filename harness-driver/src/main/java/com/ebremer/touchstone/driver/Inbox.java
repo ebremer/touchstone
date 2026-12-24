@@ -43,6 +43,7 @@ public final class Inbox implements AutoCloseable {
     private final ServerConnector connector = new ServerConnector(server);
     private final AdapterConnection verifier;
     private final Duration timeout;
+    private final DriveTracing tracing;
     private final URI publicBase;
     private final AtomicInteger received = new AtomicInteger();
     /** Why a delivery since the last {@link #unverified} got no verdict, or null. */
@@ -56,6 +57,11 @@ public final class Inbox implements AutoCloseable {
      * @param verifier   the adapter that verifies deliveries, apart from the one that runs the drives
      */
     public Inbox(String host, int port, URI publicBase, AdapterConnection verifier, Duration timeout) {
+        this(host, port, publicBase, verifier, timeout, DriveTracing.NONE);
+    }
+
+    Inbox(String host, int port, URI publicBase, AdapterConnection verifier, Duration timeout, DriveTracing tracing) {
+        this.tracing = tracing;
         this.verifier = verifier;
         this.timeout = timeout;
         connector.setHost(host);
@@ -123,7 +129,9 @@ public final class Inbox implements AutoCloseable {
             try {
                 Reply verdict;
                 synchronized (verifier) {
-                    verdict = verifier.call("verify_notification", args, timeout);
+                    // A client that finds a notification forged says so with an error, as it should.
+                    verdict = tracing.call(verifier, "verify_notification", args, timeout,
+                            e -> e.kind().equals("verification"));
                 }
                 if (verdict.ok() || verdict.error().kind().equals("verification")) {
                     response.setStatus(verdict.ok() ? 202 : 401);

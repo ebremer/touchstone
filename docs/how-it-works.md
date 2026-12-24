@@ -12,7 +12,7 @@ description: "Touchstone's architecture, what happens during a run, isolation, i
 
 ## The pieces
 
-Touchstone is a Java 21 Maven project with six modules, plus the data they operate on.
+Touchstone is a Java 21 Maven project with seven modules, plus the data they operate on.
 
 | Path | What it holds |
 |---|---|
@@ -20,6 +20,7 @@ Touchstone is a Java 21 Maven project with six modules, plus the data they opera
 | `harness-fixtures` | Servers Touchstone controls: the reference LWS server, the reference authorization server, and broken twins of both; and a scripted reference client with broken twins of its own, for the client rules, and the reference adapter that drives them. |
 | `harness-clients` | The client-session service, for testing LWS clients: each session is a reference storage and authorization server of its own, with every request recorded and judged against the client rules ([CLIENT-TESTING.md]({% include src.html path="CLIENT-TESTING.md" %})). |
 | `harness-driver` | The client driver: it drives an LWS client through a client session, through an adapter its developers write to [`touchstone-driver/1`]({% include src.html path="driver/PROTOCOL.md" %}) ([Let Touchstone drive your client](testing-a-client.md#let-touchstone-drive-your-client)). |
+| `harness-traces` | Sends what the other modules describe of their work as OpenTelemetry [traces](traces.md), when whoever starts them asks for it. |
 | `harness-cli` | The `touchstone` command (`run`, `coverage`, `diff`, `drive`, `driver check`), built as one runnable jar. |
 | `harness-mcp` | A Model Context Protocol server over the same engine, for AI agents; started on stdio, it also drives registered clients. |
 | `catalog/` | The requirements catalog: one Turtle file per specification document. |

@@ -77,6 +77,11 @@
       <artifactId>harness-driver</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>com.ebremer.touchstone</groupId>
+      <artifactId>harness-traces</artifactId>
+      <version>${project.version}</version>
+    </dependency>
 
     <!-- Servlet stack is REQUIRED (DESIGN.md paragraph 4): the WebFlux starter would pull Netty. -->
     <dependency>
@@ -116,6 +121,11 @@
       <groupId>com.ebremer.touchstone</groupId>
       <artifactId>harness-clients</artifactId>
       <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-sdk-testing</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

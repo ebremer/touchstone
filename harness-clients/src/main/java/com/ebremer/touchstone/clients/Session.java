@@ -75,6 +75,8 @@ final class Session {
      */
     final TokenBucket preflightBucket;
     final Judge judge;
+    /** The session's trace, when the operator has sessions traced (D-0167). */
+    volatile SessionTracing.Live trace = SessionTracing.Live.NONE;
     /**
      * The access tokens the session handed out, through its API or its token endpoint. Kept in
      * memory only, so the recorder can tell a token wherever a client puts it (OBSERVATION.md

@@ -244,6 +244,8 @@ in traces are truncated.
   an error.
 - **Redacted traces.** Credentials are removed before a trace is stored, so no tool can
   return one. See [Redaction](reports.md#redaction).
+- **Traces go where the operator says.** Runs and drives are sent as OpenTelemetry [traces](traces.md#the-mcp-server) only
+  when the environment the server is started in names an endpoint. No tool can.
 - **Human-gated tests.** An agent can draft tests, but nothing reaches `definitions/`
   without review and a pull request.
 

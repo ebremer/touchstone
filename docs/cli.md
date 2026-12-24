@@ -212,6 +212,7 @@ touchstone drive --client <id> [--service <id>] [--areas core,index] [--rule <na
 | `--rule` | every rule | Drive only this rule; repeatable. |
 | `--out` | `runs/clients/<time>-<client>` | Where the results are written. |
 | `--registry` | `adapters.yaml` | The adapter registry file. |
+| `--otlp-endpoint` | `OTEL_EXPORTER_OTLP_ENDPOINT`, or none | Send the drive as an OpenTelemetry trace to this OTLP/HTTP endpoint ([Traces](traces.md#a-client-that-is-driven)). |
 | `--inbox-host`, `--inbox-port` | `127.0.0.1`, a free port | Where the driver's inbox listens. |
 | `--inbox-public-base` | (none) | The inbox as the session reaches it, ending in `/inbox/`; needed for a public service. |
 | `--operation-timeout` | `60` | Seconds one operation may take. |
