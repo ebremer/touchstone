@@ -767,8 +767,11 @@ Touchstone drives clients through adapters (`touchstone-driver/1`); lws-client s
   header; decide whether that should mean no combined update.
 - [ ] **Swift's `--build-system native`** is deprecated in SwiftPM 6.4.1;
   `targetservers/clients/Dockerfile` uses it.
-- [ ] **lws-client's PHP CI** fails on PHP 8.3 and later, before and after the port: its PHPUnit
+- [x] **lws-client's PHP CI** fails on PHP 8.3 and later, before and after the port: its PHPUnit
   configuration sets `zend.assertions` at run time; set it with `setup-php`'s `ini-values` instead.
+  → **Done** 2026-12-23, lws-client `9d532c4`, with `composer test` setting it, so that it also passes outside CI with a
+  production `php.ini`. PHPUnit 12, which 8.3 and later get, counts the refused setting as a warning. PHPStan 2.4.1
+  failed on 8.2 as well, on two redundant checks. The job's steps pass on 8.2 to 8.5 on this computer; not yet on GitHub.
 
 ---
 
