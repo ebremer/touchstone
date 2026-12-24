@@ -573,7 +573,7 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
 - [x] **The same as alice's access token** at the storage, with the key its authorization server publishes; and the key in other
   encodings, DER and a JWK's text. → **Done** 2026-12-23 (D-0169), format 0.25.0: `core/storage_authorization#authz-token-hmac-public-key-rejected`,
   and further steps in the three tests above.
-- [ ] **Erich: review** D-0169's four points, format 0.25.0 among them.
+- [x] **Erich: review** D-0169's four points, format 0.25.0 among them. → **Approved** as drafted, 2026-12-24.
 
 ---
 

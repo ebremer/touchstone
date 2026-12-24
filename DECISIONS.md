@@ -7601,8 +7601,8 @@ decides whether they are sent. No format, protocol or verdict changes.
 
 No target server has been tried with it yet.
 
-### D-0169 — format 0.25.0: the public key as DER and as a JWK's text, and the same attack on the storage (proposed)
-2026-12-23. The rest of what D-0163 and D-0168 left out. Drafted for Erich to approve, since it changes the format. **282 server tests**
+### D-0169 — format 0.25.0: the public key as DER and as a JWK's text, and the same attack on the storage (format approved, tests proposed)
+2026-12-23. The rest of what D-0163 and D-0168 left out. Erich approved the change of the format as drafted on 2026-12-24. **282 server tests**
 (206 MUST, 58 SHOULD, 18 MAY); what they cover of the catalog does not change, and no older definition changes meaning.
 
 - **Two faults, `HmacWithPublicKeyDer` and `HmacWithPublicKeyJwk`,** differ from `HmacWithPublicKey` in the MAC's key alone. A verifier is
@@ -7621,7 +7621,7 @@ No target server has been tried with it yet.
 - **Twins:** one for each form, of the authorization server and of the storage, with a writer of the forms that is not the engine's. Each fails
   at its own form and refuses the other two.
 
-**For Erich to review:**
+**What Erich was asked,** and approved as drafted: three faults, further steps, the JWK form kept, and the two forms of the last point left out.
 1. **Three faults, or one with a property** that names the key's form. Three need no new property and no rule for where it may stand; a
    property would take a further form without a new term.
 2. **Steps, or a test for each form.** With steps the count stays readable, and the report names the form at which a server fails; but it stops

@@ -1,7 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.25.0 (2026-12-23, DECISIONS.md D-0169), proposed, awaiting review;
-0.24.0 (D-0166), the same day, awaits review too; 0.23.0 (D-0163), the same day, was approved by Erich;
+**Status: format version 0.25.0 (2026-12-23, DECISIONS.md D-0169), approved by Erich;
+0.24.0 (D-0166), the same day, awaits review; 0.23.0 (D-0163), the same day, was approved by Erich;
 0.22.0 (D-0133), 0.21.0 (D-0130) and 0.20.0 (D-0128) await review;
 0.19.0 (D-0122), 0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
 (D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
@@ -380,7 +380,7 @@ These affect how tests are written, and are worth raising with the WG:
 
 ## Format version
 
-Format version 0.25.0 (2026-12-23, D-0169, proposed, awaiting review) adds the faults
+Format version 0.25.0 (2026-12-23, D-0169, approved by Erich) adds the faults
 `HmacWithPublicKeyDer` and `HmacWithPublicKeyJwk`, which differ from `HmacWithPublicKey` in the form of
 the key that the MAC is keyed with, and lets an access token have all three (`EXECUTION.md` sections 5.2
 and 5.3). No older definition changes meaning.
