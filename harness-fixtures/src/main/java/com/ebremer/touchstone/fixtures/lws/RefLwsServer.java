@@ -588,7 +588,7 @@ public final class RefLwsServer implements AutoCloseable {
     }
 
     /** A stored access grant or access request: its document, its policies, who made it. */
-    private record Record(String id, ObjectNode document, List<Policy> policies, String author, String etag) {
+    private record Record(String id, ObjectNode document, List<Policy> policies, String author, String etag, Instant from) {
     }
 
     /** A webhook subscription: who made it, what it covers, where it would deliver. */
@@ -627,6 +627,10 @@ public final class RefLwsServer implements AutoCloseable {
     private static final Set<String> LEFT_OPERANDS = Set.of("client", "purpose", "dateTime");
     private static final Set<String> REFINEMENT_OPERANDS = Set.of("format", "type");
     private static final Set<String> OPERATORS = Set.of("eq", "isAnyOf", "gt", "gteq", "lt", "lteq");
+    /** The access profile of a storage that speaks another than the drafts' ({@link Choice#ACCESS_PROFILE_OF_ITS_OWN}). */
+    private static final String OWN_ACCESS_PROFILE = "https://profiles.example/access";
+    /** How long what takes a moment takes ({@link Choice#GRANTS_TAKE_A_MOMENT}, {@link Choice#CANCELLATIONS_TAKE_A_MOMENT}). */
+    private static final java.time.Duration A_MOMENT = java.time.Duration.ofSeconds(3);
 
     /**
      * An ODRL constraint or refinement of the profile. {@code dateTime} compares the current time
@@ -1493,6 +1497,9 @@ public final class RefLwsServer implements AutoCloseable {
                 return true;
             }
             for (Record grant : grants.values()) {
+                if (Instant.now().isBefore(grant.from())) {
+                    continue;
+                }
                 for (Policy p : grant.policies()) {
                     boolean assignee = (p.assignee().equals(FOAF_AGENT)
                             && !(subject == null && broken(Defect.PUBLIC_GRANTS_IGNORED))) || p.assignee().equals(subject);
@@ -2900,7 +2907,7 @@ public final class RefLwsServer implements AutoCloseable {
                             p.collections().stream().map(c -> new AssetCollection(paths.getOrDefault(c.sourcePath(),
                                     c.sourcePath()), uris.getOrDefault(c.sourceUri(), c.sourceUri()), c.refinements())).toList(),
                             p.constraints()))
-                    .toList(), grant.author(), grant.etag()));
+                    .toList(), grant.author(), grant.etag(), grant.from()));
             subscriptions.replaceAll((id, s) -> new Subscription(s.id(), s.subscriber(), s.client(),
                     s.topics().stream().map(t -> uris.getOrDefault(t, t)).toList(), s.inbox(), s.expires()));
             return renamed;
@@ -2948,6 +2955,11 @@ public final class RefLwsServer implements AutoCloseable {
             // client learns from the linkset link it is answered; this storage says so with a 409.
             String forged = sentLinksetLink(request);
             if (forged != null && chose(Choice.FORGED_LINKSET_LINK_REFUSED)) {
+                status(request, response, callback, 409);
+                return;
+            }
+            if (chose(Choice.DESCRIBEDBY_LINK_REFUSED) && !declaredLinks(request, absolute(request, path))
+                    .getOrDefault("describedby", Set.of()).isEmpty()) {
                 status(request, response, callback, 409);
                 return;
             }
@@ -3630,12 +3642,13 @@ public final class RefLwsServer implements AutoCloseable {
                 }
                 conformsTo.add(CORE_SPEC);
             }
+            String accessProfile = chose(Choice.ACCESS_PROFILE_OF_ITS_OWN) ? OWN_ACCESS_PROFILE : ODRL_PROFILE;
             service(services, prefix + "access-grants", "AccessGrantService", absolute(request, GRANTS))
-                    .putArray("conformsTo").add(ODRL_PROFILE);
+                    .putArray("conformsTo").add(accessProfile);
             ObjectNode requestService = service(services, prefix + "access-requests", "AccessRequestService",
                     absolute(request, REQUESTS));
             if (!broken(Defect.REQUEST_SERVICE_WITHOUT_CONFORMS_TO)) {
-                requestService.putArray("conformsTo").add(ODRL_PROFILE);
+                requestService.putArray("conformsTo").add(accessProfile);
             }
             ObjectNode notifications = service(services, prefix + "notifications", "NotificationService",
                     absolute(request, SUBSCRIPTIONS));
@@ -3657,7 +3670,7 @@ public final class RefLwsServer implements AutoCloseable {
                 search.putArray("conformsTo").add(INDEX_SPEC);
             }
             if (broken(Defect.DESCRIPTION_ENUMERATES_RELATIONS)) {
-                search.putArray("indexedRelations").add("describedby");
+                search.putArray("indexedRelations").add("license");
             }
             if (broken(Defect.INDEX_SERVICE_WITHOUT_ENDPOINT)) {
                 ObjectNode second = services.addObject();
@@ -4398,6 +4411,12 @@ public final class RefLwsServer implements AutoCloseable {
                         }
                     }
                     if (groups > MAX_FILTER_GROUPS || filterBytes.length > MAX_FILTER) {
+                        if (chose(Choice.COMPLEX_FILTERS_REFUSED_IN_TEXT)) {
+                            response.setStatus(422);
+                            response.getHeaders().put(HttpHeader.CONTENT_TYPE, "text/plain");
+                            response.write(true, ByteBuffer.wrap("too many groups".getBytes(StandardCharsets.UTF_8)), callback);
+                            return;
+                        }
                         if (!broken(Defect.COMPLEX_FILTERS_NARROWED)) {
                             status(request, response, callback, 422);
                             return;
@@ -4433,7 +4452,7 @@ public final class RefLwsServer implements AutoCloseable {
                 if (search) {
                     doc.put("type", "ContainerPage");
                     java.util.TreeMap<String, Set<String>> matches = new java.util.TreeMap<>();
-                    readable(request, sparql && broken(Defect.EXTENSION_FORMAT_UNFILTERED))
+                    readable(request, sparql && broken(Defect.EXTENSION_FORMAT_UNFILTERED), false)
                             .forEach((uri, types) -> matches.put(uri, types));
                     if (broken(Defect.UNINDEXED_RELATIONS_IGNORED)) {
                         // A relation no resource here has a target for is no constraint at all.
@@ -4463,7 +4482,9 @@ public final class RefLwsServer implements AutoCloseable {
                             ObjectNode item = items.addObject();
                             item.put("id", e.getKey());
                             ArrayNode t = item.putArray("type");
-                            e.getValue().forEach(v -> t.add(v.startsWith(LWS_NS) ? v.substring(LWS_NS.length()) : v));
+                            e.getValue().stream()
+                                    .filter(v -> v.startsWith(LWS_NS) || !chose(Choice.SEARCH_ITEMS_WITHOUT_DECLARED_TYPES))
+                                    .forEach(v -> t.add(v.startsWith(LWS_NS) ? v.substring(LWS_NS.length()) : v));
                             // A result item "MAY include additional descriptive metadata (such as
                             // representations or modified)": the reference gives what a listing does.
                             if (node != null) {
@@ -4495,20 +4516,51 @@ public final class RefLwsServer implements AutoCloseable {
                 } else {
                     doc.put("type", "TypeIndex");
                     java.util.TreeSet<String> types = new java.util.TreeSet<>();
-                    if (!broken(Defect.TYPE_INDEX_EMPTY)) {
-                        readable(request, false).values().forEach(types::addAll);
+                    if (!broken(Defect.TYPE_INDEX_EMPTY) && (!broken(Defect.TYPE_INDEX_FOR_THE_OWNER_ONLY)
+                            || java.util.Objects.equals(subject, storageOwner))) {
+                        readable(request, false, chose(Choice.TYPE_INDEX_LAGS)).values().forEach(types::addAll);
                     }
-                    types.forEach(v -> items.addObject().put("id", v));
+                    // In pages, the LWS vocabulary's own ("https:") come before the tests' ("http:").
+                    (chose(Choice.TYPE_INDEX_IN_PAGES) ? types.descendingSet() : types)
+                            .forEach(v -> items.addObject().put("id", v));
                 }
-                doc.put("totalItems", items.size());
+                if (!search || !chose(Choice.SEARCH_WITHOUT_A_COUNT)) {
+                    doc.put("totalItems", items.size());
+                }
                 ArrayNode shown = items;
+                if (!search && chose(Choice.TYPE_INDEX_IN_PAGES)) {
+                    // Page 1 has the LWS vocabulary's types, and the others follow, PAGE_SIZE to a page.
+                    int own = 0;
+                    while (own < items.size() && items.get(own).path("id").asText().startsWith(LWS_NS)) {
+                        own++;
+                    }
+                    int page = requestedPage(request);
+                    int pages = 1 + (items.size() - own + PAGE_SIZE - 1) / PAGE_SIZE;
+                    if (page < 1 || page > pages) {
+                        status(request, response, callback, 404);
+                        return;
+                    }
+                    String base = absolute(request, TYPE_INDEX) + "?page=";
+                    response.getHeaders().add("Link", "<" + base + 1 + ">; rel=\"first\"");
+                    if (page < pages) {
+                        response.getHeaders().add("Link", "<" + base + (page + 1) + ">; rel=\"next\"");
+                    }
+                    int from = page == 1 ? 0 : own + (page - 2) * PAGE_SIZE;
+                    int to = page == 1 ? own : Math.min(items.size(), from + PAGE_SIZE);
+                    ArrayNode slice = mapper.createArrayNode();
+                    for (int i = from; i < to; i++) {
+                        slice.add(items.get(i));
+                    }
+                    shown = slice;
+                }
                 if (search) {
                     // PAGE_SIZE results a page, so the paging definition spans pages here.
                     int page = pageLink && !broken(Defect.SEARCH_PAGES_REPEAT) ? requestedPage(request) : 1;
                     int pages = Math.max(1, (items.size() + PAGE_SIZE - 1) / PAGE_SIZE);
                     if (page < 1 || page > pages) {
                         if (!broken(Defect.UNKNOWN_PAGE_LINKS_ANSWERED)) {
-                            status(request, response, callback, 404);
+                            status(request, response, callback,
+                                    chose(Choice.ALTERED_PAGE_LINKS_ARE_BAD_REQUESTS) ? 400 : 404);
                             return;
                         }
                         page = 1;
@@ -4586,11 +4638,12 @@ public final class RefLwsServer implements AutoCloseable {
 
             /**
              * Every resource the client may read now, with its types; with {@code anyone}, every
-             * resource, read or not, which is what a broken extension does.
+             * resource, read or not, which is what a broken extension does. {@code late} leaves out what is
+             * younger than an hour, as an index does that has not caught up.
              */
-            private java.util.Map<String, Set<String>> readable(Request request, boolean anyone) {
+            private java.util.Map<String, Set<String>> readable(Request request, boolean anyone, boolean late) {
                 java.util.Map<String, Set<String>> out = new java.util.HashMap<>();
-                Instant settled = Instant.now().minus(traps.indexLag());
+                Instant settled = Instant.now().minus(late ? java.time.Duration.ofHours(1) : traps.indexLag());
                 Set<String> remembered = subject == null ? Set.of() : searched.getOrDefault(subject, Set.of());
                 store.forEach((path, node) -> {
                     // The decoy is a trap for listings, not for the index; a write the index has
@@ -5001,6 +5054,12 @@ public final class RefLwsServer implements AutoCloseable {
                     send(response, callback, bytes(subscriptionDocument(request, sub)), method.equals("GET"));
                 }
                 case "DELETE" -> {
+                    if (chose(Choice.CANCELLATIONS_TAKE_A_MOMENT)) {
+                        java.util.concurrent.CompletableFuture.delayedExecutor(A_MOMENT.toMillis(),
+                                java.util.concurrent.TimeUnit.MILLISECONDS).execute(() -> subscriptions.remove(id));
+                        status(request, response, callback, 202);
+                        return;
+                    }
                     if (!broken(Defect.CANCELLED_SUBSCRIPTIONS_KEPT)) {
                         subscriptions.remove(id);
                     }
@@ -5059,6 +5118,10 @@ public final class RefLwsServer implements AutoCloseable {
                         return;
                     }
                 }
+            }
+            if (chose(Choice.ONLY_THE_OWNER_SUBSCRIBES) && !java.util.Objects.equals(subject, storageOwner)) {
+                status(request, response, callback, 403);
+                return;
             }
             String id = UUID.randomUUID().toString();
             Subscription sub = new Subscription(id, subject, client, List.copyOf(topics), body.path("inbox").asText(),
@@ -5156,8 +5219,7 @@ public final class RefLwsServer implements AutoCloseable {
                             container(request, response, callback, method.equals("GET"));
                         }
                         case "POST" -> {
-                            if (secured && (subject == null || (grantsService && !owner)
-                                    || (!grantsService && !owner && broken(Defect.ACCESS_REQUESTS_REFUSED)))) {
+                            if (secured && (subject == null || (grantsService && !owner))) {
                                 deny(request, response, callback, subject);
                                 return;
                             }
@@ -5188,6 +5250,7 @@ public final class RefLwsServer implements AutoCloseable {
                             document = document.deepCopy();
                             document.remove("@context");
                             document.remove("storage");
+                            document.remove("type");
                         }
                         response.setStatus(200);
                         response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
@@ -5259,27 +5322,31 @@ public final class RefLwsServer implements AutoCloseable {
                     status(request, response, callback, 400);
                     return;
                 }
+                if (body != null && body.isObject() && chose(Choice.INCOMPLETE_GRANTS_COMPLETED)) {
+                    complete((ObjectNode) body, absolute(request, "/"), subject);
+                }
                 // The access data model: type, storage and access are REQUIRED, and an inbox,
                 // when given, MUST be a URI. A document that breaks them is refused, since
                 // storing it would serve a grant or request that does not conform.
                 List<Policy> policies = body == null || !body.isObject() || !hasType(body.path("type"), type)
                         || !body.path("storage").isTextual()
                         || (body.has("inbox") && !isUri(body.path("inbox")))
-                        ? null : policies(request, body.path("access"));
+                        ? null : chose(Choice.ACCESS_PROFILE_OF_ITS_OWN) ? null : policies(request, body.path("access"));
                 if (policies == null || (broken(Defect.UNKNOWN_GRANT_PROPERTIES_REFUSED) && !java.util.Set.of(
                         "@context", "id", "type", "storage", "access", "inbox").containsAll(fieldNames(body)))
                         || broken(Defect.ACCESS_EXTENSIONS_REFUSED) && extended(body)) {
                     status(request, response, callback, 400);
                     return;
                 }
-                if (grantsService && chose(Choice.GRANTS_REFUSED)) {
+                if (chose(Choice.GRANTS_REFUSED) && (grantsService || !java.util.Objects.equals(subject, storageOwner))) {
                     status(request, response, callback, 403);
                     return;
                 }
                 String id = UUID.randomUUID().toString();
                 ObjectNode document = ((ObjectNode) body).deepCopy();
                 document.put("id", absolute(request, base + id));
-                records.put(id, new Record(id, document, grantsService ? policies : List.of(), subject, newEtag()));
+                records.put(id, new Record(id, document, grantsService ? policies : List.of(), subject, newEtag(),
+                        chose(Choice.GRANTS_TAKE_A_MOMENT) ? Instant.now().plus(A_MOMENT) : Instant.EPOCH));
                 bump();
                 // "When an inbox property is present on an access request or access grant, the server
                 // SHOULD deliver notifications to that endpoint" (section 11.6).
@@ -5294,6 +5361,29 @@ public final class RefLwsServer implements AutoCloseable {
                 response.setStatus(201);
                 response.getHeaders().put(HttpHeader.LOCATION, absolute(request, base + id));
                 callback.succeeded();
+            }
+
+            /** Puts in what the sender left out and the storage can work out ({@link Choice#INCOMPLETE_GRANTS_COMPLETED}). */
+            private void complete(ObjectNode body, String storage, String subject) {
+                if (!body.has("type")) {
+                    body.putArray("type").add(type);
+                }
+                if (!body.has("storage")) {
+                    body.put("storage", storage);
+                }
+                if (body.has("inbox") && !isUri(body.path("inbox"))) {
+                    body.remove("inbox");
+                }
+                for (JsonNode policy : body.path("access")) {
+                    if (policy.isObject() && !policy.has("type")) {
+                        ((ObjectNode) policy).putArray("type").add(grantsService ? "Agreement" : "Request");
+                    }
+                    for (JsonNode permission : policy.path("permission")) {
+                        if (grantsService && permission.isObject() && !permission.has("assigner")) {
+                            ((ObjectNode) permission).put("assigner", subject);
+                        }
+                    }
+                }
             }
 
             private void bump() {
@@ -5319,6 +5409,7 @@ public final class RefLwsServer implements AutoCloseable {
                 for (JsonNode p : access) {
                     if (!hasType(p.path("type"), grantsService ? "Agreement" : "Request")
                             || !ODRL_PROFILE.equals(p.path("profile").asText(null))
+                            || (chose(Choice.POLICIES_WITHOUT_UID_REFUSED) && !isUri(p.path("uid")))
                             || !p.path("permission").isArray() || p.path("permission").isEmpty()) {
                         return null;
                     }
@@ -5350,8 +5441,7 @@ public final class RefLwsServer implements AutoCloseable {
                 }
                 String assignee = perm.path("assignee").asText("");
                 // "In an access grant, this property is REQUIRED on every permission" (section 7).
-                if (grantsService && !perm.path("assigner").isTextual()
-                        && !broken(Defect.GRANT_ASSIGNER_NOT_REQUIRED)) {
+                if (grantsService && !perm.path("assigner").isTextual()) {
                     return null;
                 }
                 JsonNode target = perm.path("target");
@@ -5372,7 +5462,7 @@ public final class RefLwsServer implements AutoCloseable {
                         return null;
                     }
                 }
-                if (actions.isEmpty() || assignee.isEmpty() || (targets.isEmpty() && collections.isEmpty())) {
+                if (actions.isEmpty() || (assignee.isEmpty() && !broken(Defect.GRANT_ASSIGNEE_NOT_REQUIRED)) || (targets.isEmpty() && collections.isEmpty())) {
                     return null;
                 }
                 return new Policy(Set.copyOf(actions), assignee, Set.copyOf(targets), List.copyOf(collections),
@@ -5397,7 +5487,12 @@ public final class RefLwsServer implements AutoCloseable {
                     String left = c.path("leftOperand").asText("");
                     String op = c.path("operator").asText("");
                     if (!leftOperands.contains(left) || !OPERATORS.contains(op) || !c.has("rightOperand")
-                            || (left.equals("purpose") && broken(Defect.PURPOSE_CONSTRAINTS_REFUSED))) {
+                            || (left.equals("purpose") && broken(Defect.PURPOSE_CONSTRAINTS_REFUSED))
+                            || (op.equals("isAnyOf") && chose(Choice.IS_ANY_OF_REFUSED))) {
+                        return null;
+                    }
+                    if (chose(Choice.CLOSED_WINDOWS_REFUSED) && left.equals("dateTime") && op.startsWith("lt")
+                            && Instant.parse(c.path("rightOperand").path("@value").asText()).isBefore(Instant.now())) {
                         return null;
                     }
                     out.add(new Constraint(left, op, c.get("rightOperand")));

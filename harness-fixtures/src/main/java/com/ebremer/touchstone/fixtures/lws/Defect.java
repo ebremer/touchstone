@@ -286,7 +286,7 @@ public enum Defect {
 
     /** The access grant service's listing is not typed as a container and has no items. */
     GRANT_SERVICE_NOT_A_CONTAINER,
-    /** A grant reads back without its {@code @context} and {@code storage}. */
+    /** A grant or an access request reads back without its {@code @context}, {@code type} and {@code storage}. */
     GRANT_READ_BACK_INCOMPLETE,
     /** A grant to {@code foaf:Agent} gives anonymous requests nothing. */
     PUBLIC_GRANTS_IGNORED,
@@ -294,8 +294,6 @@ public enum Defect {
     UNKNOWN_GRANT_PROPERTIES_REFUSED,
     /** An access grant or request whose @context adds an entry, or whose type or a policy's type adds a value, is refused. */
     ACCESS_EXTENSIONS_REFUSED,
-    /** An access request from anyone but the storage owner is refused. */
-    ACCESS_REQUESTS_REFUSED,
     /** An access request cannot be cancelled: DELETE on one is refused with 405. */
     ACCESS_REQUESTS_NOT_CANCELLABLE,
     /** The access request service in the storage description has no {@code conformsTo}; the grant service keeps its own. */
@@ -306,8 +304,8 @@ public enum Defect {
     CONTAINER_GRANTS_REACH_CONTENTS,
     /** A grant whose target is an asset collection covers nothing (ODRL Access Profile section 8.2). */
     ASSET_COLLECTIONS_IGNORED,
-    /** A grant with a permission that names no assigner is accepted (ODRL Access Profile section 7). */
-    GRANT_ASSIGNER_NOT_REQUIRED,
+    /** A grant with a permission that names no assignee is accepted (ODRL Access Profile section 6). */
+    GRANT_ASSIGNEE_NOT_REQUIRED,
     /** A listing read by anyone but the storage owner gives its data resource members no metadata. */
     FILTERED_LISTING_WITHOUT_METADATA,
 
@@ -336,6 +334,8 @@ public enum Defect {
     INDEX_SERVICE_WITHOUT_ENDPOINT,
     /** The type index lists no types. */
     TYPE_INDEX_EMPTY,
+    /** The type index lists types to the storage's owner only: another agent's is empty, whatever it may read. */
+    TYPE_INDEX_FOR_THE_OWNER_ONLY,
     /** Index and search responses may be stored by shared caches ({@code Cache-Control: public}). */
     INDEX_RESPONSES_SHAREABLE,
     /** A search result says {@code application/ld+json} without the LWS profile. */

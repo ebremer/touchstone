@@ -28,6 +28,8 @@ entries:
     comment: >-
       The verifier dereferences sub, selects the verification method the kid names, and
       verifies the signature with it.
+      No suite is mandatory, and the list of token types is OPTIONAL, so an authorization server
+      that does not say it takes this one is not asked to (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -51,7 +53,7 @@ entries:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-all-claims
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-exp-in-future
     steps:
-      - label: the authorization server takes jwt credentials for https subjects (otherwise this test does not apply)
+      - label: the authorization server says it takes jwt credentials for https subjects (otherwise this test does not apply)
         precondition: true
         request:
           method: GET
@@ -61,7 +63,6 @@ entries:
           statusCode: 200
           json:
             - pointer: /subject_token_types_supported
-              optional: true
               hasValue: urn:ietf:params:oauth:token-type:jwt
             - pointer: /subject_identifier_types_supported
               optional: true
@@ -632,6 +633,8 @@ entries:
       CID 1.0 lets a verification relationship either embed a method or refer to one defined
       under verificationMethod. authn-cid-valid-credential embeds it; here the authentication
       relationship names the method by its id, and the verifier must follow the reference.
+      No suite is mandatory, and the list of token types is OPTIONAL, so an authorization server
+      that does not say it takes this one is not asked to (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -643,7 +646,7 @@ entries:
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-kid-verification-method
       - https://example.org/touchstone/req/lws10-authn-ssi-cid/validation-dereference-sub-cid
     steps:
-      - label: the authorization server takes jwt credentials for https subjects (otherwise this test does not apply)
+      - label: the authorization server says it takes jwt credentials for https subjects (otherwise this test does not apply)
         precondition: true
         request:
           method: GET
@@ -653,7 +656,6 @@ entries:
           statusCode: 200
           json:
             - pointer: /subject_token_types_supported
-              optional: true
               hasValue: urn:ietf:params:oauth:token-type:jwt
             - pointer: /subject_identifier_types_supported
               optional: true

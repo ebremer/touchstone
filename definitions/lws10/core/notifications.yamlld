@@ -251,6 +251,7 @@ entries:
       - label: bob may subscribe to the resource he can read (otherwise this test does not apply)
         precondition: true
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: POST
           url: "${service.NotificationService}"
@@ -341,6 +342,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -355,6 +357,7 @@ entries:
       - label: with the grant, bob may subscribe (otherwise this test does not apply)
         precondition: true
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: POST
           url: "${service.NotificationService}"
@@ -720,6 +723,7 @@ entries:
       - label: bob subscribes to the container he may read (otherwise this test does not apply)
         precondition: true
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: POST
           url: "${service.NotificationService}"
@@ -844,6 +848,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -858,6 +863,7 @@ entries:
       - label: bob subscribes to both (otherwise this test does not apply)
         precondition: true
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: POST
           url: "${service.NotificationService}"
@@ -1020,6 +1026,7 @@ entries:
             storage: "${storage}"
             access:
               - type: [Agreement]
+                uid: "urn:uuid:${uuid}"
                 profile: https://www.w3.org/TR/lws10-odrl-profile/
                 permission:
                   - action: [read]
@@ -1034,6 +1041,7 @@ entries:
       - label: bob subscribes to both (otherwise this test does not apply)
         precondition: true
         as: bob
+        poll: {within: 30, every: 2}
         request:
           method: POST
           url: "${service.NotificationService}"

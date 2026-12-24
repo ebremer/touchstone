@@ -41,7 +41,7 @@ exist for three reasons:
    Every one of its 27 tests has a counterpart here. Where one of its tests contradicts
    the current draft, the counterpart is corrected rather than copied (COVERAGE.md,
    table 1).
-2. **Go further than it.** There are 284 definitions against its 27, covering the
+2. **Go further than it.** There are 285 definitions against its 27, covering the
    authorization server, access grants, conditional requests, linksets, moving resources
    between containers, byte ranges, pagination, the access-token negative matrix, notifications (discovery and the webhook
    suite), the search and type index services, and the OpenID Connect, CID (HTTPS and
@@ -51,7 +51,7 @@ exist for three reasons:
    contributed yet; that is a later, deliberate step.
 
 `touchstone run` executes them. Its engine (`harness-core`, D-0054) implements
-`EXECUTION.md`, and every build runs all 284 against the reference deployment in
+`EXECUTION.md`, and every build runs all 285 against the reference deployment in
 `harness-fixtures` and against its broken twins.
 
 ## Layout
@@ -219,6 +219,12 @@ could not say:
     test. The lint rejects a precondition step that asks only that much of the description. A
     check it cannot declare (one of two types, an absence, the description's own headers)
     stays a step (since 0.20.0).
+17. **A grant is the storage's to refuse, and may take a moment.** No draft has a storage grant
+    what it is asked, or says when a grant takes effect. So a step that makes one is a
+    `precondition`, or, where making it is the subject, comes after a `prereqs` grant that shows
+    the storage makes any; a step that needs the access waits for it with `poll`; and a refusal
+    that a grant must leave in place is checked after another grant has been seen to work.
+    Every policy has a `uid`, which ODRL requires (D-0174).
 
 ## Validating
 

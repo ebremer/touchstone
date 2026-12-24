@@ -7733,3 +7733,54 @@ answer to a token for its realm. No target server has been tried with the format
 4. **330 seconds** is a bound the drafts do not have: five minutes, a common default, and a margin for the clocks. A storage with a longer skew still fails.
 5. **A link on a 201 that is anchored at the container** is now the container's and is ignored, where the engine took it for the new resource's.
 6. **A server with weak tags only** passes the tests of a stale `If-Match`, since no weak tag holds there. That it would also refuse the current one is RFC 9110's rule, and no finding.
+
+### D-0174 — things a server may do, which the tests of `access/`, `auth/`, `index/` and `notifications/webhook` did not let it (proposed)
+2026-12-24. The other 91 MUST tests were read as those of `core/` were (D-0172): 12 findings that need no change of the format, four that do, and five for Erich to decide.
+This entry has the twelve, and what Erich decided on the five by approving what was suggested. **285 server tests** (207 MUST, 60 SHOULD, 18 MAY); the format stays 0.26.0. They cover
+270 of the 298 requirements that bind a server, one fewer.
+
+**Grants**
+- **A refusal.** No draft has a storage grant what it is asked. A step that makes a grant is now a precondition. In `access-grant-create`, `access-grant-left-operands-accepted` and the two MAY tests of extensions, where
+  it is the subject, the engine makes a plain grant first, and they do not apply where that is refused. The same holds for bob's access request, for bob's subscription in `webhook-subscription-listed`, and for the DELETE of a grant, which is only RECOMMENDED.
+- **The ODRL profile.** Eight more tests that send an ODRL policy apply only where the service's `conformsTo` has the profile, as five did already.
+- **`uid`.** Every policy a test sends has one: "A Policy MUST have one uid" (ODRL model 2.1).
+- **Time.** No draft says when a grant takes effect. In 25 tests the steps that need the access now wait for it, for 30 seconds at most (a search, 60). Where a grant must *not* give access, that is checked
+  after a later grant was seen to work, so that a slow grant does not pass the test untried.
+- **A window that has closed** may be refused, since the grant can never apply. `access-grant-constraints-all-satisfied` has one that opens in 2998.
+- **What a server could complete** (Erich): `access-grant-incomplete-refused` no longer asks for a refusal where the grant's `type`, `storage`, a policy's `type` or the `assigner` is missing, or where the optional `inbox` is no URI. It
+  keeps the steps without `access`, `permission`, `action`, `assignee` or `target`, and those with a wrong value.
+- **`isAnyOf`** (Erich) is no longer needed for `format` and `purpose`: the profile names the operands a server supports and no operators.
+
+**Index**
+- **`type-search-too-complex`** does not read the 422 as JSON. **`type-search-extension-format-filtered`** takes an answer without `totalItems`.
+- **An item's `type`** need not have the declared type (`type-search-by-type`, `type-search-next-page`), as D-0090 had it for one test.
+- **The type index** is read on all its pages, 20 at most. Its lag is the server's own to choose, so the MUST tests apply once alice's index lists the type; what is left is authorization, where the draft allows no
+  lag. **New, `type-index-reflects-create`** (SHOULD): the type is listed within a minute.
+- **A page that is gone.** Between two pages of the type index another test's types may be deleted, and the next page be a 404. "Clients SHOULD restart" (index 7.2), so `type-search-content-types-identical` tries that step again for ten seconds.
+- **`type-search-relations-not-enumerated`** uses `license`, since a client may not set `describedby`. It now looks for the relation as a value, not anywhere in the description.
+- **An altered page link** (Erich) may be a 400 too: the server never issued it.
+
+**The rest**
+- **Authentication suites.** Where an authorization server does not list the subject token types it takes, the three positive tests of the CID and OpenID suites do not apply: the list is OPTIONAL, and so is each suite.
+- **The harness's credentials** say they are a minute old, since the server's clock may be behind; the harness's OpenID Provider lists RS256; and a subject's `service` has an `id`.
+- **A cancelled subscription** (Erich) may take 30 seconds to go.
+- **What an authorization server has to accept** (Erich): the tests stay as they are, with ES256, unregistered agents, and a fragment as `kid`. The questions go to the working group; `TODO.md` has them.
+
+**Left for the next format,** `TODO.md` 123, 132, 138, 141 and 143: the `uid` of the grants the engine makes itself and the `iat` of the access tokens it signs, both written out in `EXECUTION.md`; `Vary: Authorization` as a mark against
+reuse, since no expectation can say "one header or the other"; a subscription's expiry, which needs a date an hour from now; and
+reading a paged result from the start again when a page of it is gone.
+
+**How it is tested.** 15 more `Choice`s of the storage and four of the authorization server. `LegalChoicesSelfTest` failed on every one with the definitions and the harness as they were. Its second
+test now runs every definition, not only `core/`, against all choices that go together.
+
+**Twins:** `TYPE_INDEX_FOR_THE_OWNER_ONLY` for `type-index-lists-readable-types`, since `TYPE_INDEX_EMPTY` is now for the new SHOULD; `GRANT_ASSIGNEE_NOT_REQUIRED` in place of `GRANT_ASSIGNER_NOT_REQUIRED`; and
+`access-request-create` is failed by `GRANT_READ_BACK_INCOMPLETE`, since a refused request is no fault any more (`ACCESS_REQUESTS_REFUSED` is gone).
+
+No target server has been tried with the changed tests yet.
+
+**For Erich to review:**
+1. **30 seconds for a grant** is a bound the drafts do not have. A storage that needs longer fails, as with a delivery (`TODO.md` 116).
+2. **A request without a Location.** Where bob's access request is answered 201 without one, `access-request-create` does not apply, because the test must know what to delete. For grants the fault is found.
+3. **An unlisted suite is not tested.** An authorization server that has the CID or the OpenID suite and does not say so (it SHOULD) is no longer asked for it.
+4. **`access-inbox-uri` has no server test any more,** only a client rule. No draft says what a server does with an inbox that is no URI.
+5. **A type index that never lists a declared type** fails the new SHOULD and no MUST, since the draft allows a lag and gives it no bound.

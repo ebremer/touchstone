@@ -675,7 +675,8 @@ final class Credentials {
         discovery.put("authorization_endpoint", base + path + "/authorize");
         discovery.putArray("response_types_supported").add("id_token");
         discovery.putArray("subject_types_supported").add("public");
-        discovery.putArray("id_token_signing_alg_values_supported").add("ES256");
+        // "The algorithm RS256 MUST be included" (OpenID Connect Discovery 1.0 section 3), whatever this provider signs with.
+        discovery.putArray("id_token_signing_alg_values_supported").add("RS256").add("ES256");
         docs.put(path + "/.well-known/openid-configuration", discovery);
         ObjectNode jwks = Templates.JSON.createObjectNode();
         ((ArrayNode) jwks.putArray("keys")).add(publicJwk(key));
