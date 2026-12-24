@@ -16,9 +16,7 @@ while it obeys every MUST. Three readers who had not written them did so indepen
 against the text of the drafts and RFCs, and against the engine. Eight are fixed without a change of the format (D-0172) and five with
 format 0.26.0 (D-0173); `LegalChoicesSelfTest` holds the tests to all of them. The other 91 MUST tests are read too, in the next section.
 
-- [ ] **Erich: approve format 0.28.0** (D-0178) and its three review points: *cantTell* for a delivery or a grant that does not come in time, a client for the
-  token endpoint, the `access` area of the client rules.
-- [ ] **Run it against the target servers.** None has been tried since format 0.25.0.
+- [ ] **Run the target servers with format 0.28.0** (D-0178). None has been tried since 0.25.0.
 
 Small, for servers that are allowed but unlikely:
 

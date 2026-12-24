@@ -7867,8 +7867,8 @@ added against an older run, and `--module core` no longer runs them. It is what 
 **How it is tested.** Three more `Choice`s of the storage (`ONLY_CONTAINERS_CHALLENGE`, `DENIALS_ANSWERED_401`, `STALE_WRITES_ANSWERED_409`) and one of the authorization server (`METADATA_WITHOUT_GRANT_TYPES`): each misses a SHOULD at most. The run with every choice at once may now fail
 the SHOULDs that a choice in it is known to miss, and it found the fault in `authz-issued-token-accepted-by-storage`. A new twin, `WRITES_WITHOUT_CHALLENGE`. No target server has been tried with the changed tests yet.
 
-### D-0178 — format 0.28.0: what no specification gives a time for, clients that authenticate, and an area for access (proposed)
-2026-12-24. The rest of the recommendations that Erich approved (D-0177), those that change the format: `TODO.md` 116 and 118, the client rules' `access` area (D-0127) and the role `decoyStorage` (D-0124). Merged into master at Erich's request; **the format and the review points below await his approval.** 291 server tests and 60 client rules, as before; no test
+### D-0178 — format 0.28.0: what no specification gives a time for, clients that authenticate, and an area for access (approved)
+2026-12-24. The rest of the recommendations that Erich approved (D-0177), those that change the format: `TODO.md` 116 and 118, the client rules' `access` area (D-0127) and the role `decoyStorage` (D-0124). **Erich approved the format and the three review points below as drafted** (2026-12-24). 291 server tests and 60 client rules, as before; no test
 or rule is new, and no level changes.
 
 **1. A time that is the harness's** (116). Neither the core draft nor the access draft says how long a delivery may take, or a grant before it works. A test that waited 30 seconds failed a server that batches; Factoidal's did (D-0112).
@@ -7890,7 +7890,7 @@ condition may name `decoyStorage`. Nothing a session records has that role since
 **How it is tested.** `PolledStepsTest` and `TokenClientTest`, new. Two `Choice`s of the storage deliver, or let a grant work, after 45 seconds: the 34 tests they bear on are *cantTell* or inapplicable, and none fails. One of the authorization server, `CLIENTS_AUTHENTICATE`, leaves its tests inapplicable
 without a client, and with one, by either method, they pass; the run with every choice at once now authenticates. A twin, `SUBJECT_BLAMED_ON_THE_CLIENT`, still fails. Nine twins that never deliver, or never let a grant work, are held to *cantTell*. No target server has been tried with it.
 
-**Review points**
+**Review points,** each kept as drafted
 1. Whether the first effect of a grant should be *cantTell* too, and not only a delivery. An accepted grant that never works is a graver fault, and it looks the same.
 2. The secret is sent only where `origins` says. The alternative is to trust the token endpoint that the storage's own metadata names, which needs one setting less.
 3. The new ids of the 14 client rules.
