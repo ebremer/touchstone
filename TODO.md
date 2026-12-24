@@ -755,9 +755,9 @@ Touchstone drives clients through adapters (`touchstone-driver/1`); lws-client s
   check` does not test it. Harmless while both drivers check arguments against the schema; it
   matters as `/1` grows. → **Done** 2026-12-23 (D-0165) for the ten kits, the adapters in `driver/adapters/`
   and the reference adapter; `touchstone driver check` tests it.
-- [ ] **lws-client's adapters** still ignore an argument they do not know, so `touchstone driver check` now fails them
+- [x] **lws-client's adapters** still ignore an argument they do not know, so `touchstone driver check` now fails them
   on that one check (tried with the JavaScript one). Drives are not affected. Fix the eleven in that repository, and
-  take over section 6 of `driver/PROTOCOL.md` in its copy.
+  take over section 6 of `driver/PROTOCOL.md` in its copy. → **Done** 2026-12-23, lws-client `923c4e5`: all eleven pass.
 - [ ] **Erich: review** D-0165's three points.
 - [ ] **An error without a status.** `allowStatus` cannot name one, so the decoy's drive in
   `client-token-after-discovery-checks` stops at its last step for every lws-client language (the

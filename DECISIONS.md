@@ -7524,5 +7524,6 @@ been able to do. Erich asked for this open item of TODO.md. The protocol and its
 3. **Only the arguments themselves,** and not the members inside one, such as `auth`'s. Section 8 speaks of arguments.
 
 **What it breaks:** lws-client's adapters ignore such an argument, so the checker now fails them on that one check, tried with the
-JavaScript one. They are in their own repository, and nothing here runs the checker on them. Drives are not affected: the driver checks
+JavaScript one. They are in their own repository, and nothing here runs the checker on them. (All eleven were changed the same day,
+lws-client `923c4e5`, and pass.) Drives are not affected: the driver checks
 every request against the schema before it sends it.
