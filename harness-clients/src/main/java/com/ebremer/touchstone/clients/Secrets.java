@@ -131,9 +131,9 @@ final class Secrets {
                 at += step;
                 step = tokenCharacter(text, at);
             }
-            // The whole run is read once, so a body that is all one run is read once too.
-            int jwt = at - start < SHORTEST ? -1 : text.indexOf("eyJ", start);
-            if (jwt < 0 || jwt >= at) {
+            // Each run is read once, and nothing after it, whether the body is all one run or many.
+            int jwt = at - start < SHORTEST ? -1 : text.indexOf("eyJ", start, at);
+            if (jwt < 0) {
                 continue;
             }
             String token = text.substring(jwt, at).replace("%2E", ".").replace("%2e", ".");

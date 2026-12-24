@@ -7527,3 +7527,31 @@ been able to do. Erich asked for this open item of TODO.md. The protocol and its
 JavaScript one. They are in their own repository, and nothing here runs the checker on them. (All eleven were changed the same day,
 lws-client `923c4e5`, and pass.) Drives are not affected: the driver checks
 every request against the schema before it sends it.
+
+### D-0166 — format 0.24.0: a target may pin the harness OpenID Provider's key (proposed)
+2026-12-23. The provider's key is new in every run, at one JWKS URL, since deployments list its issuer as trusted (D-0091). A verifier that keeps
+the JWKS and does not fetch it again for an unfamiliar `kid` then refuses the valid ID Token of a second run, and Touchstone calls a MUST
+failed. D-0091 recorded that as a known limitation, and TODO.md had the pin as wanted later; Erich asked for the next open item that
+needed no decision. `EXECUTION.md` section 5.3 said without exception that the key is new each run, so this is a change of the format, although no
+definition changes and nothing does for a target that does not set it. The tests stay 280.
+
+- **`oidc.opKey`,** a target property: a P-256 private JWK, which the provider signs with in every run. Its `kid` is the JWK's own, else its
+  RFC 7638 thumbprint. Only the members a fresh key has are published, so a `use` or a certificate in the JWK given changes nothing.
+- **The rogue provider's key stays new each run.** It must never be one a server trusts.
+- **An unusable value stops the run,** where a bad `saml.idpKey` or `didkey.jwk.<name>` makes its tests inapplicable. The fixture host answers
+  404 for every document when it cannot make one of them, so the CID suite's tests would have failed against a server that did nothing
+  wrong. The message does not repeat the value, which may be a private key.
+- **Self-test:** the reference authorization server can keep a provider's JWKS for good (`keepProviderKeys`). Over two runs of the OpenID suite,
+  without the pin the second fails `authn-oidc-valid-id-token` and nothing else, and with it both pass.
+
+**For Erich to review:**
+1. **The format version.** The alternative was to leave `EXECUTION.md` as it was, and have an engine that departs from it when a target asks.
+2. **Whether to offer it at all.** A server that never fetches the JWKS again would also break when a real provider rotates its key, which OpenID
+   Connect Core section 10.1.1 expects a verifier to handle. The pin hides that from the report. The section requires it of no verifier, though,
+   so without the pin Touchstone fails a MUST for what is at most good practice. The documentation has a server's developer look
+   at the caching first.
+3. **A key that outlives the run.** Whoever holds it can sign ID Tokens as the provider, for as long as a server trusts that issuer.
+   The documentation says to make it for the purpose and to keep it out of checked-in files.
+
+**Corrected on the way:** `docs/index.md` gave the catalog 279 MUST requirements. It has 277: the update of the test counts for D-0163 had
+changed this one as well. TODO.md still listed a reference server that renames what it moves, which D-0117 had built.

@@ -18,8 +18,14 @@ import com.ebremer.touchstone.core.catalog.CatalogRepository;
 import com.ebremer.touchstone.core.catalog.Requirement;
 import com.ebremer.touchstone.core.definitions.DefinitionLoader;
 import com.ebremer.touchstone.core.definitions.Definitions;
+import com.ebremer.touchstone.core.exec.ProvisioningException;
 import com.ebremer.touchstone.core.exec.Target;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.nimbusds.jose.jwk.Curve;
+import com.nimbusds.jose.jwk.ECKey;
+import com.nimbusds.jose.jwk.KeyUse;
+import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -83,6 +89,59 @@ class FixtureDocumentsTest {
                 assertThat(docs.get("agents/oidc").path("service").path(0).path("serviceEndpoint").asText())
                         .isEqualTo(fixtures + "op");
                 assertThat(docs).doesNotContainKey("agents/alice");
+            }
+        }
+    }
+
+    /** The provider's JWKS is the same in every run when the target pins its key, and new in each otherwise (D-0166). */
+    @Test
+    void aTargetMayPinTheOpenIdProvidersKey() throws Exception {
+        ECKey key = new ECKeyGenerator(Curve.P_256).generate();
+        ECKey named = new ECKey.Builder(key).keyID("mine").keyUse(KeyUse.ENCRYPTION).build();
+        assertThat(jwks("op", null, "run-one")).isNotEqualTo(jwks("op", null, "run-two"));
+
+        JsonNode pinned = jwks("op", key.toJSONString(), "run-one");
+        assertThat(jwks("op", key.toJSONString(), "run-two")).isEqualTo(pinned);
+        // The public half only, in the form a fresh key has: nothing else of the JWK given is published.
+        JsonNode published = pinned.path("keys").path(0);
+        assertThat(pinned.path("keys")).hasSize(1);
+        assertThat(published.properties()).extracting(Map.Entry::getKey)
+                .containsExactlyInAnyOrder("kty", "crv", "x", "y", "kid", "alg");
+        assertThat(published.path("x").asText()).isEqualTo(key.getX().toString());
+        assertThat(published.path("y").asText()).isEqualTo(key.getY().toString());
+        assertThat(published.path("kid").asText()).isEqualTo(key.computeThumbprint().toString());
+
+        JsonNode withKid = jwks("op", named.toJSONString(), "run-one").path("keys").path(0);
+        assertThat(withKid.path("kid").asText()).isEqualTo("mine");
+        assertThat(withKid.has("use")).isFalse();
+        // The provider nobody names never signs with it.
+        assertThat(jwks("rogue-op", key.toJSONString(), "run-one").toString()).doesNotContain(key.getX().toString());
+    }
+
+    /** Without this the fixture host would serve nothing, and the CID suite's tests would fail with the rest. */
+    @Test
+    void anUnusablePinnedKeyStopsTheRunAndIsNotRepeated() throws Exception {
+        ECKey key = new ECKeyGenerator(Curve.P_256).generate();
+        for (String wrong : java.util.List.of("", "secret", "{\"kty\": \"EC\", \"d\": \"secret\"}",
+                key.toPublicJWK().toJSONString(), new ECKeyGenerator(Curve.P_384).generate().toJSONString(),
+                new RSAKeyGenerator(2048).generate().toJSONString())) {
+            assertThatThrownBy(() -> jwks("op", wrong, "run-one")).as(wrong).isInstanceOf(ProvisioningException.class)
+                    .hasMessage("target 'stub': its oidc.opKey is a private P-256 JWK, and the value given is not one")
+                    .hasNoCause();
+        }
+    }
+
+    /** What the fixture host of a run serves as the JWKS of the provider at {@code path}. */
+    private static JsonNode jwks(String path, String opKey, String runId) throws IOException {
+        try (StubTarget storage = StubTarget.start(exchange -> false)) {
+            Map<String, String> properties = new java.util.HashMap<>(
+                    Map.of("fixtures.baseUrl", "http://127.0.0.1:" + freePort() + "/"));
+            if (opKey != null) {
+                properties.put("oidc.opKey", opKey);
+            }
+            Target target = new Target("stub", storage.base(), "env", properties, Set.of("ReachableFixtures"));
+            try (RunSession run = RunSession.open(target, definitions, runId)) {
+                return run.credentials().fixtureDocuments(new Scope(run, null)).get(path + "/jwks");
             }
         }
     }

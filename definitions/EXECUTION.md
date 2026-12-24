@@ -1,6 +1,6 @@
 # Executing the LWS test definitions
 
-**Status: format 0.23.0 (2026-12-23, DECISIONS.md D-0163; 0.22.0 on 2026-12-19, D-0133, awaiting review; 0.21.0 on 2026-12-15, D-0130, awaiting review; 0.20.0 on 2026-12-07, D-0128, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
+**Status: format 0.24.0 (2026-12-23, DECISIONS.md D-0166, proposed, awaiting review; 0.23.0 the same day, D-0163; 0.22.0 on 2026-12-19, D-0133, awaiting review; 0.21.0 on 2026-12-15, D-0130, awaiting review; 0.20.0 on 2026-12-07, D-0128, awaiting review; 0.19.0 on 2026-12-01, D-0122, awaiting review; 0.18.0 the same day, D-0116, awaiting review; 0.17.0 the same day, D-0115, awaiting review; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, awaiting review; 0.14.0 on 2026-10-19, D-0100, awaiting review; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05, D-0083; 0.10.0 the same day, D-0082; 0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079; 0.7.0 on 2026-10-02, D-0070; 0.6.0, 0.5.0 and 0.4.0 were
 frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2.0 on
 2026-09-23, D-0053).** This is the contract an engine that runs `definitions/` must implement.
 0.8.0 added client rules, which `OBSERVATION.md` governs, 0.9.0 gave them tasks and faults, and
@@ -8,6 +8,7 @@ frozen the same day, D-0067, D-0066 and D-0065; 0.3.0 on 2026-09-30, D-0058; 0.2
 0.12.0 the assertions of a session's SAML identity provider, and 0.16.0 gave them a drive
 (`OBSERVATION.md` section 12), and 0.22.0 two more roles to name; none changes anything in this document.
 0.23.0 adds the fault HmacWithPublicKey (section 5.3). No older definition changes meaning.
+0.24.0 lets a target pin the key of the harness OpenID Provider (section 5.3). No definition changes.
 0.20.0 lets a test declare what the storage description must advertise for it to apply,
 `prereqs.advertises` (section 4.3), where it wrote a precondition step that read the description.
 No older definition changes meaning.
@@ -507,6 +508,10 @@ with an `Authorization` of the definition's own, and the test is *cantTell*, nam
     a verifier that caches the JWKS finds the key by fetching it again when it meets a `kid`
     it does not know, as OpenID Connect Core section 10.1.1 describes key rotation. The
     subject's document names the provider and carries no key, so it keeps its URL too.
+  - Unless the target pins that key (since 0.24.0), for a verifier that does not fetch the JWKS
+    again, or that is given the provider's key as configuration. The pinned key is a P-256 private
+    JWK, and the provider signs with it in every run. Its `kid` is the JWK's own, else its RFC 7638
+    thumbprint, so the JWKS is the same every run. The rogue provider's key (below) is never pinned.
 - **saml.** The harness IdP issues a `saml:Assertion` from the `samlAssertion` fields.
   Instants are xsd:dateTime in UTC. It is signed with enveloped XML-DSig using the
   identity's algorithm, and the serialized Assertion is base64url-encoded.

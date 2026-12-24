@@ -253,6 +253,15 @@ public final class RefAuthorizationServer implements AutoCloseable {
         subjectTokens.dereferenceOnly(documents);
     }
 
+    /**
+     * Makes this server fetch an OpenID Provider's JWKS once and keep it, and not fetch it again for
+     * an ID Token whose {@code kid} it lacks. OpenID Connect Core section 10.1.1 describes a verifier
+     * that does fetch it again, and requires it of none, so this is no defect (D-0166).
+     */
+    public void keepProviderKeys() {
+        subjectTokens.keepProviderKeys();
+    }
+
     /** Trusts a SAML identity provider's signing key; the SAML suite leaves this to configuration. */
     public void trustSamlIdentityProvider(String entityId, PublicKey signingKey) {
         samlIdps.put(entityId, signingKey);

@@ -1,6 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.23.0 (2026-12-23, DECISIONS.md D-0163), approved by Erich;
+**Status: format version 0.24.0 (2026-12-23, DECISIONS.md D-0166), proposed, awaiting review;
+0.23.0 (D-0163), the same day, was approved by Erich;
 0.22.0 (D-0133), 0.21.0 (D-0130) and 0.20.0 (D-0128) await review;
 0.19.0 (D-0122), 0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
 (D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
@@ -378,6 +379,10 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.24.0 (2026-12-23, D-0166, proposed, awaiting review) lets a target pin the key the
+harness OpenID Provider signs with, which is otherwise new in every run (`EXECUTION.md` section
+5.3). It is a target's setting, so no definition changes, and nothing changes for a target without it.
 
 Format version 0.23.0 (2026-12-23, D-0163, approved by Erich) adds the fault `HmacWithPublicKey`: a JWT
 credential whose `alg` is HS256 and whose MAC is keyed with the identity's public key

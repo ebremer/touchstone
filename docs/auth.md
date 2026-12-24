@@ -123,7 +123,12 @@ retires its signing key, a token that was valid stops validating.
   subject identifier types. They are inapplicable otherwise.
 - **CID with an HTTPS subject, and OpenID Connect.** The authorization server must reach the harness's fixture
   host: declare `ReachableFixtures` and set `fixtures.baseUrl` to the harness's address as
-  the server sees it.
+  the server sees it. The harness's OpenID Provider has a new signing key in every run, at the
+  same JWKS URL. A server that keeps the JWKS and does not fetch it again for a `kid` it does not
+  know refuses the valid ID Token of a second run soon after a first. For such a server, or
+  one that must be given the provider's key, set `oidc.opKey` to a P-256 private JWK made for the
+  purpose. Whoever holds it can sign ID Tokens as the provider, so keep it out of checked-in
+  files, and use it only with a server set up for testing.
 - **SAML.** The authorization server must trust the harness identity provider: declare
   `SamlTrust`, give its key as `saml.idpKey`, and configure the server to trust it.
 

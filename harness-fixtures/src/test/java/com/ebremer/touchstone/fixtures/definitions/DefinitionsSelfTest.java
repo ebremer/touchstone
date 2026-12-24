@@ -26,6 +26,8 @@ import com.ebremer.touchstone.core.results.TestResult;
 import com.ebremer.touchstone.fixtures.ReferenceScenario;
 import com.ebremer.touchstone.fixtures.ReferenceScenario.Kind;
 import com.ebremer.touchstone.fixtures.lws.Defect;
+import com.nimbusds.jose.jwk.Curve;
+import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -297,6 +299,35 @@ class DefinitionsSelfTest {
             assertThat(notPassed(run)).as(details(run)).containsEntry(NO_MOVES, Outcome.INAPPLICABLE);
             assertThat(failed(run)).as(details(run)).isEmpty();
             assertThat(notPassed(run)).as(details(run)).doesNotContainValue(Outcome.CANT_TELL);
+        }
+    }
+
+    /**
+     * An authorization server that keeps an OpenID Provider's JWKS and does not fetch it again for a
+     * {@code kid} it lacks, over two runs. The harness's provider has a new key in each, so the second
+     * run's valid ID Token is refused, which is no fault of the server's; with the key pinned by the
+     * target ({@code oidc.opKey}, D-0166) both runs pass, and its negative tests with them.
+     */
+    @Test
+    void aPinnedProviderKeyServesAVerifierThatKeepsTheProvidersKeys() throws Exception {
+        List<TestDefinition> openid = definitions.tests().stream()
+                .filter(t -> t.id().startsWith("auth/oidc/")).toList();
+        for (boolean pinned : List.of(false, true)) {
+            try (ReferenceScenario scenario = ReferenceScenario.start(Kind.SECURED)) {
+                scenario.authorizationServer().keepProviderKeys();
+                Map<String, String> properties = new LinkedHashMap<>(scenario.properties());
+                if (pinned) {
+                    properties.put("oidc.opKey", new ECKeyGenerator(Curve.P_256).generate().toJSONString());
+                }
+                Target target = new Target("reference", scenario.storageBaseUri(), "env", properties,
+                        new LinkedHashSet<>(scenario.capabilities()));
+                RunResult first = Engine.run(target, definitions, openid, Engine.ProgressListener.NONE);
+                RunResult second = Engine.run(target, definitions, openid, Engine.ProgressListener.NONE);
+
+                assertThat(notPassed(first)).as(details(first)).isEmpty();
+                assertThat(failed(second)).as(details(second)).isEqualTo(
+                        pinned ? Set.of() : Set.of("auth/oidc/manifest#authn-oidc-valid-id-token"));
+            }
         }
     }
 

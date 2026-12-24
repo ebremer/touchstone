@@ -22,11 +22,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.ebremer.touchstone.core.definitions.IdentityDefinition;
 import com.ebremer.touchstone.core.engine.Http.Req;
 import com.ebremer.touchstone.core.engine.Http.Resp;
+import com.ebremer.touchstone.core.exec.ProvisioningException;
 import com.ebremer.touchstone.core.exec.Target;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.RSAKey;
@@ -49,7 +52,9 @@ import com.nimbusds.jose.jwk.RSAKey;
  *       the engine exchanges for their access token (5.2, item 2); for {@code didkey}, the
  *       pinned key (5.3);</li>
  *   <li>{@code saml.idpKey} (an RSA private JWK) and {@code saml.idpCertificate} (PEM): the
- *       harness identity provider the target trusts (SamlTrust).</li>
+ *       harness identity provider the target trusts (SamlTrust);</li>
+ *   <li>{@code oidc.opKey}: a P-256 private JWK, the key the harness OpenID Provider signs with in
+ *       every run, in place of a new one for each (5.3, D-0166).</li>
  * </ul>
  */
 final class Credentials {
@@ -78,7 +83,8 @@ final class Credentials {
         String shortId = UUID.randomUUID().toString().substring(0, 8);
         this.didkeyKey = new Lazy<>(() -> pinnedOrFresh("didkey", null));
         this.cidKey = new Lazy<>(() -> Jwts.freshEc("key-" + shortId));
-        this.opKey = new Lazy<>(() -> Jwts.freshEc("op-" + shortId));
+        ECKey pinned = pinnedOpKey(target);
+        this.opKey = new Lazy<>(() -> pinned != null ? pinned : Jwts.freshEc("op-" + shortId));
         this.rogueOpKey = new Lazy<>(() -> Jwts.freshEc("rogue-" + shortId));
         this.asKey = new Lazy<>(this::parseAsKey);
         this.samlKey = new Lazy<>(this::parseSamlKey);
@@ -388,7 +394,7 @@ final class Credentials {
                 try {
                     return SamlAssertions.mint(fields, base.algorithm(), key.toRSAPrivateKey(), key.toRSAPublicKey(),
                             samlCertificate(), fault);
-                } catch (com.nimbusds.jose.JOSEException e) {
+                } catch (JOSEException e) {
                     throw Unresolvable.inapplicable("saml.idpKey is not a usable RSA key: " + e.getMessage());
                 }
             }
@@ -532,6 +538,30 @@ final class Credentials {
         } catch (ParseException e) {
             throw Unresolvable.inapplicable("didkey.jwk." + name + " is not a JWK: " + e.getMessage());
         }
+    }
+
+    /**
+     * The key the target pins for the harness OpenID Provider, or null. Its kid is the JWK's own, else
+     * its RFC 7638 thumbprint, so that it too is the same in every run. A value that is no such key
+     * stops the run here: the fixture host serves none of its documents when it cannot make one of
+     * them, so going on would fail the CID suite's tests as well, against a server that did nothing
+     * wrong. The message does not repeat the value, which may be a private key.
+     */
+    private static ECKey pinnedOpKey(Target target) {
+        String jwk = target.properties().get("oidc.opKey");
+        if (jwk == null) {
+            return null;
+        }
+        try {
+            if (JWK.parse(jwk) instanceof ECKey key && key.getD() != null && Curve.P_256.equals(key.getCurve())) {
+                String kid = key.getKeyID() != null ? key.getKeyID() : key.computeThumbprint().toString();
+                return new ECKey.Builder(Curve.P_256, key.getX(), key.getY()).d(key.getD()).keyID(kid).build();
+            }
+        } catch (ParseException | JOSEException e) {
+            // Said below, without the parser's message: it may quote the value.
+        }
+        throw new ProvisioningException("target '" + target.id() + "': its oidc.opKey is a private P-256 JWK, and the"
+                + " value given is not one");
     }
 
     private JWK parseAsKey() {

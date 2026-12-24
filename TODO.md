@@ -812,9 +812,10 @@ lets clients move resources between containers. On branch `spec/wd-2026-10-19`.
   storage's, never the resource's that was asked for) and two move tests (an `up` change accepted without
   `MoveResource`), and D-0113's test. → **Done (D-0114):** `c5d9b03` passes them all (206/0/14), so every
   target is conformant.
-- [ ] **Later, if wanted:** a reference variant that does not preserve identifiers, so that
+- [x] **Later, if wanted:** a reference variant that does not preserve identifiers, so that
   `move-new-identifier-response` (200, the new anchor, `Content-Location`, 301 at the old URI) can
-  be tested and validated.
+  be tested and validated. → **Done** 2026-12-01 (D-0117), and marked here only on 2026-12-23:
+  `moveCapability(containers, false)`, three tests, and a self-test that runs every definition against it.
 
 ---
 
@@ -835,8 +836,10 @@ down, or gave a result that depended on the run.
   **Done (D-0093).**
 - [ ] **Erich: review format 0.13.0** (`run.id`, waiting out 429 and 503, `pages`) and the new
   test `type-search-content-types-identical` (status Proposed).
-- [ ] **Later, if wanted:** pin the harness OpenID Provider's key in the target configuration, for
-  a verifier that does not re-fetch a JWKS on an unfamiliar `kid` (D-0091).
+- [x] **Later, if wanted:** pin the harness OpenID Provider's key in the target configuration, for
+  a verifier that does not re-fetch a JWKS on an unfamiliar `kid` (D-0091). → **Done** 2026-12-23
+  (D-0166), proposed: the target property `oidc.opKey`, format 0.24.0.
+- [ ] **Erich: review D-0166's three points,** format 0.24.0 among them.
 
 ---
 
