@@ -43,7 +43,7 @@ LTS_NOTES = {
     "readDataResource": "Adds ETag, rel=type and the storage link; the body is byte-exact against a fixture whose size is measured, not assumed. The public half is readDataResource-public-read.",
     "updateDataResource": "Accepts 200 or 204, sends If-Match, verifies by reading back; no Link assertion on the PUT response.",
     "deleteDataResource": "204 (the WD's MUST) instead of 200; checks the resource is gone and delisted.",
-    "deleteDataResource-unauthorized": "Also checks that the resource survives.",
+    "deleteDataResource-unauthorized": "Also checks that the resource survives, and takes the 404 that section 9.4 allows (D-0172).",
     "getLinkset": "Follows rel=linkset instead of GETting /.meta; checks media type, ETag and linkset shape.",
     "getContainer-containmentIntegrity": "Matches the listing by content (some), not against a fixture listing ideas/ that no test created.",
     "authz-server-metadata-well-known": "AS discovered from the 401 challenge; asserts RFC 8414 members instead of an exact fixture carrying the id-token typo.",

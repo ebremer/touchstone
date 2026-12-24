@@ -8,14 +8,14 @@ label: "LWS 1.0 core: moving resources between containers"
 comment: >-
   Since the 19 October 2026 draft a client may move a resource to another container by changing the
   up link in its linkset with JSON Patch (w3c/lws-protocol#237). A storage that allows it says
-  so with a MoveResource capability in its storage description, whose appliesTo says whether
-  containers move too and whose preservesIdentifier says whether a moved resource keeps its
-  URI; one that does not must refuse the change. Each test reads the storage description first
-  and applies only to the storages its precondition describes. A move patch replaces
-  /linkset/0/up/0/href, which assumes that the resource's own link context is the first in its
-  linkset and its up link the first target: the draft's own examples do, and a test whose
-  linkset is laid out otherwise does not apply. Every patch is conditional on the linkset's
-  current ETag, as clients SHOULD make it.
+  so with a MoveResource capability in its storage description, whose appliesTo says which types
+  of resource move (data resources alone, where it is absent) and whose preservesIdentifier says
+  whether a moved resource keeps its URI; one that does not must refuse the change. Each test
+  reads the storage description first and applies only to the storages its precondition
+  describes. A move patch replaces /linkset/0/up/0/href, which assumes that the resource's own
+  link context is the first in its linkset and its up link the first target: the draft's own
+  examples do, and a test whose linkset is laid out otherwise does not apply. Every patch is
+  conditional on the linkset's current ETag, as clients SHOULD make it.
 specification:
   - https://www.w3.org/TR/2026/WD-lws10-core-20261218/
 entries:
@@ -28,8 +28,9 @@ entries:
       "appliesTo - the appliesTo property is OPTIONAL. If present, its value MUST be a set of
       strings naming the types of Storage Resource the capability applies to, such as
       DataResource or Container." "preservesIdentifier - ... If present, its value MUST be a
-      boolean." A set of strings is a JSON array of them; a Storage Resource type is
-      DataResource or Container, by its term or its IRI.
+      boolean." A set of strings is a JSON array of them. The draft gives its two types with
+      "such as", so the set may name a type of the storage's own, and what the strings say is
+      not judged.
     status: Proposed
     level: MUST
     source:
@@ -42,7 +43,7 @@ entries:
       advertises:
         capability: [MoveResource]
     steps:
-      - label: its appliesTo, if any, is a set of Storage Resource types, and its preservesIdentifier a boolean
+      - label: its appliesTo, if any, is a set of strings, and its preservesIdentifier a boolean
         request:
           method: GET
           url: "${storage}"
@@ -61,7 +62,7 @@ entries:
                   optional: true
                   every:
                     - pointer: ""
-                      matches: '^(https://www\.w3\.org/ns/lws#)?(DataResource|Container)$'
+                      jsonType: string
                 - pointer: /preservesIdentifier
                   optional: true
                   jsonType: boolean
@@ -137,6 +138,24 @@ entries:
           contentType: text/plain
           body: a resource on the move
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: find its linkset
         request:
           method: GET
@@ -235,6 +254,24 @@ entries:
           contentType: text/plain
           body: a resource on the move
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: the container it is in has an ETag
         request:
           method: GET
@@ -341,6 +378,24 @@ entries:
           contentType: text/plain
           body: a resource that stays
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: the container it is in counts its two members (otherwise this test does not apply)
         precondition: true
         request:
@@ -451,6 +506,26 @@ entries:
           contentType: text/plain
           body: content that travels unchanged
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: true
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: find its linkset
         request:
           method: GET
@@ -567,6 +642,24 @@ entries:
           contentType: text/plain
           body: a resource that keeps its name
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: find its linkset
         request:
           method: GET
@@ -936,8 +1029,8 @@ entries:
       "If the property is absent, the capability applies to data resources only", and "A server
       that supports moving data resources but not containers MUST reject such a request with an
       appropriate 4xx status code, such as 409 Conflict, and MUST NOT include Container in the
-      appliesTo property." The test applies to a storage whose MoveResource has no appliesTo,
-      or one without Container.
+      appliesTo property." The test applies to a storage that has a MoveResource, and none whose
+      appliesTo has Container.
     status: Proposed
     level: MUST
     source:
@@ -965,9 +1058,12 @@ entries:
               some:
                 - pointer: /type
                   hasValue: MoveResource
+            - pointer: /capability
+              none:
+                - pointer: /type
+                  hasValue: MoveResource
                 - pointer: /appliesTo
-                  optional: true
-                  none:
+                  some:
                     - pointer: ""
                       matches: '^(https://www\.w3\.org/ns/lws#)?Container$'
       - label: find the container's linkset
@@ -1267,23 +1363,25 @@ entries:
   - id: "#move-notification"
     type: ValidationTest
     name: move-notification
-    label: A move is announced as one Move activity from the container left to the container joined
+    label: A Move activity names no other containers than the one left and the one joined
     comment: >-
-      A server that allows moves "MUST support the following activity type: Move ... The origin
-      field indicates the container from which the resource was removed, and the target field
-      indicates the container into which it was added", and "SHOULD describe a successful move
-      with a single Move activity ... rather than with a separate Delete and Create activity."
-      A subscription to the test container, which holds both containers, hears the move.
+      "Move — a resource was moved from one container to another. The origin field indicates the
+      container from which the resource was removed, and the target field indicates the container
+      into which it was added" (section 10.2.3). Both fields are OPTIONAL (section 10.2.2), so a Move
+      may leave them out, but one that is there must name the right container. A subscription to
+      the test container, which holds both containers, hears the move. That a server announces a
+      move as a Move at all is a SHOULD, which move-announced-as-one-activity asks; where none
+      arrives, this test does not apply.
     status: Proposed
     level: MUST
     source:
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-properties
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#moving-resources
     traits: [Patch, Get, Linkset, Notifications]
     requires: [ReachableFixtures]
     requirements:
       - https://example.org/touchstone/req/lws10-core/notification-activity-move
-      - https://example.org/touchstone/req/lws10-core/move-notification-single-activity
     prereqs:
       advertises:
         service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
@@ -1296,6 +1394,24 @@ entries:
           contentType: text/plain
           body: a resource on the move
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: find its linkset
         request:
           method: GET
@@ -1346,7 +1462,8 @@ entries:
               value: "${destination}"
         response:
           statusCode: [200, 204]
-      - label: a Notification announcing the Move arrives
+      - label: a Notification announcing a Move arrives (otherwise this test does not apply)
+        precondition: true
         as: anonymous
         poll: {within: 30, every: 2}
         request:
@@ -1362,10 +1479,166 @@ entries:
                   some:
                     - pointer: /type
                       hasValue: Move
+      - label: its origin, if any, is the container left, and its target, if any, the container joined
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              some:
+                - pointer: /activities
+                  some:
+                    - pointer: /type
+                      hasValue: Move
                     - pointer: /origin
+                      optional: true
                       equalsIri: "${source}"
                     - pointer: /target
+                      optional: true
                       equalsIri: "${destination}"
+      - label: cancel the subscription (tidying up, not judged)
+        request:
+          method: DELETE
+          url: "${subscription}"
+        response:
+          statusCode: ["2xx", "4xx"]
+
+  - id: "#move-announced-as-one-activity"
+    type: ValidationTest
+    name: move-announced-as-one-activity
+    label: A move is announced as one Move activity, not as a Delete
+    comment: >-
+      A server that supports moving resources and emits notifications "SHOULD describe a
+      successful move with a single Move activity ... rather than with a separate Delete and
+      Create activity" (section 9.5). A subscription to the test container, which holds both
+      containers, hears the move: a Move arrives, and by then no Delete of the resource has.
+      What the Move says of the two containers is move-notification's to judge.
+    status: Proposed
+    level: SHOULD
+    source:
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-types
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#moving-resources
+    traits: [Patch, Get, Linkset, Notifications]
+    requires: [ReachableFixtures]
+    requirements:
+      - https://example.org/touchstone/req/lws10-core/move-notification-single-activity
+    prereqs:
+      advertises:
+        service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
+        capability: [MoveResource]
+      hierarchy:
+        - container: source
+        - container: destination
+        - dataResource: moved
+          in: source
+          contentType: text/plain
+          body: a resource on the move
+    steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
+      - label: find its linkset
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
+          linkHeaders:
+            - rel: linkset
+              capture: linkset
+      - label: the resource's link context comes first, and its up link first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${moved}"
+            - pointer: /linkset/0/up/0/href
+              equalsIri: "${source}"
+      - label: subscribe to the test container
+        request:
+          method: POST
+          url: "${service.NotificationService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            "@context": ["https://www.w3.org/ns/lws/v1"]
+            type: WebhookSubscription
+            topic: ["${test.container}"]
+            inbox: "${test.inbox}"
+        response:
+          statusCode: "2xx"
+          json:
+            - pointer: /subscription
+              jsonType: string
+              capture: subscription
+      - label: move the resource
+        request:
+          method: PATCH
+          url: "${linkset}"
+          contentType: application/json-patch+json
+          ifMatch: current
+          bodyJSON:
+            - op: replace
+              path: /linkset/0/up/0/href
+              value: "${destination}"
+        response:
+          statusCode: [200, 204]
+      - label: a Notification announcing a Move arrives
+        as: anonymous
+        poll: {within: 30, every: 2}
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              some:
+                - pointer: /activities
+                  some:
+                    - pointer: /type
+                      hasValue: Move
+      - label: and no Delete of the resource was announced
+        as: anonymous
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              none:
+                - pointer: /activities
+                  some:
+                    - pointer: /type
+                      hasValue: Delete
+                    - pointer: /object/id
+                      equalsIri: "${moved}"
       - label: cancel the subscription (tidying up, not judged)
         request:
           method: DELETE
@@ -1623,6 +1896,26 @@ entries:
           contentType: text/plain
           body: content under a new name
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: false
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: find its linkset
         request:
           method: GET
@@ -1741,6 +2034,26 @@ entries:
           contentType: text/plain
           body: content that left a forwarding address
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: false
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: find its linkset
         request:
           method: GET
@@ -1821,6 +2134,26 @@ entries:
           contentType: text/plain
           body: content whose metadata left a forwarding address
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: false
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: find its linkset
         request:
           method: GET
@@ -1908,6 +2241,26 @@ entries:
           contentType: text/plain
           body: for alice alone, wherever it is
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: false
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: find its linkset
         request:
           method: GET
@@ -1988,6 +2341,26 @@ entries:
           contentType: text/plain
           body: for alice alone, metadata and all
     steps:
+      - label: the storage moves data resources (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${storage}"
+          accept: "${media.storageDescription}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /capability
+              some:
+                - pointer: /type
+                  hasValue: MoveResource
+                - pointer: /preservesIdentifier
+                  equals: false
+                - pointer: /appliesTo
+                  optional: true
+                  some:
+                    - pointer: ""
+                      matches: '^(https://www\.w3\.org/ns/lws#)?DataResource$'
       - label: find its linkset
         request:
           method: GET

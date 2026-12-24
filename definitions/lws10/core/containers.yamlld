@@ -478,7 +478,9 @@ entries:
       text/plain. The text/csv one may stay beside it, if the server can still produce it: the
       array "MAY describe other representations that the server can produce through content
       negotiation". The PUT is conditional, so a server that requires conditional writes is
-      not failed for it.
+      not failed for it; and a server may refuse it, since a PUT's Content-Type is "generally
+      consistent with existing type" (section 9.3) and RFC 9110 section 9.3.4 has 409 or 415 for one
+      that is not, so then the test does not apply.
     status: Proposed
     level: MUST
     source:
@@ -499,7 +501,8 @@ entries:
           statusCode: 201
           location:
             capture: created
-      - label: replace it with text/plain
+      - label: replace it with text/plain (otherwise the server keeps a resource's media type, as it may, and this test does not apply)
+        precondition: true
         request:
           method: PUT
           url: "${created}"

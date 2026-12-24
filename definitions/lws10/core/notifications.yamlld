@@ -308,8 +308,9 @@ entries:
       Subscribe-time authorization is decided by access as it is now, not as it was. bob
       is granted read on a resource and may subscribe to it. Once alice revokes the grant
       and bob can no longer read the resource, a new subscription to it is refused. The
-      revocation itself is a precondition (access-grant-revoke tests it), so a server whose
-      revocation does not take effect makes this test inapplicable, not failed twice.
+      grant and its revocation are preconditions: which grants a server accepts is its policy, and a
+      DELETE of one is RECOMMENDED, not required. A server whose revocation does not take
+      effect makes this test inapplicable too (access-grant-revoke tests it), not failed twice.
     status: Proposed
     level: MUST
     source:
@@ -328,7 +329,8 @@ entries:
           contentType: text/plain
           body: readable by bob until the grant is revoked
     steps:
-      - label: grant bob read on the resource
+      - label: grant bob read on the resource (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -375,7 +377,8 @@ entries:
           url: "${granted}"
         response:
           statusCode: ["2xx", "4xx"]
-      - label: alice revokes the grant
+      - label: alice revokes the grant (otherwise it cannot be revoked by a DELETE, and this test does not apply)
+        precondition: true
         request:
           method: DELETE
           url: "${grant}"
@@ -803,7 +806,8 @@ entries:
       delivered. alice revokes that grant and deletes the resource, then updates the
       second. Once the second Update arrives, no Delete of the first may have been
       delivered. The server SHOULD NOT end the whole subscription while bob still reads
-      the second; if it does, the second Update never comes and the test does not apply.
+      the second; if it does, the second Update never comes and the test does not apply. Nor
+      does it where the server refuses the grant, or has no DELETE for it, which is RECOMMENDED.
     status: Proposed
     level: MUST
     source:
@@ -828,7 +832,8 @@ entries:
           contentType: text/plain
           body: bob reads this until the grant goes
     steps:
-      - label: grant bob read on the resource whose access will be revoked
+      - label: grant bob read on the resource whose access will be revoked (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -895,7 +900,8 @@ entries:
                       hasValue: Update
                     - pointer: /object/id
                       equalsIri: "${revoked}"
-      - label: alice revokes the grant
+      - label: alice revokes the grant (otherwise it cannot be revoked by a DELETE, and this test does not apply)
+        precondition: true
         request:
           method: DELETE
           url: "${grant}"
@@ -1002,7 +1008,8 @@ entries:
           contentType: text/plain
           body: bob reads this until the grant goes
     steps:
-      - label: grant bob read on the resource whose access will be revoked
+      - label: grant bob read on the resource whose access will be revoked (otherwise this test does not apply)
+        precondition: true
         request:
           method: POST
           url: "${service.AccessGrantService}"
@@ -1070,7 +1077,8 @@ entries:
                       hasValue: Update
                     - pointer: /object/id
                       equalsIri: "${revoked}"
-      - label: alice revokes the grant
+      - label: alice revokes the grant (otherwise it cannot be revoked by a DELETE, and this test does not apply)
+        precondition: true
         request:
           method: DELETE
           url: "${grant}"

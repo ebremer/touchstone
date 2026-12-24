@@ -412,15 +412,18 @@ entries:
   - id: "#authz-token-exchange-missing-resource"
     type: NegativeTest
     name: authz-token-exchange-missing-resource
-    label: Token exchange without a resource parameter is refused with invalid_request
+    label: Token exchange without a resource parameter is refused with invalid_request or invalid_target
     comment: >-
-      The resource parameter is REQUIRED; RFC 6749 names invalid_request for a missing
-      required parameter.
+      The resource parameter is REQUIRED (LWS OAuth Profile section 5.2.5.1). RFC 6749 names
+      invalid_request for a request that "is missing a required parameter", and RFC 8707
+      invalid_target for a resource that "is invalid, missing, unknown, or malformed". The profile
+      does not say which, so either will do.
     status: Proposed
     level: MUST
     source:
       - https://w3c.github.io/lws-protocol/lws10-oauth/#authorization-token-exchange-request
       - https://www.rfc-editor.org/rfc/rfc6749#section-5.2
+      - https://www.rfc-editor.org/rfc/rfc8707#section-2
     traits: [Post, TokenExchange]
     requires: [Authentication]
     as: anonymous
@@ -452,7 +455,7 @@ entries:
           contentType: application/json
           json:
             - pointer: /error
-              equals: invalid_request
+              matches: '^(invalid_request|invalid_target)$'
 
   - id: "#authz-token-exchange-missing-subject-token"
     type: NegativeTest

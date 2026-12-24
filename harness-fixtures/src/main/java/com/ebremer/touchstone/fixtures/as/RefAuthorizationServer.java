@@ -97,6 +97,12 @@ public final class RefAuthorizationServer implements AutoCloseable {
         PUBLIC_JWK_TAKEN_AS_MAC_SECRET
     }
 
+    /** Something the RFCs leave to an authorization server, done otherwise than the reference does it, as {@code lws.Choice} (D-0172). */
+    public enum Choice {
+        /** A token request without a resource is refused with invalid_target, which RFC 8707 section 2 has for a resource that is "invalid, missing, unknown, or malformed". */
+        MISSING_RESOURCE_IS_INVALID_TARGET
+    }
+
     static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
     static final String ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token";
     private static final JOSEObjectType AT_JWT = new JOSEObjectType("at+jwt");
@@ -117,6 +123,13 @@ public final class RefAuthorizationServer implements AutoCloseable {
     private final Set<Defect> defects = ConcurrentHashMap.newKeySet();
     private final SubjectTokens subjectTokens = new SubjectTokens(samlIdps, defects::contains);
     private volatile RSAKey current;
+
+    private final Set<Choice> choices = ConcurrentHashMap.newKeySet();
+
+    /** Has this authorization server make {@code choice} from now on: it is as compliant as before (D-0172). */
+    public void choose(Choice choice) {
+        choices.add(choice);
+    }
 
     /** Breaks this authorization server on purpose: from now on it shows {@code defect} (D-0117). */
     public void inject(Defect defect) {
@@ -431,7 +444,8 @@ public final class RefAuthorizationServer implements AutoCloseable {
                 return;
             }
             if (resource == null || resource.isBlank()) {
-                error(response, callback, missing, "resource is required");
+                error(response, callback, choices.contains(Choice.MISSING_RESOURCE_IS_INVALID_TARGET)
+                        ? "invalid_target" : missing, "resource is required");
                 return;
             }
             SubjectTokens.Subject subject;

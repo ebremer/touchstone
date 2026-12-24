@@ -7,36 +7,26 @@ entry itself (the last version with every finished entry is the one of commit `5
 
 All 116 were read against the core draft of 18 December and the OAuth Profile of 15 December, for tests that a server could fail
 while it obeys every MUST. Three readers who had not written them did so independently; each finding below was then checked
-against the text of the drafts and RFCs, and against the engine. Nothing is changed yet. The other 91 MUST tests (`access/`, `auth/`, `index/`,
-`notifications/`) are not read yet.
+against the text of the drafts and RFCs, and against the engine. Eight are fixed (D-0172, `LegalChoicesSelfTest`). The other 91 MUST tests
+(`access/`, `auth/`, `index/`, `notifications/`) are not read yet.
 
-A server that obeys the drafts fails these:
+- [ ] **Erich: review** D-0172's four points.
+
+A server that obeys the drafts fails these. Each needs a change of the format, which Erich approves:
 
 - [ ] **102. Weak entity tags.** `ifMatch: current` sends a weak tag as it is, and RFC 9110 section 13.1.1 has `If-Match` never match one, so a server that
   gives weak tags must answer 412. 38 of the 116 send `If-Match`; where a refusal is expected, the 412 passes for the wrong reason. Send no weak tag, and let
   `conditional-get-stale-validator-200` and the tests that send `${etag}` apply to strong ones only. EXECUTION.md section 6, so a format change.
-- [ ] **103. `create-server-managed-links-protected`** wants 201 for a create with a forged `linkset` link. Core 8.1.1: an attempt to modify it
-  "MUST be rejected as such by the server". Accept a 4xx too.
-- [ ] **104. `deleteDataResource-unauthorized`** wants 401. Core 9.4: "the server MAY return 404 Not Found instead". Accept it, as `authz-non-owner-delete-rejected` does.
-- [ ] **105. `contained-resource-format-after-replace`** wants a PUT to change `text/csv` to `text/plain`. Core 9.3 has the type "generally consistent with
-  existing type", and RFC 9110 section 9.3.4 suggests 409 or 415 otherwise. Make the PUT a precondition.
-- [ ] **106. `move-notification`** wants `origin` and `target`, which core 10.2.2 lists as OPTIONAL, and one Move, which 9.5 has as a SHOULD.
 - [ ] **107. Relative references that a step captures.** `move-new-identifier-response` fails the draft's own example of the answer (9.5), whose `anchor` is
   relative: the engine resolves one side of the comparison only. Captured references are also resolved against the target's base
   URL, not the answer's (`move-container`). Engine and EXECUTION.md.
 - [ ] **108. Links on a 201 with an `anchor`.** The engine drops a `linkset` or `up` link whose anchor is the new resource, as if it were about
-  another, though that is the exact form (RFC 8288 section 3.2). `createContainer`, `createDataResource`, `create-server-managed-links-protected`,
-  `linkset-ready-at-create`. Engine and EXECUTION.md.
+  another, though that is the exact form (RFC 8288 section 3.2). `createContainer`, `createDataResource`, `linkset-ready-at-create`. Engine and EXECUTION.md.
 - [ ] **109. A notification service with a realm of its own** must refuse the storage's token (OAuth 5.2.6.2), and eight tests want it accepted there:
-  `notification-service-challenge`, `subscription-create` and six that wait for a delivery, `move-notification` among them. The 401's `realm` tells.
-- [ ] **110. `subscription-after-revocation-refused` and `notification-stops-after-revocation`** fail where the grant service refuses the grant or has no
-  DELETE, which is only RECOMMENDED. Make the grant and the revocation preconditions, as their comments say they are.
-- [ ] **111. `discovery-move-capability`** allows only `DataResource` and `Container` in `appliesTo`. Core 5.1.3.1 says "such as".
-- [ ] **112. Storages that move some types only.** Five tests move a data resource on any `MoveResource`, also where `appliesTo` is `["Container"]`; and
-  `move-container-refused-without-container-support` applies where a second `MoveResource` has `Container`.
+  `notification-service-challenge`, `subscription-create` and six that wait for a delivery, `move-notification` among them. The 401's `realm` tells. The engine could get a token for that realm, as a client does. EXECUTION.md
+  section 5.2.
 - [ ] **113. `authz-expired-token-rejected`,** where the harness does not issue the tokens, waits for `exp` plus 60 s. OAuth 5.2.6.2 allows a clock skew and gives no
-  bound; 5 minutes is common.
-- [ ] **114. `authz-token-exchange-missing-resource`** wants `invalid_request`. RFC 8707 section 2 has `invalid_target` for a resource that is "missing". Accept both.
+  bound; 5 minutes is common. The 60 s are in EXECUTION.md section 5.2.
 
 **Erich: decide** on these, where the text can be read either way or the question is the level:
 
