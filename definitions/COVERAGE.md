@@ -8,7 +8,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **280 tests**: 204 MUST, 58 SHOULD, 18 MAY; 188 validation tests, 92 negative tests.
+- **281 tests**: 205 MUST, 58 SHOULD, 18 MAY; 188 validation tests, 93 negative tests.
 - **60 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 47 MUST, 9 SHOULD, 4 MAY. They cite 77 of the 100 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 obligation no task of a session asks a client to meet, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **311 catalog requirements** cited, 271 of the 298 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 18 December 2026.
@@ -19,7 +19,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `access/manifest` | 11 | 5 | 4 | 2 |
 | `access/odrl/manifest` | 10 | 10 | 0 | 0 |
 | `auth/cid/manifest` | 24 | 24 | 0 | 0 |
-| `auth/oidc/manifest` | 8 | 8 | 0 | 0 |
+| `auth/oidc/manifest` | 9 | 9 | 0 | 0 |
 | `auth/saml/manifest` | 3 | 3 | 0 | 0 |
 | `core/authorization_server` | 11 | 8 | 3 | 0 |
 | `core/conditional_requests` | 13 | 4 | 9 | 0 |
@@ -178,6 +178,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `authn-oidc-expired-id-token` | Negative | MUST | Authentication, ReachableFixtures | authn-oidc-expired-id-token |
 | `authn-oidc-alg-none` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-oidc-bad-signature` | Negative | MUST | Authentication, ReachableFixtures |  |
+| `authn-oidc-hmac-public-key` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-oidc-untrusted-issuer` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-oidc-missing-azp` | Negative | MUST | Authentication, ReachableFixtures |  |
 | `authn-oidc-document-id-mismatch` | Negative | MUST | Authentication, ReachableFixtures |  |
@@ -572,7 +573,7 @@ class itself (D-0087).
 | `lws10-notifications-webhook/subscription-type-identifier` | MUST | Server | A webhook subscription uses the string WebhookSubscription as its subscription type with the NotificationService. | `webhook-subscription-response` | `client-subscription-type` |
 | `lws10-oauth/authn-audience-restriction-recommended` | SHOULD | IdentityProvider | Audience restriction is recommended and its list should include an authorization server identifier. | `authn-cid-didkey-audience-excludes-as` | `client-cid-audience-restricted` |
 | `lws10-oauth/authn-client-claim` | MUST | IdentityProvider | The client claim is required and should be a URI. | `authn-cid-didkey-missing-client-id`, `authn-oidc-missing-azp` | `client-cid-client-id-claim` |
-| `lws10-oauth/authn-credential-signed` | MUST | IdentityProvider | Authentication credentials are signed; asymmetric cryptography is recommended. | `authn-cid-alg-none`, `authn-cid-bad-signature`, `authn-cid-didkey-alg-none`, `authn-cid-didkey-hmac-public-key`, `authn-cid-didkey-invalid-signature`, `authn-cid-hmac-public-key`, `authn-oidc-alg-none`, `authn-oidc-bad-signature`, `authn-saml-invalid-signature`, `authn-saml-unsigned` | `client-cid-credential-asymmetric`, `client-cid-credential-signed` |
+| `lws10-oauth/authn-credential-signed` | MUST | IdentityProvider | Authentication credentials are signed; asymmetric cryptography is recommended. | `authn-cid-alg-none`, `authn-cid-bad-signature`, `authn-cid-didkey-alg-none`, `authn-cid-didkey-hmac-public-key`, `authn-cid-didkey-invalid-signature`, `authn-cid-hmac-public-key`, `authn-oidc-alg-none`, `authn-oidc-bad-signature`, `authn-oidc-hmac-public-key`, `authn-saml-invalid-signature`, `authn-saml-unsigned` | `client-cid-credential-asymmetric`, `client-cid-credential-signed` |
 | `lws10-oauth/authn-credential-tamper-evident-claims` | MUST | IdentityProvider | An authentication credential includes tamper-evident claims about a subject. | `authn-cid-didkey-missing-client-id`, `authn-cid-didkey-missing-issuer`, `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |
 | `lws10-oauth/authn-issuer-claim-uri` | MUST | IdentityProvider | The issuer claim is required and its value is a URI. | `authn-cid-didkey-missing-issuer` | `client-cid-issuer-claim` |
 | `lws10-oauth/authn-subject-claim-uri` | MUST | IdentityProvider | The subject claim is required and its value is a URI. | `authn-cid-didkey-missing-subject` | `client-cid-subject-claim` |

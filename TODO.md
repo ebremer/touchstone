@@ -569,8 +569,9 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
   identity's public key (the algorithm-confusion attack the ssi-cid signature MUST rules out). Needs the engine
   to mint one. → **Done** 2026-12-23 (D-0163), format 0.23.0, approved by Erich: `auth/cid/manifest#authn-cid-hmac-public-key`
   and `#authn-cid-didkey-hmac-public-key`.
-- [ ] **Later, if wanted:** the same credential as an ID Token, and as alice's access token at the storage, with the key its
-  authorization server publishes; and the key in other encodings, DER or a JWK's text (D-0163).
+- [x] **The same as an ID Token,** with the provider's key. → **Done** 2026-12-23 (D-0168): `auth/oidc/manifest#authn-oidc-hmac-public-key`.
+- [ ] **Later, if wanted:** the same as alice's access token at the storage, with the key its authorization server publishes; and the
+  key in other encodings, DER or a JWK's text (D-0163). Both change the format (D-0168).
 
 ---
 

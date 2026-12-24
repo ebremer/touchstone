@@ -343,6 +343,13 @@ identities:
     basis: oidc
     fault: SignatureCorrupted
 
+  - id: "#oidc-hmac-public-key"
+    type: Identity
+    label: ID Token with a MAC keyed with the provider's public key (HS256)
+    kind: SubjectCredential
+    basis: oidc
+    fault: HmacWithPublicKey
+
   - id: "#oidc-untrusted-issuer"
     type: Identity
     label: ID Token from an OpenID Provider the subject never named

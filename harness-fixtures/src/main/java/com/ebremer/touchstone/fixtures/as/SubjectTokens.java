@@ -359,7 +359,9 @@ final class SubjectTokens {
             throw new Invalid("the OpenID Provider publishes no key " + jwt.getHeader().getKeyID());
         }
         if (key instanceof ECKey ec) {
-            verifyEc(jwt, ec);
+            if (!macPassesForSignature(jwt, ec)) {
+                verifyEc(jwt, ec);
+            }
         } else if (key instanceof RSAKey rsa) {
             try {
                 if (!jwt.verify(new RSASSAVerifier(rsa))) {
@@ -583,24 +585,32 @@ final class SubjectTokens {
         }
     }
 
-    /**
-     * The key is for ES256, whatever the token says it is signed with (RFC 8725 section 3.1). The broken twin asks
-     * the token, and so takes a MAC that anyone can compute from the public key.
-     */
+    /** The key is for ES256, whatever the token says it is signed with (RFC 8725 section 3.1). */
     private void verifyEs256(SignedJWT jwt, ECKey key) throws Invalid {
-        if (broken.test(RefAuthorizationServer.Defect.PUBLIC_KEY_TAKEN_AS_MAC_SECRET)
-                && JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm())) {
-            try {
-                if (!jwt.verify(new MACVerifier(pem(key)))) {
-                    throw new Invalid("the MAC does not verify");
-                }
-            } catch (com.nimbusds.jose.JOSEException | IOException e) {
-                throw new Invalid("the MAC cannot be checked: " + e.getMessage());
-            }
+        if (macPassesForSignature(jwt, key)) {
             return;
         }
         requireAlgorithm(jwt, JWSAlgorithm.ES256);
         verifyEc(jwt, key);
+    }
+
+    /**
+     * Never, but for the broken twin that asks the token how to use the key, and so takes a MAC that anyone can
+     * compute from the public key.
+     */
+    private boolean macPassesForSignature(SignedJWT jwt, ECKey key) throws Invalid {
+        if (!broken.test(RefAuthorizationServer.Defect.PUBLIC_KEY_TAKEN_AS_MAC_SECRET)
+                || !JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm())) {
+            return false;
+        }
+        try {
+            if (!jwt.verify(new MACVerifier(pem(key)))) {
+                throw new Invalid("the MAC does not verify");
+            }
+        } catch (com.nimbusds.jose.JOSEException | IOException e) {
+            throw new Invalid("the MAC cannot be checked: " + e.getMessage());
+        }
+        return true;
     }
 
     /** The key's PEM text, by a writer that is not the harness's. */

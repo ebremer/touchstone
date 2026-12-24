@@ -356,7 +356,7 @@ class BrokenTwinsSelfTest {
             as(RefAuthorizationServer.Defect.ID_TOKEN_DOCUMENT_ID_UNCHECKED, "auth/oidc/manifest#authn-oidc-document-id-mismatch"),
             as(RefAuthorizationServer.Defect.ID_TOKEN_CLIENT_NOT_IN_AUDIENCE, "auth/oidc/manifest#authn-oidc-audience-excludes-client"),
             as(RefAuthorizationServer.Defect.PUBLIC_KEY_TAKEN_AS_MAC_SECRET, "auth/cid/manifest#authn-cid-hmac-public-key",
-                    "auth/cid/manifest#authn-cid-didkey-hmac-public-key"),
+                    "auth/cid/manifest#authn-cid-didkey-hmac-public-key", "auth/oidc/manifest#authn-oidc-hmac-public-key"),
             as(RefAuthorizationServer.Defect.ACCESS_TOKENS_FOR_WRONG_AUDIENCE, AS + "authz-token-exchange-valid",
                     AS + "authz-issued-token-accepted-by-storage", "auth/cid/manifest#authn-cid-valid-credential",
                     "auth/cid/manifest#authn-cid-didkey-valid-credential", "auth/oidc/manifest#authn-oidc-valid-id-token",
