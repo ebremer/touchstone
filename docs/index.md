@@ -82,7 +82,7 @@ As of October 2026:
   Profile, the LWS Access Requests and Grants, the LWS ODRL Access Profile, the webhook
   notification suite and the search and type index services.
 - **Tests:** 285 [YAML-LD definitions](definitions.md) (207 MUST, 60 SHOULD, 18 MAY),
-  format 0.26.0. They follow the specifications as of 18 December 2026, the 18 December core
+  format 0.27.0. They follow the specifications as of 18 December 2026, the 18 December core
   Working Draft and the editor's drafts of the LWS OAuth Profile, the access requests and
   grants, the ODRL access profile, the webhook notification suite and the search and type index services, cover all 27 tests
   of the LWS test group's `lws-test-suite`, and cover 270 of the 298 catalogued requirements

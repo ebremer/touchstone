@@ -33,28 +33,12 @@ Small, for servers that are allowed but unlikely:
 ## 2026-12-24 — the other 91 MUST tests against the drafts, at `1ee1da9`
 
 `access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), read as those of `core/` were. The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. The findings that
-needed no change of the format are fixed, and five questions decided (D-0174). Entries 119 and 120 above have what is small here too.
+needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175). Entries 119 and 120 above have what is small here too.
 
 - [ ] **Erich: review** D-0174's five points.
 - [ ] **WG issues (139),** which the tests answer in the meantime: no draft names an algorithm that an authorization server has to accept, and every positive test uses ES256 with P-256; whether an issuer may serve registered
   agents only (open question 9; the CID subjects are new in every run); a bare fragment as `kid`, which is the drafts' example, while CID 3.3 wants a URL (open question 6); and whether the access token's `sub` may be another URI
   of the agent's (119).
-
-These need a change of the format, which Erich approves:
-
-- [ ] **123. The engine's own grants have no `uid`,** so a storage that validates policies refuses them, and the tests that rest on one do not apply. EXECUTION.md section 4.3 writes them out.
-- [ ] **132. The access tokens the engine signs** say `iat` now, where the other credentials allow for a clock that is behind. EXECUTION.md section 5.2.
-- [ ] **133. Signatures the engine cannot check** are judged as wrong: a Multikey, P-384, an RSA key whose JWK `alg` is RS256 or PS256, a component with a parameter, `@query-param`. Webhook 5 allows any algorithm and any
-  verification method of CID 1.0. *cantTell*, as for a JWT (D-0148). The engine also takes the first signature only, and looks for the key on the target's own host, not on its `origins`. EXECUTION.md section 5.4.
-- [ ] **134. A fixture host at `http`.** The three positive tests of the CID and OpenID suites give an `http` subject to a server that has to take `https` ones only (OAuth 5.2.4). Halcyon does so (D-0096). EXECUTION.md section 5.3.
-- [ ] **135. An access token without `kid`** fails every positive exchange where the JWKS has more than one key. It is OPTIONAL (RFC 7515 section 4.1.4; RFC 9068 section 4). Try each key that fits. EXECUTION.md section 7, item 9.
-- [ ] **136. A collection of one.** `access-grant-create` and `access-grant-document-shape` want arrays for `access`, `permission` and `action`; the drafts say "a collection of one or more", and compaction with the
-  LWS context, which the same drafts ask for, writes one member bare. D-0133 took a lone value for the same words. No operator can say "one or an array of" yet.
-- [ ] **138. `Vary: Authorization` as the mark against reuse.** `type-index-not-shared` and `type-search-not-shared` take `Cache-Control: private` or `no-store` only; the draft gives them "for example" (index 8). Erich: accept it
-  too. No expectation can say "one header or the other" yet.
-- [ ] **141. A subscription's expiry in 2999** must be accepted by `webhook-subscription-expires-supported`, where a server may have a longest one. Erich: relax it. That takes a variable for a date an hour from now.
-- [ ] **143. A page that is gone while a result is read.** `pages` fails the step when a later page is a 404 or 410, though the result may have shrunk since page 1, and "clients SHOULD restart" (index 7.2). Seen in a self-test, where
-  another test's types were deleted in between. Read it from the start again. EXECUTION.md section 4.6. The ten seconds of polling in `type-search-content-types-identical` can go then.
 
 Small, for servers that are allowed but unlikely:
 

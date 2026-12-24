@@ -138,6 +138,12 @@ const controls = {
   'response contentType naming a capture': [flow, t => { t.steps[0].response.contentType = '${created}'; }],
   'response contentType with parameters': [flow, t => { t.steps[0].response.contentType = 'application/ld+json; profile="https://www.w3.org/ns/lws/v1"'; }],
   'rdfIsomorphicWith naming a capture': [flow, t => { t.steps[0].response.rdfIsomorphicWith = '${created}'; }],
+  // A collection of one, and alternatives among header fields (format 0.27.0).
+  'asArray that is false': [flow, t => { t.steps[0].response.json = [{ pointer: '/a', asArray: false, count: 1 }]; }],
+  'asArray with nothing that reads a collection': [flow, t => { t.steps[0].response.json = [{ pointer: '/a', asArray: true, exists: true }]; }],
+  'header alternatives with one': [flow, t => { t.steps[0].response.otherHeaders = [{ anyOf: [{ headerName: 'Vary', present: true }] }]; }],
+  'header alternatives beside a header': [flow, t => { t.steps[0].response.otherHeaders = [{ headerName: 'Vary', anyOf: [{ headerName: 'Vary', present: true }, { headerName: 'Vary', present: false }] }]; }],
+  'header alternative that captures': [flow, t => { t.steps[0].response.otherHeaders = [{ anyOf: [{ headerName: 'Vary', present: true }, { headerName: 'Location', capture: 'x' }] }]; }],
   'client rule expecting a media variable': [rule, t => { t.expect.contentType = '${media.lws}'; }],
 };
 let accepted = 0;

@@ -137,7 +137,8 @@ and sends the request once more. The report keeps the `401` as a step of its own
   subject identifier types. They are inapplicable otherwise.
 - **CID with an HTTPS subject, and OpenID Connect.** The authorization server must reach the harness's fixture
   host: declare `ReachableFixtures` and set `fixtures.baseUrl` to the harness's address as
-  the server sees it. The harness's OpenID Provider has a new signing key in every run, at the
+  the server sees it. If that is an `http` address and the authorization server refuses the subjects at it, as it
+  may, since it has to take `https` ones only, the positive tests are inapplicable. The harness's OpenID Provider has a new signing key in every run, at the
   same JWKS URL. A server that keeps the JWKS and does not fetch it again for a `kid` it does not
   know refuses the valid ID Token of a second run soon after a first. For such a server, or
   one that must be given the provider's key, set `oidc.opKey` to a P-256 private JWK made for the

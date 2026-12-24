@@ -28,6 +28,7 @@ import com.fasterxml.jackson.databind.node.TextNode;
 final class Scope implements Templates.Resolver {
 
     private static final Pattern NOW = Pattern.compile("now([+-])(\\d+)");
+    private static final Pattern DATE_TIME = Pattern.compile("dateTime(?:([+-])(\\d+))?");
     private static final Pattern SERVICE = Pattern.compile("service\\.([A-Za-z][A-Za-z0-9]*)");
     /** {@code identity.<name>.cidUrl}, or {@code .webid} as it was named before format 0.15.0. */
     private static final Pattern CID_URL = Pattern.compile("identity\\.([a-z][a-z0-9-]*)\\.(?:cidUrl|webid)");
@@ -74,6 +75,11 @@ final class Scope implements Templates.Resolver {
         bound.putAll(snapshot);
     }
 
+    /** Whether {@code url} is this test's inbox, whose record the fixture host answers with. */
+    boolean isInbox(URI url) {
+        return inbox != null && url.toString().equals(run.fixturesBaseUrl() + "inbox/" + inbox + "/");
+    }
+
     /** Closes this test's inbox, if it opened one, discarding its record (section 5.4). */
     void closeInbox() {
         if (inbox != null) {
@@ -103,6 +109,11 @@ final class Scope implements Templates.Resolver {
             long offset = Long.parseLong(now.group(2));
             long base = Instant.now().getEpochSecond();
             return LongNode.valueOf(now.group(1).equals("+") ? base + offset : base - offset);
+        }
+        Matcher dateTime = DATE_TIME.matcher(expression);
+        if (dateTime.matches()) {
+            long offset = dateTime.group(1) == null ? 0 : Long.parseLong(dateTime.group(1) + dateTime.group(2));
+            return TextNode.valueOf(Instant.ofEpochSecond(Instant.now().getEpochSecond() + offset).toString());
         }
         String mediaType = MediaTypes.of(expression);
         if (mediaType != null) {
@@ -188,7 +199,7 @@ final class Scope implements Templates.Resolver {
         }
         String held = realm == null ? identity : identity + " " + realm.uri();
         Optional<String> token = tokens.get(held);
-        if (token == null) {
+        if (token == null || token.isPresent() && run.credentials().runsOut(identity, token.get())) {
             token = run.credentials().accessToken(identity, this, realm);
             // A run outlives a minted token (exp is five minutes), so only a test's scope keeps one.
             if (test != null) {

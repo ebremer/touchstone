@@ -46,6 +46,30 @@ final class Inboxes {
         return open.containsKey(id);
     }
 
+    /** An inbox's record as it would be if what the fixture host could not establish were true, and why it could not. */
+    record Undecided(JsonNode ifTrue, String reason) {
+    }
+
+    /** What a signature's facts are called that are null when the fixture host could not establish them (section 5.4). */
+    private static final List<String> FACTS = List.of("verified", "keyResolved", "keyInAuthentication", "storageDescriptionIdMatches");
+
+    /** Null when the record has no such fact. */
+    static Undecided undecided(JsonNode record) {
+        JsonNode copy = record.deepCopy();
+        String reason = null;
+        for (JsonNode delivery : copy.path("deliveries")) {
+            if (delivery.path("signature") instanceof ObjectNode signature) {
+                for (String fact : FACTS) {
+                    if (signature.path(fact).isNull()) {
+                        reason = signature.path("reason").asText();
+                        signature.put(fact, true);
+                    }
+                }
+            }
+        }
+        return reason == null ? null : new Undecided(copy, reason);
+    }
+
     /** Discards an inbox and its record; later deliveries to it are 404. */
     void close(String id) {
         open.remove(id);

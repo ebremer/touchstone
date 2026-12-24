@@ -85,6 +85,35 @@ class PagedStepsTest {
         assertThat(result.steps().getLast().assertions().getFirst().actual()).startsWith("404");
     }
 
+    /** The result changed while it was read: "Clients SHOULD restart" (lws10-index section 7.2). */
+    @Test
+    void aResultAPageOfWhichIsGoneIsReadAgain() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        Search shrunk = new Search(Map.of("/search", page(List.of("a", "c"), null)), new ConcurrentHashMap<>());
+        Search before = new Search(Map.of("/search", page(List.of("a"), "/search?page=2")), new ConcurrentHashMap<>());
+        TestResult result = run(exchange -> (exchange.getRequestURI().toString().equals("/search") && asked.incrementAndGet() > 1
+                ? shrunk : before).handle(exchange), step(false, 5, EXPECT));
+
+        assertThat(result.outcome()).as(result.toString()).isEqualTo(Outcome.PASSED);
+        assertThat(result.steps()).extracting(StepResult::name).containsSubsequence(
+                "search (reading 1, a page of which was gone)", "search (reading 1, a page of which was gone) (page 2)", "search");
+        assertThat(result.steps()).as("what was gone is no failed check").noneMatch(StepResult::failed);
+    }
+
+    /** A server whose next links name nothing is not read for ever. */
+    @Test
+    void aPageThatIsAlwaysGoneFailsAfterTwoMoreReadings() throws Exception {
+        Map<String, Integer> asked = new ConcurrentHashMap<>();
+        Search search = new Search(Map.of("/search", page(List.of("a"), "/search?page=2")), new ConcurrentHashMap<>());
+        TestResult result = run(exchange -> {
+            asked.merge(exchange.getRequestURI().toString(), 1, Integer::sum);
+            return search.handle(exchange);
+        }, step(false, 5, EXPECT));
+
+        assertThat(result.outcome()).isEqualTo(Outcome.FAILED);
+        assertThat(asked).containsEntry("/search", 3).containsEntry("/search?page=2", 3);
+    }
+
     @Test
     void inAPreconditionItMakesTheTestInapplicable() throws Exception {
         Search search = new Search(Map.of("/search", page(List.of("a"), "/search?page=2")), new ConcurrentHashMap<>());

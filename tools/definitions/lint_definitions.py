@@ -90,7 +90,7 @@ for name, i in identities.items():
     if "basis" in i and identities[i["basis"]]["kind"] != i["kind"]:
         E(f"identities: {name} kind differs from its basis")
 
-BUILTIN = {"target.baseUrl", "run.root", "run.id", "test.container", "uuid", "now", "storage",
+BUILTIN = {"target.baseUrl", "run.root", "run.id", "test.container", "uuid", "now", "dateTime", "storage",
            "as.uri", "as.resource", "as.realm", "as.metadataUrl", "as.issuer", "as.tokenEndpoint", "as.jwksUri", "test.inbox"}
 # StorageRoot is the one service every storage description MUST carry (#storage-description-services).
 SERVICES = {"StorageRoot", "AccessGrantService", "AccessRequestService", "NotificationService",
@@ -408,7 +408,7 @@ for path in sorted(glob.glob(os.path.join(OUT, "**", "*.json"), recursive=True))
                                        ("jwt", jwt_scope, resp.get("jwt", {}))):
                 for s in strings(node):
                     for v in VAR.findall(s):
-                        if v in BUILTIN or v in scope:
+                        if v in BUILTIN or v in scope or re.fullmatch(r"(now|dateTime)[+-]\d+", v):
                             if v.startswith("as."):
                                 uses_as_vars = True
                             continue

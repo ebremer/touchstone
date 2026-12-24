@@ -111,8 +111,9 @@ entries:
     label: A webhook subscription request with an expires datetime is accepted
     comment: >-
       The server "MUST support the following fields", and expires is one of them (OPTIONAL
-      for the client). A request naming an expiry far in the future is accepted; a response
-      that echoes expires gives a string.
+      for the client). A request naming an expiry an hour from now is accepted; a response
+      that echoes expires gives a string. No draft says how long a subscription may last, and a
+      server may refuse one that asks for years (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -137,7 +138,7 @@ entries:
             type: WebhookSubscription
             topic: ["${test.container}"]
             inbox: "${test.inbox}"
-            expires: "2999-12-31T23:59:59Z"
+            expires: "${dateTime+3600}"
         response:
           statusCode: "2xx"
           json:

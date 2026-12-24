@@ -323,6 +323,7 @@ entries:
     comment: >-
       The type index is authorization-filtered, so "A server MUST mark such responses so that
        they are not reused across clients (for example with Cache-Control: private or no-store)".
+       Vary: Authorization does so too: no other client sends the same token (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -336,7 +337,7 @@ entries:
       advertises:
         service: [TypeIndexService]
     steps:
-      - label: the type index is Cache-Control private or no-store
+      - label: the type index is Cache-Control private or no-store, or varies on Authorization
         request:
           method: GET
           url: "${service.TypeIndexService}"
@@ -344,8 +345,11 @@ entries:
         response:
           statusCode: 200
           otherHeaders:
-            - headerName: Cache-Control
-              matches: "(?i)\\b(private|no-store)\\b"
+            - anyOf:
+                - headerName: Cache-Control
+                  matches: "(?i)\\b(private|no-store)\\b"
+                - headerName: Vary
+                  matches: "(?i)(^|[\\s,])(authorization|\\*)([\\s,]|$)"
 
   - id: "#type-search-by-type"
     type: ValidationTest
@@ -1501,7 +1505,8 @@ entries:
     comment: >-
       A QUERY response is cacheable, yet authorization-filtered, so "A server MUST mark such
        responses so that they are not reused across clients (for example with Cache-Control:
-       private or no-store)".
+       private or no-store)". Vary: Authorization does so too: no other client sends the same token
+       (D-0174).
     status: Proposed
     level: MUST
     source:
@@ -1516,7 +1521,7 @@ entries:
       advertises:
         service: [TypeSearchService]
     steps:
-      - label: the search response is Cache-Control private or no-store
+      - label: the search response is Cache-Control private or no-store, or varies on Authorization
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -1526,8 +1531,11 @@ entries:
         response:
           statusCode: 200
           otherHeaders:
-            - headerName: Cache-Control
-              matches: "(?i)\\b(private|no-store)\\b"
+            - anyOf:
+                - headerName: Cache-Control
+                  matches: "(?i)\\b(private|no-store)\\b"
+                - headerName: Vary
+                  matches: "(?i)(^|[\\s,])(authorization|\\*)([\\s,]|$)"
 
   - id: "#type-search-type-from-link-header"
     type: ValidationTest
@@ -1628,9 +1636,7 @@ entries:
        the resource, finds it in no search, and his type index does not list Alpha; once alice
        grants him read, his search finds it, and his type index lists Alpha. The test does not
        ask for Alpha in the item's type: items carry "its type, mirroring a container member",
-       which a member's LWS class satisfies. A page of the index may be gone by the time it is
-       read, since the types of other tests come and go, and "clients SHOULD restart": so the step
-       that expects no Alpha is tried again for a few seconds (D-0174).
+       which a member's LWS class satisfies.
     status: Proposed
     level: MUST
     source:
@@ -1698,7 +1704,6 @@ entries:
       - label: bob's type index does not list Alpha
         as: bob
         pages: 20
-        poll: {within: 10, every: 2}
         request:
           method: GET
           url: "${service.TypeIndexService}"

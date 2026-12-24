@@ -24,14 +24,14 @@ import com.fasterxml.jackson.databind.JsonNode;
  */
 public final class DefinitionLint {
 
-    /** Built-in and derived variables (EXECUTION.md section 3); {@code now±N} is matched separately. */
+    /** Built-in and derived variables (EXECUTION.md section 3); {@code now±N} and {@code dateTime±N} are matched separately. */
     public static final Set<String> BUILT_IN = Set.of(
-            "target.baseUrl", "run.root", "run.id", "test.container", "uuid", "now", "storage",
+            "target.baseUrl", "run.root", "run.id", "test.container", "uuid", "now", "dateTime", "storage",
             "as.uri", "as.resource", "as.realm", "as.metadataUrl", "as.issuer", "as.tokenEndpoint", "as.jwksUri",
             "fixtures.baseUrl", "test.inbox");
 
     public static final Pattern VARIABLE = Pattern.compile("\\$\\{([^}]*)}");
-    private static final Pattern NOW = Pattern.compile("now[+-]\\d+");
+    private static final Pattern NOW = Pattern.compile("(?:now|dateTime)[+-]\\d+");
     private static final Pattern SERVICE = Pattern.compile("service\\.([A-Za-z][A-Za-z0-9]*)");
     /** {@code identity.<name>.cidUrl}, or {@code .webid} as it was named before format 0.15.0. */
     private static final Pattern IDENTITY_CID_URL = Pattern.compile("identity\\.([a-z][a-z0-9-]*)\\.(?:cidUrl|webid)");

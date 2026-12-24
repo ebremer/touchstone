@@ -194,25 +194,38 @@ final class FixtureHost implements AutoCloseable {
 
     /**
      * The storage description a delivery's keyid names, fetched anonymously, but only from the
-     * target's own host (its base URL's, or the storage's it is registered by): the keyid is
-     * whatever the sender wrote, and the fixture host must not be made to fetch arbitrary URLs
-     * (section 10).
+     * target's own host (its base URL's, or the storage's it is registered by) or one of its
+     * origins: the keyid is whatever the sender wrote, and the fixture host must not be made to
+     * fetch arbitrary URLs (section 10). Null when there is none there.
+     *
+     * @throws HttpSignatures.Undecided when it may not be fetched from there, or no answer says whether there is one
      */
     private static JsonNode storageDescription(RunSession run, URI storage) {
         URI base = run.target().baseUrl();
         URI registered = run.target().storage();
         if (!"https".equalsIgnoreCase(storage.getScheme()) && !"http".equalsIgnoreCase(storage.getScheme())
-                || storage.getHost() == null || !storage.getHost().equalsIgnoreCase(base.getHost())
-                && (registered == null || !storage.getHost().equalsIgnoreCase(registered.getHost()))) {
+                || storage.getHost() == null) {
             return null;
+        }
+        if (!storage.getHost().equalsIgnoreCase(base.getHost()) && !run.reach().admits(storage)
+                && (registered == null || !storage.getHost().equalsIgnoreCase(registered.getHost()))) {
+            throw new HttpSignatures.Undecided("the keyid names a document at " + storage + ", which is not on an origin of the"
+                    + " target; if it is part of the target, name its origin in the target's " + Reach.ORIGINS + " property");
         }
         try {
             Http.Resp resp = run.send(new Http.Req("GET", storage,
                     java.util.List.of(Http.header("Accept", RunSession.STORAGE_DESCRIPTION + ", application/ld+json;q=0.4, application/json;q=0.3")),
                     null, null));
-            return resp.status() == 200 ? Templates.JSON.readTree(resp.body()) : null;
-        } catch (IOException | RuntimeException e) {
-            return null;
+            if (RateLimits.isRefusal(resp.status())) {
+                throw new HttpSignatures.Undecided("the storage description at " + storage + " answered " + resp.status());
+            }
+            try {
+                return resp.status() == 200 ? Templates.JSON.readTree(resp.body()) : null;
+            } catch (IOException e) {
+                return null;
+            }
+        } catch (IOException e) {
+            throw new HttpSignatures.Undecided("the storage description at " + storage + " could not be read: " + e);
         }
     }
 

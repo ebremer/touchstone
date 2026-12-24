@@ -14,6 +14,7 @@ import java.security.spec.X509EncodedKeySpec;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 
 import javax.crypto.Mac;
@@ -288,6 +289,46 @@ final class Jwts {
         System.arraycopy(raw, 0, der, prefix.length, raw.length);
         return make.key(KeyFactory.getInstance(curve.getName()),
                 secret ? new PKCS8EncodedKeySpec(der) : new X509EncodedKeySpec(der));
+    }
+
+    static java.security.PublicKey edPublicKey(Curve curve, byte[] x) throws GeneralSecurityException {
+        return edKey(curve, x, false, KeyFactory::generatePublic);
+    }
+
+    /** The keys of a JWKS, and those of them this harness cannot read, of a {@code kty} or a curve it does not know. */
+    record Keys(List<JWK> known, List<JsonNode> unknown) {
+
+        /** Why a token of this {@code kid}, or of none, may be signed with a key that cannot be read; else null. */
+        String unknownFor(String kid) {
+            return unknown.stream().filter(k -> kid == null || kid.equals(k.path("kid").asText(null))).findFirst()
+                    .map(k -> "the harness cannot read the JWKS's key " + k.path("kid").asText("without a kid") + ", of kty "
+                            + k.path("kty").asText("none") + " and crv " + k.path("crv").asText("none")).orElse(null);
+        }
+    }
+
+    static Keys keys(JsonNode jwks) {
+        if (!jwks.path("keys").isArray()) {
+            throw new IllegalArgumentException("it has no array of keys");
+        }
+        List<JWK> known = new java.util.ArrayList<>();
+        List<JsonNode> unknown = new java.util.ArrayList<>();
+        for (JsonNode key : jwks.get("keys")) {
+            try {
+                known.add(JWK.parse(key.toString()));
+            } catch (java.text.ParseException | RuntimeException e) {
+                unknown.add(key);
+            }
+        }
+        return new Keys(known, unknown);
+    }
+
+    /**
+     * The keys of a JWKS that a token may be signed with: those its {@code kid} names, or, without one, which RFC 7515
+     * section 4.1.4 allows, all that are for signatures.
+     */
+    static List<JWK> candidates(String kid, List<JWK> keys) {
+        return keys.stream().filter(k -> kid != null ? kid.equals(k.getKeyID())
+                : !com.nimbusds.jose.jwk.KeyUse.ENCRYPTION.equals(k.getKeyUse())).toList();
     }
 
     static ECKey freshEc(String kid) {

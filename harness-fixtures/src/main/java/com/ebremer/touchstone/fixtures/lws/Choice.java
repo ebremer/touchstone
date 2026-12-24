@@ -73,5 +73,17 @@ public enum Choice {
     /** A create with a describedby link is refused with 409: the server manages that link, and an attempt to modify it "MUST be rejected as such by the server" (lws10-core section 8.1.1). */
     DESCRIBEDBY_LINK_REFUSED,
     /** A page link the storage never issued is a 400: lws10-index section 7.2 has 404 and 410 for "a previously issued page link". */
-    ALTERED_PAGE_LINKS_ARE_BAD_REQUESTS
+    ALTERED_PAGE_LINKS_ARE_BAD_REQUESTS,
+    /** A grant is served with its collections of one member written bare, as JSON-LD compaction with the LWS context writes them: lws10-access and lws10-odrl-profile have "a collection of one or more". */
+    COLLECTIONS_OF_ONE_BARE,
+    /** What the index services answer is marked against reuse with {@code Vary: Authorization} alone: lws10-index section 8 gives Cache-Control "for example". */
+    INDEX_RESPONSES_MARKED_BY_VARY,
+    /** A subscription that would last longer than a day is refused with 400: lws10-notifications-webhook section 4 has a server support expires, and gives it no range. */
+    SUBSCRIPTIONS_OF_A_DAY_AT_MOST,
+    /** Deliveries are signed with a P-384 key, published as a Multikey: "following the Controlled Identifiers 1.0 data model", which has both (lws10-notifications-webhook section 5). */
+    SIGNS_WITH_A_P384_MULTIKEY,
+    /** The key deliveries are signed with is of a kind that few verifiers know, a BLS12-381 Multikey (Controlled Identifiers 1.0 section 2.2.2). Only the storage description says so here: the signature is none of such a key. */
+    SIGNS_WITH_A_BLS_MULTIKEY,
+    /** A delivery has a gateway's signature too, before the storage's own (RFC 9421 section 4.3). */
+    SIGNED_BY_A_GATEWAY_TOO
 }

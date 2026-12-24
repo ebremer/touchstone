@@ -169,6 +169,61 @@ class EnginePartsTest {
                 name -> List.of(), request, e -> TextNode.valueOf(e), captured::put, new ArrayList<>())).isFalse();
     }
 
+    /** Since 0.27.0: JSON-LD writes a collection of one as an array or bare (D-0175). */
+    @Test
+    void aLoneValueIsACollectionOfOneWhereTheExpectationSaysSo() {
+        JsonNode body = json("{\"one\":{\"n\":1},\"many\":[{\"n\":1},{\"n\":2}],\"none\":[]}");
+        assertThat(passes(body, "[{\"pointer\":\"/one\",\"some\":[{\"pointer\":\"/n\",\"equals\":1}]}]")).isFalse();
+        assertThat(passes(body, "[{\"pointer\":\"/one\",\"some\":[{\"pointer\":\"/n\",\"equals\":1}],\"asArray\":true}]")).isTrue();
+        assertThat(passes(body, "[{\"pointer\":\"/one\",\"asArray\":true,\"count\":1}]")).isTrue();
+        assertThat(passes(body, "[{\"pointer\":\"/one\",\"asArray\":true,\"none\":[{\"pointer\":\"/n\",\"equals\":1}]}]")).isFalse();
+        assertThat(passes(body, "[{\"pointer\":\"/many\",\"asArray\":true,\"count\":2}]")).isTrue();
+        assertThat(passes(body, "[{\"pointer\":\"/none\",\"asArray\":true,\"some\":[{\"pointer\":\"\",\"exists\":true}]}]")).isFalse();
+        assertThat(passes(body, "[{\"pointer\":\"/absent\",\"asArray\":true,\"count\":0}]")).as("nothing is no collection").isFalse();
+    }
+
+    /** Since 0.27.0: one of several expectations on header fields holds (D-0175). */
+    @Test
+    void oneOfSeveralHeaderExpectationsMayDo() {
+        JsonNode either = json("[{\"anyOf\":[{\"headerName\":\"Cache-Control\",\"matches\":\"private\"},"
+                + "{\"headerName\":\"Vary\",\"matches\":\"Authorization\"}]}]");
+        List<AssertionResult> results = new ArrayList<>();
+        java.util.function.BiFunction<String, String, Boolean> holds = (cache, vary) -> MessageChecks.headers(either,
+                name -> name.equals("Vary") ? List.of(vary) : cache == null ? List.of() : List.of(cache), URI.create("https://s/"),
+                e -> TextNode.valueOf(e), (k, v) -> { }, results);
+        assertThat(holds.apply("private", "Accept")).isTrue();
+        assertThat(holds.apply(null, "Accept, Authorization")).isTrue();
+        assertThat(results).as("only what held is reported").allMatch(AssertionResult::passed);
+        assertThat(holds.apply("public", "Accept")).isFalse();
+        assertThat(results.getLast().description()).contains("Cache-Control").contains("Vary");
+        assertThat(results.getLast().actual()).contains("public").contains("Accept");
+    }
+
+    /** A token need not name its key; one that names a key is held to it (EXECUTION.md section 7, item 9). */
+    @Test
+    void aTokenWithoutAKidMayBeSignedWithAnyKeyForSignatures() {
+        com.nimbusds.jose.jwk.JWK a = Jwts.freshEc("a");
+        com.nimbusds.jose.jwk.JWK b = Jwts.freshRsa("b");
+        com.nimbusds.jose.jwk.JWK sealing = new ECKey.Builder(Jwts.freshEc("c")).keyUse(com.nimbusds.jose.jwk.KeyUse.ENCRYPTION).build();
+        assertThat(Jwts.candidates(null, List.of(a, b, sealing))).containsExactly(a, b);
+        assertThat(Jwts.candidates("b", List.of(a, b, sealing))).containsExactly(b);
+        assertThat(Jwts.candidates("z", List.of(a, b, sealing))).isEmpty();
+    }
+
+    /** A key of a kind this harness does not know is not one that is missing: the test cannot tell. */
+    @Test
+    void aKeyThatCannotBeReadIsNoMissingKey() {
+        Jwts.Keys keys = Jwts.keys(json("{\"keys\":[" + Jwts.freshEc("a").toPublicJWK() + ",{\"kty\":\"AKP\",\"kid\":\"new\"},"
+                + "{\"kty\":\"EC\",\"crv\":\"BP-256\",\"kid\":\"curve\",\"x\":\"AA\",\"y\":\"AA\"}]}"));
+        assertThat(keys.known()).extracting(com.nimbusds.jose.jwk.JWK::getKeyID).containsExactly("a");
+        assertThat(keys.unknownFor("new")).contains("AKP");
+        assertThat(keys.unknownFor("curve")).contains("BP-256");
+        assertThat(keys.unknownFor(null)).isNotNull();
+        assertThat(keys.unknownFor("a")).isNull();
+        assertThat(keys.unknownFor("missing")).isNull();
+        assertThatThrownBy(() -> Jwts.keys(json("{\"keys\":{}}"))).isInstanceOf(IllegalArgumentException.class);
+    }
+
     /** No If-Match holds with a weak entity tag, not even the current one (RFC 9110 section 13.1.1). */
     @Test
     void onlyAStrongEntityTagGoesInIfMatch() {

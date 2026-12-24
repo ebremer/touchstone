@@ -147,6 +147,46 @@ class RealmsTest {
         assertThat(result.reason()).contains("within 600 s");
     }
 
+    // ------------------------------------------------------------------ how old a token is
+
+    /** The storage's clock may be behind the harness's, so the token is a minute old; it still lives 300 s (5.2). */
+    @Test
+    void theTokensTheEngineSignsAreAMinuteOld() throws Exception {
+        Server server = new Server();
+        long before = Instant.now().getEpochSecond();
+        run(server, true, step("service", null, 200));
+        long after = Instant.now().getEpochSecond();
+
+        assertThat(server.claims).isNotEmpty().allSatisfy(c -> {
+            assertThat(c.path("iat").asLong()).isBetween(before - 60, after - 60);
+            assertThat(c.path("exp").asLong() - c.path("iat").asLong()).isEqualTo(300);
+        });
+    }
+
+    @Test
+    void aTokenIsReplacedBeforeItRunsOutUnlessItIsAFaultOrStatic() throws Exception {
+        try (StubTarget stub = StubTarget.start(new Server())) {
+            Target target = new Target("stub", stub.base(), "env", Map.of("as.signingKey", KEY.toJSONString(),
+                    "cidUrl.alice", "https://alice.example/"), Set.of("Authentication", "HarnessIssuedTokens"));
+            Target fixed = new Target("stub", stub.base(), "env", Map.of("token.alice", expiring(10)), Set.of("Authentication"));
+            try (RunSession run = RunSession.open(target, definitions, "minting");
+                    RunSession other = RunSession.open(fixed, definitions, "static")) {
+                assertThat(run.credentials().runsOut("alice", expiring(29))).isTrue();
+                assertThat(run.credentials().runsOut("alice", expiring(-5))).isTrue();
+                assertThat(run.credentials().runsOut("alice", expiring(40))).isFalse();
+                assertThat(run.credentials().runsOut("alice", "opaque")).isFalse();
+                assertThat(run.credentials().runsOut("alice-expired", expiring(-5))).isFalse();
+                assertThat(run.credentials().runsOut("anonymous", expiring(-5))).isFalse();
+                assertThat(other.credentials().runsOut("alice", expiring(10))).isFalse();
+            }
+        }
+    }
+
+    private static String expiring(int seconds) throws IOException {
+        return Jwts.sign(Templates.JSON.readTree("{\"alg\":\"ES256\",\"kid\":\"as\"}"),
+                Templates.JSON.readTree("{\"exp\": " + (Instant.now().getEpochSecond() + seconds) + "}"), KEY);
+    }
+
     // ------------------------------------------------------------------
 
     private static StepDefinition step(String url, String identity, int status) throws IOException {
@@ -177,6 +217,7 @@ class RealmsTest {
 
         /** The realms of the tokens {@code /service} was sent, in order. */
         final List<String> audiences = new CopyOnWriteArrayList<>();
+        final List<com.fasterxml.jackson.databind.JsonNode> claims = new CopyOnWriteArrayList<>();
         String serviceRealm = "service-realm";
         /** The authorization server of that realm: this origin when empty, no JSON at all when null. */
         String serviceAs = "";
@@ -195,6 +236,7 @@ class RealmsTest {
             Map<String, String> json = Map.of("Content-Type", "application/json");
             if (path.equals("/service")) {
                 var claims = Jwts.decode(authorization.substring("Bearer ".length())).claims();
+                this.claims.add(claims);
                 String audience = (claims.path("aud").isArray() ? claims.path("aud").get(0) : claims.path("aud")).asText();
                 audiences.add(audience.endsWith("/storage/") ? "storage" : "service");
                 boolean good = !refuseAlways && audience.equals(host + "/" + serviceRealm)

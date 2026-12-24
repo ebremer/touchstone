@@ -71,6 +71,11 @@ class LegalChoicesSelfTest {
         return entry(id, Outcome.INAPPLICABLE);
     }
 
+    /** What the harness cannot check it does not hold against a server. */
+    private static Map.Entry<String, Outcome> cannotTell(String id) {
+        return entry(id, Outcome.CANT_TELL);
+    }
+
     /** Only a SHOULD may be missed: {@link #noMustDefinitionIsExpectedToFail} holds this list to it. */
     private static Map.Entry<String, Outcome> misses(String id) {
         return entry(id, Outcome.FAILED);
@@ -260,7 +265,30 @@ class LegalChoicesSelfTest {
             storage(Choice.POLICIES_WITHOUT_UID_REFUSED, passes(GRANTS + "access-request-create"),
                     passes(GRANTS + "access-grant-document-shape"), passes(ODRL + "access-grant-asset-collection"),
                     passes(INDEX + "type-search-revoked-not-shown"),
-                    passes(NOTIFICATIONS + "subscription-after-revocation-refused")),
+                    passes(NOTIFICATIONS + "subscription-after-revocation-refused"),
+                    passes(NOTIFICATIONS + "notification-stops-after-revocation"),
+                    passes(GRANTS + "access-grant-create"), passes(ODRL + "getContainer-public-read"),
+                    passes(WEBHOOK + "webhook-subscription-listed")),
+            storage(Choice.COLLECTIONS_OF_ONE_BARE, passes(GRANTS + "access-grant-create"),
+                    passes(GRANTS + "access-grant-document-shape"), passes(GRANTS + "access-request-create"),
+                    passes(GRANTS + "access-grant-extra-properties-accepted"),
+                    passes(GRANTS + "access-grant-extensions-accepted")),
+            storage(Choice.INDEX_RESPONSES_MARKED_BY_VARY, passes(INDEX + "type-index-not-shared"),
+                    passes(INDEX + "type-search-not-shared")),
+            storage(Choice.SUBSCRIPTIONS_OF_A_DAY_AT_MOST, passes(WEBHOOK + "webhook-subscription-expires-supported")),
+            storage(Choice.SIGNS_WITH_A_P384_MULTIKEY, passes(WEBHOOK + "webhook-signature-verifies"),
+                    passes(WEBHOOK + "webhook-signing-key-published"), passes(WEBHOOK + "webhook-signature-components")),
+            storage(Choice.SIGNS_WITH_A_BLS_MULTIKEY, cannotTell(WEBHOOK + "webhook-signature-verifies"),
+                    passes(WEBHOOK + "webhook-signing-key-published"), passes(WEBHOOK + "webhook-signature-components")),
+            storage(Choice.SIGNED_BY_A_GATEWAY_TOO, passes(WEBHOOK + "webhook-signature-verifies"),
+                    passes(WEBHOOK + "webhook-signing-key-published"), passes(WEBHOOK + "webhook-signature-components")),
+            as(RefAuthorizationServer.Choice.ONLY_HTTPS_SUBJECTS, doesNotApply(CID + "authn-cid-valid-credential"),
+                    doesNotApply(CID + "authn-cid-referenced-method"), doesNotApply(OIDC + "authn-oidc-valid-id-token"),
+                    doesNotApply(SAML + "authn-saml-valid-assertion"), passes(CID + "authn-cid-didkey-valid-credential")),
+            as(RefAuthorizationServer.Choice.TOKENS_WITHOUT_KID, passes(CID + "authn-cid-valid-credential"),
+                    passes(CID + "authn-cid-referenced-method"), passes(CID + "authn-cid-didkey-valid-credential"),
+                    passes(OIDC + "authn-oidc-valid-id-token"), passes(SAML + "authn-saml-valid-assertion"),
+                    passes(AS + "authz-token-exchange-valid"), passes(AS + "authz-issued-token-accepted-by-storage")),
             as(RefAuthorizationServer.Choice.MISSING_RESOURCE_IS_INVALID_TARGET,
                     passes(AS + "authz-token-exchange-missing-resource")),
             as(RefAuthorizationServer.Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED,
@@ -295,8 +323,13 @@ class LegalChoicesSelfTest {
                     List<String> out = new ArrayList<>();
                     legal.outcomes().keySet().stream().filter(id -> !byId.containsKey(id))
                             .forEach(id -> out.add(legal.name() + ": there is no definition " + id));
-                    RunResult run = run(legal.chooses(),
-                            legal.outcomes().keySet().stream().sorted().filter(byId::containsKey).map(byId::get).toList());
+                    RunResult run;
+                    try {
+                        run = run(legal.chooses(),
+                                legal.outcomes().keySet().stream().sorted().filter(byId::containsKey).map(byId::get).toList());
+                    } catch (com.ebremer.touchstone.core.exec.ProvisioningException e) {
+                        return List.of(legal.name() + ": there is no run: " + e.getMessage());
+                    }
                     for (TestResult r : run.results()) {
                         Outcome expected = legal.outcomes().get(r.testId());
                         if (r.outcome() != expected) {
@@ -326,10 +359,10 @@ class LegalChoicesSelfTest {
         Set<Choice> choices = EnumSet.allOf(Choice.class);
         // These leave the others nothing to do, or say the opposite of one of them.
         choices.removeAll(EnumSet.of(Choice.GRANTS_REFUSED, Choice.GRANTS_NOT_DELETABLE, Choice.ACCESS_PROFILE_OF_ITS_OWN,
-                Choice.POLICIES_WITHOUT_UID_REFUSED, Choice.TYPE_INDEX_LAGS, Choice.ONLY_THE_OWNER_SUBSCRIBES,
+                Choice.TYPE_INDEX_LAGS, Choice.ONLY_THE_OWNER_SUBSCRIBES, Choice.SIGNS_WITH_A_BLS_MULTIKEY,
                 Choice.ONLY_CONTAINERS_MOVE, Choice.MOVES_ANNOUNCED_AS_DELETE_AND_CREATE));
-        Set<RefAuthorizationServer.Choice> servers = EnumSet.complementOf(
-                EnumSet.of(RefAuthorizationServer.Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED));
+        Set<RefAuthorizationServer.Choice> servers = EnumSet.complementOf(EnumSet.of(
+                RefAuthorizationServer.Choice.ONLY_DID_KEY_SUBJECTS_AND_UNLISTED, RefAuthorizationServer.Choice.ONLY_HTTPS_SUBJECTS));
         RunResult run = run(s -> {
             choices.forEach(s.storage()::choose);
             servers.forEach(s.authorizationServer()::choose);

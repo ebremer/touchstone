@@ -319,6 +319,8 @@ final class TestExecution {
             body.put("storage", scope.resolve("storage").asText());
             ObjectNode policy = body.putArray("access").addObject();
             policy.putArray("type").add("Agreement");
+            // "A Policy MUST have one uid" (ODRL Information Model section 2.1).
+            policy.put("uid", "urn:uuid:" + java.util.UUID.randomUUID());
             policy.put("profile", "https://www.w3.org/TR/lws10-odrl-profile/");
             ObjectNode permission = policy.putArray("permission").addObject();
             ArrayNode actions = permission.putArray("action");
@@ -383,9 +385,9 @@ final class TestExecution {
     private boolean step(StepDefinition step) {
         String identity = step.identity() != null ? step.identity() : test.identity() != null ? test.identity() : "alice";
         long deadline = System.nanoTime() + step.pollWithin() * 1_000_000_000L;
-        int attempt = 0;
+        int attempt = 1;
+        int restarts = 0;
         while (true) {
-            attempt++;
             String label = attempt == 1 ? step.label() : step.label() + " (attempt " + attempt + ")";
             Map<String, String> before = scope.snapshot();
             Req req;
@@ -415,6 +417,7 @@ final class TestExecution {
                 if (step.polls() && System.nanoTime() < deadline) {
                     // Like an attempt whose expectations do not hold yet: the next one may be answered.
                     scope.restore(before);
+                    attempt++;
                     if (!pause(step)) {
                         return false;
                     }
@@ -439,10 +442,21 @@ final class TestExecution {
                     end(Outcome.CANT_TELL, "step '" + step.label() + "': reading the next page failed: " + e);
                     return false;
                 }
+                if (paged.gone() && restarts < Paging.RESTARTS && Set.of("GET", "QUERY").contains(req.method())) {
+                    // The result may have changed since its first page was read: "Clients SHOULD restart".
+                    restarts++;
+                    record(label, sent);
+                    String again = label + " (reading " + restarts + ", a page of which was gone)";
+                    steps.add(new StepResult(again, Http.trace(req, resp), List.of(), null));
+                    pages(again, new Paging.Read(paged.pages(), null, null, null));
+                    scope.restore(before);
+                    continue;
+                }
                 if (paged.failure() != null || paged.cantTell() != null) {
                     if (step.polls() && System.nanoTime() < deadline) {
                         // A page that is not one yet is an attempt that does not hold yet (section 4.4).
                         scope.restore(before);
+                        attempt++;
                         if (!pause(step)) {
                             return false;
                         }
@@ -486,6 +500,7 @@ final class TestExecution {
             if (!evaluation.passed() && step.polls() && System.nanoTime() < deadline) {
                 // Not yet: undo what this attempt bound and try again (section 4.4, item 3).
                 scope.restore(before);
+                attempt++;
                 if (!pause(step)) {
                     return false;
                 }
@@ -501,7 +516,12 @@ final class TestExecution {
                 return true;
             }
             AssertionResult failed = evaluation.results().getLast();
-            if (step.precondition()) {
+            String httpSubject = refusedHttpSubject(step, statusCode, resp);
+            if (httpSubject != null) {
+                end(Outcome.INAPPLICABLE, "step '" + step.label() + "': the credential was refused (" + resp.status() + "), and its"
+                        + " subject is " + httpSubject + ", since the target's fixtures.baseUrl is an http URL; an authorization"
+                        + " server has to take https subjects only (EXECUTION.md section 5.3)");
+            } else if (step.precondition()) {
                 end(Outcome.INAPPLICABLE, "precondition '" + step.label() + "' does not hold: " + failed.description()
                         + " expected " + failed.expected() + ", got " + failed.actual());
             } else {
@@ -509,6 +529,25 @@ final class TestExecution {
             }
             return false;
         }
+    }
+
+    /**
+     * The http subject of a credential that {@code step} sent and the server refused, where the step expects it to be
+     * taken; else null (section 5.3).
+     */
+    private String refusedHttpSubject(StepDefinition step, JsonNode statusCode, Resp resp) {
+        if (resp.status() / 100 != 4 || statusCode.isMissingNode() || MessageChecks.statusMatches(statusCode, resp.status())) {
+            return null;
+        }
+        Set<String> credentials = new java.util.LinkedHashSet<>();
+        RunSession.collectCredentials(step.request(), credentials);
+        for (String name : credentials) {
+            String subject = run.credentials().httpSubject(name, scope);
+            if (subject != null) {
+                return subject;
+            }
+        }
+        return null;
     }
 
     /** Waits between the attempts of a polled step; false when interrupted, which ends the test. */

@@ -22,7 +22,7 @@ python check.py --write              # the same, but regenerate the generated fi
 |---|---|---|
 | 1 | `validate_ld.js` | Every `.yamlld` parses as YAML 1.2 (Core Schema), with no tabs, anchors or duplicate keys. Each converts to RDF with JSON-LD in safe mode, using only the repository's own contexts. It writes the JSON form to `build/json/` for the later checks. |
 | 2 | `portable_yaml.py` | A YAML 1.1 parser reads every file the same way. |
-| 3 | `validate_schema.js` | Every document validates against `definitions/schema/definitions.schema.json` in strict mode. 71 negative controls, real tests each with one deliberate defect, must all be rejected. |
+| 3 | `validate_schema.js` | Every document validates against `definitions/schema/definitions.schema.json` in strict mode. 76 negative controls, real tests each with one deliberate defect, must all be rejected. |
 | 4 | `lint_definitions.py` | The lint of `EXECUTION.md` section 2.5. |
 | 5 | `gen_vocab.py --check` | `vocab.yamlld` is what the term table in the script generates, and it defines exactly the `lwst:` terms of `context.jsonld`. |
 | 6 | `gen_coverage.py --check` | `COVERAGE.md` is what the definitions generate, and every requirement that binds a client or a receiver is cited by a client rule or has a reason in `NOT_JUDGED`, never both. |

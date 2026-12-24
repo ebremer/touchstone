@@ -39,6 +39,25 @@ final class DidKeys {
         return out;
     }
 
+    /** The bytes that a base58 text is of. */
+    static byte[] fromBase58(String text) {
+        BigInteger n = BigInteger.ZERO;
+        int zeros = 0;
+        for (int i = 0; i < text.length(); i++) {
+            int digit = ALPHABET.indexOf(text.charAt(i));
+            if (digit < 0) {
+                throw new IllegalArgumentException("not base58: " + text.charAt(i));
+            }
+            n = n.multiply(BigInteger.valueOf(58)).add(BigInteger.valueOf(digit));
+            zeros += digit == 0 && zeros == i ? 1 : 0;
+        }
+        byte[] raw = n.signum() == 0 ? new byte[0] : n.toByteArray();
+        int sign = raw.length > 0 && raw[0] == 0 ? 1 : 0;
+        byte[] out = new byte[zeros + raw.length - sign];
+        System.arraycopy(raw, sign, out, zeros, raw.length - sign);
+        return out;
+    }
+
     /** Bitcoin base58: leading zero bytes become '1', the rest is the number in base 58. */
     static String base58(byte[] input) {
         int zeros = 0;

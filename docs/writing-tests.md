@@ -180,7 +180,7 @@ cannot grant it either, the test is inapplicable.
 | `as` | The identity for this step only. |
 | `precondition` | `true`: if an expectation fails here, the feature is absent and the test is inapplicable, not failed. |
 | `poll` | `{within: W, every: E}`: send the step again every E seconds until its expectations hold, for up to W seconds. |
-| `pages` | The most pages to read (2 to 20): follow `rel="next"` from the response, and let `json` expectations read the items of every page. Since 0.13.0. |
+| `pages` | The most pages to read (2 to 20): follow `rel="next"` from the response, and let `json` expectations read the items of every page. When a page is gone (404 or 410), a GET or QUERY starts again from the first, twice at most. Since 0.13.0. |
 | `request`, `response` | The request, and the expectations on its response. |
 
 | Request field | Meaning |
@@ -211,6 +211,7 @@ expression takes its JSON value, so `"${now+300}"` becomes a number.
 | `run.root`, `target.baseUrl` | The run's root container; the container it was created in (the target's `baseUrl`, or the storage root its storage description names). |
 | `run.id` | The run's identifier, unique to the run and safe in a URL as it is. |
 | `uuid`, `now`, `now+N`, `now-N` | A fresh UUID; the time in seconds since the epoch. |
+| `dateTime`, `dateTime+N`, `dateTime-N` | The same time as an `xsd:dateTime` string in UTC, such as `2026-12-24T17:00:00Z`. Since 0.27.0. |
 | `media.lws`, `media.storageDescription`, `media.typeQuery` | The media types the LWS drafts define: JSON-LD in the LWS profile, a storage description's, and the Type Search Service's query format. Since 0.18.0; see below. |
 | `storage` | The storage, from the `lws#storage` link on the test container. |
 | `as.resource`, `as.realm`, `as.uri`, `as.metadataUrl` | From the 401 an anonymous request draws: the URL that drew it, which a token is requested for; the realm its challenge names, which the token's `aud` must include (since 0.21.0); the authorization server its protected resource metadata names (RFC 9728); and that server's metadata URL. |
@@ -243,11 +244,11 @@ Expectations are checked in a fixed order, and the first that fails ends the tes
 | `contentType` | The response's media type essence equals it (or, for a media variable, its essence). |
 | `location` | `Location` is present. Its resolved value is captured, and with `cleanup: true` deleted at test end. |
 | `linkHeaders` | A link has the `rel`, and the `href` and `mediaType` if given; `absent: true` inverts it. Parsed per RFC 8288. On a 201 they are the links of the new resource. |
-| `otherHeaders` | The header has `headerValue`, is `present`, `differsFrom` a value, or `matches` a pattern. |
+| `otherHeaders` | The header has `headerValue`, is `present`, `differsFrom` a value, or `matches` a pattern. An entry `anyOf: [...]` passes if one of its expectations does (since 0.27.0). |
 | `authenticationChallenge` | A `WWW-Authenticate` challenge has the scheme and every parameter, each `present`, equal to a `paramValue`, matching a pattern, or with the scheme and authority of a URL (`sameOrigin`). Parsed per RFC 9110, in any order. |
 | `bodyEmpty`, `bodyMatches`, `bodyURL` | The body is empty, matches a pattern, or equals a fixture byte for byte. |
-| `json` | JSON pointer checks: `equals`, `equalsIri`, `sameOrigin`, `hasValue`, `matches`, `count`, `jsonType`, `exists`, and `some`, `every` or `none` over an array. |
-| `jwt` | The token decodes, verifies against a JWKS if one is given, and its header and claims pass the same pointer checks. |
+| `json` | JSON pointer checks: `equals`, `equalsIri`, `sameOrigin`, `hasValue`, `matches`, `count`, `jsonType`, `exists`, and `some`, `every` or `none` over an array. With `asArray: true` a value that is no array counts as an array of one, as JSON-LD may write it (since 0.27.0). |
+| `jwt` | The token decodes, verifies against a JWKS if one is given (with the key its `kid` names, or with any if it names none), and its header and claims pass the same pointer checks. |
 | `connegEquivalent` | The URL fetched once per media type answers 200 in each, with byte-identical bodies. |
 | `rdfIsomorphicWith` | The URL fetched again with this media type answers 200, and the two responses, each read as RDF by its own `Content-Type`, are isomorphic datasets. Since 0.14.0. |
 
@@ -336,6 +337,6 @@ committed directly.
 - [`definitions/EXECUTION.md`]({% include src.html path="definitions/EXECUTION.md" %}): the
   contract, key by key
 - [The JSON Schema]({% include src.html path="definitions/schema/definitions.schema.json" %}),
-  format 0.26.0
+  format 0.27.0
 - [`definitions/COVERAGE.md`]({% include src.html path="definitions/COVERAGE.md" %}): every
   test, and what it replaced

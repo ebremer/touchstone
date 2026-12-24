@@ -34,10 +34,17 @@ final class Paging {
     /**
      * What reading came to: the pages after the first, in order; the first page's JSON object with
      * {@code items} replaced by every page's items, or null when the first response is no page to
-     * extend; and, when reading failed, the failed check or the reason the engine cannot tell.
+     * extend; and, when reading failed, the failed check or the reason the engine cannot tell. {@code gone} says that
+     * a later page answered 404 or 410, as one may whose result has changed since the first page was read.
      */
-    record Read(List<Page> pages, JsonNode merged, AssertionResult failure, String cantTell) {
+    record Read(List<Page> pages, JsonNode merged, AssertionResult failure, String cantTell, boolean gone) {
+        Read(List<Page> pages, JsonNode merged, AssertionResult failure, String cantTell) {
+            this(pages, merged, failure, cantTell, false);
+        }
     }
+
+    /** How often a result is read from its start again because a page of it was gone (section 4.6). */
+    static final int RESTARTS = 2;
 
     /**
      * @param identity  the step's identity, whose credentials the next pages are asked with
@@ -96,7 +103,8 @@ final class Paging {
             if (body == null || !body.path("items").isArray()) {
                 return new Read(pages, null, AssertionResult.failed("page " + number,
                         "200 with a JSON object whose items is an array",
-                        resp.status() + (body == null ? " without a JSON object" : " without an items array")), null);
+                        resp.status() + (body == null ? " without a JSON object" : " without an items array")), null,
+                        resp.status() == 404 || resp.status() == 410);
             }
             for (JsonNode item : body.get("items")) {
                 items.add(resolved(item, get.uri()));

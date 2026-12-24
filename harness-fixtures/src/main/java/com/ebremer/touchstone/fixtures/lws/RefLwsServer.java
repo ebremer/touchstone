@@ -478,9 +478,16 @@ public final class RefLwsServer implements AutoCloseable {
     /** The key the document at FOREIGN_KEYS publishes. */
     private final com.nimbusds.jose.jwk.ECKey foreignKey = newSigningKey("notify-key");
 
+    /** The key of a storage that chose {@link Choice#SIGNS_WITH_A_P384_MULTIKEY}. */
+    private final com.nimbusds.jose.jwk.ECKey p384Key = newSigningKey("notify-key", com.nimbusds.jose.jwk.Curve.P_384);
+
     private static com.nimbusds.jose.jwk.ECKey newSigningKey(String kid) {
+        return newSigningKey(kid, com.nimbusds.jose.jwk.Curve.P_256);
+    }
+
+    private static com.nimbusds.jose.jwk.ECKey newSigningKey(String kid, com.nimbusds.jose.jwk.Curve curve) {
         try {
-            return new com.nimbusds.jose.jwk.gen.ECKeyGenerator(com.nimbusds.jose.jwk.Curve.P_256).keyID(kid).generate();
+            return new com.nimbusds.jose.jwk.gen.ECKeyGenerator(curve).keyID(kid).generate();
         } catch (com.nimbusds.jose.JOSEException e) {
             throw new IllegalStateException(e);
         }
@@ -1266,6 +1273,11 @@ public final class RefLwsServer implements AutoCloseable {
                             throw new TokenValidator.InvalidTokenException("the token has expired");
                         }
                         com.nimbusds.jwt.JWTClaimsSet claims = validator.forAudience(realm(path)).claims(bearer);
+                        if (authorizationServer.chose(RefAuthorizationServer.Choice.CLOCK_BEHIND) && claims.getIssueTime() != null
+                                && claims.getIssueTime().toInstant().isAfter(
+                                        Instant.now().minusSeconds(RefAuthorizationServer.SECONDS_BEHIND))) {
+                            throw new TokenValidator.InvalidTokenException("iat lies in the future, by a clock that is behind");
+                        }
                         subject = claims.getSubject();
                         Object c = claims.getClaim("client_id");
                         client = c == null ? null : c.toString();
@@ -3681,15 +3693,42 @@ public final class RefLwsServer implements AutoCloseable {
             // method in verificationMethod, referenced from authentication.
             ObjectNode vm = root.putArray("verificationMethod").addObject();
             vm.put("id", storage + "#notify-key");
-            vm.put("type", "JsonWebKey");
             vm.put("controller", storage);
-            try {
-                vm.set("publicKeyJwk", mapper.readTree(signingKey.toPublicJWK().toJSONString()));
-            } catch (Exception e) {
-                throw new IllegalStateException(e);
+            if (chose(Choice.SIGNS_WITH_A_BLS_MULTIKEY)) {
+                // bls12_381-g2-pub, whose 96 bytes no JDK and no library here can use.
+                byte[] bls = new byte[98];
+                bls[0] = (byte) 0xeb;
+                bls[1] = 0x01;
+                vm.put("type", "Multikey");
+                vm.put("publicKeyMultibase", "z" + com.ebremer.touchstone.fixtures.ssi.Base58.encode(bls));
+            } else if (chose(Choice.SIGNS_WITH_A_P384_MULTIKEY)) {
+                byte[] x = fixed(p384Key.getX().decodeToBigInteger(), 48);
+                byte[] point = new byte[51];
+                point[0] = (byte) 0x81;
+                point[1] = 0x24;
+                point[2] = (byte) (p384Key.getY().decodeToBigInteger().testBit(0) ? 3 : 2);
+                System.arraycopy(x, 0, point, 3, 48);
+                vm.put("type", "Multikey");
+                vm.put("publicKeyMultibase", "z" + com.ebremer.touchstone.fixtures.ssi.Base58.encode(point));
+            } else {
+                vm.put("type", "JsonWebKey");
+                try {
+                    vm.set("publicKeyJwk", mapper.readTree(signingKey.toPublicJWK().toJSONString()));
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
             }
             root.putArray("authentication").add(storage + "#notify-key");
             return bytes(root);
+        }
+
+        /** The {@code size} last bytes of a number that is not negative. */
+        private static byte[] fixed(java.math.BigInteger n, int size) {
+            byte[] raw = n.toByteArray();
+            byte[] out = new byte[size];
+            int length = Math.min(raw.length, size);
+            System.arraycopy(raw, raw.length - length, out, size - length, length);
+            return out;
         }
 
         private ObjectNode service(ArrayNode services, String id, String type, String endpoint) {
@@ -4589,10 +4628,12 @@ public final class RefLwsServer implements AutoCloseable {
                 response.setStatus(200);
                 response.getHeaders().put(HttpHeader.CONTENT_TYPE, mediaType);
                 // authorization-filtered, so never to be reused for another client (section 8)
-                response.getHeaders().put(HttpHeader.CACHE_CONTROL,
-                        broken(Defect.INDEX_RESPONSES_SHAREABLE) ? "public, max-age=60" : "private, no-store");
-                response.getHeaders().put(HttpHeader.VARY,
-                        search && broken(Defect.SEARCH_VARY_WITHOUT_ACCEPT) ? "Authorization" : "Authorization, Accept");
+                boolean shareable = broken(Defect.INDEX_RESPONSES_SHAREABLE);
+                if (!chose(Choice.INDEX_RESPONSES_MARKED_BY_VARY)) {
+                    response.getHeaders().put(HttpHeader.CACHE_CONTROL, shareable ? "public, max-age=60" : "private, no-store");
+                }
+                response.getHeaders().put(HttpHeader.VARY, shareable ? "Accept"
+                        : search && broken(Defect.SEARCH_VARY_WITHOUT_ACCEPT) ? "Authorization" : "Authorization, Accept");
                 send(response, callback, bytes(doc), !method.equals("HEAD"));
             }
 
@@ -4928,7 +4969,8 @@ public final class RefLwsServer implements AutoCloseable {
 
         private void attempt(URI target, byte[] body, String keyid, String subscription, int attempt, Fault forgery) {
             com.nimbusds.jose.jwk.ECKey key = forgery == Fault.FORGED_UNPUBLISHED_KEY || deliverToAnyone ? unpublishedKey
-                    : forgery == Fault.FORGED_FOREIGN_KEY_DOCUMENT ? foreignKey : signingKey;
+                    : forgery == Fault.FORGED_FOREIGN_KEY_DOCUMENT ? foreignKey
+                    : chose(Choice.SIGNS_WITH_A_P384_MULTIKEY) ? p384Key : signingKey;
             Signed signed = sign(target, body, keyid, key);
             byte[] sent = body;
             if (forgery == Fault.FORGED_ALTERED_BODY) {
@@ -4978,25 +5020,31 @@ public final class RefLwsServer implements AutoCloseable {
 
         /**
          * An RFC 9421 signature over the components the webhook suite requires (@method, @scheme,
-         * @authority, @path, content-type, content-digest), with created and keyid, ES256.
+         * @authority, @path, content-type, content-digest), with created and keyid, ES256 or ES384.
          */
         private Signed sign(URI target, byte[] body, String keyid, com.nimbusds.jose.jwk.ECKey key) {
             try {
                 String digest = "sha-256=:" + java.util.Base64.getEncoder().encodeToString(
                         java.security.MessageDigest.getInstance("SHA-256").digest(body)) + ":";
                 boolean digested = !broken(Defect.SIGNATURE_OMITS_DIGEST);
+                boolean p384 = com.nimbusds.jose.jwk.Curve.P_384.equals(key.getCurve());
                 String params = "(\"@method\" \"@scheme\" \"@authority\" \"@path\" \"content-type\""
                         + (digested ? " \"content-digest\")" : ")")
-                        + ";created=" + Instant.now().getEpochSecond() + ";keyid=\"" + keyid + "\";alg=\"ecdsa-p256-sha256\"";
+                        + ";created=" + Instant.now().getEpochSecond() + ";keyid=\"" + keyid + "\""
+                        + (chose(Choice.SIGNS_WITH_A_BLS_MULTIKEY) ? "" : ";alg=\"" + (p384 ? "ecdsa-p384-sha384" : "ecdsa-p256-sha256") + "\"");
                 String path = target.getRawPath() == null || target.getRawPath().isEmpty() ? "/" : target.getRawPath();
                 String base = "\"@method\": POST\n\"@scheme\": " + target.getScheme() + "\n\"@authority\": "
                         + target.getRawAuthority() + "\n\"@path\": " + path + "\n\"content-type\": " + LWS_JSONLD
                         + (digested ? "\n\"content-digest\": " + digest : "") + "\n\"@signature-params\": " + params;
-                java.security.Signature s = java.security.Signature.getInstance("SHA256withECDSAinP1363Format");
+                java.security.Signature s = java.security.Signature.getInstance(
+                        p384 ? "SHA384withECDSAinP1363Format" : "SHA256withECDSAinP1363Format");
                 s.initSign(key.toECPrivateKey());
                 s.update(base.getBytes(StandardCharsets.UTF_8));
-                return new Signed(digest, "sig1=" + params,
-                        "sig1=:" + java.util.Base64.getEncoder().encodeToString(s.sign()) + ":");
+                String signature = ":" + java.util.Base64.getEncoder().encodeToString(s.sign()) + ":";
+                boolean gateway = chose(Choice.SIGNED_BY_A_GATEWAY_TOO);
+                return new Signed(digest, (gateway ? "gateway=(\"@method\" \"content-digest\");created="
+                        + Instant.now().getEpochSecond() + ";keyid=\"https://gateway.invalid/keys#edge\", " : "") + "sig1=" + params,
+                        (gateway ? "gateway=:Z2F0ZXdheQ==:, " : "") + "sig1=" + signature);
             } catch (Exception e) {
                 throw new IllegalStateException("cannot sign a delivery", e);
             }
@@ -5118,6 +5166,11 @@ public final class RefLwsServer implements AutoCloseable {
                         return;
                     }
                 }
+            }
+            if (chose(Choice.SUBSCRIPTIONS_OF_A_DAY_AT_MOST) && body.has("expires")
+                    && !Instant.parse(body.path("expires").asText()).isBefore(Instant.now().plus(java.time.Duration.ofDays(1)))) {
+                status(request, response, callback, 400);
+                return;
             }
             if (chose(Choice.ONLY_THE_OWNER_SUBSCRIBES) && !java.util.Objects.equals(subject, storageOwner)) {
                 status(request, response, callback, 403);
@@ -5252,6 +5305,12 @@ public final class RefLwsServer implements AutoCloseable {
                             document.remove("storage");
                             document.remove("type");
                         }
+                        if (chose(Choice.COLLECTIONS_OF_ONE_BARE)) {
+                            document = document.deepCopy();
+                            for (String name : List.of("action", "permission", "access", "type")) {
+                                document.findParents(name).forEach(n -> bare(n, name));
+                            }
+                        }
                         response.setStatus(200);
                         response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
                         entityTag(response, record.etag());
@@ -5361,6 +5420,13 @@ public final class RefLwsServer implements AutoCloseable {
                 response.setStatus(201);
                 response.getHeaders().put(HttpHeader.LOCATION, absolute(request, base + id));
                 callback.succeeded();
+            }
+
+            /** Writes the member {@code name} of {@code node} as its one element, if it is an array of one ({@link Choice#COLLECTIONS_OF_ONE_BARE}). */
+            private static void bare(JsonNode node, String name) {
+                if (node instanceof ObjectNode object && object.path(name).isArray() && object.path(name).size() == 1) {
+                    object.set(name, object.path(name).get(0));
+                }
             }
 
             /** Puts in what the sender left out and the storage can work out ({@link Choice#INCOMPLETE_GRANTS_COMPLETED}). */
