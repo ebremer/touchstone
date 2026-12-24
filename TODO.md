@@ -3,6 +3,12 @@
 What is open. An entry that is done is removed: `DECISIONS.md` has what was decided, and the history of this file the
 entry itself (the last version with every finished entry is the one of commit `5eb463b`).
 
+## The specifications' own errors
+
+They are in `FEEDBACK.md`, for the working group; a test is to ask no more than the text does.
+
+- [ ] **Erich: decide** whether and how to post it. The deploy repo's `LWSWG.md` has longer write-ups of seven of the entries.
+
 ## 2026-12-24 — the MUST tests of `core/` against the drafts, at `9d010a6`
 
 All 116 were read against the core draft of 18 December and the OAuth Profile of 15 December, for tests that a server could fail
@@ -34,9 +40,6 @@ Small, for servers that are allowed but unlikely:
 needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175). Entry 119 above has what is small here too.
 
 - [ ] **Erich: review** D-0174's five points.
-- [ ] **WG issues (139),** which the tests answer in the meantime: no draft names an algorithm that an authorization server has to accept, and every positive test uses ES256 with P-256; whether an issuer may serve registered
-  agents only (open question 9; the CID subjects are new in every run); a bare fragment as `kid`, which is the drafts' example, while CID 3.3 wants a URL (open question 6); and whether the access token's `sub` may be another URI
-  of the agent's (119).
 
 Small, for servers that are allowed but unlikely:
 
@@ -63,8 +66,6 @@ says what its draft says. The Kotlin kit, the workflows and the target-server sc
 ## 2026-12-19 — the specifications of 18 December 2026 (D-0133)
 
 - [ ] **Erich: review** D-0133's four points.
-- [ ] **WG issue:** `conformsTo` without `@set` in the context, no identifier for the index services, access profiles
-  where the core asks for specifications (deploy repo `LWSWG.md`, 7).
 
 ## 2026-12-15 — the servers and clients at their latest versions, and SAI-JS (D-0131)
 
@@ -75,8 +76,6 @@ says what its draft says. The Kotlin kit, the workflows and the target-server sc
 
 - [ ] **Erich: review** D-0130's six points.
 - [ ] **Drop** the fallback for a challenge without `realm` once the targets send one.
-- [ ] **WG issues:** `lws:properties` typed boolean; index draft's `describedby`; move section's JSON Patch
-  reference; ODRL client identifiers as strings and `uid` without keyword; `decribedBy` (deploy repo `LWSWG.md`).
 
 ## 2026-12-07 — the servers and clients tested, at their latest versions (D-0129)
 
@@ -114,7 +113,7 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
 - [ ] **Schema gap:** the client-rule `role` enum lacks `decoyStorage`, which OBSERVATION.md section 4.2 has listed since
   format 0.14.0 and the recorder assigns. Adding it is a format change. (`protectedResourceMetadata` came with 0.22.0.)
 - [ ] **Not testable as asked:** what a server that applies `PreferLinkRelations` sends back, until the draft says
-  how a request names relations; a question for the working group.
+  how a request names relations (`FEEDBACK.md` 20).
 
 ## 2026-12-01 — tests for the MAYs a test can check (D-0123)
 
@@ -128,14 +127,12 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
 ## 2026-12-01 — tests for the SHOULDs a test can check (D-0121)
 
 - [ ] **Waiting on upstream:** how a grant names its access request, before `access-notify-grant-created` can be
-  tested; where the storage controller is told of a new access request (`access-notify-request-created`).
+  tested; where the storage controller is told of a new access request (`access-notify-request-created`). `FEEDBACK.md` 21.
 
 ## 2026-12-01 — tests for the testable remaining requirements (D-0118)
 
 Erich asked for tests for the requirements still untested that a test can check. On the same branch.
 
-- [ ] **Upstream:** the draft gives a grant no way to name the access request it answers, so
-  `access-notify-grant-created` cannot be tested; raise it with the WG?
 - [ ] **Erich: decide** on the cross-storage move test (needs a second storage and a format change).
 
 ## 2026-12-01 — a broken twin for every server definition; the uncited MUSTs (D-0117)
