@@ -162,7 +162,7 @@ Ask the agent to call `list_driven_clients`. It should list `my-client` and `loc
    every rule in the background. It returns a `driveId` at once, and sends progress notifications.
    `get_drive` with that id says how it stands: `status` (`RUNNING`, `COMPLETE`, `STOPPED` or `FAILED`), the rules
    driven of the total, the verdict, a count of the drives' notes, and every drive that stopped or never
-   started, with the reason. Give `areas` (`core`, `authentication`, `notifications`, `index`) or
+   started, with the reason. Give `areas` (`core`, `authentication`, `access`, `notifications`, `index`) or
    `rules` to drive fewer.
 2. **Read the findings.** `get_client_findings` with the session's id lists the failed rules, MUST
    rules first. Each finding has the number of the first exchange that failed it, what was expected

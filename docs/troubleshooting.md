@@ -98,6 +98,13 @@ answer for now. Neither is non-conformance, so Touchstone does not report it as 
   ends `cantTell`, and the reason names the status and why the harness stopped. A polled step
   just tries again at its next attempt, and ends `cantTell` only if the refusal is still the
   answer when its time is up.
+- **A test says "not within 30 s".** It waited for a delivery or for a grant to work, and neither came. No
+  specification gives a time for these, so the test ends `cantTell` and does not fail, but a MUST that ends
+  so still leaves the target non-conformant. If the server is only slow, set the target's `poll.within` to
+  more seconds than it takes.
+- **A test is inapplicable because "the token endpoint … answers invalid_client".** The authorization
+  server exchanges tokens only for clients it knows. Register one there, and set `client.id` and
+  `TOUCHSTONE_CLIENT_SECRET` ([Targets](targets.md#properties)).
 - A step that expects 429 or 503 itself, by number, is judged on it as it came.
 
 The target properties `retryAfter.maxWait` (seconds) and `retryAfter.retries` change the

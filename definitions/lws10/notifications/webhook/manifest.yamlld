@@ -365,7 +365,7 @@ entries:
             capture: created
       - label: the delivery announcing it arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -454,7 +454,7 @@ entries:
             capture: created
       - label: the delivery announcing it arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -537,7 +537,7 @@ entries:
             capture: created
       - label: the delivery announcing it arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -653,7 +653,7 @@ entries:
             capture: created
       - label: the delivery announcing it arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -762,7 +762,7 @@ entries:
             capture: created
       - label: the delivery announcing it arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -874,7 +874,7 @@ entries:
           statusCode: [200, 204]
       - label: the Update arrives twice, refused with 503 and then accepted
         as: anonymous
-        poll: {within: 60, every: 3}
+        poll: {within: 60, every: 3, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -1009,7 +1009,7 @@ entries:
           statusCode: [200, 204]
       - label: the inbox refused at least one delivery
         as: anonymous
-        poll: {within: 60, every: 3}
+        poll: {within: 60, every: 3, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"

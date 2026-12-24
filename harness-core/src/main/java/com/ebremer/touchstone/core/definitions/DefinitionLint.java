@@ -109,6 +109,10 @@ public final class DefinitionLint {
                 errors.add(sw + ": poll every " + s.pollEvery() + " s exceeds within " + s.pollWithin()
                         + " s (EXECUTION.md section 4.4)");
             }
+            if (s.lateIsCantTell() && s.precondition()) {
+                errors.add(sw + ": a precondition that does not hold in time makes the test inapplicable, so its poll has no"
+                        + " otherwise (EXECUTION.md section 4.4)");
+            }
             String identity = s.identity() != null ? s.identity() : t.identity() != null ? t.identity() : "alice";
             IdentityDefinition id = identities.get(identity);
             if (id == null) {

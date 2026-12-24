@@ -51,8 +51,15 @@ entries:
             read: [anonymous]
     as: anonymous
     steps:
+      - label: the grant takes effect
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${notes}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
       - label: anyone can read the container
-        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${notes}"
@@ -91,8 +98,14 @@ entries:
             read: [anonymous]
     as: anonymous
     steps:
+      - label: the grant takes effect
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
       - label: anyone can read the data resource
-        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${created}"
@@ -128,9 +141,16 @@ entries:
           authorization:
             read: [bob]
     steps:
+      - label: the grant takes effect
+        as: bob
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
       - label: bob can read it
         as: bob
-        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${created}"
@@ -210,7 +230,7 @@ entries:
             cleanup: true
       - label: bob can read the container
         as: bob
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${box}"
@@ -291,7 +311,7 @@ entries:
             cleanup: true
       - label: bob can read the container
         as: bob
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${box}"
@@ -427,7 +447,7 @@ entries:
             cleanup: true
       - label: with both met, bob can read that one
         as: bob
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${within}"
@@ -688,7 +708,7 @@ entries:
             cleanup: true
       - label: bob can read the text/plain resource
         as: bob
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${plain}"
@@ -766,7 +786,7 @@ entries:
             cleanup: true
       - label: bob can read the data resource
         as: bob
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${doc}"
@@ -865,7 +885,7 @@ entries:
             cleanup: true
       - label: bob can read that one
         as: bob
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${open}"

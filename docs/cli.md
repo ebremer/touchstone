@@ -54,7 +54,7 @@ touchstone run -t <targetId> [-m <selector>] [--targets <file>] [--definitions <
 Before sending any request, `run` checks that:
 
 - the registry file exists, parses, and holds the target id;
-- the definitions are in the format this engine implements (0.27.0);
+- the definitions are in the format this engine implements (0.28.0);
 - every definition parses as YAML 1.2, validates against the schema, expands as JSON-LD in
   safe mode, and passes the lint, including that every requirement IRI it cites is in the
   catalog;
@@ -208,7 +208,7 @@ touchstone drive --client <id> [--service <id>] [--areas core,index] [--rule <na
 |---|---|---|
 | `--client` | (required) | The client's id in the adapter registry. |
 | `--service` | the registry's only service | The client-session service's id in the registry. |
-| `--areas` | all | The areas in scope: `core`, `authentication`, `notifications`, `index`. |
+| `--areas` | all | The areas in scope: `core`, `authentication`, `access`, `notifications`, `index`. |
 | `--rule` | every rule | Drive only this rule; repeatable. |
 | `--out` | `runs/clients/<time>-<client>` | Where the results are written. |
 | `--registry` | `adapters.yaml` | The adapter registry file. |

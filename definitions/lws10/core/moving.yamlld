@@ -1233,9 +1233,16 @@ entries:
             modify: [bob]
             delete: [bob]
     steps:
+      - label: the grant on it takes effect
+        as: bob
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
       - label: bob finds its linkset
         as: bob
-        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${moved}"
@@ -1315,9 +1322,16 @@ entries:
             read: [bob]
             modify: [bob]
     steps:
+      - label: the grant on it takes effect
+        as: bob
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${moved}"
+        response:
+          statusCode: 200
       - label: bob finds its linkset
         as: bob
-        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${moved}"
@@ -1608,7 +1622,19 @@ entries:
               value: "${destination}"
         response:
           statusCode: [200, 204]
-      - label: a Notification announcing a Move arrives
+      - label: something is delivered
+        as: anonymous
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries/0
+              exists: true
+      - label: and a Notification announcing a Move
         as: anonymous
         poll: {within: 30, every: 2}
         request:
@@ -1692,9 +1718,17 @@ entries:
           authorization:
             read: [bob]
     steps:
+      - label: the grant on it takes effect
+        as: bob
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${moved}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
       - label: bob finds the container's linkset
         as: bob
-        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${moved}"

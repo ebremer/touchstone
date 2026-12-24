@@ -1,6 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.27.0 (2026-12-24, DECISIONS.md D-0175), approved by Erich;
+**Status: format version 0.28.0 (2026-12-24, DECISIONS.md D-0178), proposed;
+0.27.0 (D-0175), the same day, was approved by Erich;
 0.26.0 (D-0173), the same day, was too;
 0.25.0 (2026-12-23, D-0169) was too;
 he approved 0.24.0 (D-0166), 0.17.0 to 0.22.0 (D-0115, D-0116, D-0122, D-0128, D-0130, D-0133),
@@ -390,6 +391,13 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.28.0 (2026-12-24, D-0178, proposed) adds `otherwise: cantTell` to a `poll`, for what no
+specification gives a time for, a delivery and the effect of a grant; the target property `poll.within`,
+which has every polled step wait longer; and the properties `client.id` and `client.auth`, with which the
+harness authenticates at a token endpoint that wants it. Without them a test that such an endpoint keeps
+from its subject is inapplicable (`EXECUTION.md` sections 4.4 and 5.5). Client rules have the area `access`,
+and their conditions may name the role `decoyStorage`. No older definition changes meaning.
 
 Format version 0.27.0 (2026-12-24, D-0175, approved by Erich) adds `asArray`, which takes a
 lone JSON value for a collection of one; `anyOf` among a response's `otherHeaders`, of which one has to

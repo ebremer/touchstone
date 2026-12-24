@@ -180,7 +180,7 @@ cannot grant it either, the test is inapplicable.
 | `label` | What the step establishes. Reports show it. |
 | `as` | The identity for this step only. |
 | `precondition` | `true`: if an expectation fails here, the feature is absent and the test is inapplicable, not failed. |
-| `poll` | `{within: W, every: E}`: send the step again every E seconds until its expectations hold, for up to W seconds. |
+| `poll` | `{within: W, every: E}`: send the step again every E seconds until its expectations hold, for up to W seconds, or longer if the target says so. When the time runs out the test fails; with `otherwise: cantTell` it ends `cantTell`, for what no specification gives a time for. Such a step asks only that a delivery came or a grant works, and the next one what it must be like. Since 0.28.0. |
 | `pages` | The most pages to read (2 to 20): follow `rel="next"` from the response, and let `json` expectations read the items of every page. When a page is gone (404 or 410), a GET or QUERY starts again from the first, twice at most. Since 0.13.0. |
 | `request`, `response` | The request, and the expectations on its response. |
 
@@ -338,6 +338,6 @@ committed directly.
 - [`definitions/EXECUTION.md`]({% include src.html path="definitions/EXECUTION.md" %}): the
   contract, key by key
 - [The JSON Schema]({% include src.html path="definitions/schema/definitions.schema.json" %}),
-  format 0.27.0
+  format 0.28.0
 - [`definitions/COVERAGE.md`]({% include src.html path="definitions/COVERAGE.md" %}): every
   test, and what it replaced

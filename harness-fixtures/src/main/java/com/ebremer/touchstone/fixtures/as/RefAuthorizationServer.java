@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -94,7 +95,9 @@ public final class RefAuthorizationServer implements AutoCloseable {
         /** The same, by a server that holds the key as DER. */
         PUBLIC_KEY_DER_TAKEN_AS_MAC_SECRET,
         /** The same, by a server that holds the key as the text of the JWK it found. */
-        PUBLIC_JWK_TAKEN_AS_MAC_SECRET
+        PUBLIC_JWK_TAKEN_AS_MAC_SECRET,
+        /** An invalid subject token is refused with invalid_client, as if the client had failed to authenticate, not invalid_request. */
+        SUBJECT_BLAMED_ON_THE_CLIENT
     }
 
     /** Something the RFCs leave to an authorization server, done otherwise than the reference does it, as {@code lws.Choice} (D-0172). */
@@ -114,8 +117,14 @@ public final class RefAuthorizationServer implements AutoCloseable {
         /** An access token does not name its key, though the server publishes two: kid is OPTIONAL (RFC 7515 section 4.1.4). */
         TOKENS_WITHOUT_KID,
         /** The metadata has no grant_types_supported, which is OPTIONAL (RFC 8414 section 2). */
-        METADATA_WITHOUT_GRANT_TYPES
+        METADATA_WITHOUT_GRANT_TYPES,
+        /** A client has to authenticate, as {@link #CLIENT_ID}, or its token exchange is refused with invalid_client: RFC 8693 section 2.1 leaves "the supported methods of client authentication and whether or not to allow unauthenticated or unidentified clients" to the server. */
+        CLIENTS_AUTHENTICATE
     }
+
+    /** The client {@link Choice#CLIENTS_AUTHENTICATE} knows, and its secret; both have characters that HTTP Basic needs encoded first (RFC 6749 section 2.3.1). */
+    public static final String CLIENT_ID = "https://client.example/touchstone";
+    public static final String CLIENT_SECRET = "a secret: 100% & more";
 
     /** How far a clock is behind that {@link Choice#CLOCK_BEHIND} says is. */
     public static final int SECONDS_BEHIND = 45;
@@ -447,7 +456,12 @@ public final class RefAuthorizationServer implements AutoCloseable {
             } else if (!defects.contains(Defect.METADATA_WITHOUT_IDENTIFIER_TYPES)) {
                 m.putArray("subject_identifier_types_supported").add("https").add("did:key");
             }
-            m.putArray("token_endpoint_auth_methods_supported").add("none");
+            ArrayNode methods = m.putArray("token_endpoint_auth_methods_supported");
+            if (choices.contains(Choice.CLIENTS_AUTHENTICATE)) {
+                methods.add("client_secret_basic").add("client_secret_post");
+            } else {
+                methods.add("none");
+            }
             return m.toString();
         }
 
@@ -458,6 +472,11 @@ public final class RefAuthorizationServer implements AutoCloseable {
             } catch (IllegalArgumentException e) {
                 // RFC 6749 section 5.2: a request that is otherwise malformed is invalid_request, in JSON.
                 error(response, callback, "invalid_request", "the body is not a form: " + e.getMessage());
+                return;
+            }
+            if (choices.contains(Choice.CLIENTS_AUTHENTICATE) && !authenticates(request, form)) {
+                response.getHeaders().put(HttpHeader.WWW_AUTHENTICATE, "Basic realm=\"clients\"");
+                error(response, callback, 401, "invalid_client", "this server exchanges tokens for clients it knows");
                 return;
             }
             if (!TOKEN_EXCHANGE.equals(form.get("grant_type"))) {
@@ -493,7 +512,8 @@ public final class RefAuthorizationServer implements AutoCloseable {
                     subject = subjectTokens.verify(subjectToken, type, issuer());
                 } catch (SubjectTokens.Invalid e) {
                     // RFC 8693 section 2.2.2: an invalid or unacceptable subject_token is invalid_request.
-                    error(response, callback, "invalid_request", e.getMessage());
+                    error(response, callback, defects.contains(Defect.SUBJECT_BLAMED_ON_THE_CLIENT) ? "invalid_client"
+                            : "invalid_request", e.getMessage());
                     return;
                 }
             }
@@ -515,12 +535,27 @@ public final class RefAuthorizationServer implements AutoCloseable {
             write(response, callback, 200, body.toString());
         }
 
+        /** By client_secret_basic, or by client_secret_post (RFC 6749 section 2.3.1). */
+        private boolean authenticates(Request request, Map<String, String> form) {
+            String header = request.getHeaders().get(HttpHeader.AUTHORIZATION);
+            if (header != null && header.startsWith("Basic ")) {
+                String[] pair = new String(java.util.Base64.getDecoder().decode(header.substring(6)), StandardCharsets.UTF_8).split(":", 2);
+                return pair.length == 2 && CLIENT_ID.equals(java.net.URLDecoder.decode(pair[0], StandardCharsets.UTF_8))
+                        && CLIENT_SECRET.equals(java.net.URLDecoder.decode(pair[1], StandardCharsets.UTF_8));
+            }
+            return CLIENT_ID.equals(form.get("client_id")) && CLIENT_SECRET.equals(form.get("client_secret"));
+        }
+
         private void error(Response response, Callback callback, String error, String description) {
+            error(response, callback, 400, error, description);
+        }
+
+        private void error(Response response, Callback callback, int status, String error, String description) {
             ObjectNode body = JSON.createObjectNode();
             body.put("error", error);
             body.put("error_description", description);
             response.getHeaders().put(HttpHeader.CACHE_CONTROL, "no-store");
-            write(response, callback, 400, body.toString());
+            write(response, callback, status, body.toString());
         }
 
         private void write(Response response, Callback callback, int status, String body) {

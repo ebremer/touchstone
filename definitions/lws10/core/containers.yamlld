@@ -1435,9 +1435,22 @@ entries:
           contentType: text/plain
           body: bob is granted nothing on this
     steps:
+      - label: the listing shows bob the member he may read
+        as: bob
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${box}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${visible}"
       - label: bob's listing shows the member he may read, and core metadata for every member it shows
         as: bob
-        poll: {within: 30, every: 2}
         request:
           method: GET
           url: "${box}"

@@ -25,7 +25,7 @@ class ClientRulesLoaderTest {
         assertThat(rules.rules()).hasSize(60);
         assertThat(rules.rules().getFirst().id()).isEqualTo("clients/core#client-token-in-authorization-header");
         assertThat(rules.rules().stream().map(RuleDefinition::area).collect(Collectors.toSet()))
-                .containsExactlyInAnyOrder("core", "authentication", "notifications", "index");
+                .containsExactlyInAnyOrder("core", "authentication", "access", "notifications", "index");
         RuleDefinition r = rules.find("client-query-baseline-after-415").orElseThrow();
         assertThat(r.observe().path("after").path("statusCode").asInt()).isEqualTo(415);
         assertThat(r.iri()).isEqualTo(Definitions.BASE + "clients/index#client-query-baseline-after-415");
@@ -128,10 +128,14 @@ class ClientRulesLoaderTest {
     /** A copy of the definitions with one edit, everywhere, in the client core manifest. */
     private static Path edit(Path tmp, String target, String replacement) throws IOException {
         Path copy = DefinitionLoaderTest.copy(tmp);
-        Path file = copy.resolve("lws10/clients/core.yamlld");
-        String s = Files.readString(file);
-        assertThat(s).contains(target);
-        Files.writeString(file, s.replace(target, replacement));
-        return copy;
+        for (String area : new String[] {"core", "access"}) {
+            Path file = copy.resolve("lws10/clients/" + area + ".yamlld");
+            String s = Files.readString(file);
+            if (s.contains(target)) {
+                Files.writeString(file, s.replace(target, replacement));
+                return copy;
+            }
+        }
+        throw new AssertionError("no client rule has " + target);
     }
 }

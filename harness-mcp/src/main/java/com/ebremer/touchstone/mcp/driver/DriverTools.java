@@ -110,7 +110,7 @@ public class DriverTools {
             @McpProgressToken Object progressToken,
             @McpToolParam(description = "the client's id in the adapter registry") String clientId,
             @McpToolParam(required = false, description = SESSION_PARAM) String session,
-            @McpToolParam(required = false, description = "areas in scope: core, authentication, notifications, index; all by default")
+            @McpToolParam(required = false, description = "areas in scope: core, authentication, access, notifications, index; all by default")
             List<String> areas,
             @McpToolParam(required = false, description = "rule names to drive; every rule in scope by default") List<String> rules)
             throws IOException, InterruptedException {

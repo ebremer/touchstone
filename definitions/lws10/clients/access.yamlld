@@ -1,0 +1,549 @@
+# Client rules for the LWS access requests and grants and their ODRL profile (YAML-LD, format 0.28.0).
+"@context":
+  - ../context.jsonld
+  - ../touchstone.jsonld
+id: "#manifest"
+type: Manifest
+label: LWS access requests and grants, as a client composes them
+comment: >-
+  What the access requests and grants a client sends to the session's storage must be: the
+  document of the access draft, and the policies in it of the ODRL profile. They were in
+  core.yamlld before format 0.28.0 (D-0178).
+specification:
+  - https://w3c.github.io/lws-protocol/lws10-access/
+  - https://w3c.github.io/lws-protocol/lws10-odrl-profile/
+entries:
+  - id: "#client-access-document-context"
+    type: ObservationTest
+    name: client-access-document-context
+    label: The client's access requests and grants have an @context that includes the LWS context and the ODRL Access Profile's
+    comment: >-
+      The access document's @context need only include https://www.w3.org/ns/lws/v1 since 15
+      December 2026, and a document whose policies use the ODRL Access Profile, the one profile
+      the drafts define, must include https://www.w3.org/ns/lws/odrl/v1 as well (D-0130).
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-access/#json-ld-serialization
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#jsonld-context
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-access/access-jsonld-context-lws-v1
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-jsonld-context
+    drive:
+      - op: request_access
+        args:
+          serviceUrl: "${service.AccessRequestService}"
+          request:
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
+            type: [AccessRequest]
+            storage: "${storage}"
+            access:
+              - type: [Request]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [modify]
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${drive.container}"
+      - op: grant_access
+        args:
+          serviceUrl: "${service.AccessGrantService}"
+          grant:
+            "@context": ["https://www.w3.org/ns/lws/v1", "https://www.w3.org/ns/lws/odrl/v1"]
+            type: [AccessGrant]
+            storage: "${storage}"
+            inbox: "https://inbox.invalid/grants"
+            access:
+              - type: [Agreement]
+                profile: https://www.w3.org/TR/lws10-odrl-profile/
+                permission:
+                  - action: [read]
+                    assigner: "${identity.alice.cidUrl}"
+                    assignee: "${identity.bob.cidUrl}"
+                    target: "${drive.container}"
+                    constraint:
+                      - leftOperand: dateTime
+                        operator: lt
+                        rightOperand: {"@value": "2099-01-01T00:00:00Z", type: "xsd:dateTime"}
+    observe:
+      role: [accessRequests, accessGrants]
+      method: POST
+    expect:
+      json:
+        - pointer: /@context
+          hasValue: https://www.w3.org/ns/lws/v1
+        - pointer: /@context
+          hasValue: https://www.w3.org/ns/lws/odrl/v1
+    guidance: >-
+      Start the document with "@context": ["https://www.w3.org/ns/lws/v1",
+      "https://www.w3.org/ns/lws/odrl/v1"]. Further contexts may follow in the array.
+
+  - id: "#client-access-request-type"
+    type: ObservationTest
+    name: client-access-request-type
+    label: The client's access requests have a type that includes AccessRequest
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-type-property
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-access/access-type-required
+      - https://example.org/touchstone/req/lws10-access/access-type-values
+    observe:
+      role: accessRequests
+      method: POST
+    expect:
+      json:
+        - pointer: /type
+          hasValue: AccessRequest
+    guidance: >-
+      Give the request "type": ["AccessRequest"]. Further types may follow.
+
+  - id: "#client-access-grant-type"
+    type: ObservationTest
+    name: client-access-grant-type
+    label: The client's access grants have a type that includes AccessGrant
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-type-property
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-access/access-type-required
+      - https://example.org/touchstone/req/lws10-access/access-type-values
+    observe:
+      role: accessGrants
+      method: POST
+    expect:
+      json:
+        - pointer: /type
+          hasValue: AccessGrant
+    guidance: >-
+      Give the grant "type": ["AccessGrant"]. Further types may follow.
+
+  - id: "#client-access-document-storage"
+    type: ObservationTest
+    name: client-access-document-storage
+    label: The client's access requests and grants name their storage with a URI
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-storage-property
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-access/access-storage-required
+      - https://example.org/touchstone/req/lws10-access/access-storage-uri
+    observe:
+      role: [accessRequests, accessGrants]
+      method: POST
+    expect:
+      json:
+        - pointer: /storage
+          jsonType: string
+          matches: "^[A-Za-z][A-Za-z0-9+.-]*:"
+    guidance: >-
+      Set "storage" to the storage's identifier, the id of its storage description.
+
+  - id: "#client-access-document-access"
+    type: ObservationTest
+    name: client-access-document-access
+    label: The client's access requests and grants carry an access array of one or more objects
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-property
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-access/access-access-required
+      - https://example.org/touchstone/req/lws10-access/access-access-collection
+    observe:
+      role: [accessRequests, accessGrants]
+      method: POST
+    expect:
+      json:
+        - pointer: /access
+          jsonType: array
+        - pointer: /access
+          some:
+            - pointer: ""
+              jsonType: object
+        - pointer: /access
+          every:
+            - pointer: ""
+              jsonType: object
+    guidance: >-
+      Put the policies in an "access" array, one object per policy, even when there is only
+      one.
+
+  - id: "#client-access-policy-type"
+    type: ObservationTest
+    name: client-access-policy-type
+    label: Every policy in the client's access grants has a type that includes Agreement
+    comment: >-
+      Each access policy is an ODRL Policy: an Agreement in an access grant, a Request in an
+      access request (client-access-request-policy-type). Until 15 December 2026 the type was
+      AccessPolicy in both (D-0130). Trials are the grants whose access is an array;
+      client-access-document-access judges the others.
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-request-agreement
+    observe:
+      role: accessGrants
+      method: POST
+      json:
+        - pointer: /access
+          jsonType: array
+    expect:
+      json:
+        - pointer: /access
+          every:
+            - pointer: /type
+              hasValue: Agreement
+    guidance: >-
+      Give every policy of an access grant "type": ["Agreement"].
+
+  - id: "#client-access-request-policy-type"
+    type: ObservationTest
+    name: client-access-request-policy-type
+    label: Every policy in the client's access requests has a type that includes Request
+    comment: >-
+      The access request's half of client-access-policy-type (D-0130).
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-type
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-type-request-agreement
+    observe:
+      role: accessRequests
+      method: POST
+      json:
+        - pointer: /access
+          jsonType: array
+    expect:
+      json:
+        - pointer: /access
+          every:
+            - pointer: /type
+              hasValue: Request
+    guidance: >-
+      Give every policy of an access request "type": ["Request"].
+
+  - id: "#client-access-policy-profile"
+    type: ObservationTest
+    name: client-access-policy-profile
+    label: Every policy in the client's access requests and grants names the ODRL Access Profile and has one or more permissions
+    comment: >-
+      A policy that conforms to the profile "MUST use https://www.w3.org/TR/lws10-odrl-profile/
+      as the value of the profile property", and its permission is a collection of one or more
+      permission objects; both are REQUIRED (D-0130).
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-profile
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-permission
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-profile-uri
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-profile-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-permission-collection
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-permission-required
+    observe:
+      role: [accessRequests, accessGrants]
+      method: POST
+      json:
+        - pointer: /access
+          jsonType: array
+    expect:
+      json:
+        - pointer: /access
+          every:
+            - pointer: /profile
+              equals: https://www.w3.org/TR/lws10-odrl-profile/
+            - pointer: /permission
+              jsonType: array
+            - pointer: /permission
+              some:
+                - pointer: ""
+                  jsonType: object
+            - pointer: /permission
+              every:
+                - pointer: ""
+                  jsonType: object
+    guidance: >-
+      Give every policy "profile": "https://www.w3.org/TR/lws10-odrl-profile/" and a
+      "permission" array of one or more objects holding the action, assignee, target and, in a
+      grant, assigner.
+
+  - id: "#client-access-policy-action"
+    type: ObservationTest
+    name: client-access-policy-action
+    label: Every permission in the client's access requests and grants names one or more actions the server recognises
+    comment: >-
+      The session recognises the four actions every server must: read, modify, create and
+      delete. Since 15 December 2026 the action belongs to each permission of a policy (D-0130).
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-action
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-action-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-action-values
+    observe:
+      role: [accessRequests, accessGrants]
+      method: POST
+      json:
+        - pointer: /access
+          jsonType: array
+    expect:
+      json:
+        - pointer: /access
+          every:
+            - pointer: /permission
+              optional: true
+              every:
+                - pointer: /action
+                  jsonType: array
+                - pointer: /action
+                  some:
+                    - pointer: ""
+                      jsonType: string
+                - pointer: /action
+                  every:
+                    - pointer: ""
+                      matches: "^(read|modify|create|delete)$"
+    guidance: >-
+      Give every permission an "action" array of the operations it covers, from read, modify,
+      create and delete.
+
+  - id: "#client-access-policy-assignee"
+    type: ObservationTest
+    name: client-access-policy-assignee
+    label: Every permission in the client's access requests and grants names its assignee with a URI
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assignee
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assignee-uri-foaf-agent
+    observe:
+      role: [accessRequests, accessGrants]
+      method: POST
+      json:
+        - pointer: /access
+          jsonType: array
+    expect:
+      json:
+        - pointer: /access
+          every:
+            - pointer: /permission
+              optional: true
+              every:
+                - pointer: /assignee
+                  jsonType: string
+                  matches: "^[A-Za-z][A-Za-z0-9+.-]*:"
+    guidance: >-
+      Set every permission's "assignee" to the agent's URI, or to http://xmlns.com/foaf/0.1/Agent
+      for public access.
+
+  - id: "#client-access-grant-assigner"
+    type: ObservationTest
+    name: client-access-grant-assigner
+    label: Every permission in the client's access grants names its assigner with a URI
+    comment: >-
+      "In an access grant, this property is REQUIRED on every permission, as required for the
+      ODRL Agreement class", and its value "MUST be a URI" (D-0130).
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-assigner
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assigner-required-in-grant
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-assigner-uri
+    observe:
+      role: accessGrants
+      method: POST
+      json:
+        - pointer: /access
+          jsonType: array
+    expect:
+      json:
+        - pointer: /access
+          every:
+            - pointer: /permission
+              optional: true
+              every:
+                - pointer: /assigner
+                  jsonType: string
+                  matches: "^[A-Za-z][A-Za-z0-9+.-]*:"
+    guidance: >-
+      Give every permission of an access grant an "assigner": the URI of the agent granting the
+      access, usually the storage controller.
+
+  - id: "#client-access-policy-target"
+    type: ObservationTest
+    name: client-access-policy-target
+    label: Every permission in the client's access requests and grants has a target, a resource URI or an asset collection
+    comment: >-
+      Since 15 December 2026 the target is REQUIRED, and each of its values is either the URI of
+      a single Storage Resource or an AssetCollection object whose source is a container's URI
+      (D-0130). The rule judges a target given as one value; the values of an array are not
+      judged one by one.
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-target
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#target-collection
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-required
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-values
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-target-asset-collection
+    observe:
+      role: [accessRequests, accessGrants]
+      method: POST
+      json:
+        - pointer: /access
+          jsonType: array
+    expect:
+      json:
+        - pointer: /access
+          every:
+            - pointer: /permission
+              optional: true
+              every:
+                - pointer: /target
+                  exists: true
+        - pointer: /access
+          none:
+            - pointer: /permission
+              some:
+                - pointer: /target
+                  jsonType: string
+                  matches: "^(?![A-Za-z][A-Za-z0-9+.-]*:)"
+        - pointer: /access
+          none:
+            - pointer: /permission
+              some:
+                - pointer: /target
+                  jsonType: object
+                - pointer: /target/source
+                  exists: false
+    guidance: >-
+      Give every permission a "target": the URL of the resource, or, to cover a container and
+      everything in it, {"type": "AssetCollection", "source": "<container URL>"}.
+
+  - id: "#client-access-policy-constraint"
+    type: ObservationTest
+    name: client-access-policy-constraint
+    label: A permission's constraints in the client's access requests and grants are objects with leftOperand, operator and rightOperand
+    comment: >-
+      Constraints are optional, so trials are only the documents with a permission that has
+      them. Since 15 December 2026 they belong to each permission (D-0130).
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-odrl-profile/#odrl-constraint
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-objects
+      - https://example.org/touchstone/req/lws10-odrl-profile/policy-constraint-right-operand-encoding
+    observe:
+      role: [accessRequests, accessGrants]
+      method: POST
+      json:
+        - pointer: /access
+          some:
+            - pointer: /permission
+              some:
+                - pointer: /constraint
+                  exists: true
+    expect:
+      json:
+        - pointer: /access
+          every:
+            - pointer: /permission
+              optional: true
+              every:
+                - pointer: /constraint
+                  optional: true
+                  jsonType: array
+                - pointer: /constraint
+                  optional: true
+                  every:
+                    - pointer: ""
+                      jsonType: object
+                    - pointer: /leftOperand
+                      jsonType: string
+                    - pointer: /operator
+                      jsonType: string
+                    - pointer: /rightOperand
+                      exists: true
+        - pointer: /access
+          none:
+            - pointer: /permission
+              some:
+                - pointer: /constraint
+                  some:
+                    - pointer: /leftOperand
+                      matches: "^dateTime$"
+                    - pointer: /rightOperand
+                      jsonType: string
+    guidance: >-
+      Write a permission's "constraint" as an array of objects, each with a leftOperand string,
+      an operator string and a rightOperand. A rightOperand that is a URI is a node object,
+      {"id": "<URI>"}, and a date-time a value object, {"@value": "<date-time>", "type":
+      "xsd:dateTime"}.
+
+  - id: "#client-access-document-inbox"
+    type: ObservationTest
+    name: client-access-document-inbox
+    label: An inbox in the client's access requests and grants is a URI
+    comment: >-
+      The inbox is optional, so trials are only the documents that have one.
+    status: Proposed
+    level: MUST
+    source:
+      - https://w3c.github.io/lws-protocol/lws10-access/#access-inbox-property
+    traits: [Post, AccessGrants]
+    area: access
+    requirements:
+      - https://example.org/touchstone/req/lws10-access/access-inbox-uri
+    observe:
+      role: [accessRequests, accessGrants]
+      method: POST
+      json:
+        - pointer: /inbox
+          exists: true
+    expect:
+      json:
+        - pointer: /inbox
+          jsonType: string
+          matches: "^[A-Za-z][A-Za-z0-9+.-]*:"
+    guidance: >-
+      Set "inbox" to the URL where the agent wants to hear about the request or grant.

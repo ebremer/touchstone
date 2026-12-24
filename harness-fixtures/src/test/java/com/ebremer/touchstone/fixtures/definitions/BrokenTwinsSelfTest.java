@@ -78,7 +78,19 @@ class BrokenTwinsSelfTest {
     }
 
     /** A broken twin: a deployment, what breaks it, and the definitions that must fail against it. */
-    record Twin(String name, Deployment deployment, Consumer<ReferenceScenario> breaks, List<String> catches) {
+    record Twin(String name, Deployment deployment, Consumer<ReferenceScenario> breaks, List<String> catches, Outcome as) {
+
+        Twin(String name, Deployment deployment, Consumer<ReferenceScenario> breaks, List<String> catches) {
+            this(name, deployment, breaks, catches, Outcome.FAILED);
+        }
+    }
+
+    /**
+     * A twin that never does what a definition waits for. No specification says how long that may take, so the
+     * definition is cantTell, and the run is not conformant all the same (EXECUTION.md section 4.4, D-0178).
+     */
+    private static Twin never(Defect defect, String... catches) {
+        return new Twin(defect.name() + ", never", Deployment.SECURED, s -> s.storage().inject(defect), List.of(catches), Outcome.CANT_TELL);
     }
 
     private static Twin storage(Defect defect, String... catches) {
@@ -240,7 +252,7 @@ class BrokenTwinsSelfTest {
             in(Deployment.DATA_MOVES_ONLY, Defect.CONTAINER_MOVES_WITHOUT_CAPABILITY,
                     MOVING + "move-container-refused-without-container-support"),
             in(Deployment.NO_MOVES, Defect.MOVES_WITHOUT_CAPABILITY, MOVING + "move-refused-without-capability"),
-            storage(Defect.MOVE_NOT_ANNOUNCED, MOVING + "move-announced-as-one-activity"),
+            never(Defect.MOVE_NOT_ANNOUNCED, MOVING + "move-announced-as-one-activity"),
             storage(Defect.MOVE_NAMES_CONTAINERS_REVERSED, MOVING + "move-notification"),
             storage(Defect.MOVE_CHECKS_ONLY_THE_CONTAINER, MOVING + "move-container-needs-delete-of-subtree"),
             storage(Defect.MOVE_APPLIED_PARTIALLY, MOVING + "move-container-needs-delete-of-subtree"),
@@ -263,23 +275,23 @@ class BrokenTwinsSelfTest {
             storage(Defect.SUBSCRIPTION_REQUESTS_UNCHECKED, NOTIFICATIONS + "subscription-missing-type-refused",
                     NOTIFICATIONS + "subscription-unadvertised-type-refused", NOTIFICATIONS + "subscription-missing-topic-refused"),
             storage(Defect.SUBSCRIBE_WITHOUT_READ_CHECK, NOTIFICATIONS + "subscription-after-revocation-refused"),
-            storage(Defect.CREATES_NOT_ANNOUNCED, NOTIFICATIONS + "notification-delivered-create"),
-            storage(Defect.UPDATES_NOT_ANNOUNCED, NOTIFICATIONS + "notification-delivered-update"),
-            storage(Defect.DELETES_NOT_ANNOUNCED, NOTIFICATIONS + "notification-delivered-delete"),
+            never(Defect.CREATES_NOT_ANNOUNCED, NOTIFICATIONS + "notification-delivered-create"),
+            never(Defect.UPDATES_NOT_ANNOUNCED, NOTIFICATIONS + "notification-delivered-update"),
+            never(Defect.DELETES_NOT_ANNOUNCED, NOTIFICATIONS + "notification-delivered-delete"),
             storage(Defect.ACTOR_DISCLOSED, NOTIFICATIONS + "notification-actor-omitted"),
             storage(Defect.ENVELOPE_WITHOUT_STORAGE, NOTIFICATIONS + "notification-delivered-create"),
             in(Deployment.BATCHING, Defect.BATCHED_ACTIVITIES_MALFORMED,
                     NOTIFICATIONS + "notification-batched-activities-well-formed"),
-            storage(Defect.TOPICS_SHALLOW, NOTIFICATIONS + "notification-delivered-in-subcontainer"),
+            never(Defect.TOPICS_SHALLOW, NOTIFICATIONS + "notification-delivered-in-subcontainer"),
             storage(Defect.TOPICS_COVER_SIBLINGS, NOTIFICATIONS + "notification-scope-data-resource-only"),
-            storage(Defect.GRANT_INBOX_IGNORED, GRANTS + "access-grant-inbox-notified"),
+            never(Defect.GRANT_INBOX_IGNORED, GRANTS + "access-grant-inbox-notified"),
             storage(Defect.SUBSCRIPTION_ENDED_ON_REVOCATION,
                     NOTIFICATIONS + "notification-subscription-survives-partial-revocation"),
             // access grants and requests
             storage(Defect.GRANT_SERVICE_NOT_A_CONTAINER, GRANTS + "access-grant-endpoint-is-container"),
             storage(Defect.GRANT_READ_BACK_INCOMPLETE, GRANTS + "access-grant-create", GRANTS + "access-grant-document-shape",
                     GRANTS + "access-request-create"),
-            storage(Defect.PUBLIC_GRANTS_IGNORED, ODRL + "getContainer-public-read", ODRL + "readDataResource-public-read"),
+            never(Defect.PUBLIC_GRANTS_IGNORED, ODRL + "getContainer-public-read", ODRL + "readDataResource-public-read"),
             storage(Defect.UNKNOWN_GRANT_PROPERTIES_REFUSED, GRANTS + "access-grant-extra-properties-accepted"),
             storage(Defect.ACCESS_EXTENSIONS_REFUSED, GRANTS + "access-grant-extensions-accepted"),
             storage(Defect.ACCESS_REQUESTS_NOT_CANCELLABLE, GRANTS + "access-request-cancel"),
@@ -287,7 +299,7 @@ class BrokenTwinsSelfTest {
                     DISCOVERY + "discovery-additional-services-conform-to"),
             storage(Defect.PURPOSE_CONSTRAINTS_REFUSED, ODRL + "access-grant-left-operands-accepted"),
             storage(Defect.CONTAINER_GRANTS_REACH_CONTENTS, ODRL + "access-grant-container-target-not-contents"),
-            storage(Defect.ASSET_COLLECTIONS_IGNORED, ODRL + "access-grant-asset-collection",
+            never(Defect.ASSET_COLLECTIONS_IGNORED, ODRL + "access-grant-asset-collection",
                     ODRL + "access-grant-refinement-format", ODRL + "access-grant-refinement-type"),
             storage(Defect.GRANT_ASSIGNEE_NOT_REQUIRED, GRANTS + "access-grant-incomplete-refused"),
             storage(Defect.FILTERED_LISTING_WITHOUT_METADATA, CONTAINERS + "container-listing-filtered-metadata"),
@@ -353,7 +365,7 @@ class BrokenTwinsSelfTest {
             storage(Defect.DELIVERIES_UNSIGNED, WEBHOOK + "webhook-delivery-signed"),
             storage(Defect.SIGNATURE_OMITS_DIGEST, WEBHOOK + "webhook-signature-components"),
             storage(Defect.KEYID_WITHOUT_FRAGMENT, WEBHOOK + "webhook-signing-key-published"),
-            storage(Defect.DELIVERIES_NOT_RETRIED, WEBHOOK + "webhook-delivery-retried"),
+            never(Defect.DELIVERIES_NOT_RETRIED, WEBHOOK + "webhook-delivery-retried"),
             storage(Defect.SUBSCRIPTIONS_NEVER_DEACTIVATED, WEBHOOK + "webhook-subscription-deactivated"),
             // the authorization server
             as(RefAuthorizationServer.Defect.METADATA_WITHOUT_TOKEN_EXCHANGE, AS + "authz-server-metadata-well-known"),
@@ -364,6 +376,9 @@ class BrokenTwinsSelfTest {
             as(RefAuthorizationServer.Defect.ACCESS_TOKENS_LONG_LIVED, AS + "authz-access-token-short-lived"),
             as(RefAuthorizationServer.Defect.MISSING_PARAMETERS_MISREPORTED, AS + "authz-token-exchange-missing-resource",
                     AS + "authz-token-exchange-missing-subject-token"),
+            as(RefAuthorizationServer.Defect.SUBJECT_BLAMED_ON_THE_CLIENT, "auth/cid/manifest#authn-cid-bad-signature",
+                    "auth/cid/manifest#authn-cid-didkey-alg-none", "auth/oidc/manifest#authn-oidc-expired-id-token",
+                    "auth/saml/manifest#authn-saml-unsigned"),
             as(RefAuthorizationServer.Defect.ID_TOKEN_DOCUMENT_ID_UNCHECKED, "auth/oidc/manifest#authn-oidc-document-id-mismatch"),
             as(RefAuthorizationServer.Defect.ID_TOKEN_CLIENT_NOT_IN_AUDIENCE, "auth/oidc/manifest#authn-oidc-audience-excludes-client"),
             as(RefAuthorizationServer.Defect.PUBLIC_KEY_TAKEN_AS_MAC_SECRET, "auth/cid/manifest#authn-cid-hmac-public-key",
@@ -443,10 +458,10 @@ class BrokenTwinsSelfTest {
             RunResult run = Engine.run(target, definitions, tests, Engine.ProgressListener.NONE);
             List<String> out = new ArrayList<>();
             for (TestResult r : run.results()) {
-                if (r.outcome() == Outcome.FAILED) {
+                if (r.outcome() == twin.as()) {
                     FAILURES.add("== " + twin.name() + " (" + twin.deployment() + "): " + Results.describe(r));
                 }
-                if (r.outcome() != Outcome.FAILED) {
+                if (r.outcome() != twin.as()) {
                     out.add(twin.name() + " (" + twin.deployment() + "): " + r.testId() + " was " + r.outcome()
                             + "\n" + Results.describe(r));
                 }

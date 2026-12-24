@@ -476,7 +476,7 @@ entries:
             capture: created
       - label: a Notification announcing the Create arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -586,7 +586,7 @@ entries:
           statusCode: [200, 204]
       - label: a Notification announcing the Update arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -660,7 +660,7 @@ entries:
           statusCode: 204
       - label: a Notification announcing the Delete arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -769,9 +769,26 @@ entries:
           body: bob may read this, updated
         response:
           statusCode: [200, 204]
-      - label: bob hears of the update, and never of the member he cannot read
+      - label: bob hears of the update
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              some:
+                - pointer: /activities
+                  some:
+                    - pointer: /type
+                      hasValue: Update
+                    - pointer: /object/id
+                      equalsIri: "${visible}"
+      - label: and he never hears of the member he cannot read
+        as: anonymous
         request:
           method: GET
           url: "${test.inbox}"
@@ -893,7 +910,7 @@ entries:
           statusCode: [200, 204]
       - label: while bob holds the grant, the Update is delivered
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -1185,9 +1202,26 @@ entries:
           statusCode: 201
           location:
             capture: created
-      - label: the Create arrives without an actor
+      - label: the Create arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              some:
+                - pointer: /activities
+                  some:
+                    - pointer: /type
+                      hasValue: Create
+                    - pointer: /object/id
+                      equalsIri: "${created}"
+      - label: and it has no actor
+        as: anonymous
         request:
           method: GET
           url: "${test.inbox}"
@@ -1270,7 +1304,7 @@ entries:
             capture: created
       - label: a Create naming it arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
         request:
           method: GET
           url: "${test.inbox}"
@@ -1360,9 +1394,26 @@ entries:
           body: the subscribed resource, changed
         response:
           statusCode: [200, 204]
-      - label: the subscribed resource's Update arrives, and nothing names the sibling
+      - label: the subscribed resource's Update arrives
         as: anonymous
-        poll: {within: 30, every: 2}
+        poll: {within: 30, every: 2, otherwise: cantTell}
+        request:
+          method: GET
+          url: "${test.inbox}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /deliveries
+              some:
+                - pointer: /activities
+                  some:
+                    - pointer: /type
+                      hasValue: Update
+                    - pointer: /object/id
+                      equalsIri: "${watched}"
+      - label: and nothing names the sibling
+        as: anonymous
         request:
           method: GET
           url: "${test.inbox}"

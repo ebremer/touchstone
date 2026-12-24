@@ -1,8 +1,8 @@
 # Judging the LWS client rules
 
-**Status: format 0.22.0 (2026-12-19, DECISIONS.md D-0133, approved 2026-12-24; 0.19.0 on 2026-12-01, D-0122, approved 2026-12-24; 0.18.0 the same day, D-0116, approved 2026-12-24; 0.17.0 the same day, D-0115, approved 2026-12-24; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, approved 2026-12-24; 0.14.0 on 2026-10-19, D-0100, approved 2026-12-24; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05,
+**Status: format 0.28.0 (2026-12-24, DECISIONS.md D-0178, proposed); 0.22.0 on 2026-12-19, D-0133, approved 2026-12-24; 0.19.0 on 2026-12-01, D-0122, approved 2026-12-24; 0.18.0 the same day, D-0116, approved 2026-12-24; 0.17.0 the same day, D-0115, approved 2026-12-24; 0.16.0 frozen on 2026-10-29, D-0104; 0.15.0 on 2026-10-26, D-0101, approved 2026-12-24; 0.14.0 on 2026-10-19, D-0100, approved 2026-12-24; 0.13.0 on 2026-10-08, D-0091; 0.12.0 on 2026-10-07, D-0087; 0.11.0 on 2026-10-05,
 D-0083; 0.10.0 the same day, D-0082;
-0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079, after Gate C).** 0.9.0 adds tasks and
+0.9.0 the same day, D-0081; 0.8.0 the same day, D-0079, after Gate C.** 0.9.0 adds tasks and
 faults (section 6) and two annotations, `repeat` and `containerEmpty` (sections 4.6 and 4.7).
 0.10.0 adds the session's OpenID Provider and identity documents (sections 4.1 and 4.2), what the
 recorder knows of a token request (sections 4.9 and 4.10), the conditions `form` and `credential`
@@ -16,7 +16,9 @@ follows the LWS drafts of 19 October 2026, in which a 401 names protected resour
 roles `protectedResourceMetadata` and `decoyStorage` are new (section 4.2). Section 12,
 format 0.16.0's `drive`, was frozen at Gate D on 2026-10-29 (D-0104); phase C8.1 implements it.
 0.22.0 adds the role `unknownService` (section 4.2), which was `unknown` before, and lets a condition
-name the role `protectedResourceMetadata`, which the schema had left out (D-0133). This
+name the role `protectedResourceMetadata`, which the schema had left out (D-0133). 0.28.0 adds the
+area `access` (section 8), for the rules on access requests and grants, which were in `core`, and lets a
+condition name the role `decoyStorage`, which the schema had left out too (D-0178). This
 is the contract the client service (`harness-clients`) must implement to judge a client's
 traffic against the client rules, the `ObservationTest` entries under `lws10/clients/`.
 `EXECUTION.md` is the contract for server tests, where Touchstone plays the client. Here the

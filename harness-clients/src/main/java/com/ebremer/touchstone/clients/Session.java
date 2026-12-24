@@ -32,7 +32,7 @@ final class Session {
 
     static final List<String> IDENTITIES = List.of("alice", "bob");
     /** The areas a rule belongs to, any of which a developer may declare out of scope (CLIENT-TESTING.md section 5.1). */
-    static final List<String> AREAS = List.of("core", "authentication", "notifications", "index");
+    static final List<String> AREAS = List.of("core", "authentication", "access", "notifications", "index");
     /** The service type naming an agent's OpenID Provider in its identity document (lws10-authn-openid section 5). */
     static final String OPENID_PROVIDER = "https://www.w3.org/ns/lws#OpenIdProvider";
     private static final ObjectMapper JSON = new ObjectMapper();

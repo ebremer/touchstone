@@ -11,6 +11,8 @@ import com.fasterxml.jackson.databind.JsonNode;
  * @param pollWithin   seconds a polled step keeps re-sending before its last attempt is judged,
  *                     or 0 for an ordinary step (EXECUTION.md section 4.4)
  * @param pollEvery    seconds between the attempts of a polled step, or 0
+ * @param lateIsCantTell whether a polled step whose time runs out leaves the test cantTell rather than failed, since the
+ *                     time is the harness's and no specification's (EXECUTION.md section 4.4)
  * @param pages        the most pages of a paged result the step reads by following
  *                     {@code rel="next"}, or 0 to read only the response (EXECUTION.md section 4.6)
  */
@@ -22,7 +24,14 @@ public record StepDefinition(
         JsonNode response,
         int pollWithin,
         int pollEvery,
+        boolean lateIsCantTell,
         int pages) {
+
+    /** A step whose time to poll, if it has any, fails the test when it runs out. */
+    public StepDefinition(String label, String identity, boolean precondition, JsonNode request, JsonNode response,
+                          int pollWithin, int pollEvery, int pages) {
+        this(label, identity, precondition, request, response, pollWithin, pollEvery, false, pages);
+    }
 
     /** An ordinary step: sent once and judged on that response. */
     public StepDefinition(String label, String identity, boolean precondition, JsonNode request, JsonNode response) {

@@ -73,6 +73,9 @@ Tests never carry credentials. They name identities from
 | `timeout` | Seconds before a request is abandoned, counted to the last byte of its response. Default `30`. |
 | `maxBody` | The largest response body the harness reads, in MiB. A test that meets a larger one ends `cantTell`. Default `16`. |
 | `parallelism` | How many tests run at once. Default `16`. |
+| `poll.within` | The seconds a step waits at least for something the server does later, such as a delivery or the effect of a grant. Most wait 30 seconds, and the index tests 60. Set it for a server that takes longer; it cannot make a wait shorter. |
+| `client.id` | The client the harness is at the authorization server's token endpoint, if that wants its clients to authenticate. The secret is in `TOUCHSTONE_CLIENT_SECRET`, and is sent only to the target's origins, so name the authorization server's in `origins` if it is on another. |
+| `client.auth` | How it authenticates: `client_secret_basic` (the default), `client_secret_post`, or `none` for a client that only has to name itself. `client.secret` holds the secret of a throwaway client. |
 | `retryAfter.maxWait` | The longest `Retry-After`, in seconds, the harness waits for when a server answers 429 or 503. Default `30`. |
 | `retryAfter.retries` | How many times the harness sends a request again after such a refusal. Default `3`. |
 

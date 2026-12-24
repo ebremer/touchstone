@@ -639,6 +639,9 @@ public final class RefLwsServer implements AutoCloseable {
     /** How long what takes a moment takes ({@link Choice#GRANTS_TAKE_A_MOMENT}, {@link Choice#CANCELLATIONS_TAKE_A_MOMENT}). */
     private static final java.time.Duration A_MOMENT = java.time.Duration.ofSeconds(3);
 
+    /** Longer than a definition waits for a delivery or a grant ({@link Choice#DELIVERIES_TAKE_A_WHILE}, {@link Choice#GRANTS_TAKE_A_WHILE}). */
+    private static final java.time.Duration A_WHILE = java.time.Duration.ofSeconds(45);
+
     /**
      * An ODRL constraint or refinement of the profile. {@code dateTime} compares the current time
      * with a value object's {@code @value}; {@code client} the access token's {@code client_id};
@@ -4951,6 +4954,11 @@ public final class RefLwsServer implements AutoCloseable {
                 }
                 return;
             }
+            if (chose(Choice.DELIVERIES_TAKE_A_WHILE) && subscription != null) {
+                java.util.concurrent.CompletableFuture.delayedExecutor(A_WHILE.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS)
+                        .execute(() -> send(storage, foreignKeys, inbox, activity, subscription));
+                return;
+            }
             send(storage, foreignKeys, inbox, activity, subscription);
         }
 
@@ -5417,7 +5425,8 @@ public final class RefLwsServer implements AutoCloseable {
                 ObjectNode document = ((ObjectNode) body).deepCopy();
                 document.put("id", absolute(request, base + id));
                 records.put(id, new Record(id, document, grantsService ? policies : List.of(), subject, newEtag(),
-                        chose(Choice.GRANTS_TAKE_A_MOMENT) ? Instant.now().plus(A_MOMENT) : Instant.EPOCH));
+                        chose(Choice.GRANTS_TAKE_A_WHILE) ? Instant.now().plus(A_WHILE)
+                                : chose(Choice.GRANTS_TAKE_A_MOMENT) ? Instant.now().plus(A_MOMENT) : Instant.EPOCH));
                 bump();
                 // "When an inbox property is present on an access request or access grant, the server
                 // SHOULD deliver notifications to that endpoint" (section 11.6).
