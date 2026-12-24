@@ -9,9 +9,9 @@ comment: >-
   The 21 September 2026 draft made support for conditional requests a SHOULD and dropped
   both "ETags MUST be provided in all GET/HEAD responses" from that paragraph and the
   requirement to answer an unconditional PUT with 428. What stays MUST here stays because
-  RFC 9110 makes it so for any server that does evaluate a precondition: a 304 only when
-  the validator matches, no write when If-Match fails, and a strong validator that
-  changes whenever the representation does.
+  RFC 9110 makes it so: a 304 only when the validator matches, no write when If-Match fails,
+  and a strong validator that changes whenever the representation does. That a failed If-Match
+  is answered 412 is a SHOULD, but for a linkset, where section 9.3 has a MUST (D-0177).
 specification:
   - https://www.w3.org/TR/2026/WD-lws10-core-20261218/
 entries:
@@ -178,13 +178,14 @@ entries:
     label: A PUT carrying a stale entity tag is refused with 412 and changes nothing
     comment: >-
       Optimistic concurrency. The update operation "is rejected if the resource has been
-      modified since it was last read", the HTTP binding answers 412, and RFC 9110 forbids
-      performing the method when If-Match fails. The final read is the real assertion: a
-      412 that wrote anyway is worse than no check at all. It is asked of a server whose tags
+      modified since it was last read", and the HTTP binding answers 412. Neither sentence has a
+      keyword, and in RFC 9110 a server MAY answer 412, so the status is a SHOULD, as it is for
+      DELETE and PATCH (D-0177). That nothing is written is a MUST, which
+      conditional-put-stale-if-match-writes-nothing asks whatever the answer is. It is asked of a server whose tags
       are weak too, since no weak tag matches in If-Match, stale or not (RFC 9110 section
       13.1.1); that is why the first write carries the current tag only where it is strong.
     status: Proposed
-    level: MUST
+    level: SHOULD
     source:
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#update-resource
       - https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1
@@ -236,6 +237,200 @@ entries:
           statusCode: 200
           bodyMatches: '^second content$'
 
+  - id: "#conditional-put-stale-if-match-writes-nothing"
+    type: ValidationTest
+    name: conditional-put-stale-if-match-writes-nothing
+    label: A PUT carrying a stale entity tag changes nothing, whatever it is answered
+    comment: >-
+      "An origin server that evaluates an If-Match condition MUST NOT perform the requested method if
+      the condition evaluates to false", and it "MUST evaluate the If-Match condition" of a request
+      that has one (RFC 9110 section 13.1.1). Which status says so is
+      left to the server here: 412 is what conditional-put-stale-if-match-412 asks. A client that
+      read the resource before another changed it would otherwise overwrite that change. No weak tag
+      matches in If-Match, stale or not, so it is asked of a server with weak tags too.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#update-resource
+    traits: [Put, DataResource, Conditional]
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: original content
+    steps:
+      - label: read it and keep the validator that is about to go stale
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          otherHeaders:
+            - headerName: ETag
+              present: true
+              capture: stale
+      - label: a first write, conditional where the tag is strong, succeeds
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: second content
+          ifMatch: current
+        response:
+          statusCode: [200, 204]
+      - label: a PUT with the same validator, now stale (its answer is not judged)
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: third content, must not land
+          ifMatch: "${stale}"
+        response:
+          statusCode: ["2xx", "3xx", "4xx", "5xx"]
+      - label: left the resource untouched
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          bodyMatches: '^second content$'
+
+  - id: "#conditional-delete-stale-if-match-deletes-nothing"
+    type: ValidationTest
+    name: conditional-delete-stale-if-match-deletes-nothing
+    label: A DELETE whose If-Match does not match deletes nothing, whatever it is answered
+    comment: >-
+      "An origin server that evaluates an If-Match condition MUST NOT perform the requested method if
+      the condition evaluates to false", and it "MUST evaluate the If-Match condition" of a request
+      that has one (RFC 9110 section 13.1.1). This asks it of a
+      data resource, with a stale tag, and of an empty container, with a tag it never had;
+      conditional-delete-stale-if-match-412 and conditional-delete-container-if-match-412 ask for the
+      status.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#delete-resource
+    traits: [Delete, Put, DataResource, Container, Conditional]
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: text/plain
+          body: original content
+        - container: emptied
+    steps:
+      - label: read it and keep the validator that is about to go stale
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          otherHeaders:
+            - headerName: ETag
+              present: true
+              capture: stale
+      - label: change it, so the validator goes stale
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: text/plain
+          body: changed content
+          ifMatch: current
+        response:
+          statusCode: [200, 204]
+      - label: a DELETE with the stale validator (its answer is not judged)
+        request:
+          method: DELETE
+          url: "${created}"
+          ifMatch: "${stale}"
+        response:
+          statusCode: ["2xx", "3xx", "4xx", "5xx"]
+      - label: left the resource in place
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          bodyMatches: '^changed content$'
+      - label: a DELETE of the container whose If-Match names a tag it does not have (its answer is not judged)
+        request:
+          method: DELETE
+          url: "${emptied}"
+          ifMatch: '"touchstone-stale-etag"'
+        response:
+          statusCode: ["2xx", "3xx", "4xx", "5xx"]
+      - label: left the container in place
+        request:
+          method: GET
+          url: "${emptied}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+
+  - id: "#conditional-patch-stale-if-match-writes-nothing"
+    type: ValidationTest
+    name: conditional-patch-stale-if-match-writes-nothing
+    label: A PATCH carrying a stale entity tag changes nothing, whatever it is answered
+    comment: >-
+      "An origin server that evaluates an If-Match condition MUST NOT perform the requested method if
+      the condition evaluates to false", and it "MUST evaluate the If-Match condition" of a request
+      that has one (RFC 9110 section 13.1.1). This asks it of a JSON Patch
+      to a data resource, the patch format every server must understand;
+      conditional-patch-stale-if-match-412 asks for the status.
+    status: Proposed
+    level: MUST
+    source:
+      - https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1
+      - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#update-resource
+    traits: [Patch, Put, DataResource, Conditional]
+    prereqs:
+      hierarchy:
+        - dataResource: created
+          contentType: application/json
+          bodyJSON:
+            title: original
+    steps:
+      - label: read it and keep the validator that is about to go stale
+        request:
+          method: GET
+          url: "${created}"
+        response:
+          statusCode: 200
+          otherHeaders:
+            - headerName: ETag
+              present: true
+              capture: stale
+      - label: change it, so the validator goes stale
+        request:
+          method: PUT
+          url: "${created}"
+          contentType: application/json
+          bodyJSON:
+            title: changed
+          ifMatch: current
+        response:
+          statusCode: [200, 204]
+      - label: a PATCH with the stale validator (its answer is not judged)
+        request:
+          method: PATCH
+          url: "${created}"
+          contentType: application/json-patch+json
+          ifMatch: "${stale}"
+          bodyJSON:
+            - {op: replace, path: /title, value: patched}
+        response:
+          statusCode: ["2xx", "3xx", "4xx", "5xx"]
+      - label: left the resource untouched
+        request:
+          method: GET
+          url: "${created}"
+          accept: application/json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /title
+              equals: changed
 
   - id: "#conditional-delete-stale-if-match-412"
     type: NegativeTest

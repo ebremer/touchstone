@@ -1480,7 +1480,7 @@ entries:
           method: GET
           url: "${target}"
         response:
-          statusCode: [401, 403, 404]
+          statusCode: "4xx"
       - label: bob's next search omits it
         as: bob
         request:

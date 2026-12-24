@@ -2,7 +2,7 @@
 
 **Status: phases C0 to C7 are built ([D-0076](DECISIONS.md), D-0077, D-0080, D-0081, D-0082,
 D-0083, D-0084, D-0085), except C6's pilot with real clients, and the rule format passed Gate C
-(D-0079). D-0087 closes the gaps in what the rules judge, awaiting review. Phase C8, driven clients,
+(D-0079). D-0087 closes the gaps in what the rules judge, and was approved on 2026-12-24 (D-0177). Phase C8, driven clients,
 is built (D-0103 to D-0108), past Gate D (D-0104). The service ran publicly from 2026-10-05 to
 2026-10-15; that deployment now answers only its owner's test hosts (D-0098), so anyone else runs the
 service themselves.**

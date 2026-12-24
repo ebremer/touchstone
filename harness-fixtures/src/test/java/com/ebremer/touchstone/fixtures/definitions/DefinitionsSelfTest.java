@@ -84,20 +84,22 @@ class DefinitionsSelfTest {
     /** What the storage twin that never challenges and never forbids must fail. */
     static final List<String> BROKEN_STORAGE_CATCHES = List.of(
             "core/discovery#discovery-unauthorized-response-headers",
-            "core/storage_authorization#getContainer-private-unauthorized",
-            "core/storage_authorization#protected-resource-metadata",
-            "core/storage_authorization#protected-resource-metadata-data-resource",
-            "core/storage_authorization#notification-service-challenge",
-            "core/storage_authorization#createDataResource-unauthorized",
-            "core/storage_authorization#updateDataResource-unauthorized",
-            "core/storage_authorization#deleteDataResource-unauthorized",
-            "core/storage_authorization#authz-non-owner-read-rejected",
-            "core/storage_authorization#authz-non-owner-write-rejected",
-            "core/storage_authorization#authz-non-owner-delete-rejected",
-            "core/storage_authorization#authz-expired-token-rejected",
-            "core/storage_authorization#authz-token-bad-signature-rejected",
-            "core/storage_authorization#authz-token-alg-none-rejected",
-            "core/storage_authorization#authz-token-unknown-key-rejected",
+            "oauth/storage_authorization#getContainer-private-unauthorized",
+            "oauth/storage_authorization#protected-resource-metadata",
+            "oauth/storage_authorization#protected-resource-metadata-data-resource",
+            "oauth/storage_authorization#notification-service-challenge",
+            "oauth/storage_authorization#createDataResource-unauthorized",
+            "oauth/storage_authorization#updateDataResource-unauthorized",
+            "oauth/storage_authorization#deleteDataResource-unauthorized",
+            "oauth/storage_authorization#anonymous-requests-answered-401",
+            "oauth/storage_authorization#authz-denial-answered-403-or-404",
+            "oauth/storage_authorization#authz-non-owner-read-rejected",
+            "oauth/storage_authorization#authz-non-owner-write-rejected",
+            "oauth/storage_authorization#authz-non-owner-delete-rejected",
+            "oauth/storage_authorization#authz-expired-token-rejected",
+            "oauth/storage_authorization#authz-token-bad-signature-rejected",
+            "oauth/storage_authorization#authz-token-alg-none-rejected",
+            "oauth/storage_authorization#authz-token-unknown-key-rejected",
             "access/manifest#access-grant-revoke",
             "access/odrl/manifest#access-grant-authenticated-agent",
             "access/manifest#access-grant-incomplete-refused",
@@ -136,7 +138,7 @@ class DefinitionsSelfTest {
                 .filter(t -> t.module().equals("auth") && t.type().equals("NegativeTest"))
                 .map(TestDefinition::id).collect(Collectors.toCollection(TreeSet::new));
         expected.remove(NEEDS_NO_PRIOR_TRUST);
-        expected.add("core/authorization_server#authz-token-exchange-invalid-resource");
+        expected.add("oauth/authorization_server#authz-token-exchange-invalid-resource");
         return expected;
     }
 

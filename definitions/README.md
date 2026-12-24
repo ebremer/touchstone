@@ -3,11 +3,9 @@
 **Status: format version 0.27.0 (2026-12-24, DECISIONS.md D-0175), approved by Erich;
 0.26.0 (D-0173), the same day, was too;
 0.25.0 (2026-12-23, D-0169) was too;
-0.24.0 (D-0166), the same day, awaits review; 0.23.0 (D-0163), the same day, was approved by Erich;
-0.22.0 (D-0133), 0.21.0 (D-0130) and 0.20.0 (D-0128) await review;
-0.19.0 (D-0122), 0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
-(D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
-was frozen on 2026-10-05 (D-0083).** The
+he approved 0.24.0 (D-0166), 0.17.0 to 0.22.0 (D-0115, D-0116, D-0122, D-0128, D-0130, D-0133),
+0.15.0 (D-0101) and 0.14.0 (D-0100) on 2026-12-24 (D-0177); 0.23.0 (D-0163) was approved the day
+before; 0.16.0 (D-0104, D-0105) was frozen at Gate D, and 0.11.0 on 2026-10-05 (D-0083).** The
 context, vocabulary, schema and `EXECUTION.md` are fixed: changing any of them bumps the
 schema `$id` (see "Format version"). The tests themselves are content, not format, and
 every test is `status: Proposed`.
@@ -42,7 +40,7 @@ exist for three reasons:
    Every one of its 27 tests has a counterpart here. Where one of its tests contradicts
    the current draft, the counterpart is corrected rather than copied (COVERAGE.md,
    table 1).
-2. **Go further than it.** There are 285 definitions against its 27, covering the
+2. **Go further than it.** There are 291 definitions against its 27, covering the
    authorization server, access grants, conditional requests, linksets, moving resources
    between containers, byte ranges, pagination, the access-token negative matrix, notifications (discovery and the webhook
    suite), the search and type index services, and the OpenID Connect, CID (HTTPS and
@@ -52,7 +50,7 @@ exist for three reasons:
    contributed yet; that is a later, deliberate step.
 
 `touchstone run` executes them. Its engine (`harness-core`, D-0054) implements
-`EXECUTION.md`, and every build runs all 285 against the reference deployment in
+`EXECUTION.md`, and every build runs all 291 against the reference deployment in
 `harness-fixtures` and against its broken twins.
 
 ## Layout
@@ -73,8 +71,8 @@ definitions/
     identities.yamlld       the abstract identities tests name, and how their credentials are made
     manifest.yamlld         root manifest; includes the modules below
     core/                   discovery, containers, data_resources, conditional_requests, linksets,
-                            moving, pagination, storage_authorization, authorization_server,
-                            notifications
+                            moving, pagination, notifications
+    oauth/                  the LWS OAuth Profile: storage_authorization, authorization_server
     auth/                   oidc, cid, saml — one manifest per authentication suite
     access/                 access requests and grants; odrl/, the ODRL Access Profile
     index/                  the search and type index services
@@ -413,7 +411,7 @@ Format version 0.25.0 (2026-12-23, D-0169, approved by Erich) adds the faults
 the key that the MAC is keyed with, and lets an access token have all three (`EXECUTION.md` sections 5.2
 and 5.3). No older definition changes meaning.
 
-Format version 0.24.0 (2026-12-23, D-0166, proposed, awaiting review) lets a target pin the key the
+Format version 0.24.0 (2026-12-23, D-0166) lets a target pin the key the
 harness OpenID Provider signs with, which is otherwise new in every run (`EXECUTION.md` section
 5.3). It is a target's setting, so no definition changes, and nothing changes for a target without it.
 
@@ -421,18 +419,18 @@ Format version 0.23.0 (2026-12-23, D-0163, approved by Erich) adds the fault `Hm
 credential whose `alg` is HS256 and whose MAC is keyed with the identity's public key
 (`EXECUTION.md` section 5.3). No older definition changes meaning.
 
-Format version 0.22.0 (2026-12-19, D-0133, proposed, awaiting review) adds two roles to those a
+Format version 0.22.0 (2026-12-19, D-0133) adds two roles to those a
 client rule's conditions may name: `unknownService`, the endpoint of the service of a type no
 specification defines that a session's storage description lists, and `protectedResourceMetadata`,
 which `OBSERVATION.md` has had since 0.14.0 and the schema left out. It changes nothing for a
 server test, and no older definition changes meaning.
 
-Format version 0.21.0 (2026-12-15, D-0130, proposed, awaiting review) adds the variable
+Format version 0.21.0 (2026-12-15, D-0130) adds the variable
 `${as.realm}`, the realm of the 401's challenge, which an access token's `aud` must include, and
 makes `${as.resource}` the URI that drew the 401, the token request's resource (LWS OAuth Profile
 of 15 December 2026; `EXECUTION.md` section 3).
 
-Format version 0.20.0 (2026-12-07, D-0128, proposed, awaiting review) adds `prereqs.advertises`:
+Format version 0.20.0 (2026-12-07, D-0128) adds `prereqs.advertises`:
 the services and capabilities the storage description must advertise for a test to apply, each
 by its type and optionally one more member's value (`EXECUTION.md` section 4.3). The engine reads
 the description once per run, as alice with `application/cid` alone, the way the precondition
@@ -441,7 +439,7 @@ steps it replaces read it, and decides before anything is created for the test. 
 a `hierarchy`. The lint rejects a precondition step that only asks what a declaration can say
 (authoring rule 16). No older definition changes meaning.
 
-Format version 0.19.0 (2026-12-01, D-0122, proposed, awaiting review) gives a JSON expectation
+Format version 0.19.0 (2026-12-01, D-0122) gives a JSON expectation
 number bounds: `minimum` and `maximum`, inclusive, on the selected number, and `minus`, a second
 pointer into the same document whose number is subtracted first (`EXECUTION.md` section 7,
 item 8). `authz-access-token-short-lived` uses it to judge an access token's lifetime from its
@@ -449,7 +447,7 @@ own claims, `exp` less `iat`, where it read the token response's `expires_in` be
 operators apply wherever JSON expectations do: a response's `json`, a `jwt`'s header and claims,
 and a client rule's `credential` and `form`. No older definition changes meaning.
 
-Format version 0.18.0 (2026-12-01, D-0116, proposed, awaiting review) names the media types the
+Format version 0.18.0 (2026-12-01, D-0116) names the media types the
 LWS specifications define for themselves: `${media.lws}`, JSON-LD in the LWS profile;
 `${media.storageDescription}`, `application/cid`; and `${media.typeQuery}`, the Type Search
 Service's query format (`EXECUTION.md` section 3). A request's `accept` and `contentType`, a
@@ -462,7 +460,7 @@ one row of that table and the engine. The definitions name the three wherever th
 Client rules are unchanged: their conditions have no variables, and a drive's arguments keep the
 variables of `OBSERVATION.md` section 12.
 
-Format version 0.17.0 (2026-12-01, D-0115, awaiting review) follows the LWS drafts of 30 November
+Format version 0.17.0 (2026-12-01, D-0115) follows the LWS drafts of 30 November
 2026. A container's media type there is `application/ld+json` with the LWS profile, and a
 representation in another RDF media type conforms to the profile if it is RDF isomorphic to that
 one, so a response's `rdfIsomorphicWith` may name a media type with parameters, such as
@@ -476,14 +474,14 @@ rule's task, and pauses (`OBSERVATION.md` section 12). A drive asserts nothing, 
 application: its writes carry an `If-Match` from a read (D-0108). The lints check a drive against
 the frozen protocol. Nothing in server tests changes.
 
-Format version 0.15.0 (2026-10-26, D-0101, awaiting review) changes only names, and nothing an
+Format version 0.15.0 (2026-10-26, D-0101) changes only names, and nothing an
 older definition or target relies on. The LWS drafts never say "WebID": an agent's identifier is
 a URI the OpenID suite dereferences to a controlled identifier document, a CID URL. An identity's
 template is now `cidUrl`, a template reads `${identity.<name>.cidUrl}` and `${self.cidUrl}`, and a
 target sets `cidUrl.<name>` or `TOUCHSTONE_CID_URL_<NAME>`. Every name 0.14.0 used, spelled
 `webid`, still works; an identity may carry `cidUrl` or `webid`, not both.
 
-Format version 0.14.0 (2026-10-19, D-0100, awaiting review) follows the LWS drafts of 19 October
+Format version 0.14.0 (2026-10-19, D-0100) follows the LWS drafts of 19 October
 2026, and is the first that changes what an older definition relies on. A 401's challenge names
 the requested resource's protected resource metadata (RFC 9728) and links to the storage a token
 is for, where it named the authorization server (`as_uri`) and a `realm`: `${as.uri}` is now read

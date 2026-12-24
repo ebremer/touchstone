@@ -105,16 +105,16 @@ This assertion and test case are taken from a real run against the broken twin:
   earl:mode        earl:automatic;
   earl:result      [ a             earl:TestResult;
                      dcterms:date  "2026-10-29T22:48:39.449070875Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-                     earl:info     "core/storage_authorization#getContainer-private-unauthorized - failed [MUST] (1863 ms)\n  step 'An anonymous request for a protected container is refused with 401 and a conforming challenge':\n    FAILED status code\n      expected: 401\n      actual:   200\n    exchange: GET http://localhost:4712/touchstone-run-bdeb9fbe/getcontainer-private-unauthorized/ -> 200\n    response body: {\"@context\":\"https://www.w3.org/ns/lws/v1\",\"id\":\"http://localhost:4712/touchstone-run-bdeb9fbe/getcontainer-private-unauthorized/\",\"type\":\"Container\",\"totalItems\":0,\"items\":[]}";
+                     earl:info     "oauth/storage_authorization#getContainer-private-unauthorized - failed [MUST] (1863 ms)\n  step 'an anonymous GET of the test container is refused':\n    FAILED status code\n      expected: 4xx\n      actual:   200\n    exchange: GET http://localhost:4712/touchstone-run-bdeb9fbe/getcontainer-private-unauthorized/ -> 200\n    response body: {\"@context\":\"https://www.w3.org/ns/lws/v1\",\"id\":\"http://localhost:4712/touchstone-run-bdeb9fbe/getcontainer-private-unauthorized/\",\"type\":\"Container\",\"totalItems\":0,\"items\":[]}";
                      earl:outcome  earl:failed
                    ];
   earl:subject     <http://localhost:4712/>;
-  earl:test        <https://example.org/touchstone/test/lws10/core/storage_authorization#getContainer-private-unauthorized>
+  earl:test        <https://example.org/touchstone/test/lws10/oauth/storage_authorization#getContainer-private-unauthorized>
 ] .
 
-<https://example.org/touchstone/test/lws10/core/storage_authorization#getContainer-private-unauthorized>
+<https://example.org/touchstone/test/lws10/oauth/storage_authorization#getContainer-private-unauthorized>
         a                    earl:TestCase;
-        dcterms:title        "An anonymous request for a protected container is refused with 401 and a conforming challenge";
+        dcterms:title        "An anonymous request for a protected container is refused, and a 401 has a conforming challenge";
         touchstone:verifies  <https://example.org/touchstone/req/lws10-oauth/authz-client-resource-metadata-same-origin> ,
                              <https://example.org/touchstone/req/lws10-oauth/authz-401-www-authenticate-challenge> .
 ```

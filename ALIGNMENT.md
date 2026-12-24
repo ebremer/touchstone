@@ -86,7 +86,7 @@ taken.
 | 11 | Steps only collect values; the test makes one check at the end | Declined (proposed) | Touchstone checks every step, so a report says which step failed, and a test can be "not applicable" instead of "failed". |
 | 12 | Small functions for computing values (`single`, `count`, `resolve`, `form`, `greaterThan`) | Declined (proposed) | Touchstone has named checks that say what is expected, such as `bodyMatches`. |
 | 13 | Request headers written as name/value pairs | Declined (proposed) | Touchstone's named header fields are shorter and can be checked. |
-| 14 | Reuse of steps that many tests repeat | **Adopted** (format 0.20.0, D-0128, awaiting review) | Touchstone does repeat steps, mainly checks for optional features. They cannot simply be deleted, because they decide what happens on servers built to older drafts. A short declaration, `prereqs.advertises`, checked before a test sets anything up, keeps their rules in one place and makes results consistent. |
+| 14 | Reuse of steps that many tests repeat | **Adopted** (format 0.20.0, D-0128) | Touchstone does repeat steps, mainly checks for optional features. They cannot simply be deleted, because they decide what happens on servers built to older drafts. A short declaration, `prereqs.advertises`, checked before a test sets anything up, keeps their rules in one place and makes results consistent. |
 
 ### Details
 

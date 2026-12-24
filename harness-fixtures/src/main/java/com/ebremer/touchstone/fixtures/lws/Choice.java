@@ -85,5 +85,11 @@ public enum Choice {
     /** The key deliveries are signed with is of a kind that few verifiers know, a BLS12-381 Multikey (Controlled Identifiers 1.0 section 2.2.2). Only the storage description says so here: the signature is none of such a key. */
     SIGNS_WITH_A_BLS_MULTIKEY,
     /** A delivery has a gateway's signature too, before the storage's own (RFC 9421 section 4.3). */
-    SIGNED_BY_A_GATEWAY_TOO
+    SIGNED_BY_A_GATEWAY_TOO,
+    /** Without a token only a GET of a container is answered 401, with its challenge, and a DELETE; anything else is refused with 403. No draft has a keyword on the 401 of those (LWS OAuth Profile section 5.2.1, lws10-core section 9.6), which misses a SHOULD of ours. */
+    ONLY_CONTAINERS_CHALLENGE,
+    /** An agent whose valid token does not permit the request is answered 401, but for a DELETE: the LWS OAuth Profile has the server "reject the request" and names no status (section 5.2.6.2). */
+    DENIALS_ANSWERED_401,
+    /** A write whose If-Match does not match is refused with 409, but for a linkset's: a server "MAY" answer 412 (RFC 9110 section 13.1.1), and what it must not do is write. */
+    STALE_WRITES_ANSWERED_409
 }

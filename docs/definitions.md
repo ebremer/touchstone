@@ -8,8 +8,8 @@ description: "The YAML-LD test format: it mirrors and extends the LWS test group
 {: .no_toc }
 
 {: .important }
-**Format version 0.18.0 (2026-12-01), proposed and awaiting review, as is 0.17.0 of the same day; 0.16.0 was frozen at Gate D on 2026-10-29; 0.15.0 and 0.14.0 await review; 0.11.0 was frozen on 2026-10-05.** These are the tests `touchstone run`
-executes; 0.8.0 added client rules, which client sessions judge instead (`definitions/OBSERVATION.md`), and 0.16.0 gave them a `drive`, the steps Touchstone's client driver runs so a rule is tried (section 12 there). 0.17.0 follows the drafts of 30 November 2026, whose containers are JSON-LD in the LWS profile, by letting `rdfIsomorphicWith` name a media type with its profile. 0.18.0 names the media types the LWS drafts define, `${media.lws}`, `${media.storageDescription}` and `${media.typeQuery}`, so a draft that renames one changes one row of the execution contract rather than the tests. The engine that runs them implements the format's execution contract, and all 221
+**Format version 0.27.0 (2026-12-24), approved, as is every version before it.** These are the tests `touchstone run`
+executes; 0.8.0 added client rules, which client sessions judge instead (`definitions/OBSERVATION.md`), and 0.16.0 gave them a `drive`, the steps Touchstone's client driver runs so a rule is tried (section 12 there). 0.17.0 follows the drafts of 30 November 2026, whose containers are JSON-LD in the LWS profile, by letting `rdfIsomorphicWith` name a media type with its profile. 0.18.0 names the media types the LWS drafts define, `${media.lws}`, `${media.storageDescription}` and `${media.typeQuery}`, so a draft that renames one changes one row of the execution contract rather than the tests. The engine that runs them implements the format's execution contract, and all 291
 run against the reference deployment in every build.
 
 1. TOC
@@ -25,7 +25,7 @@ serve that effort in three ways:
    contradicts the current draft, the counterpart follows the draft. For example, DELETE
    expects `204`, discovery uses `rel="https://www.w3.org/ns/lws#storage"` and
    `application/cid`, and a container is read as JSON-LD in the LWS profile.
-2. **They go further.** There are 285 definitions (207 MUST, 60 SHOULD, 18 MAY). They cover
+2. **They go further.** There are 291 definitions (205 MUST, 68 SHOULD, 18 MAY). They cover
    storage discovery, containers, data resources, conditional requests, linksets, moving
    resources between containers, pagination,
    the access-token negative matrix, the authorization server, access grants, notification
@@ -54,8 +54,8 @@ definitions/
     identities.yamlld       abstract identities and how their credentials are made
     manifest.yamlld         the root manifest, which includes the modules below
     core/                   discovery, containers, data_resources, conditional_requests, linksets,
-                            moving, pagination, storage_authorization, authorization_server,
-                            notifications
+                            moving, pagination, notifications
+    oauth/                  the LWS OAuth Profile: storage_authorization, authorization_server
     auth/                   oidc, cid, saml
     access/                 access requests and grants; odrl/, the ODRL Access Profile
     index/                  the search and type index services
@@ -160,7 +160,7 @@ prerequisites and expectations the contract defines. The CLI, the MCP server, th
 image and the GitHub Action all run the definitions through it. [How it
 works](how-it-works.md) follows a run step by step.
 
-Every build runs all 285 against the reference deployment, where 275 pass and ten are
+Every build runs all 291 against the reference deployment, where 281 pass and ten are
 inapplicable: the single-page pagination test (the reference splits that container into
 pages), the two move tests for a storage that moves fewer kinds of resource than the
 reference does, the five for a storage that gives moved resources new URIs, the one for a

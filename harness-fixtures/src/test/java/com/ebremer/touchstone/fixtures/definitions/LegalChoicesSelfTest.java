@@ -18,6 +18,7 @@ import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.ebremer.touchstone.core.catalog.CatalogRepository;
 import com.ebremer.touchstone.core.catalog.Requirement;
@@ -85,9 +86,10 @@ class LegalChoicesSelfTest {
     private static final String DATA = "core/data_resources#";
     private static final String MOVING = "core/moving#";
     private static final String NOTIFICATIONS = "core/notifications#";
-    private static final String STORAGE_AUTHZ = "core/storage_authorization#";
-    private static final String AS = "core/authorization_server#";
+    private static final String STORAGE_AUTHZ = "oauth/storage_authorization#";
+    private static final String AS = "oauth/authorization_server#";
     private static final String CONDITIONAL = "core/conditional_requests#";
+    private static final String DISCOVERY = "core/discovery#";
     private static final String LINKSETS = "core/linksets#";
     private static final String WEBHOOK = "notifications/webhook/manifest#";
     private static final String GRANTS = "access/manifest#";
@@ -166,8 +168,11 @@ class LegalChoicesSelfTest {
                     misses(MOVING + "move-announced-as-one-activity")),
             storage(Choice.WEAK_ENTITY_TAGS, passes(CONDITIONAL + "conditional-get-304"),
                     passes(CONDITIONAL + "conditional-put-stale-if-match-412"),
+                    passes(CONDITIONAL + "conditional-put-stale-if-match-writes-nothing"),
                     passes(CONDITIONAL + "conditional-delete-stale-if-match-412"),
+                    passes(CONDITIONAL + "conditional-delete-stale-if-match-deletes-nothing"),
                     passes(CONDITIONAL + "conditional-patch-stale-if-match-412"),
+                    passes(CONDITIONAL + "conditional-patch-stale-if-match-writes-nothing"),
                     doesNotApply(CONDITIONAL + "conditional-get-stale-validator-200"),
                     doesNotApply(CONDITIONAL + "update-changes-strong-etag"),
                     doesNotApply(CONDITIONAL + "delete-updates-parent-strong-etag"),
@@ -282,6 +287,41 @@ class LegalChoicesSelfTest {
                     passes(WEBHOOK + "webhook-signing-key-published"), passes(WEBHOOK + "webhook-signature-components")),
             storage(Choice.SIGNED_BY_A_GATEWAY_TOO, passes(WEBHOOK + "webhook-signature-verifies"),
                     passes(WEBHOOK + "webhook-signing-key-published"), passes(WEBHOOK + "webhook-signature-components")),
+            storage(Choice.ONLY_CONTAINERS_CHALLENGE, passes(DISCOVERY + "discovery-unauthorized-response-headers"),
+                    passes(STORAGE_AUTHZ + "getContainer-private-unauthorized"),
+                    passes(STORAGE_AUTHZ + "protected-resource-metadata"),
+                    doesNotApply(STORAGE_AUTHZ + "protected-resource-metadata-data-resource"),
+                    passes(STORAGE_AUTHZ + "createDataResource-unauthorized"),
+                    passes(STORAGE_AUTHZ + "updateDataResource-unauthorized"),
+                    passes(STORAGE_AUTHZ + "deleteDataResource-unauthorized"),
+                    doesNotApply(STORAGE_AUTHZ + "anonymous-write-challenge"),
+                    misses(STORAGE_AUTHZ + "anonymous-requests-answered-401"),
+                    passes(ODRL + "access-grant-authenticated-agent")),
+            storage(Choice.DENIALS_ANSWERED_401, passes(STORAGE_AUTHZ + "authz-non-owner-read-rejected"),
+                    passes(STORAGE_AUTHZ + "authz-non-owner-write-rejected"),
+                    passes(STORAGE_AUTHZ + "authz-non-owner-delete-rejected"),
+                    misses(STORAGE_AUTHZ + "authz-denial-answered-403-or-404"),
+                    passes(GRANTS + "access-grant-incomplete-refused"),
+                    passes(ODRL + "access-grant-authenticated-agent"),
+                    passes(ODRL + "access-grant-container-target-not-contents"),
+                    passes(ODRL + "access-grant-asset-collection"),
+                    passes(ODRL + "access-grant-constraints-all-satisfied"),
+                    passes(ODRL + "access-grant-refinement-format"), passes(ODRL + "access-grant-refinement-type"),
+                    passes(ODRL + "access-grant-constraint-client"),
+                    passes(NOTIFICATIONS + "subscription-after-revocation-refused"),
+                    passes(NOTIFICATIONS + "notification-not-delivered-for-unreadable-resource"),
+                    passes(NOTIFICATIONS + "notification-stops-after-revocation")),
+            storage(Choice.STALE_WRITES_ANSWERED_409,
+                    passes(CONDITIONAL + "conditional-put-stale-if-match-writes-nothing"),
+                    passes(CONDITIONAL + "conditional-delete-stale-if-match-deletes-nothing"),
+                    passes(CONDITIONAL + "conditional-patch-stale-if-match-writes-nothing"),
+                    passes(LINKSETS + "linkset-conditional-412"),
+                    misses(CONDITIONAL + "conditional-put-stale-if-match-412"),
+                    misses(CONDITIONAL + "conditional-delete-stale-if-match-412"),
+                    misses(CONDITIONAL + "conditional-delete-container-if-match-412"),
+                    misses(CONDITIONAL + "conditional-patch-stale-if-match-412")),
+            as(RefAuthorizationServer.Choice.METADATA_WITHOUT_GRANT_TYPES,
+                    passes(AS + "authz-server-metadata-well-known"), passes(AS + "authz-token-exchange-valid")),
             as(RefAuthorizationServer.Choice.ONLY_HTTPS_SUBJECTS, doesNotApply(CID + "authn-cid-valid-credential"),
                     doesNotApply(CID + "authn-cid-referenced-method"), doesNotApply(OIDC + "authn-oidc-valid-id-token"),
                     doesNotApply(SAML + "authn-saml-valid-assertion"), passes(CID + "authn-cid-didkey-valid-credential")),
@@ -352,7 +392,7 @@ class LegalChoicesSelfTest {
 
     /**
      * Every choice that can be made with the others, made at once, against every definition: none
-     * fails, those no choice above names included.
+     * fails, those no choice above names included, but for a SHOULD that a choice made is known to miss.
      */
     @Test
     void noDefinitionFailsWhateverTheDeploymentChooses() {
@@ -369,7 +409,12 @@ class LegalChoicesSelfTest {
         }, definitions.tests());
 
         Map<String, Outcome> undecided = new TreeMap<>();
-        run.results().stream().filter(r -> r.outcome() == Outcome.FAILED || r.outcome() == Outcome.CANT_TELL)
+        Set<String> made = Stream.concat(choices.stream().map(Choice::name), servers.stream().map(c -> "AS " + c))
+                .collect(Collectors.toSet());
+        Set<String> missed = CHOICES.stream().filter(c -> made.contains(c.name())).flatMap(c -> c.outcomes().entrySet().stream())
+                .filter(e -> e.getValue() == Outcome.FAILED).map(Map.Entry::getKey).collect(Collectors.toSet());
+        run.results().stream().filter(r -> r.outcome() == Outcome.FAILED && !missed.contains(r.testId())
+                        || r.outcome() == Outcome.CANT_TELL)
                 .forEach(r -> undecided.put(r.testId(), r.outcome()));
         assertThat(undecided).as(details(run.results())).isEmpty();
         assertThat(run.conformant()).isTrue();

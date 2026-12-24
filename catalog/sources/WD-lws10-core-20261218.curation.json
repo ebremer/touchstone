@@ -8,6 +8,7 @@
   68,
   73,
   76,
+  80,
   83,
   84
  ],
@@ -671,16 +672,6 @@
     "Client"
    ],
    "created": "2026-09-30"
-  },
-  {
-   "i": 80,
-   "slug": "patch-json-patch-baseline",
-   "summary": "PATCH minimally supports JSON Patch (application/json-patch+json, RFC 6902).",
-   "text": "LWS server MUST minimally support JSON Patch (application/json-patch+json) as defined in [RFC6902].",
-   "appliesTo": [
-    "Server"
-   ],
-   "created": "2026-10-05"
   },
   {
    "i": 81,

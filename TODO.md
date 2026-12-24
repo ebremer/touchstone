@@ -16,15 +16,10 @@ while it obeys every MUST. Three readers who had not written them did so indepen
 against the text of the drafts and RFCs, and against the engine. Eight are fixed without a change of the format (D-0172) and five with
 format 0.26.0 (D-0173); `LegalChoicesSelfTest` holds the tests to all of them. The other 91 MUST tests are read too, in the next section.
 
-- [ ] **Erich: review** D-0172's four points.
 
-**Erich: decide** on these, where the text can be read either way or the question is the level:
+Approved by Erich (2026-12-24), and drafted as format 0.28.0:
 
-- [ ] **115. `conditional-put-stale-if-match-412`** wants 412 as a MUST. Only 9.3's paragraph on linksets has the MUST, and the same tests for DELETE and
-  PATCH are SHOULD. That the refused PUT writes nothing is a MUST in any case.
 - [ ] **116. The 30 seconds a delivery may take.** No draft gives a limit, and a server that batches fails (Factoidal did, D-0112). *cantTell* when time runs out, or a longer wait.
-- [ ] **117. MUST tests on sentences without a keyword:** the scope of a subscription (two tests, D-0073), the refusal of a malformed one (two, D-0076), 401 and 403
-  outside DELETE (six, and the anonymous GET of `access-grant-authenticated-agent`), and `grant_types_supported`, which RFC 8414 has as OPTIONAL. Core 2.3 asks a server for the "MUST" statements, and also calls all of the text normative.
 - [ ] **118. Token endpoints that want client authentication,** which RFC 8693 section 2.1 leaves to the authorization server, fail four tests. A target cannot give the harness client credentials.
 
 Small, for servers that are allowed but unlikely:
@@ -39,7 +34,6 @@ Small, for servers that are allowed but unlikely:
 `access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), read as those of `core/` were. The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. The findings that
 needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175). Entry 119 above has what is small here too.
 
-- [ ] **Erich: review** D-0174's five points.
 
 Small, for servers that are allowed but unlikely:
 
@@ -51,21 +45,12 @@ Small, for servers that are allowed but unlikely:
 Everything it found is fixed, but for the entries below. Not reviewed: whether each definition and catalog entry
 says what its draft says. The Kotlin kit, the workflows and the target-server scripts were read, not run.
 
-- [ ] **Erich: review** D-0162's four points, D-0163's two tests, and D-0164's three points.
-- [ ] **Erich: review** D-0170's two points: a token request in a proxy session before the metadata is read.
-- [ ] **Erich: review** D-0171's test, with D-0164's three points.
 - [ ] **Not yet seen running:** the Action's `artifact-name` on GitHub (D-0161); `run-all.sh` and `interop-all.sh` as they are
   since D-0157, tried with a stand-in for `docker` only; lws-client's PHP job on GitHub since `9d532c4`.
 
 ## 2026-12-19 — a run as an OpenTelemetry trace (D-0136)
 
 - [ ] **Try it against a Tempo.** It has been tested against an OTLP receiver of the tests' own, not a Tempo.
-- [ ] **Erich: review** D-0136's two points.
-- [ ] **Erich: review** D-0167's four points.
-
-## 2026-12-19 — the specifications of 18 December 2026 (D-0133)
-
-- [ ] **Erich: review** D-0133's four points.
 
 ## 2026-12-15 — the servers and clients at their latest versions, and SAI-JS (D-0131)
 
@@ -74,7 +59,6 @@ says what its draft says. The Kotlin kit, the workflows and the target-server sc
 
 ## 2026-12-15 — the specifications of 15 December 2026 (D-0130)
 
-- [ ] **Erich: review** D-0130's six points.
 - [ ] **Drop** the fallback for a challenge without `realm` once the targets send one.
 
 ## 2026-12-07 — the servers and clients tested, at their latest versions (D-0129)
@@ -85,25 +69,15 @@ says what its draft says. The Kotlin kit, the workflows and the target-server sc
 - [ ] **Halcyon:** the MAY `type-search-safe` fails (a search moves the container's ETag), here and against
   vulcan's own Halcyon; `docker-halcyon` passed it on 2 December. Halcyon's to look at.
 
-## 2026-12-07 — format 0.20.0: what the storage must advertise is declared (D-0128)
-
-Drafted from ALIGNMENT.md row 14; merged into master at Erich's request (2026-12-07).
-
-- [ ] **Erich: review** D-0128's five points (the form; checking after the test container; one
-  read per run; exporting the term; the lint error).
-
 ## 2026-12-07 — the specifications of 3 December 2026 (D-0127)
 
 The weekly spec-drift job failed: new core and OpenID Connect WDs (3 December), and the access
 requests and grants moved into two editor's drafts of their own (w3c/lws-protocol#310).
 
-- [ ] **Erich: decide** whether the LWS OAuth Profile's tests (`core/storage_authorization`,
-  `core/authorization_server`) leave `core/` too, as the access tests did; and whether client
-  rules get an `access` area (a format change).
+- [ ] **An `access` area** for client rules, approved by Erich (2026-12-24): in format 0.28.0.
 
 ## 2026-12-02 — the resource_metadata origin check, with a second origin (D-0126)
 
-- [ ] **Erich: review** D-0126 (proposed), and its review points.
 - [ ] **vulcan:** give the hosted client service a second origin (a second host name or port through Azure and
   nginx, its own certificate, and the test-hosts-only rule of `/touchstone/clients/`); until then the rule is
   inapplicable there.
@@ -115,65 +89,10 @@ requests and grants moved into two editor's drafts of their own (w3c/lws-protoco
 - [ ] **Not testable as asked:** what a server that applies `PreferLinkRelations` sends back, until the draft says
   how a request names relations (`FEEDBACK.md` 20).
 
-## 2026-12-01 — tests for the MAYs a test can check (D-0123)
-
-- [ ] **Erich: decide** on the cross-storage move refusal (`move-cross-storage-may-reject`): a second storage in a
-  run and a format change (D-0118).
-
-## 2026-12-01 — SHOULDs that a test covered in one place only (D-0122)
-
-- [ ] **Erich: review D-0122,** format 0.19.0 (number bounds in a `json` expectation) among its points.
-
 ## 2026-12-01 — tests for the SHOULDs a test can check (D-0121)
 
 - [ ] **Waiting on upstream:** how a grant names its access request, before `access-notify-grant-created` can be
   tested; where the storage controller is told of a new access request (`access-notify-request-created`). `FEEDBACK.md` 21.
-
-## 2026-12-01 — tests for the testable remaining requirements (D-0118)
-
-Erich asked for tests for the requirements still untested that a test can check. On the same branch.
-
-- [ ] **Erich: decide** on the cross-storage move test (needs a second storage and a format change).
-
-## 2026-12-01 — a broken twin for every server definition; the uncited MUSTs (D-0117)
-
-Erich asked whether the suite is enough for full conformance, then for the two gaps found: 161 of 221 server
-definitions had never been shown able to fail, and 8 testable MUSTs had no test. On branch
-`tests/broken-twins-and-uncited-musts`.
-
-- [ ] **Erich: review D-0117's six points** (aimed-only twin runs; the SPARQL extension test; relations checked in
-  the storage description only; renaming tested only where declared; atomicity through recursive delete only; the
-  reference fix and the two extra SHOULD tests).
-
-## 2026-12-01 — format 0.18.0: named media types (D-0116)
-
-Taken from a comparison with lws-contrib/LWS.net's `abstract-dsl` branch, whose step templates hold a media type
-in one place. Merged into master at Erich's request (2026-12-01).
-
-- [ ] **Erich: review D-0116's four points** (the three names and where the line is; a response's
-  `${media.lws}` meaning its essence; the lint's error and warning; client rules, drives, `connegEquivalent` and
-  the engine's fallbacks left out).
-- [ ] **If D-0116 is accepted, maybe:** media variables in a drive's arguments (`OBSERVATION.md` section 12, Gate D).
-
-## 2026-12-01 — the specifications of 30 November 2026 (D-0115)
-
-Nothing was published on 30 November: the latest are the core WD of 23 November and the authentication
-suites' of 16 November. The core draft moved Authentication and Authorization into a new editor's draft,
-the LWS OAuth Profile (#299); `application/lws+json` became `application/ld+json` in the LWS profile and
-`application/lws+cid` became `application/cid` (#306, #307); a data resource's media type and size moved
-into `representations` (#277). Merged into master at Erich's request (2026-12-01).
-
-- [ ] **Erich: review D-0115's four points** (the profile as a module of its own; the renamed entries and
-  test; format 0.17.0 and the engine's fallbacks; `container-lws-profile-ld-json` repurposed).
-
-## 2026-11-09 — the drafts of 9 November 2026 (D-0111)
-
-W3C published core and SAML Working Drafts dated 9 November 2026. Core takes in #263 (the 23 October
-WD's create in a missing container, and a server MAY answer 404 for 403) and ReSpec section
-references (#281); SAML corrects its example (#298). On branch `spec/wd-2026-11-09`.
-
-- [ ] **Erich: review D-0111's three points** (the retired seed, the retired tests and whether to
-  ask upstream for a keyword on the status table, which tests cite the MAY).
 
 ## 2026-10-29 — Factoidal's client, driven (D-0109)
 
@@ -196,12 +115,6 @@ rules pass, none fail.
 
 Touchstone drives clients through adapters (`touchstone-driver/1`); lws-client speaks it since `ff51462`.
 
-- [ ] **Erich: review** D-0165's three points.
-- [ ] **An error without a status.** `allowStatus` cannot name one, so the decoy's drive in
-  `client-token-after-discovery-checks` stops at its last step for every lws-client language (the
-  rule passes). An `allowKinds` would need a format change.
-- [ ] **An empty `links`.** Every adapter sends `links: []` as a combined update with no Link
-  header; decide whether that should mean no combined update.
 - [ ] **Swift's `--build-system native`** is deprecated in SwiftPM 6.4.1;
   `targetservers/clients/Dockerfile` uses it.
 
@@ -209,28 +122,8 @@ Touchstone drives clients through adapters (`touchstone-driver/1`); lws-client s
 
 The LWS drafts never say "WebID"; an agent's identifier is a CID URL. On branch `cid-url-names`.
 
-- [ ] **Erich: review D-0101's three points,** format 0.15.0 among them.
 - [ ] **Retire the aliases** once the targets and Action users have moved: drop `webid` from the
   schema, the variables, the target properties and `TOUCHSTONE_WEBID_*` in a later format.
-
-## 2026-10-19 — the drafts of 19 October 2026 (D-0100)
-
-W3C published the core WD of 19 October 2026 and the OpenID Connect, SAML and CID WDs of 15
-October. The core draft replaces `as_uri` and `realm` with RFC 9728 protected resource metadata,
-requires only `application/lws+json` of a container (and RDF isomorphism in the LWS profile), and
-lets clients move resources between containers. On branch `spec/wd-2026-10-19`.
-
-- [ ] **Erich: review D-0100's five points** (the seed's successor left Draft, the fallback and
-  the breaking format change, the retired test, the readings in the new tests, the decoy).
-
-## 2026-10-08 — what five server runs showed (D-0089 to D-0093)
-
-On branch `server-run-fixes`. Each item fixes a place where Touchstone marked correct behaviour
-down, or gave a result that depended on the run.
-
-- [ ] **Erich: review format 0.13.0** (`run.id`, waiting out 429 and 503, `pages`) and the new
-  test `type-search-content-types-identical` (status Proposed).
-- [ ] **Erich: review D-0166's three points,** format 0.24.0 among them.
 
 ## 2026-10-07 — the gaps in client coverage (D-0087)
 
@@ -238,23 +131,7 @@ Of the 79 requirements that bind a client or a receiver, the client rules cited 
 `clients/coverage-gaps`, they cite 64, and COVERAGE.md section 4 gives a reason for each of the
 other 15.
 
-- [ ] **Erich: review format 0.12.0**, the one new `credentialSource` value
-  `samlIdentityProvider`. It extends the frozen schema.
-- [ ] **Erich: review the SAML identity provider's design:** no endpoint, assertions handed out by
-  the session API, and harness-core's `SamlAssertions` made public through `issue()`.
-- [ ] **Erich: review the readings** behind the two core rules (which relations are server-managed;
-  why the combined update needs a task) and the reasons in `NOT_JUDGED`.
 - [ ] **Later, if wanted:** judge that a saml2 subject token is base64url, as RFC 8693 defines the
   type, which needs a catalog entry first; an informational rule on the shape of the index's `type`
   key, which the plan counted a permission.
 
-## 2026-10-05 — JSON Patch replaces JSON Merge Patch (D-0086)
-
-W3C published `https://www.w3.org/TR/2026/WD-lws10-core-20261005/` on 5 October 2026. Its one
-normative change (w3c/lws-protocol#255) makes JSON Patch (RFC 6902) the patch format every
-server must support and advertise, on data resources and linksets, where the 21 September
-draft named JSON Merge Patch. The other documents did not change.
-
-- [ ] **Erich: review the two seeds' successors.** D-0086 left them Draft because the
-  obligation changed (another format), as D-0057 did for `conditional-requests-supported`.
-  Promoting either to Approved is moving it above the generated marker.

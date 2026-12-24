@@ -168,8 +168,21 @@ req:head-parity-with-get
 
 ## The Gate-1 seed req:patch-json-merge-patch-baseline is retired: the 5 October 2026 draft
 ## makes JSON Patch (RFC 6902) the baseline patch format in place of JSON Merge Patch
-## (w3c/lws-protocol#255). That is a different obligation, so its successor,
-## req:patch-json-patch-baseline, is a Draft entry in the generated section (DECISIONS.md D-0086).
+## (w3c/lws-protocol#255). That is a different obligation, so its successor, below, was a Draft
+## (DECISIONS.md D-0086) until Erich approved it on 24 December 2026 (D-0177).
+
+req:patch-json-patch-baseline
+    a touchstone:Requirement ;
+    touchstone:level "MUST" ;
+    touchstone:specModule "lws10-core" ;
+    touchstone:appliesTo touchstone:Server ;
+    touchstone:section <https://www.w3.org/TR/lws10-core/#update-resource> ;
+    touchstone:sourceDraft <https://www.w3.org/TR/2026/WD-lws10-core-20261218/#update-resource> ;
+    touchstone:summary "PATCH minimally supports JSON Patch (application/json-patch+json, RFC 6902)." ;
+    touchstone:clauseText """LWS server MUST minimally support JSON Patch (application/json-patch+json) as defined in [RFC6902].""" ;
+    touchstone:clauseHash "sha256-d56405267abe1dbba8f230b14fc341be36afbff27016213543495844a585c420" ;
+    touchstone:status touchstone:Approved ;
+    dcterms:created "2026-10-05"^^xsd:date .
 
 ## ---- Operations: resource metadata ------------------------------------------
 
@@ -180,8 +193,8 @@ req:head-parity-with-get
 ## (DECISIONS.md D-0130).
 
 ## The Gate-1 seed req:linkset-accept-patch-advertised is retired for the same reason: the
-## linkset must now advertise application/json-patch+json. Its successor,
-## req:linkset-accept-patch-json-patch, is a Draft entry in the generated section (D-0086).
+## linkset had to advertise application/json-patch+json (D-0086). Its successor,
+## req:linkset-accept-patch-json-patch, was retired with the subsection that held it (D-0130).
 
 ## ---- Operations: delete ------------------------------------------------------
 
@@ -1196,19 +1209,6 @@ req:put-clients-use-conditional-requests
     touchstone:clauseHash "sha256-d41d496331613fa60404a9f04013bbce993ce14571a35a2272c7645661b15fb1" ;
     touchstone:status touchstone:Draft ;
     dcterms:created "2026-09-30"^^xsd:date .
-
-req:patch-json-patch-baseline
-    a touchstone:Requirement ;
-    touchstone:level "MUST" ;
-    touchstone:specModule "lws10-core" ;
-    touchstone:appliesTo touchstone:Server ;
-    touchstone:section <https://www.w3.org/TR/lws10-core/#update-resource> ;
-    touchstone:sourceDraft <https://www.w3.org/TR/2026/WD-lws10-core-20261218/#update-resource> ;
-    touchstone:summary "PATCH minimally supports JSON Patch (application/json-patch+json, RFC 6902)." ;
-    touchstone:clauseText """LWS server MUST minimally support JSON Patch (application/json-patch+json) as defined in [RFC6902].""" ;
-    touchstone:clauseHash "sha256-d56405267abe1dbba8f230b14fc341be36afbff27016213543495844a585c420" ;
-    touchstone:status touchstone:Draft ;
-    dcterms:created "2026-10-05"^^xsd:date .
 
 req:linkset-precondition-failed-412
     a touchstone:Requirement ;

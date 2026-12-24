@@ -63,7 +63,7 @@ entries:
     name: subscription-create
     label: An authenticated POST of JSON-LD in the LWS profile to the NotificationService creates a subscription
     comment: >-
-      alice subscribes to her test container with the fields 9.3.1 requires (type, one
+      alice subscribes to her test container with the fields 10.3.1 requires (type, one
       of the advertised subscription types, and topic, an array of URIs) plus the inbox a
       WebhookSubscription carries, sent as application/ld+json in the LWS profile. The
       response "MUST use the application/ld+json; profile="https://www.w3.org/ns/lws/v1" media
@@ -128,9 +128,10 @@ entries:
     label: A subscription request without a type is refused
     comment: >-
       type is REQUIRED. Without it the server cannot know which subscription suite's
-      rules apply, so the request is refused with a client error.
+      rules apply, so the request is refused with a client error. The draft says what a request MUST contain and not what
+      a server does with one that does not, so this is a SHOULD (D-0177).
     status: Proposed
-    level: MUST
+    level: SHOULD
     source:
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-request
     traits: [Post, Notifications]
@@ -160,9 +161,10 @@ entries:
     comment: >-
       "The value MUST be one of the types listed in the subscriptionType array of the
       NotificationService." A server that accepted any type would promise deliveries no
-      suite defines.
+      suite defines. The draft says what a request MUST contain and not what
+      a server does with one that does not, so this is a SHOULD (D-0177).
     status: Proposed
-    level: MUST
+    level: SHOULD
     source:
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-request
     traits: [Post, Notifications]
@@ -191,9 +193,10 @@ entries:
     label: A subscription request without a topic is refused
     comment: >-
       topic is REQUIRED: without it there is nothing to authorize at subscribe time and
-      nothing to notify about.
+      nothing to notify about. The draft says what a request MUST contain and not what
+      a server does with one that does not, so this is a SHOULD (D-0177).
     status: Proposed
-    level: MUST
+    level: SHOULD
     source:
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-request
     traits: [Post, Notifications]
@@ -394,7 +397,7 @@ entries:
           method: GET
           url: "${shared}"
         response:
-          statusCode: [403, 404]
+          statusCode: "4xx"
       - label: a new subscription to it is refused
         as: bob
         request:
@@ -756,7 +759,7 @@ entries:
           method: GET
           url: "${secret}"
         response:
-          statusCode: [403, 404]
+          statusCode: "4xx"
       - label: alice then updates the member bob may read
         request:
           method: PUT
@@ -920,7 +923,7 @@ entries:
           method: GET
           url: "${revoked}"
         response:
-          statusCode: [403, 404]
+          statusCode: "4xx"
       - label: alice deletes it, then updates the other resource
         request:
           method: DELETE
@@ -1216,15 +1219,15 @@ entries:
     comment: >-
       "A subscription to a container is recursive: the subscriber receives notifications
       for the container itself and for all resources transitively contained in that
-      container" (9.3.2), and delivery-time authorization "applies to all resources within
+      container" (10.3.2), and delivery-time authorization "applies to all resources within
       the scope of a subscription, including resources in subcontainers". alice subscribes
       to her test container, then creates a data resource one level down, in a subcontainer.
       A Create naming it must arrive. Every other delivery test changes the container it
       subscribed to, so none checks the recursion. The scope paragraph carries no RFC 2119
-      keyword and so has no catalog entry; the test cites the delivery requirements it
-      exercises (D-0073).
+      keyword and so has no catalog entry, which makes this a SHOULD (D-0177); the test cites the
+      delivery requirements it exercises (D-0073).
     status: Proposed
-    level: MUST
+    level: SHOULD
     source:
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-scope
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-types
@@ -1296,13 +1299,14 @@ entries:
     label: A subscription to a data resource hears nothing about its siblings
     comment: >-
       "A subscription to a data resource applies only to that individual resource"
-      (9.3.2). alice subscribes to one data resource, updates a sibling in the same
+      (10.3.2). alice subscribes to one data resource, updates a sibling in the same
       container, and then updates the subscribed resource. Polling waits for the Update she
       is entitled to; by then the earlier sibling change, had it been delivered, has arrived
       too, and nothing may name the sibling. The scope paragraph has no catalog entry (no RFC
-      2119 keyword), so the test cites the delivery requirements it exercises (D-0073).
+      2119 keyword), so this is a SHOULD (D-0177), and the test cites the delivery requirements it
+      exercises (D-0073).
     status: Proposed
-    level: MUST
+    level: SHOULD
     source:
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#subscription-scope
       - https://www.w3.org/TR/2026/WD-lws10-core-20261218/#activity-types

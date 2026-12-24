@@ -24,7 +24,7 @@ class DefinitionLoaderTest {
     @Test
     void loadsEveryDefinitionInTraversalOrder() {
         Definitions defs = DefinitionLoader.load(DEFINITIONS, CATALOG);
-        assertThat(defs.tests()).hasSize(285);
+        assertThat(defs.tests()).hasSize(291);
         assertThat(defs.tests().getFirst().id()).isEqualTo("core/discovery#discovery-get-links-storageDescription");
         assertThat(defs.tests().stream().map(TestDefinition::level).collect(Collectors.toSet()))
                 .containsExactlyInAnyOrder("MUST", "SHOULD", "MAY");
@@ -34,18 +34,19 @@ class DefinitionLoaderTest {
     @Test
     void theShortFormIsOneStepLabelledWithTheTest() {
         Definitions defs = DefinitionLoader.load(DEFINITIONS, CATALOG);
-        TestDefinition t = defs.find("getContainer-private-unauthorized").orElseThrow();
+        TestDefinition t = defs.find("authz-token-bad-signature-rejected").orElseThrow();
         assertThat(t.steps()).hasSize(1);
         assertThat(t.steps().getFirst().label()).isEqualTo(t.label());
-        assertThat(t.identity()).isEqualTo("anonymous");
-        assertThat(t.iri()).isEqualTo(Definitions.BASE + "core/storage_authorization#getContainer-private-unauthorized");
+        assertThat(t.identity()).isEqualTo("alice-bad-signature");
+        assertThat(t.iri()).isEqualTo(Definitions.BASE + "oauth/storage_authorization#authz-token-bad-signature-rejected");
     }
 
     @Test
     void selectorsNameModulesManifestsAndTests() {
         Definitions defs = DefinitionLoader.load(DEFINITIONS, CATALOG);
-        assertThat(defs.select("all")).hasSize(285);
+        assertThat(defs.select("all")).hasSize(291);
         assertThat(defs.select("auth")).hasSize(36);
+        assertThat(defs.select("oauth")).hasSize(34);
         assertThat(defs.select("auth/oidc")).hasSize(9);
         assertThat(defs.select("core/containers")).hasSize(25);
         assertThat(defs.select("core/containers#getContainer")).hasSize(1);

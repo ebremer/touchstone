@@ -26,8 +26,8 @@ fails any of these stops the run with exit code `2`.
 definitions/lws10/
   manifest.yamlld        the root manifest; it includes the others
   core/                  discovery, containers, data_resources, conditional_requests, linksets,
-                         moving, pagination, storage_authorization, authorization_server,
-                         notifications
+                         moving, pagination, notifications
+  oauth/                 the LWS OAuth Profile: storage_authorization, authorization_server
   auth/<suite>/          oidc, cid and saml, each a manifest.yamlld
   access/                access requests and grants, a manifest.yamlld; odrl/, the ODRL Access Profile
   index/                 the search and type index services, a manifest.yamlld
@@ -108,15 +108,15 @@ This is `core/data_resources#deleteDataResource`, with its comment and some cita
    the lint checks; each `requirements` IRI must be in the [catalog](catalog.md).
 
 A test that is one exchange uses the short form: `request` and `response` directly on the
-test, with no `steps`. Abridged, `core/storage_authorization#getContainer-private-unauthorized`:
+test, with no `steps`. Abridged, `oauth/storage_authorization#authz-token-bad-signature-rejected`:
 
 ```yaml
-  - id: "#getContainer-private-unauthorized"
+  - id: "#authz-token-bad-signature-rejected"
     type: NegativeTest
-    name: getContainer-private-unauthorized
+    name: authz-token-bad-signature-rejected
     level: MUST
     requires: [Authentication]
-    as: anonymous
+    as: alice-bad-signature
     request:
       method: GET
       url: "${test.container}"
@@ -126,8 +126,9 @@ test, with no `steps`. Abridged, `core/storage_authorization#getContainer-privat
         wwwAuthenticate: Bearer
         params:
           - paramName: resource_metadata
-            matches: '^https?://'
-            sameOrigin: "${test.container}"
+            present: true
+          - paramName: error
+            paramValue: invalid_token
 ```
 
 ## Test fields

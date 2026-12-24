@@ -28,8 +28,10 @@ entries:
       Discovered through the challenge's protected resource metadata rather than a host name
       assumed in advance. The
       issuer must be the identifier the well-known URL was built from (RFC 8414 section
-      3.3), the token endpoint and jwks_uri must be named, and token exchange must be
-      among the grant types, since the RFC 8414 default excludes it.
+      3.3), the token endpoint and jwks_uri must be named. grant_types_supported is
+      OPTIONAL (RFC 8414 section 2), so it may be left out, though its default excludes the token
+      exchange that the token endpoint MUST support (FEEDBACK.md 3); where it is given, it must list
+      it.
     status: Proposed
     level: MUST
     source:
@@ -58,6 +60,7 @@ entries:
         - pointer: /jwks_uri
           jsonType: string
         - pointer: /grant_types_supported
+          optional: true
           hasValue: urn:ietf:params:oauth:grant-type:token-exchange
 
   - id: "#authz-metadata-subject-token-types"
@@ -497,8 +500,10 @@ entries:
     comment: >-
       Closes the loop between the two servers: a token fresh from the storage's own
       authorization server must pass the storage's validation. The did:key agent owns
-      nothing, so the storage may still deny access (403, or 404 to hide existence);
-      what it must not do is answer 401, which would call a valid token invalid.
+      nothing, so the storage may still deny access, with a status of its choosing: the
+      profile has none for a denial (D-0177). What it must not do is call a valid token invalid, which it
+      says with an error, since "If validation fails, the resource server MUST return 401 Unauthorized
+      with a WWW-Authenticate header" that has one, "e.g., invalid_token" (section 5.2.6.2).
     status: Proposed
     level: MUST
     source:
@@ -546,4 +551,10 @@ entries:
             - headerName: Authorization
               headerValue: "Bearer ${accessToken}"
         response:
-          statusCode: [200, 403, 404]
+          statusCode: [200, "4xx"]
+          otherHeaders:
+            - anyOf:
+                - headerName: WWW-Authenticate
+                  present: false
+                - headerName: WWW-Authenticate
+                  matches: '^(?!.*invalid_)'
