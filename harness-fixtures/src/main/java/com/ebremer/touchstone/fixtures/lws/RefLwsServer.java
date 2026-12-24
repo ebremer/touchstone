@@ -3037,6 +3037,19 @@ public final class RefLwsServer implements AutoCloseable {
                 node.declaredLinks = links;
                 node.linkset(linkset);
                 node.linksetEtag = newEtag();
+            } else if (!combined && broken(Defect.CONTENT_UPDATE_ADDS_LINKS)) {
+                ObjectNode sent = sentLinkset(request, uri, false);
+                if (sent != null && node.linkset != null) {
+                    ArrayNode all = (ArrayNode) sent.get("linkset");
+                    node.linkset.path("linkset").forEach(context -> all.add(context.deepCopy()));
+                }
+                if (sent != null) {
+                    node.linkset(sent);
+                    node.linksetEtag = newEtag();
+                }
+            } else if (!combined && broken(Defect.CONTENT_UPDATE_CLEARS_LINKS)) {
+                node.linkset(null);
+                node.linksetEtag = newEtag();
             }
             if (reindexed) {
                 node.declaredTypes = types;

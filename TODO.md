@@ -249,9 +249,11 @@ The oracle must not do what the drafts forbid, since no definition is tried agai
   tests that a server keeps those links. Its verdicts are for Erich to review (D-0069 has two servers keep them only when
   asked to with `Prefer`). → **Done** 2026-12-23 (D-0162), proposed: `core/linksets#linkset-from-create-links` (SHOULD)
   and `#linkset-replaced-by-combined-update` (MUST).
-- [ ] **Erich: review** D-0162's four points, and D-0163's two tests.
-- [ ] **A definition that a PUT with `Link` headers and no `Prefer` leaves the linkset as it is:** "with no default impact
-  on the associated linkset resource" (core 9.3), a MUST that no test checks (D-0162).
+- [ ] **Erich: review** D-0162's four points, D-0163's two tests, and D-0164's three points.
+- [x] **A definition that a PUT with `Link` headers and no `Prefer` leaves the linkset as it is:** "with no default impact
+  on the associated linkset resource" (core 9.3), a MUST that no test checks (D-0162). → **Done**
+  2026-12-23 (D-0164), proposed: `core/linksets#linkset-unchanged-by-content-update`.
+- [ ] **Later, if wanted:** the same for a PATCH of the content with `Link` headers and no `Prefer` (D-0164).
 - [x] **Conditional writes are not atomic.** Of four PUTs at once with the same `If-Match`, more than one succeeded in
   213 of 300 rounds; concurrent PATCHes that all answered 204 lost members in 199 of 200; a create in a container
   being deleted can leave an orphan. Fix: check and change under one lock. → **Done** 2026-12-22 (D-0151), reads too.

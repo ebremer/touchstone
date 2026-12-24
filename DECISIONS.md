@@ -7453,7 +7453,7 @@ requirements that others cite without testing this side of them. The format stay
 provider beforehand, so the document test does not apply to it.
 
 **Not tested:** a `PATCH` of the content with `Prefer: set-linkset`, which the reference does not support, and a PUT with `Link` headers and no
-`Prefer`, which must leave the linkset alone (an open item in TODO.md).
+`Prefer`, which must leave the linkset alone (now D-0164).
 
 ### D-0163 — format 0.23.0: a credential whose MAC is keyed with the subject's public key (format approved, tests proposed)
 2026-12-23. The third of the tests of D-0162. TODO.md had it since D-0122: no server test tried the algorithm confusion of RFC 8725 section 2.1
@@ -7475,3 +7475,28 @@ SHOULD, 18 MAY); what they cover of the catalog does not change.
 - **Left out:** the same for an ID Token and for an access token at the storage (TODO.md).
 
 No target server has been tried with these two yet.
+
+### D-0164 — a test that a PUT without `Prefer: set-linkset` leaves the linkset alone (proposed)
+2026-12-23. Core section 9.3 has a PUT change "the resource content only, with no default impact on the associated linkset
+resource". Three tests cited the sentence's requirement or relied on it, and none sent `Link` headers without the preference and then
+read the linkset. Erich asked for the test, which D-0162 had left in TODO.md. **280 server tests** (204 MUST, 58 SHOULD, 18
+MAY); what they cover of the catalog does not change, and the format stays 0.23.0.
+
+**`core/linksets#linkset-unchanged-by-content-update`** (MUST): the resource has a license link, put there through its linkset. A PUT without
+the preference carries another in a `Link` header. Then the content is the new one, the linkset still has its license link, and it has
+not gained the PUT's. It is the counterpart of `linkset-replaced-by-combined-update`, and applies whether or not the server does
+combined updates.
+
+**For Erich to review:**
+1. **The PUT has to succeed.** A server that refuses it for its `Link` headers, with a 400 say, fails. The sentence says how a PUT is
+   handled, and nothing in the draft lets a server refuse one for those headers. The alternative, to accept a 4xx as "no impact", would
+   pass a server on which a client that sends a stray `Link` header cannot update.
+2. **Where it applies.** A server may manage `license` itself (section 8.1), so the test does not apply where the client's PATCH of the
+   linkset is refused, or where the link is not in the linkset afterwards. `linkset-patch-json-patch` reports the second.
+3. **What "no impact" is checked by.** The two license links, and not the linkset's entity tag, which a server may change for reasons
+   of its own, nor the linkset as a whole, which may hold links the server derives from the content.
+
+**Twins:** `CONTENT_UPDATE_ADDS_LINKS` and `CONTENT_UPDATE_CLEARS_LINKS`, one for each half of the last step.
+
+**Not tested:** a PATCH of the content with `Link` headers, of which the same sentence speaks (TODO.md). No target server has been tried
+with the test yet.

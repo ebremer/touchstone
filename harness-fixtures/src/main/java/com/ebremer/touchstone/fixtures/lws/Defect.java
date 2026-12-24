@@ -50,6 +50,10 @@ public enum Defect {
     COMBINED_UPDATE_CONTENT_ONLY,
     /** A PUT with {@code Prefer: set-linkset} adds its links to the linkset and leaves the client's earlier ones there. */
     COMBINED_UPDATE_ADDS_LINKS,
+    /** A PUT without {@code Prefer: set-linkset} adds the links of its {@code Link} headers to the linkset. */
+    CONTENT_UPDATE_ADDS_LINKS,
+    /** A PUT without {@code Prefer: set-linkset} takes the client's links out of the linkset. */
+    CONTENT_UPDATE_CLEARS_LINKS,
     /** A created resource exists but its container's listing never names it. */
     CREATED_NOT_LISTED,
     /** A deleted member still counts in its container's {@code totalItems}. */
