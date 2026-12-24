@@ -217,7 +217,7 @@ provides both.
   behind writes. Client sessions set them all; the server self-test sets them once, to
   prove they are legal. Other legal choices can be set one at a time: moves that give a
   resource a new identifier and leave a 301 behind, longer pages, batched notifications, a
-  type search that also takes SPARQL, and sixteen more (`Choice`), such as refusing a create that
+  type search that also takes SPARQL, and 52 more (`Choice`), such as refusing a create that
   names a linkset of the client's own, where the reference ignores the link.
 
   It can be broken on purpose, too. Each of its 183 defects (`Defect`) is one thing the drafts
