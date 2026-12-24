@@ -96,7 +96,8 @@ This is `core/data_resources#deleteDataResource`, with its comment and some cita
 1. **It declares what it needs and does not examine.** The data resource it deletes is a
    prerequisite. The engine creates it in the test's own container before the first step,
    and binds the URI the server chose to `${created}`. A failed prerequisite is a setup
-   failure (`cantTell`), not a finding.
+   failure (`cantTell`), not a finding. If only its `linkHeaders` are refused, the test is
+   `inapplicable` (since 0.29.0).
 2. **It has exactly one level.** The verdict counts only MUST tests; a SHOULD check would
    be its own test.
 3. **It sends a conditional write.** `ifMatch: current` makes the engine HEAD the resource
@@ -338,6 +339,6 @@ committed directly.
 - [`definitions/EXECUTION.md`]({% include src.html path="definitions/EXECUTION.md" %}): the
   contract, key by key
 - [The JSON Schema]({% include src.html path="definitions/schema/definitions.schema.json" %}),
-  format 0.28.0
+  format 0.29.0
 - [`definitions/COVERAGE.md`]({% include src.html path="definitions/COVERAGE.md" %}): every
   test, and what it replaced

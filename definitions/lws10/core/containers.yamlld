@@ -355,7 +355,8 @@ entries:
     comment: >-
       "Servers MAY include additional user-defined types as URIs (e.g., ["DataResource",
       "http://example.org/customType"])." The test declares a type of its own with a Link
-      header when it creates a member; a listing that gives the member one type does not apply.
+      header when it creates a member; it does not apply where the server takes no such type, as it
+      may ("MAY restrict the use of other target URIs"), or where the listing gives the member one type.
       Where it gives more, every one beside DataResource or Container is an absolute URI, the
       one a client declared, and not a bare name a client cannot resolve.
     status: Proposed
@@ -365,20 +366,15 @@ entries:
     traits: [Get, Post, Container, DataResource]
     requirements:
       - https://example.org/touchstone/req/lws10-core/contained-resource-type-values
-    steps:
-      - label: create a member, declaring a type of Touchstone's own
-        request:
-          method: POST
-          url: "${test.container}"
+    prereqs:
+      hierarchy:
+        - dataResource: created
           contentType: text/plain
           body: a member with a type of its own
           linkHeaders:
             - rel: type
               href: https://touchstone.invalid/vocab#Note
-        response:
-          statusCode: 201
-          location:
-            capture: created
+    steps:
       - label: the listing gives the member more than one type (otherwise this test does not apply)
         precondition: true
         request:

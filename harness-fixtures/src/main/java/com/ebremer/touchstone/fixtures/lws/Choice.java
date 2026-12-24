@@ -115,5 +115,9 @@ public enum Choice {
     /** A PUT, PATCH or DELETE without a condition is refused with 428 (RFC 6585 section 3), as lws10-core section 9.5 lets a server do for a linkset. */
     CONDITIONS_REQUIRED,
     /** The index services refuse with 403 an agent who may read nothing in the storage, which tells it no more than an empty answer does (lws10-index section 8). */
-    ONLY_READERS_SEARCH
+    ONLY_READERS_SEARCH,
+    /** A create or a combined update whose {@code Link} header gives the resource a type of the client's own is refused with 409: a server "MAY restrict the use of other target URIs" (lws10-core section 8.1.2). */
+    OTHER_TYPES_REFUSED,
+    /** Such a type is left out, and the request done without it: the same sentence does not say how a server restricts them. */
+    OTHER_TYPES_LEFT_OUT
 }

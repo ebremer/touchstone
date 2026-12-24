@@ -257,6 +257,12 @@ final class TestExecution {
             String why = "POST " + parent + " as alice answered " + resp.status()
                     + (location == null ? " without a Location" : "") + ", not 201";
             steps.add(new StepResult(label, Http.trace(req, resp), List.of(), why));
+            if (entry.has("linkHeaders") && resp.status() / 100 == 4 && !RateLimits.isRefusal(resp.status())
+                    && takenWithoutLinks(label, req)) {
+                end(Outcome.INAPPLICABLE, label + ": " + why + ", and 201 to the same request without its Link header:"
+                        + " the storage does not take these links");
+                return null;
+            }
             end(Outcome.CANT_TELL, label + ": " + why);
             return null;
         }
@@ -277,6 +283,27 @@ final class TestExecution {
         }
         steps.add(new StepResult(label, Http.trace(req, resp), List.of(), null));
         return created;
+    }
+
+    /**
+     * Whether the storage answers a create it refused with 201 once the request has no {@code Link} header, so
+     * that the links are what it refuses, as it may (4.3, item 3; D-0180). What that makes is in the test's own
+     * container and goes with it.
+     */
+    private boolean takenWithoutLinks(String label, Req refused) {
+        Req bare = new Req(refused.method(), refused.uri(),
+                refused.headers().stream().filter(h -> !h.getKey().equalsIgnoreCase("Link")).toList(),
+                refused.body(), refused.bodyText()).as("alice", scope);
+        String again = label + ", without its links";
+        try {
+            Resp resp = run.send(bare);
+            steps.add(new StepResult(again, Http.trace(bare, resp), List.of(),
+                    resp.status() == 201 ? null : "answered " + resp.status() + ", not 201"));
+            return resp.status() == 201;
+        } catch (IOException e) {
+            steps.add(new StepResult(again, Http.trace(bare, null), List.of(), "transport error: " + e));
+            return false;
+        }
     }
 
     /**

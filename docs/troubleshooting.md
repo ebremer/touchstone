@@ -61,7 +61,8 @@ did not have, and the report lists it.
 
 - `cannot create the test container: ...` or `prerequisite: create x: POST ... answered
   N, not 201`: setting up the test failed. The tests about creating resources report that
-  failure themselves.
+  failure themselves. If the server refuses only the links the resource was to be created with,
+  as it may refuse types of the client's own, the test is `inapplicable` instead.
 - A transport error or timeout: the connection failed, or a response was not complete after 30
   seconds (the target property `timeout` changes it). Nothing is retried.
 - `the response body is larger than the 16 MiB the engine reads`: the target property `maxBody`
