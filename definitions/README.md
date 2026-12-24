@@ -1,6 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.25.0 (2026-12-23, DECISIONS.md D-0169), approved by Erich;
+**Status: format version 0.26.0 (2026-12-24, DECISIONS.md D-0173), approved by Erich;
+0.25.0 (2026-12-23, D-0169) was too;
 0.24.0 (D-0166), the same day, awaits review; 0.23.0 (D-0163), the same day, was approved by Erich;
 0.22.0 (D-0133), 0.21.0 (D-0130) and 0.20.0 (D-0128) await review;
 0.19.0 (D-0122), 0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
@@ -176,11 +177,13 @@ could not say:
 6. **Discover, never assume.** Created URIs come from `Location`, linksets from
    `rel="linkset"`, the storage from `rel="…lws#storage"`, and the authorization server
    from the 401 challenge. The draft defines no `Slug`, no `.meta` convention and no
-   token endpoint path.
+   token endpoint path. A URL that a header or a JSON body gives is captured with
+   `captureIri`, since it may be a relative reference (format 0.26.0).
 7. **Isolation.** A test creates what it needs inside `${test.container}` and depends on
    no other test.
 8. **Conditional writes.** A write that could meet a server requiring conditional
-   requests sends `ifMatch: current`, because the draft lets a server demand one.
+   requests sends `ifMatch: current`, because the draft lets a server demand one. Send a
+   captured tag only once a step has shown that it is strong.
 9. **Negative tests prove the refusal.** After the 4xx, the test checks the refused
    request had no effect.
 10. **Optional features never fail a server.** A feature the draft makes optional is
@@ -379,6 +382,13 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.26.0 (2026-12-24, D-0173, approved by Erich) adds `captureIri`, which binds a URL
+that a header or a JSON body gives, resolved against the request URL, and no longer fails a server for four
+other things the specifications leave to it: weak entity tags, links of a 201 that say whose they are,
+a notification service in a realm of its own, and a clock skew of more than a minute (`EXECUTION.md` sections
+5.2, 6 and 7). A definition that captured a URL with `capture` now says `captureIri`; no other older
+definition changes meaning.
 
 Format version 0.25.0 (2026-12-23, D-0169, approved by Erich) adds the faults
 `HmacWithPublicKeyDer` and `HmacWithPublicKeyJwk`, which differ from `HmacWithPublicKey` in the form of

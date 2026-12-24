@@ -34,8 +34,35 @@ import com.ebremer.touchstone.core.results.HttpExchangeTrace;
  */
 final class Http {
 
-    /** A request as sent. {@code bodyText} is what the trace shows (redacted on the way in). */
-    record Req(String method, URI uri, List<Map.Entry<String, String>> headers, byte[] body, String bodyText) {
+    /**
+     * Who a request is made as (EXECUTION.md section 5.2): the identity, the scope that holds its tokens, and the
+     * realm the token it carries is for, null for the storage's.
+     */
+    record Actor(String identity, Scope scope, Credentials.Realm realm) {
+    }
+
+    /**
+     * A request as sent. {@code bodyText} is what the trace shows (redacted on the way in); {@code actor} is null for
+     * a request made as nobody, or with an Authorization that is not an identity's.
+     */
+    record Req(String method, URI uri, List<Map.Entry<String, String>> headers, byte[] body, String bodyText, Actor actor) {
+
+        Req(String method, URI uri, List<Map.Entry<String, String>> headers, byte[] body, String bodyText) {
+            this(method, uri, headers, body, bodyText, null);
+        }
+
+        /** This request made as {@code identity}, with the token it has for the realm the URL is in, if it has any. */
+        Req as(String identity, Scope scope) {
+            Credentials.Realm realm = scope.run().credentials().realmOf(uri);
+            List<Map.Entry<String, String>> h = new ArrayList<>();
+            for (Map.Entry<String, String> e : headers) {
+                if (!e.getKey().equalsIgnoreCase("Authorization")) {
+                    h.add(e);
+                }
+            }
+            scope.authorization(identity, uri, realm).forEach((k, v) -> h.add(Http.header(k, v)));
+            return new Req(method, uri, List.copyOf(h), body, bodyText, new Actor(identity, scope, realm));
+        }
 
         Req withHeader(String name, String value) {
             List<Map.Entry<String, String>> h = new ArrayList<>();
@@ -45,7 +72,7 @@ final class Http {
                 }
             }
             h.add(new AbstractMap.SimpleImmutableEntry<>(name, value));
-            return new Req(method, uri, List.copyOf(h), body, bodyText);
+            return new Req(method, uri, List.copyOf(h), body, bodyText, actor);
         }
 
         String header(String name) {

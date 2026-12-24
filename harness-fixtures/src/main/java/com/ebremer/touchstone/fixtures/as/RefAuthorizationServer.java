@@ -243,12 +243,9 @@ public final class RefAuthorizationServer implements AutoCloseable {
         if (resources.contains(resource)) {
             return resource;
         }
-        for (String realm : resources) {
-            if (realm.endsWith("/") && resource.startsWith(realm)) {
-                return realm;
-            }
-        }
-        return null;
+        // A realm can be inside another, as a notification service with one of its own is: the nearest counts.
+        return resources.stream().filter(realm -> realm.endsWith("/") && resource.startsWith(realm))
+                .max(java.util.Comparator.comparingInt(String::length)).orElse(null);
     }
 
     /**

@@ -66,7 +66,8 @@ to any target with real JWTs: a corrupted signature, `alg: none`, and a re-signa
 key nobody publishes. Three more need only the public key, which the engine reads from the
 authorization server's `jwks_uri`: HS256 with a MAC keyed with that key, as PEM, as DER and as
 the JWK's text. The others need `HarnessIssuedTokens`, except `Expired`, which
-without it waits for a real token to expire, when that is at most ten minutes away.
+without it waits for a real token to expire, when that is at most ten minutes away, and then for the
+storage to refuse it: the drafts allow a clock skew, so it may take the token for up to five and a half minutes more.
 
 The subject credentials of the three suites are minted per test: for CID, a P-256 key
 per run behind either a did:key (its DID document derived, nothing hosted) or a document
@@ -110,6 +111,17 @@ Leave out `--module` to run all 284 definitions against it.
 
 Key rotation during a session is tested at fixture level: after the authorization server
 retires its signing key, a token that was valid stops validating.
+
+## A service in a realm of its own
+
+A token is for one realm, the URI its `aud` carries, and a notification service may be in another than the
+storage's. Its `401` says so. The engine then does what a client does: it gets the identity a token for that realm
+and sends the request once more. The report keeps the `401` as a step of its own.
+
+- **Minted** and **exchanged** tokens work. The realm's protected resource metadata must name the storage's
+  authorization server, the one the harness has credentials for.
+- **Static** tokens are for the storage only, so the tests that need that service are inapplicable, and the
+  report names the realm. Give the target a did:key instead (`didkey.jwk.<name>`).
 
 ## Against a third-party server
 

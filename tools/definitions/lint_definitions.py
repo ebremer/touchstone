@@ -150,8 +150,9 @@ QUANTIFIERS = ("some", "every", "none")
 def captures_in_elements(node, elements=False):
     """Whether an expectation on an array's elements has a capture, which the engine never binds."""
     if isinstance(node, dict):
-        return elements and "capture" in node or any(captures_in_elements(v, elements or k in QUANTIFIERS)
-                                                     for k, v in node.items() if k not in ("bodyJSON", "bodyForm"))
+        return elements and ("capture" in node or "captureIri" in node) \
+            or any(captures_in_elements(v, elements or k in QUANTIFIERS)
+                   for k, v in node.items() if k not in ("bodyJSON", "bodyForm"))
     return isinstance(node, list) and any(captures_in_elements(v, elements) for v in node)
 
 
@@ -159,8 +160,7 @@ def captures_of(resp):
     caps = []
     def walk(n):
         if isinstance(n, dict):
-            if "capture" in n:
-                caps.append(n["capture"])
+            caps.extend(n[key] for key in ("capture", "captureIri") if key in n)
             for k, v in n.items():
                 if k not in ("bodyJSON", "bodyForm") + QUANTIFIERS:
                     walk(v)

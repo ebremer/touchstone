@@ -198,6 +198,7 @@ V = [
     ("maximum", P, None, "maximum", "The selected number, less the number minus selects where minus is given, is at most this (since format 0.19.0).", None, "xsd:decimal"),
     ("minus", P, None, "minus", "A JSON pointer into the same document as pointer, to a number subtracted from the selected one before minimum and maximum compare it (since format 0.19.0).", None, "xsd:string"),
     ("capture", P, None, "capture", "Binds a variable, for later steps, to the value this expectation located: a Link target (absolute), a header value, an auth-param value, the Location (absolute), or a JSON value. (A prerequisite resource binds its variable through container or dataResource.)", None, "xsd:string"),
+    ("captureIri", P, None, "captureIri", "Like capture, of a URL: the header value or the selected string is a URI reference, resolved against the request URL, as equalsIri resolves it (format 0.26.0).", None, "xsd:string"),
     ("cleanup", P, None, "cleanup", "When true, the captured Location is deleted, as the same identity, when the test ends.", "lwst:LocationExpectation", "xsd:boolean"),
 
     # ---- client rules (format 0.8.0, OBSERVATION.md)

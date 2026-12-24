@@ -132,6 +132,15 @@ final class JsonChecks {
                     expected = name + " element satisfies " + arg;
                     ok = quantified(name, what, selected, arg, resolver, requestUrl, capture);
                 }
+                case "captureIri" -> {
+                    String iri = selected.isTextual() ? LinkValues.iri(requestUrl, selected.asText()) : null;
+                    if (iri == null) {
+                        return fail(results, label + " captured as " + arg.asText(), "a URI reference", abbreviate(selected));
+                    }
+                    capture.accept(arg.asText(), iri);
+                    results.add(AssertionResult.ok(label + " captured as " + arg.asText(), "a URI reference", abbreviate(selected)));
+                    continue;
+                }
                 case "capture" -> {
                     capture.accept(arg.asText(), Templates.text(selected));
                     results.add(AssertionResult.ok(label + " captured as " + arg.asText(), "a value", abbreviate(selected)));

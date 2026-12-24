@@ -1213,6 +1213,14 @@
       dataResource.)
     range: xsd:string
     isDefinedBy: https://www.w3.org/ns/lws-tests/v1
+  - id: lwst:captureIri
+    type: rdf:Property
+    label: "captureIri"
+    comment: >-
+      Like capture, of a URL: the header value or the selected string is a URI reference,
+      resolved against the request URL, as equalsIri resolves it (format 0.26.0).
+    range: xsd:string
+    isDefinedBy: https://www.w3.org/ns/lws-tests/v1
   - id: lwst:cleanup
     type: rdf:Property
     label: "cleanup"

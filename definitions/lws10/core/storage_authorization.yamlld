@@ -179,8 +179,9 @@ entries:
       names the protected resource metadata "of the requested resource", whose resource "MUST be
       identical to the requested URI" (RFC 9728 section 3.3): the endpoint, not the topic. The
       challenge names a realm, as every conforming challenge does since the profile of 15 December
-      2026, which no longer asks the 401 to link to a storage (D-0130); the test asks only that
-      the run's access token, for the storage under test, then subscribes. A server that names the topic's metadata instead
+      2026, which no longer asks the 401 to link to a storage (D-0130). It may be the storage's
+      realm or one of the service's own, and a token for the realm it names then subscribes
+      (EXECUTION.md section 5.2, D-0173). A server that names the topic's metadata instead
       leaves every client that checks the resource unable to subscribe (D-0113).
     status: Proposed
     level: MUST
@@ -237,7 +238,7 @@ entries:
             - pointer: /authorization_servers/0
               jsonType: string
               matches: '^https?://'
-      - label: with an access token for the storage, the same subscription is accepted
+      - label: with an access token for the realm the challenge names, the same subscription is accepted
         request:
           method: POST
           url: "${service.NotificationService}"
@@ -252,7 +253,7 @@ entries:
           json:
             - pointer: /subscription
               jsonType: string
-              capture: subscription
+              captureIri: subscription
       - label: cancel the subscription (tidying up, not judged)
         request:
           method: DELETE
@@ -554,7 +555,10 @@ entries:
     comment: >-
       Temporal validation: the current time must be before exp. RFC 6750 names
       invalid_token for a token that is "expired, revoked, malformed, or invalid for other
-      reasons", which is the error every test in this group expects.
+      reasons", which is the error every test in this group expects. The time is checked
+      "subject to an allowable clock skew between systems", so the token expired an hour ago, or,
+      where the harness cannot mint one, is given 330 s after its exp to be refused
+      (EXECUTION.md section 5.2).
     status: Proposed
     level: MUST
     source:

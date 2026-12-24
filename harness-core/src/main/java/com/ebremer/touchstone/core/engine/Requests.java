@@ -98,10 +98,8 @@ final class Requests {
             }
             headers.add(Http.header(name, Templates.expand(h.path("headerValue").asText(), scope)));
         }
-        if (!ownAuthorization) {
-            scope.authorization(identity, url).forEach((k, v) -> headers.add(Http.header(k, v)));
-        }
-        return new Req(method, url, List.copyOf(headers), body, bodyText);
+        Req req = new Req(method, url, List.copyOf(headers), body, bodyText);
+        return ownAuthorization ? req : req.as(identity, scope);
     }
 
     /** A relative reference resolves against the target's base URL (section 6.1). */
@@ -116,20 +114,19 @@ final class Requests {
     }
 
     /**
-     * {@code ifMatch: current}: HEAD the URL as the same identity and send the ETag it returns, if any. A
+     * {@code ifMatch: current}: HEAD the URL as the same identity and send the ETag it returns, if there is one and it
+     * is strong: no {@code If-Match} holds with a weak one, so a client that has nothing else sends none. A
      * HEAD refused for now has not said whether there is one, and without it the step would send a
      * request its definition did not mean (section 4.5).
      */
     private static String currentEtag(URI url, String identity, Scope scope) {
-        List<Map.Entry<String, String>> headers = new ArrayList<>();
-        scope.authorization(identity, url).forEach((k, v) -> headers.add(Http.header(k, v)));
         try {
-            Resp head = scope.run().send(new Req("HEAD", url, List.copyOf(headers), null, null));
+            Resp head = scope.run().send(new Req("HEAD", url, List.of(), null, null).as(identity, scope));
             if (RateLimits.isRefusal(head.status())) {
                 throw Unresolvable.cantTell("ifMatch: current needs a HEAD of " + url + ", which answered " + head.status()
                         + " even after waiting as asked (EXECUTION.md section 4.5)");
             }
-            return head.first("ETag");
+            return Headers.strong(head.first("ETag"));
         } catch (IOException e) {
             throw Unresolvable.cantTell("ifMatch: current needs a HEAD of " + url + ", which failed: " + e);
         }

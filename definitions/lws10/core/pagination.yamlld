@@ -157,7 +157,7 @@ entries:
               capture: next
           json:
             - pointer: /items/0/id
-              capture: firstMember
+              captureIri: firstMember
       - label: the next page is another page of the same container
         request:
           method: GET

@@ -10,8 +10,9 @@ import java.util.Map;
 /**
  * RFC 8288 section 3 {@code Link} header parsing, as EXECUTION.md section 7.4 requires:
  * comma-separated link-values in any number of field lines, quoted parameters, and
- * space-separated relation lists. Targets resolve against the request URL, and a link-value
- * whose {@code anchor} resolves elsewhere is about another resource, so it is dropped.
+ * space-separated relation lists. Targets and anchors resolve against the request URL. The links of
+ * a message are of one resource, the request URL's unless the caller says otherwise, and a link-value
+ * whose {@code anchor} names another is about that one, so it is dropped.
  */
 final class LinkValues {
 
@@ -37,12 +38,17 @@ final class LinkValues {
     private LinkValues() {
     }
 
-    /** Every link of every field line, in order, with the anchor rule applied. */
+    /** Every link of every field line that is of the request URL's resource, in order. */
     static List<Link> parse(List<String> fieldLines, URI requestUrl) {
+        return parse(fieldLines, requestUrl, requestUrl);
+    }
+
+    /** Every link of every field line that is of {@code context}, which one without an {@code anchor} is, in order. */
+    static List<Link> parse(List<String> fieldLines, URI requestUrl, URI context) {
         List<Link> out = new ArrayList<>();
         for (String field : fieldLines) {
             for (String value : Headers.splitTopLevel(field)) {
-                Link link = parseOne(value, requestUrl);
+                Link link = parseOne(value, requestUrl, context);
                 if (link != null) {
                     out.add(link);
                 }
@@ -51,7 +57,7 @@ final class LinkValues {
         return out;
     }
 
-    private static Link parseOne(String value, URI requestUrl) {
+    private static Link parseOne(String value, URI requestUrl, URI context) {
         String v = value.trim();
         int open = v.indexOf('<');
         int close = v.indexOf('>', open + 1);
@@ -73,7 +79,7 @@ final class LinkValues {
         }
         String resolved = resolve(requestUrl, target);
         String anchor = params.get("anchor");
-        if (anchor != null && !resolve(requestUrl, anchor).equals(requestUrl.toString())) {
+        if (anchor != null && !resolve(requestUrl, anchor).equals(context.toString())) {
             return null;
         }
         List<String> rels = new ArrayList<>();
@@ -86,6 +92,15 @@ final class LinkValues {
             }
         }
         return new Link(resolved, List.copyOf(rels), Map.copyOf(params));
+    }
+
+    /** What {@code reference} names on a message whose URL is {@code base}, or null when it is no URI reference. */
+    static String iri(URI base, String reference) {
+        try {
+            return References.resolve(base, reference).toString();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     static String resolve(URI base, String reference) {

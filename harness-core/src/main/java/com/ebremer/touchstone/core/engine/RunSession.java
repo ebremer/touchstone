@@ -201,16 +201,27 @@ final class RunSession implements AutoCloseable {
      * (section 4.5). What comes back may still be one; the caller decides what that means.
      */
     Resp send(Req req) throws IOException {
-        return rateLimits.send(req, this::sendOnce).response();
+        return sendStep(req, null).response();
     }
 
     /**
      * Sends a step's request (section 4.5): a 429 or 503 its {@code statusCode} does not name is
      * waited out as for any request, and the result says what was sent again and whether a
-     * refusal is left.
+     * refusal is left. A request answered 401 because its URL is in another realm than its token is sent again,
+     * once, with a token for that realm (section 5.2).
      */
     RateLimits.Result sendStep(Req req, JsonNode statusCode) throws IOException {
-        return rateLimits.send(req, this::sendOnce, statusCode);
+        RateLimits.Result first = rateLimits.send(req, this::sendOnce, statusCode);
+        Req again = credentials.forItsRealm(req, first.response());
+        if (again == null) {
+            return first;
+        }
+        RateLimits.Result second = rateLimits.send(again, this::sendOnce, statusCode);
+        List<RateLimits.Refusal> before = new ArrayList<>(first.retried());
+        before.add(new RateLimits.Refusal(req, first.response(), "answered 401 for a token of another realm: sent again"
+                + " with one for " + again.actor().realm().uri()));
+        before.addAll(second.retried());
+        return new RateLimits.Result(second.response(), List.copyOf(before), second.unresolved());
     }
 
     private Resp sendOnce(Req req) throws IOException {
@@ -231,8 +242,7 @@ final class RunSession implements AutoCloseable {
         // Not standardised, and nothing depends on it: a hint that makes a run root
         // recognisable in the storage it was left in (D-0040).
         headers.add(Http.header("Slug", slug));
-        scope.authorization("alice", parent).forEach((k, v) -> headers.add(Http.header(k, v)));
-        Req req = new Req("POST", parent, List.copyOf(headers), null, null);
+        Req req = new Req("POST", parent, List.copyOf(headers), null, null).as("alice", scope);
         Resp resp;
         try {
             resp = send(req);
@@ -269,10 +279,9 @@ final class RunSession implements AutoCloseable {
     private URI storageRoot() {
         URI storage = target.storage();
         try {
-            Resp resp = fetch("the storage description", get(storage, STORAGE_DESCRIPTION, Map.of()));
+            Resp resp = fetch("the storage description", get(storage, STORAGE_DESCRIPTION));
             if (resp.status() == 401) {
-                resp = fetch("the storage description",
-                        get(storage, STORAGE_DESCRIPTION, runScope.authorization("alice", storage)));
+                resp = fetch("the storage description", get(storage, STORAGE_DESCRIPTION).as("alice", runScope));
             }
             String root = endpoint(json("the storage description", resp, storage.toString()), "StorageRoot", storage);
             if (root == null) {
@@ -306,7 +315,7 @@ final class RunSession implements AutoCloseable {
                 throw Unresolvable.cantTell("${storage} is derived from ${test.container}, which is not bound");
             }
             URI uri = URI.create(container);
-            Resp resp = fetch("${storage}", get(uri, CONTAINER, scope.authorization("alice", uri)));
+            Resp resp = fetch("${storage}", get(uri, CONTAINER).as("alice", scope));
             for (LinkValues.Link link : LinkValues.parse(resp.header("Link"), uri)) {
                 if (link.hasRel(LWS + "storage")) {
                     return link.target();
@@ -331,7 +340,7 @@ final class RunSession implements AutoCloseable {
             // for alice's token, so the storage is then the probe that answers with the challenge.
             URI base = target.baseUrl() != null ? target.baseUrl() : target.storage();
             URI uri = container != null ? URI.create(container) : runRoot != null ? runRoot : base;
-            Resp resp = fetch("${as.uri}", get(uri, null, Map.of()));
+            Resp resp = fetch("${as.uri}", get(uri, null));
             if (RateLimits.isRefusal(resp.status())) {
                 throw Unresolvable.cantTell("an anonymous GET of " + uri + " answered " + resp.status()
                         + " even after waiting as asked, so whether the target enforces authentication is unknown");
@@ -397,7 +406,7 @@ final class RunSession implements AutoCloseable {
         return derive("as.uri", () -> {
             String url = c.resourceMetadata();
             JsonNode metadata = json("the protected resource metadata",
-                    fetch("the protected resource metadata", get(URI.create(url), "application/json", Map.of())), url);
+                    fetch("the protected resource metadata", get(URI.create(url), "application/json")), url);
             for (JsonNode server : metadata.path("authorization_servers")) {
                 if (server.isTextual() && !server.asText().isBlank()) {
                     return server.asText();
@@ -406,6 +415,32 @@ final class RunSession implements AutoCloseable {
             throw Unresolvable.cantTell("the protected resource metadata at " + url
                     + " names no issuer in authorization_servers");
         });
+    }
+
+    /**
+     * That {@code realm}, which a 401 from {@code requested} names, is one the run can get tokens for (section 5.2): the
+     * run's credentials are for the storage's authorization server, {@code ${as.uri}}, so the protected resource
+     * metadata of {@code requested} must name it too.
+     */
+    void requireOwnAuthorizationServer(Scope scope, URI requested, String realm, String resourceMetadata) {
+        String url = LinkValues.resolve(requested, resourceMetadata);
+        URI metadata;
+        try {
+            metadata = URI.create(url);
+        } catch (IllegalArgumentException e) {
+            throw Unresolvable.cantTell(requested + " is in the realm " + realm + ", and its resource_metadata, " + url
+                    + ", is not a URL");
+        }
+        JsonNode servers = json("the protected resource metadata",
+                fetch("the protected resource metadata", get(metadata, "application/json")), url).path("authorization_servers");
+        String own = asUri(scope);
+        for (JsonNode server : servers) {
+            if (own.equals(server.asText())) {
+                return;
+            }
+        }
+        throw Unresolvable.inapplicable(requested + " is in a realm of its own, " + realm + ", whose authorization servers, "
+                + servers + ", do not include the storage's, " + own + ", the only one the run has credentials for");
     }
 
     /** {@code ${as.metadataUrl}}: RFC 8414 section 3.1, the well-known segment before the issuer's path. */
@@ -421,7 +456,7 @@ final class RunSession implements AutoCloseable {
     String metadataMember(Scope scope, String member) {
         String url = metadataUrl(scope);
         JsonNode metadata = derive("as.metadata", () -> json("${as.*}",
-                fetch("the authorization server metadata", get(URI.create(url), "application/json", Map.of())), url));
+                fetch("the authorization server metadata", get(URI.create(url), "application/json")), url));
         JsonNode value = metadata.get(member);
         if (value == null || !value.isTextual()) {
             throw Unresolvable.cantTell("the authorization server metadata at " + url + " has no " + member);
@@ -433,8 +468,7 @@ final class RunSession implements AutoCloseable {
     String service(Scope scope, String type) {
         String storage = storage(scope);
         JsonNode description = derive("storage.description", () -> json("the storage description",
-                fetch("the storage description", get(URI.create(storage), STORAGE_DESCRIPTION,
-                        scope.authorization("alice", URI.create(storage)))), storage));
+                fetch("the storage description", get(URI.create(storage), STORAGE_DESCRIPTION).as("alice", scope)), storage));
         String endpoint = endpoint(description, type, URI.create(storage));
         if (endpoint == null) {
             throw Unresolvable.inapplicable("the storage description at " + storage + " advertises no " + type);
@@ -457,8 +491,8 @@ final class RunSession implements AutoCloseable {
     AdvertisedDescription advertisedDescription(Scope scope) {
         String storage = storage(scope);
         return derive("storage.description.advertised", () -> {
-            Resp resp = fetch("the storage description", get(URI.create(storage), MediaTypes.STORAGE_DESCRIPTION,
-                    scope.authorization("alice", URI.create(storage))));
+            Resp resp = fetch("the storage description",
+                    get(URI.create(storage), MediaTypes.STORAGE_DESCRIPTION).as("alice", scope));
             if (RateLimits.isRefusal(resp.status())) {
                 throw Unresolvable.cantTell("the storage description at " + storage + " answered " + resp.status()
                         + " even after waiting as asked, so what the storage advertises is unknown"
@@ -605,13 +639,8 @@ final class RunSession implements AutoCloseable {
         return base.endsWith("/") ? base : base + "/";
     }
 
-    private Req get(URI uri, String accept, Map<String, String> auth) {
-        List<Map.Entry<String, String>> headers = new ArrayList<>();
-        if (accept != null) {
-            headers.add(Http.header("Accept", accept));
-        }
-        auth.forEach((k, v) -> headers.add(Http.header(k, v)));
-        return new Req("GET", uri, List.copyOf(headers), null, null);
+    private static Req get(URI uri, String accept) {
+        return new Req("GET", uri, accept == null ? List.of() : List.of(Http.header("Accept", accept)), null, null);
     }
 
     private Resp fetch(String what, Req req) {
@@ -690,12 +719,11 @@ final class RunSession implements AutoCloseable {
      */
     void deleteContainer(URI container, Scope scope) {
         try {
-            Map<String, String> auth = scope.authorization("alice", container);
-            if (delete(container, auth, true)) {
+            if (delete(container, scope, true)) {
                 return;
             }
-            deleteMembers(container, auth, 0);
-            if (!delete(container, auth, false)) {
+            deleteMembers(container, scope, 0);
+            if (!delete(container, scope, false)) {
                 LOG.warn("run {}: {} left on the target: it could not be deleted", runId, container);
             }
         } catch (RuntimeException e) {
@@ -703,33 +731,30 @@ final class RunSession implements AutoCloseable {
         }
     }
 
-    /** DELETE as alice, conditional on the current ETag; true when the resource is gone. */
-    boolean delete(URI uri, Map<String, String> auth, boolean recursive) {
+    /** DELETE as alice, conditional on the current ETag if it is a strong one; true when the resource is gone. */
+    boolean delete(URI uri, Scope scope, boolean recursive) {
         try {
             List<Map.Entry<String, String>> headers = new ArrayList<>();
-            auth.forEach((k, v) -> headers.add(Http.header(k, v)));
-            Resp head = head(uri, auth);
+            Resp head = head(uri, scope);
             if (head.status() == 404 || head.status() == 410) {
                 return true;
             }
             if (recursive) {
                 headers.add(Http.header("Depth", "infinity"));
             }
-            String etag = head.first("ETag");
+            String etag = Headers.strong(head.first("ETag"));
             if (etag != null) {
                 headers.add(Http.header("If-Match", etag));
             }
-            int status = send(new Req("DELETE", uri, List.copyOf(headers), null, null)).status();
+            int status = send(new Req("DELETE", uri, List.copyOf(headers), null, null).as("alice", scope)).status();
             return status / 100 == 2 || status == 404 || status == 410;
         } catch (IOException e) {
             return false;
         }
     }
 
-    private Resp head(URI uri, Map<String, String> auth) throws IOException {
-        List<Map.Entry<String, String>> headers = new ArrayList<>();
-        auth.forEach((k, v) -> headers.add(Http.header(k, v)));
-        return send(new Req("HEAD", uri, List.copyOf(headers), null, null));
+    private Resp head(URI uri, Scope scope) throws IOException {
+        return send(new Req("HEAD", uri, List.of(), null, null).as("alice", scope));
     }
 
     /**
@@ -740,13 +765,13 @@ final class RunSession implements AutoCloseable {
      * resources as it likes, its own {@code rel="up"} link names the container, as LWS Core has
      * every resource but the root say.
      */
-    private String leftAlone(URI member, URI container, Map<String, String> auth) {
+    private String leftAlone(URI member, URI container, Scope scope) {
         String refusal = reach.refusal(member, container);
         if (refusal != null || Reach.below(member, container)) {
             return refusal;
         }
         try {
-            for (LinkValues.Link link : LinkValues.parse(head(member, auth).header("Link"), member)) {
+            for (LinkValues.Link link : LinkValues.parse(head(member, scope).header("Link"), member)) {
                 if (link.hasRel("up") && Reach.same(URI.create(link.target()), container)) {
                     return null;
                 }
@@ -757,16 +782,13 @@ final class RunSession implements AutoCloseable {
         return "its URL is not below the container's, and it has no rel=\"up\" link to the container";
     }
 
-    private void deleteMembers(URI container, Map<String, String> auth, int depth) {
+    private void deleteMembers(URI container, Scope scope, int depth) {
         if (depth > 16) {
             return;
         }
-        List<Map.Entry<String, String>> headers = new ArrayList<>();
-        headers.add(Http.header("Accept", CONTAINER));
-        auth.forEach((k, v) -> headers.add(Http.header(k, v)));
         JsonNode listing;
         try {
-            Resp resp = send(new Req("GET", container, List.copyOf(headers), null, null));
+            Resp resp = send(get(container, CONTAINER).as("alice", scope));
             listing = resp.status() == 200 ? Templates.JSON.readTree(resp.body()) : null;
         } catch (IOException e) {
             return;
@@ -783,7 +805,7 @@ final class RunSession implements AutoCloseable {
             String leftAlone;
             try {
                 member = References.resolve(container, id);
-                leftAlone = leftAlone(member, container, auth);
+                leftAlone = leftAlone(member, container, scope);
             } catch (IllegalArgumentException e) {
                 member = null;
                 leftAlone = "it is not a URL";
@@ -793,10 +815,10 @@ final class RunSession implements AutoCloseable {
                 continue;
             }
             boolean isContainer = id.endsWith("/") || item.path("type").toString().contains("Container");
-            if (isContainer && !delete(member, auth, true)) {
-                deleteMembers(member, auth, depth + 1);
+            if (isContainer && !delete(member, scope, true)) {
+                deleteMembers(member, scope, depth + 1);
             }
-            delete(member, auth, false);
+            delete(member, scope, false);
         }
     }
 

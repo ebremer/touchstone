@@ -70,6 +70,17 @@ class EnginePartsTest {
 
     // ------------------------------------------------------------------ RFC 8288 links (7.4)
 
+    /** On a 201 the links are the new resource's, whichever way they say so (section 7.4, D-0173). */
+    @Test
+    void linksOfANewResourceAreItsOwnWithOrWithoutAnAnchor() {
+        URI request = URI.create("https://s/c/");
+        URI created = URI.create("https://s/c/r");
+        List<LinkValues.Link> links = LinkValues.parse(List.of("<r.meta>; rel=\"linkset\"",
+                "<./>; rel=\"up\"; anchor=\"r\"", "<https://s/c/.meta>; rel=\"linkset\"; anchor=\"https://s/c/\"",
+                "<x>; rel=\"up\"; anchor=\"https://s/other\""), request, created);
+        assertThat(links).extracting(LinkValues.Link::target).containsExactly("https://s/c/r.meta", "https://s/c/");
+    }
+
     @Test
     void linksAreParsedFromEveryFieldAndResolved() {
         URI base = URI.create("https://s/c/r");
@@ -136,6 +147,34 @@ class EnginePartsTest {
                 e -> TextNode.valueOf(e), URI.create("https://s/"), captured::put, results);
         assertThat(ok).isTrue();
         assertThat(captured).containsEntry("s", "text").containsEntry("t", "{\"k\":true}");
+    }
+
+    /** Since 0.26.0: a URL is bound as the request URL resolves it, and what names nothing fails (D-0173). */
+    @Test
+    void capturedUrlsAreResolved() {
+        Map<String, String> captured = new HashMap<>();
+        JsonNode body = json("{\"a\":\"../s/1\",\"b\":\"https://t/x\",\"n\":7,\"bad\":\"a b\"}");
+        URI request = URI.create("https://s/c/d");
+        assertThat(JsonChecks.check("json", body,
+                json("[{\"pointer\":\"/a\",\"captureIri\":\"a\"},{\"pointer\":\"/b\",\"captureIri\":\"b\"}]"),
+                e -> TextNode.valueOf(e), request, captured::put, new ArrayList<>())).isTrue();
+        assertThat(captured).containsEntry("a", "https://s/s/1").containsEntry("b", "https://t/x");
+        assertThat(passes(body, "[{\"pointer\":\"/n\",\"captureIri\":\"n\"}]")).isFalse();
+        assertThat(passes(body, "[{\"pointer\":\"/bad\",\"captureIri\":\"bad\"}]")).isFalse();
+
+        assertThat(MessageChecks.headers(json("[{\"headerName\":\"Content-Location\",\"captureIri\":\"h\"}]"),
+                name -> List.of("e?q"), request, e -> TextNode.valueOf(e), captured::put, new ArrayList<>())).isTrue();
+        assertThat(captured).containsEntry("h", "https://s/c/e?q");
+        assertThat(MessageChecks.headers(json("[{\"headerName\":\"Content-Location\",\"captureIri\":\"none\"}]"),
+                name -> List.of(), request, e -> TextNode.valueOf(e), captured::put, new ArrayList<>())).isFalse();
+    }
+
+    /** No If-Match holds with a weak entity tag, not even the current one (RFC 9110 section 13.1.1). */
+    @Test
+    void onlyAStrongEntityTagGoesInIfMatch() {
+        assertThat(Headers.strong("\"a\"")).isEqualTo("\"a\"");
+        assertThat(Headers.strong("W/\"a\"")).isNull();
+        assertThat(Headers.strong(null)).isNull();
     }
 
     /** Since 0.19.0: inclusive number bounds, on a number or on its difference from another (D-0122). */

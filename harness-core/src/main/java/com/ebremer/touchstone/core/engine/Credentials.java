@@ -72,6 +72,18 @@ final class Credentials {
     private final Lazy<JWK> asKey;
     private final Lazy<RSAKey> samlKey;
     private final Map<String, Exchanged> exchanged = new ConcurrentHashMap<>();
+    /** The realms beside the storage's that the run gets tokens for, by their URI. */
+    private final Map<String, Realm> realms = new ConcurrentHashMap<>();
+    /** Which of them a URL is in; a URL not here is taken to be in the storage's. */
+    private final Map<String, Realm> realmOf = new ConcurrentHashMap<>();
+
+    /**
+     * A protection space of the target's beside the one its containers are in, such as a notification service's
+     * (5.2): its realm URI, which a token's {@code aud} must include there, and the URL that answered 401 with it, which
+     * is the {@code resource} of a token request.
+     */
+    record Realm(String uri, URI resource) {
+    }
 
     /** An access token obtained by token exchange, and when to stop using it. */
     private record Exchanged(String token, long refreshAfter) {
@@ -164,8 +176,10 @@ final class Credentials {
     /**
      * The access token a request made as {@code name} carries, or empty for none: anonymous,
      * and alice or bob on a target that does not enforce authentication.
+     *
+     * @param realm the realm the token is for, or null for the storage's, {@code ${as.realm}}
      */
-    Optional<String> accessToken(String name, Scope scope) {
+    Optional<String> accessToken(String name, Scope scope, Realm realm) {
         IdentityDefinition id = identity(name);
         if (id.kind().equals(IdentityDefinition.NO_CREDENTIAL)) {
             return Optional.empty();
@@ -174,13 +188,13 @@ final class Credentials {
             throw Unresolvable.cantTell(name + " is a " + id.kind() + ", which cannot act on the storage");
         }
         if (id.basis() == null) {
-            return baseToken(name, scope);
+            return baseToken(name, scope, realm);
         }
         String fault = id.fault();
         switch (fault) {
             case "SignatureCorrupted", "AlgNone", "UnknownKeyId",
                     "HmacWithPublicKey", "HmacWithPublicKeyDer", "HmacWithPublicKeyJwk" -> {
-                String real = baseToken(id.basis(), scope).orElseThrow(() -> Unresolvable.inapplicable(
+                String real = baseToken(id.basis(), scope, realm).orElseThrow(() -> Unresolvable.inapplicable(
                         name + " needs a real " + id.basis() + " token to derive " + fault + " from, and the target"
                                 + " gives none"));
                 try {
@@ -197,15 +211,15 @@ final class Credentials {
             }
             case "Expired" -> {
                 if (harnessIssued()) {
-                    return Optional.of(mint(cidUrl(id.basis(), scope), fault, scope));
+                    return Optional.of(mint(cidUrl(id.basis(), scope), fault, scope, realm));
                 }
-                return Optional.of(waitForExpiry(id.basis(), scope));
+                return Optional.of(waitForExpiry(id.basis(), scope, realm));
             }
             default -> {
                 if (!harnessIssued()) {
                     throw Unresolvable.inapplicable(name + " (" + fault + ") needs " + HARNESS_ISSUED);
                 }
-                return Optional.of(mint(cidUrl(id.basis(), scope), fault, scope));
+                return Optional.of(mint(cidUrl(id.basis(), scope), fault, scope, realm));
             }
         }
     }
@@ -253,16 +267,72 @@ final class Credentials {
         return Jwts.hmacWithPublicKey(token, secret);
     }
 
+    // ------------------------------------------------------------------ other realms (5.2)
+
+    /** The realm {@code url} is in, when it has said that it is not the storage's; else null. */
+    Realm realmOf(URI url) {
+        return realmOf.get(url.toString());
+    }
+
+    /**
+     * {@code req} again, with a token for the realm its URL is in, when {@code resp} is a 401 whose Bearer challenge
+     * names another than the one the token it carried is for; else null, and the answer stands. This is what a client
+     * does that meets a protected resource it has no token for (LWS OAuth Profile sections 5.2.1 and 5.2.5.1): it is
+     * no finding that a notification service with a realm of its own refuses a token for the storage, since section
+     * 5.2.6.2 has it do so. What the challenge says is remembered, so the next request there needs no 401.
+     */
+    Req forItsRealm(Req req, Resp resp) {
+        if (resp.status() != 401 || req.actor() == null || req.header("Authorization") == null) {
+            return null;
+        }
+        Scope scope = req.actor().scope();
+        String tokenFor;
+        try {
+            tokenFor = req.actor().realm() != null ? req.actor().realm().uri() : scope.resolve("as.realm").asText();
+        } catch (Unresolvable e) {
+            return null; // The realm of the token is unknown, so nothing says that this is another.
+        }
+        Challenges.Challenge other = null;
+        for (Challenges.Challenge c : Challenges.parse(resp.header("WWW-Authenticate"))) {
+            String realm = c.param("realm");
+            if (!c.scheme().equalsIgnoreCase("Bearer") || realm == null || realm.isBlank()
+                    || c.param("resource_metadata") == null) {
+                continue;
+            }
+            if (realm.equals(tokenFor)) {
+                return null;
+            }
+            other = other == null ? c : other;
+        }
+        if (other == null) {
+            return null;
+        }
+        String uri = other.param("realm");
+        Realm realm = realms.get(uri);
+        if (realm == null) {
+            run.requireOwnAuthorizationServer(scope, req.uri(), uri, other.param("resource_metadata"));
+            realm = new Realm(uri, req.uri());
+            realms.put(uri, realm);
+        }
+        realmOf.put(req.uri().toString(), realm);
+        return req.as(req.actor().identity(), scope);
+    }
+
     /** Section 5.2, items 1 to 4, in that order of preference. */
-    private Optional<String> baseToken(String name, Scope scope) {
+    private Optional<String> baseToken(String name, Scope scope, Realm realm) {
         if (harnessIssued()) {
-            return Optional.of(mint(cidUrl(name, scope), null, scope));
+            return Optional.of(mint(cidUrl(name, scope), null, scope, realm));
         }
         if (target.properties().containsKey("didkey.jwk." + name)) {
-            return Optional.of(exchange(name, scope));
+            return Optional.of(exchange(name, scope, realm));
         }
         String token = setting("token." + name, "TOUCHSTONE_TOKEN_");
         if (token != null) {
+            if (realm != null) {
+                throw Unresolvable.inapplicable(realm.resource() + " is in a realm of its own, " + realm.uri()
+                        + ", and refuses the static token the target gives " + name + "; for a token there the target needs "
+                        + HARNESS_ISSUED + " or didkey.jwk." + name);
+            }
             return Optional.of(token);
         }
         if (!target.capabilities().contains("Authentication")) {
@@ -282,7 +352,7 @@ final class Credentials {
     }
 
     /** An RFC 9068 access token from the authorization server's own key (5.2, item 1), with at most one fault. */
-    private String mint(String subject, String fault, Scope scope) {
+    private String mint(String subject, String fault, Scope scope, Realm realm) {
         JWK key = asKey.get();
         ObjectNode header = Templates.JSON.createObjectNode();
         header.put("alg", Jwts.algorithmFor(key));
@@ -293,7 +363,7 @@ final class Credentials {
         long now = Instant.now().getEpochSecond();
         // The audience is the challenge's realm URI (LWS OAuth Profile section 5.2.5.2, since 15
         // December 2026); for a target on the earlier drafts, the storage its 401 links to.
-        String storage = scope.resolve("as.realm").asText();
+        String storage = realm != null ? realm.uri() : scope.resolve("as.realm").asText();
         ObjectNode claims = Templates.JSON.createObjectNode();
         claims.put("iss", scope.resolve("as.issuer").asText());
         claims.putArray("aud").add(storage);
@@ -324,12 +394,21 @@ final class Credentials {
         return Jwts.sign(header, claims, key);
     }
 
+    /** How far off a real token's exp may be for the Expired fault to wait for it, in seconds (5.2). */
+    private static final int EXPIRY_AWAITED = 600;
+    /** How long a storage may take a token after its exp, in seconds (5.2): a skew of five minutes, and a margin for the clocks. */
+    private static final int SKEW_ALLOWED = 330;
+    /** How often a storage that still takes an expired token is asked again, in seconds. */
+    private static final int ASKED_EVERY = 10;
+
     /**
-     * Expired without the signing key: hold a real token until its exp plus 60 s of clock skew
-     * has passed, when that is at most 600 s away (5.2).
+     * Expired without the signing key (5.2): a real token, held until its exp and then until the storage refuses it, for
+     * {@link #SKEW_ALLOWED} seconds at most. The LWS OAuth Profile checks time "subject to an allowable clock skew between systems" and
+     * gives no bound, so a storage that takes the token for a while is no finding; one that takes it even then is judged
+     * on that.
      */
-    private String waitForExpiry(String basis, Scope scope) {
-        String real = baseToken(basis, scope).orElseThrow(() -> Unresolvable.inapplicable(
+    private String waitForExpiry(String basis, Scope scope, Realm realm) {
+        String real = baseToken(basis, scope, realm).orElseThrow(() -> Unresolvable.inapplicable(
                 "Expired needs a real " + basis + " token, and the target gives none"));
         long exp;
         try {
@@ -337,28 +416,45 @@ final class Credentials {
         } catch (IllegalArgumentException e) {
             throw Unresolvable.inapplicable(basis + "'s token is not a JWT, so its expiry cannot be awaited");
         }
-        long wait = exp + 60 - Instant.now().getEpochSecond();
-        if (exp == 0 || wait > 600) {
+        if (exp == 0 || exp - Instant.now().getEpochSecond() > EXPIRY_AWAITED) {
             throw Unresolvable.inapplicable("Expired needs " + HARNESS_ISSUED + ", or a " + basis
-                    + " token that expires within 540 s");
+                    + " token that expires within " + EXPIRY_AWAITED + " s");
         }
-        if (wait > 0) {
-            try {
-                Thread.sleep(wait * 1000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw Unresolvable.cantTell("interrupted while waiting for a token to expire");
-            }
+        sleepUntil(exp);
+        URI resource = realm != null ? realm.resource() : URI.create(scope.resolve("test.container").asText());
+        while (Instant.now().getEpochSecond() < exp + SKEW_ALLOWED && accepts(resource, real)) {
+            sleepUntil(Math.min(Instant.now().getEpochSecond() + ASKED_EVERY, exp + SKEW_ALLOWED));
         }
         return real;
     }
 
+    /** Whether a GET of {@code resource} with {@code token} is answered anything but a 401. */
+    private boolean accepts(URI resource, String token) {
+        try {
+            return run.send(new Req("GET", resource, List.of(Http.header("Authorization", "Bearer " + token)), null, null))
+                    .status() != 401;
+        } catch (IOException e) {
+            throw Unresolvable.cantTell("whether " + resource + " still takes an expired token is unknown: " + e);
+        }
+    }
+
+    private static void sleepUntil(long epochSecond) {
+        try {
+            Thread.sleep(Math.max(0, epochSecond * 1000 - System.currentTimeMillis()));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw Unresolvable.cantTell("interrupted while waiting for a token to expire");
+        }
+    }
+
     /**
      * 5.2, item 2: a configured did:key subject's credential exchanged at the token endpoint exactly as
-     * the token-exchange tests do. Kept for the run, and renewed a minute before it expires.
+     * the token-exchange tests do, for the storage or for {@code realm}. Kept for the run, and renewed a minute before
+     * it expires.
      */
-    private String exchange(String name, Scope scope) {
-        Exchanged cached = exchanged.get(name);
+    private String exchange(String name, Scope scope, Realm realm) {
+        String held = realm == null ? name : name + " " + realm.uri();
+        Exchanged cached = exchanged.get(held);
         long now = Instant.now().getEpochSecond();
         if (cached != null && now < cached.refreshAfter()) {
             return cached.token();
@@ -367,7 +463,7 @@ final class Credentials {
         String credential = mintJwt(identity("didkey"), key, didKeySelf(key), null, scope);
         Map<String, String> form = new LinkedHashMap<>();
         form.put("grant_type", TOKEN_EXCHANGE);
-        form.put("resource", scope.resolve("as.resource").asText());
+        form.put("resource", realm != null ? realm.resource().toString() : scope.resolve("as.resource").asText());
         form.put("subject_token", credential);
         form.put("subject_token_type", JWT_TOKEN_TYPE);
         String body = form(form);
@@ -397,9 +493,31 @@ final class Credentials {
                     + resp.status() + " without an access_token");
         }
         String token = json.path("access_token").asText();
+        // "A client MUST verify that the aud claim of the access token includes the realm URI supplied in the 401 ...
+        // If it does not, the client MUST NOT present the access token" (section 5.2.3).
+        if (realm != null && !isFor(token, realm.uri())) {
+            throw Unresolvable.inapplicable("token exchange for " + name + " at " + endpoint + " gave a token for "
+                    + realm.resource() + " whose aud is not its realm, " + realm.uri());
+        }
         long expiresIn = json.path("expires_in").asLong(300);
-        exchanged.put(name, new Exchanged(token, now + Math.max(0, expiresIn - 60)));
+        exchanged.put(held, new Exchanged(token, now + Math.max(0, expiresIn - 60)));
         return token;
+    }
+
+    /** Whether a token's {@code aud} includes {@code realm}; true for one that cannot be read, which its resource will judge. */
+    private static boolean isFor(String token, String realm) {
+        JsonNode aud;
+        try {
+            aud = Jwts.decode(token).claims().path("aud");
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+        for (JsonNode a : aud.isArray() ? aud : List.of(aud)) {
+            if (realm.equals(a.asText())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ subject credentials (5.3)

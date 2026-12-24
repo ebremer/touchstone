@@ -153,7 +153,7 @@ final class ClientRuleLint {
         if (node.isObject()) {
             for (Iterator<Map.Entry<String, JsonNode>> it = node.properties().iterator(); it.hasNext(); ) {
                 Map.Entry<String, JsonNode> e = it.next();
-                if (e.getKey().equals("capture") || hasCapture(e.getValue())) {
+                if (e.getKey().equals("capture") || e.getKey().equals("captureIri") || hasCapture(e.getValue())) {
                     return true;
                 }
             }

@@ -463,6 +463,8 @@ public final class RefLwsServer implements AutoCloseable {
     private volatile String requestsEtag = newEtag();
     private volatile TokenValidator validator;
     private volatile String asUri;
+    /** The authorization server the storage trusts, or null. */
+    private volatile RefAuthorizationServer authorizationServer;
     private volatile String storageOwner;
     /**
      * The notification twin's defects: delivery skips the subscriber's read check, and is signed
@@ -788,6 +790,7 @@ public final class RefLwsServer implements AutoCloseable {
 
     private void secure(RefAuthorizationServer as, String owner) {
         asUri = as.issuer();
+        authorizationServer = as;
         storageOwner = owner;
         store.get(STORAGE_PATH).owner = owner;
         as.addResource(audience());
@@ -915,6 +918,12 @@ public final class RefLwsServer implements AutoCloseable {
      */
     public void choose(Choice choice) {
         choices.add(choice);
+        if (choice == Choice.CLOCK_SKEW_OF_FIVE_MINUTES && validator != null) {
+            validator = validator.allowing(java.time.Duration.ofMinutes(5));
+        }
+        if (choice == Choice.NOTIFICATIONS_IN_A_REALM_OF_THEIR_OWN && authorizationServer != null) {
+            authorizationServer.addResource(notificationRealm());
+        }
     }
 
     private boolean chose(Choice choice) {
@@ -1066,6 +1075,19 @@ public final class RefLwsServer implements AutoCloseable {
         return baseUri().toString();
     }
 
+    /**
+     * The realm URI of the resource at {@code path}: the storage's, but for a notification service with a realm of
+     * its own ({@link Choice#NOTIFICATIONS_IN_A_REALM_OF_THEIR_OWN}).
+     */
+    private String realm(String path) {
+        return path.startsWith(SUBSCRIPTIONS) && chose(Choice.NOTIFICATIONS_IN_A_REALM_OF_THEIR_OWN)
+                ? notificationRealm() : audience();
+    }
+
+    /** The realm URI of the notification service where it is not the storage's. */
+    public String notificationRealm() {
+        return baseUri().resolve(SUBSCRIPTIONS.substring(1)).toString();
+    }
 
     /**
      * Has the third decoy name this storage's protected resource metadata on {@code origin}, another
@@ -1171,6 +1193,11 @@ public final class RefLwsServer implements AutoCloseable {
         return tag.startsWith(state) && tag.substring(state.length()).matches("(?:-[a-z0-9]+)*\"");
     }
 
+    /** Sends {@code tag} as the ETag, weak if the storage gives weak tags only ({@link Choice#WEAK_ENTITY_TAGS}). */
+    private void entityTag(Response response, String tag) {
+        response.getHeaders().put(HttpHeader.ETAG, chose(Choice.WEAK_ENTITY_TAGS) ? "W/" + tag : tag);
+    }
+
     /** One entity tag of an {@code If-Match} or {@code If-None-Match} list (RFC 9110 section 8.8.3). */
     private static final java.util.regex.Pattern ENTITY_TAG = java.util.regex.Pattern.compile("(W/)?(\"[^\"]*\")");
 
@@ -1234,7 +1261,7 @@ public final class RefLwsServer implements AutoCloseable {
                         if (revoked.contains(bearer)) {
                             throw new TokenValidator.InvalidTokenException("the token has expired");
                         }
-                        com.nimbusds.jwt.JWTClaimsSet claims = validator.claims(bearer);
+                        com.nimbusds.jwt.JWTClaimsSet claims = validator.forAudience(realm(path)).claims(bearer);
                         subject = claims.getSubject();
                         Object c = claims.getClaim("client_id");
                         client = c == null ? null : c.toString();
@@ -1529,7 +1556,8 @@ public final class RefLwsServer implements AutoCloseable {
             // protection space to which the requested resource belongs" (LWS OAuth Profile
             // section 5.2.1, since 15 December 2026): the storage, the audience of its tokens.
             if (!broken(Defect.CHALLENGE_WITHOUT_REALM)) {
-                params.add("realm=\"" + audience() + '"');
+                String path = request.getHttpURI().getCanonicalPath();
+                params.add("realm=\"" + realm(path == null ? "" : path.substring(mount.length())) + '"');
             }
             if (asUri != null) {
                 params.add("resource_metadata=\"" + protectedResourceMetadataUrl(requestUrl(request)) + '"');
@@ -1788,7 +1816,7 @@ public final class RefLwsServer implements AutoCloseable {
             boolean withoutEtag = node.container && broken(Defect.CONTAINER_WITHOUT_ETAG);
             if (notModified) {
                 if (!withoutEtag) {
-                    response.getHeaders().put(HttpHeader.ETAG, etag);
+                    entityTag(response, etag);
                 }
                 response.getHeaders().put(HttpHeader.LAST_MODIFIED, httpDate(lastModified));
                 addResourceLinks(request, response, path, node);
@@ -1827,7 +1855,7 @@ public final class RefLwsServer implements AutoCloseable {
                     System.arraycopy(body, from, slice, 0, slice.length);
                     response.setStatus(206);
                     response.getHeaders().put(HttpHeader.CONTENT_TYPE, contentType);
-                    response.getHeaders().put(HttpHeader.ETAG, etag);
+                    entityTag(response, etag);
                     response.getHeaders().put(HttpHeader.LAST_MODIFIED, httpDate(lastModified));
                     response.getHeaders().put("Content-Range", "bytes " + from + "-" + to + "/" + body.length);
                     addResourceLinks(request, response, path, node);
@@ -1839,7 +1867,7 @@ public final class RefLwsServer implements AutoCloseable {
             response.setStatus(200);
             response.getHeaders().put(HttpHeader.CONTENT_TYPE, contentType);
             if (!withoutEtag) {
-                response.getHeaders().put(HttpHeader.ETAG, etag);
+                entityTag(response, etag);
             }
             response.getHeaders().put(HttpHeader.LAST_MODIFIED, httpDate(lastModified));
             addResourceLinks(request, response, path, node);
@@ -2290,7 +2318,7 @@ public final class RefLwsServer implements AutoCloseable {
                     }
                     response.getHeaders().put(HttpHeader.CONTENT_TYPE, asText ? LINKSET_TEXT
                             : broken(Defect.LINKSET_SERVED_AS_JSON) ? "application/json" : LINKSET_JSON);
-                    response.getHeaders().put(HttpHeader.ETAG, tag(node.linksetEtag, asText ? "-text" : ""));
+                    entityTag(response, tag(node.linksetEtag, asText ? "-text" : ""));
                     send(response, callback, body, method.equals("GET"));
                 }
                 case "PATCH" -> {
@@ -2415,7 +2443,7 @@ public final class RefLwsServer implements AutoCloseable {
                     onlyTheLinksetSays(node);
                     node.linksetEtag = newEtag();
                     node.indexed = Instant.now();
-                    response.getHeaders().put(HttpHeader.ETAG, node.linksetEtag);
+                    entityTag(response, node.linksetEtag);
                     if (destination != null) {
                         response.getHeaders().add("Link", "<" + absolute(request, destination) + ">; rel=\"up\"");
                     }
@@ -2427,9 +2455,14 @@ public final class RefLwsServer implements AutoCloseable {
                         // resource itself."
                         response.setStatus(200);
                         response.getHeaders().put(HttpHeader.CONTENT_TYPE, LINKSET_JSON);
-                        response.getHeaders().put(HttpHeader.CONTENT_LOCATION, absolute(request, linksetOf(moved)));
-                        response.write(true, ByteBuffer.wrap(mapper.writeValueAsBytes(linksetDocument(request, moved, node))),
-                                callback);
+                        boolean relative = chose(Choice.MOVE_ANSWERED_WITH_RELATIVE_REFERENCES);
+                        String origin = absolute(request, "/").replaceAll("/$", "");
+                        String linkset = absolute(request, linksetOf(moved));
+                        String document = mapper.writeValueAsString(linksetDocument(request, moved, node));
+                        response.getHeaders().put(HttpHeader.CONTENT_LOCATION,
+                                relative ? linkset.substring(origin.length()) : linkset);
+                        response.write(true, ByteBuffer.wrap((relative ? document.replace('"' + origin + "/", "\"/")
+                                : document).getBytes(StandardCharsets.UTF_8)), callback);
                         return;
                     }
                     status(request, response, callback, 204);
@@ -2484,7 +2517,7 @@ public final class RefLwsServer implements AutoCloseable {
                     onlyTheLinksetSays(node);
                     node.linksetEtag = newEtag();
                     node.indexed = Instant.now();
-                    response.getHeaders().put(HttpHeader.ETAG, node.linksetEtag);
+                    entityTag(response, node.linksetEtag);
                     status(request, response, callback, 204);
                 }
                 default -> methodNotAllowed(request, response, callback, allow);
@@ -2618,7 +2651,7 @@ public final class RefLwsServer implements AutoCloseable {
                 case "GET", "HEAD" -> {
                     response.setStatus(200);
                     response.getHeaders().put(HttpHeader.CONTENT_TYPE, TURTLE);
-                    response.getHeaders().put(HttpHeader.ETAG, node.descriptionEtag);
+                    entityTag(response, node.descriptionEtag);
                     send(response, callback, node.description, method.equals("GET"));
                 }
                 case "PUT" -> {
@@ -2635,7 +2668,7 @@ public final class RefLwsServer implements AutoCloseable {
                         node.description = in.readAllBytes();
                     }
                     node.descriptionEtag = newEtag();
-                    response.getHeaders().put(HttpHeader.ETAG, node.descriptionEtag);
+                    entityTag(response, node.descriptionEtag);
                     status(request, response, callback, 204);
                 }
                 default -> methodNotAllowed(request, response, callback, "GET, HEAD, PUT");
@@ -2985,19 +3018,26 @@ public final class RefLwsServer implements AutoCloseable {
 
             response.setStatus(201);
             response.getHeaders().put(HttpHeader.LOCATION, absolute(request, childPath));
-            response.getHeaders().put(HttpHeader.ETAG, child.etag);
+            entityTag(response, child.etag);
+            String of = "";
+            if (chose(Choice.LINKS_OF_A_CREATE_ANCHORED)) {
+                // The container's own linkset first, each link saying whose it is.
+                response.getHeaders().add("Link", "<" + absolute(request, linksetOf(path)) + ">; rel=\"linkset\"; type=\""
+                        + LINKSET_JSON + "\"; anchor=\"" + absolute(request, path) + '"');
+                of = "; anchor=\"" + absolute(request, childPath) + '"';
+            }
             if (!broken(Defect.CREATE_WITHOUT_SERVER_LINKS)) {
-                response.getHeaders().add("Link", "<" + absolute(request, path) + ">; rel=\"up\"");
+                response.getHeaders().add("Link", "<" + absolute(request, path) + ">; rel=\"up\"" + of);
             }
             if (!broken(Defect.CREATE_WITHOUT_TYPE_LINK)) {
                 response.getHeaders().add("Link", "<" + LWS_NS + (isContainer ? "Container" : "DataResource")
-                        + ">; rel=\"type\"");
+                        + ">; rel=\"type\"" + of);
             }
             if (child.clientLinkset != null) {
-                response.getHeaders().add("Link", "<" + child.clientLinkset + ">; rel=\"linkset\"");
+                response.getHeaders().add("Link", "<" + child.clientLinkset + ">; rel=\"linkset\"" + of);
             } else if (!broken(Defect.CREATE_WITHOUT_SERVER_LINKS)) {
                 response.getHeaders().add("Link", "<" + absolute(request, linksetOf(childPath))
-                        + ">; rel=\"linkset\"; type=\"" + LINKSET_JSON + "\"");
+                        + ">; rel=\"linkset\"; type=\"" + LINKSET_JSON + "\"" + of);
             }
             callback.succeeded();
         }
@@ -3036,7 +3076,7 @@ public final class RefLwsServer implements AutoCloseable {
             }
             if (broken(Defect.PUT_IGNORED)) {
                 response.setStatus(204);
-                response.getHeaders().put(HttpHeader.ETAG, node.etag);
+                entityTag(response, node.etag);
                 callback.succeeded();
                 return;
             }
@@ -3094,7 +3134,7 @@ public final class RefLwsServer implements AutoCloseable {
                 announce(request, "Update", path, node, null, null);
             }
             response.setStatus(204);
-            response.getHeaders().put(HttpHeader.ETAG, node.etag);
+            entityTag(response, node.etag);
             if (combined) {
                 response.getHeaders().put("Preference-Applied", SET_LINKSET);
             }
@@ -3256,7 +3296,7 @@ public final class RefLwsServer implements AutoCloseable {
                 announce(request, "Update", path, node, null, null);
             }
             response.setStatus(204);
-            response.getHeaders().put(HttpHeader.ETAG, node.etag);
+            entityTag(response, node.etag);
             callback.succeeded();
         }
 
@@ -3454,7 +3494,8 @@ public final class RefLwsServer implements AutoCloseable {
                     continue;
                 }
                 ObjectNode item = items.addObject();
-                item.put("id", absolute(request, childPath));
+                item.put("id", chose(Choice.MEMBERS_LISTED_BY_RELATIVE_REFERENCES) ? relative(path, childPath)
+                        : absolute(request, childPath));
                 item.put("type", child.container && !broken(Defect.LISTING_MISTYPES_CONTAINERS) ? "Container" : "DataResource");
                 // "Servers MAY include additional user-defined types as URIs (e.g., ["DataResource",
                 // "http://example.org/customType"])": the types a client declared with Link headers.
@@ -3922,6 +3963,17 @@ public final class RefLwsServer implements AutoCloseable {
                 }
             }
             return sb.append('"').toString();
+        }
+
+        /** A relative reference that names {@code path} where the base is {@code container}, a path that ends in a slash. */
+        private static String relative(String container, String path) {
+            StringBuilder up = new StringBuilder("./");
+            String above = container;
+            while (!path.startsWith(above)) {
+                above = above.substring(0, above.lastIndexOf('/', above.length() - 2) + 1);
+                up.append("../");
+            }
+            return up + path.substring(above.length());
         }
 
         private String absolute(Request request, String path) {
@@ -5139,7 +5191,7 @@ public final class RefLwsServer implements AutoCloseable {
                         }
                         response.setStatus(200);
                         response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
-                        response.getHeaders().put(HttpHeader.ETAG, record.etag());
+                        entityTag(response, record.etag());
                         response.getHeaders().add("Link", "<" + absolute(request, base) + ">; rel=\"up\"");
                         response.getHeaders().add("Link", storageLink(request));
                         send(response, callback, bytes(document), method.equals("GET"));
@@ -5190,7 +5242,7 @@ public final class RefLwsServer implements AutoCloseable {
                 root.put("totalItems", items.size());
                 response.setStatus(200);
                 response.getHeaders().put(HttpHeader.CONTENT_TYPE, LWS_JSONLD);
-                response.getHeaders().put(HttpHeader.ETAG, grantsService ? grantsEtag : requestsEtag);
+                entityTag(response, grantsService ? grantsEtag : requestsEtag);
                 if (container) {
                     response.getHeaders().add("Link", "<" + LWS_NS + "Container>; rel=\"type\"");
                 }

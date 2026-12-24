@@ -58,7 +58,7 @@ public final class Matching {
     /** {@code otherHeaders} (EXECUTION.md section 7.5); {@code header} returns a field's lines by name, case-insensitively. */
     public static AssertionResult headers(JsonNode expectations, Function<String, List<String>> header) {
         List<AssertionResult> results = new ArrayList<>();
-        return MessageChecks.headers(expectations, header, LITERAL, (k, v) -> { }, results) ? null : results.getLast();
+        return MessageChecks.headers(expectations, header, null, LITERAL, (k, v) -> { }, results) ? null : results.getLast();
     }
 
     /** {@code json} (EXECUTION.md section 7.8) on a parsed body; {@code equalsIri} resolves against {@code base}. */

@@ -5,7 +5,6 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import com.ebremer.touchstone.core.engine.Http.Req;
@@ -80,18 +79,13 @@ final class Paging {
                 return new Read(pages, null, AssertionResult.failed("page " + number, "a rel=next link to a page",
                         "rel=next names " + next + ", which is not a URL"), null);
             }
-            Map<String, String> authorization;
+            Req get;
             try {
-                authorization = scope.authorization(identity, page);
+                get = new Req("GET", page, accept == null ? List.of() : List.of(Http.header("Accept", accept)), null, null)
+                        .as(identity, scope);
             } catch (Unresolvable e) {
                 return new Read(pages, null, null, "page " + number + " was not read: " + e.getMessage());
             }
-            List<Map.Entry<String, String>> headers = new ArrayList<>();
-            if (accept != null) {
-                headers.add(Http.header("Accept", accept));
-            }
-            authorization.forEach((k, v) -> headers.add(Http.header(k, v)));
-            Req get = new Req("GET", page, List.copyOf(headers), null, null);
             Resp resp = scope.run().send(get);
             pages.add(new Page(get, resp));
             if (RateLimits.isRefusal(resp.status())) {

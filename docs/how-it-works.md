@@ -25,7 +25,7 @@ Touchstone is a Java 21 Maven project with seven modules, plus the data they ope
 | `harness-mcp` | A Model Context Protocol server over the same engine, for AI agents; started on stdio, it also drives registered clients. |
 | `catalog/` | The requirements catalog: one Turtle file per specification document. |
 | `driver/` | The driver protocol and its schema, starter kits for adapters in ten languages, and the adapters Touchstone keeps for clients (Factoidal's and SAI-JS's). |
-| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.25.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
+| `definitions/` | The tests: [YAML-LD definitions](definitions.md), format 0.26.0, and the contract that says how to run them; and the client rules, judged by client sessions ([`OBSERVATION.md`]({% include src.html path="definitions/OBSERVATION.md" %})). |
 | `tools/` | Python and Node scripts that check the definitions, extract clauses from a draft, and detect drift. |
 | `targets.yaml` | The registry of servers Touchstone is allowed to test. |
 
@@ -139,12 +139,15 @@ A run that was given an OTLP endpoint also describes all of this as it goes, as 
 - **Each test owns a container.** A test creates what it needs inside
   `${test.container}`, so parallel tests cannot collide.
 - **Steps are sequential.** Inside a test, steps run in order and pass values forward
-  with `capture`, for example the `Location` of a resource the test just created.
+  with `capture`, for example the `Location` of a resource the test just created, or, for a URL
+  that a header or a JSON body may give as a relative reference, with `captureIri`.
 - **No retries.** A server that fails intermittently has a real defect, and Touchstone
   reports it as one. The exception is a server that says it is limiting requests, or briefly
   unavailable: a 429 or 503 with a `Retry-After` of at most 30 s is waited out, at most three
   times, and one that is not ends the test `cantTell`, since the server never answered the
-  request ([429 and 503](troubleshooting.md#the-server-answered-429-or-503)).
+  request ([429 and 503](troubleshooting.md#the-server-answered-429-or-503)). And a 401 that
+  names another realm than the token is for gets one more try, with a token for that realm
+  ([Authentication](auth.md#a-service-in-a-realm-of-its-own)).
 
 ## Identities
 
@@ -214,7 +217,7 @@ provides both.
   behind writes. Client sessions set them all; the server self-test sets them once, to
   prove they are legal. Other legal choices can be set one at a time: moves that give a
   resource a new identifier and leave a 301 behind, longer pages, batched notifications, a
-  type search that also takes SPARQL, and ten more (`Choice`), such as refusing a create that
+  type search that also takes SPARQL, and sixteen more (`Choice`), such as refusing a create that
   names a linkset of the client's own, where the reference ignores the link.
 
   It can be broken on purpose, too. Each of its 183 defects (`Defect`) is one thing the drafts
@@ -264,6 +267,9 @@ written to `harness-fixtures/target/broken-twins.txt`.
 authorization server that do what the drafts allow and the reference does not, one choice at a
 time and then together, and no MUST definition may fail. A twin shows that a definition catches
 what is forbidden; this shows that it lets through what is allowed.
+
+`CredentialsSelfTest` runs some of them as they run against a server whose authorization server's key the harness
+does not have: with tokens it exchanges a did:key credential for, and with static ones.
 
 `ClientRulesSelfTest` does the same for the client rules. In client sessions of their own,
 `RefLwsClient`, a scripted client that does what the rules ask and starts every task, passes all

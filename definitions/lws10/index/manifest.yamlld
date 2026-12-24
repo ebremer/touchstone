@@ -2088,7 +2088,7 @@ entries:
               capture: next
           json:
             - pointer: /items/0/id
-              capture: firstItem
+              captureIri: firstItem
       - label: the next page holds more Alpha resources, not page one's first
         request:
           method: GET
@@ -2763,7 +2763,7 @@ entries:
           otherHeaders:
             - headerName: Content-Location
               present: true
-              capture: results
+              captureIri: results
       - label: bob, another client, does not get alice's results from it
         as: bob
         request:
