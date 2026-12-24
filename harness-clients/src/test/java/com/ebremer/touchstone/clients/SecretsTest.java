@@ -80,11 +80,17 @@ class SecretsTest {
         }
     }
 
-    /** A body that starts a token over and over takes no longer to read than any other. */
+    /**
+     * A body that starts a token over and over, or is all words long enough to be one, takes no longer
+     * to read than any other. The bodies are large, so that one read again for each word takes well
+     * over the limit.
+     */
     @Test
     void aBodyMadeToBeSlowIsNot() {
-        for (String part : new String[] {"eyJ", "eyJ.", "eyJ-", "PHNhbWw", "eyJ eyJ. "}) {
-            String body = part.repeat((1 << 20) / part.length());
+        // Loads the classes first: that takes seconds from a slow disk, and is not what is timed.
+        assertThat(secrets.scrub("eyJhbGciOi.eyJzdWIi.c2ln PHNhbWw" + "A".repeat(40))).doesNotContain("eyJ", "PHNhbWw");
+        for (String part : new String[] {"eyJ", "eyJ.", "eyJ-", "PHNhbWw", "eyJ eyJ. ", "a-word-of-sixteen "}) {
+            String body = part.repeat((8 << 20) / part.length());
             assertThat(org.junit.jupiter.api.Assertions.assertTimeout(java.time.Duration.ofSeconds(5),
                     () -> secrets.scrub(body))).isNotNull();
         }
