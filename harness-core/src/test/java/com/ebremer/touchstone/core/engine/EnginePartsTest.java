@@ -1,6 +1,7 @@
 package com.ebremer.touchstone.core.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.net.URI;
@@ -173,7 +174,7 @@ class EnginePartsTest {
         assertThat(none).endsWith(".");
         assertThat(Jwts.decode(none).header().path("alg").asText()).isEqualTo("none");
         assertThat(Jwts.decode(none).claims()).isEqualTo(Jwts.decode(token).claims());
-        String mac = Jwts.hmacWithPublicKey(token, key);
+        String mac = Jwts.hmacWithPublicKey(token, Jwts.macSecret("HmacWithPublicKey", json(key.toPublicJWK().toJSONString())));
         assertThat(Jwts.verify(mac, key)).isFalse();
         assertThat(Jwts.decode(mac).header()).isEqualTo(json("{\"alg\":\"HS256\",\"kid\":\"k1\"}"));
         assertThat(Jwts.decode(mac).claims()).isEqualTo(Jwts.decode(token).claims());
@@ -320,16 +321,62 @@ class EnginePartsTest {
 
     /**
      * With the key in another encoding, the MAC would be one that no confused verifier accepts either, and the
-     * definitions would pass and test nothing. So the token is compared with one made by OpenSSL, whose
+     * definitions would pass and test nothing. So each token is compared with one made by OpenSSL, whose
      * {@code openssl ec -pubout} wrote this key.
      */
     @Test
-    void theHmacFaultIsKeyedWithThePemThatOpenSslWrites() {
-        ECKey key = new ECKey.Builder(Curve.P_256, new Base64URL("zjMPkwVEEFo04NImojnEyi95kJ7pBJeuOVL9olhSDgU"),
-                new Base64URL("4V4S6kJ91Wm5k9n7VwLktKEuLE9wyM2USwRoDz5PUPw")).build();
+    void eachHmacFaultIsKeyedWithTheOctetsThatOpenSslWrites() {
+        JsonNode key = json("{\"kty\":\"EC\",\"crv\":\"P-256\",\"kid\":\"k1\",\"x\":\"zjMPkwVEEFo04NImojnEyi95kJ7pBJeuOVL9olhSDgU\","
+                + "\"y\":\"4V4S6kJ91Wm5k9n7VwLktKEuLE9wyM2USwRoDz5PUPw\",\"alg\":\"ES256\"}");
 
-        assertThat(Jwts.hmacWithPublicKey("eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiJhIn0.AA", key))
-                .isEqualTo("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiJhIn0.JHyOw1ciDTjZls8CJQhP33hmxpoX4esxy5J2QLnihhA");
+        Map.of("HmacWithPublicKey", "JHyOw1ciDTjZls8CJQhP33hmxpoX4esxy5J2QLnihhA",
+                "HmacWithPublicKeyDer", "Wk3V3ESlSw5qKyWRHMVIc6o8LK6bUVbTsts6g_i_4XQ",
+                "HmacWithPublicKeyJwk", "7d-Ik80vvFU0ZMcCVpBT2QKLGoHunK3xjvsVLCdrm0s").forEach((fault, mac) ->
+                assertThat(Jwts.hmacWithPublicKey("eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiJhIn0.AA",
+                        Jwts.macSecret(fault, key))).as(fault)
+                        .isEqualTo("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiJhIn0." + mac));
+    }
+
+    /** An authorization server signs with the kind of key it likes; {@code openssl pkey -pubout} wrote these two. */
+    @Test
+    void thePublicKeysOfOtherAlgorithmsHaveTheSameForms() {
+        String rsa = """
+                -----BEGIN PUBLIC KEY-----
+                MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyY4+/ieu5SdQXGvpw+/a
+                TeMRjZrBiKGicYiGqTeH9Mza2P/ko8JgZ6tZj2FOFmK2z0duufWfWfOHhWhEwJEN
+                /6j+KyK2GRgbwU1azX/fqIefP8ei08b3qeIiqMRZx6c+DxiBL8BIz/uBak/GVktD
+                5qlmxQ/MtxdlyT5gmW0bCvzETPF/CUho/oyavS2KGvyI5gpzEgsRKxBALpaZh3S4
+                mnWBgSVyHVqCUYVi0TgwZAZZHkEuJRYKN/Dn0EfwzQkrU1yRNRGAqtrQAHD+riUk
+                71GzD5B/gwBnmowDxuLqQAZrNT/q6y82JsbIPe58CqiJMCMuQ7vbsVdVv3DfuXdt
+                ywIDAQAB
+                -----END PUBLIC KEY-----
+                """;
+        String ed = """
+                -----BEGIN PUBLIC KEY-----
+                MCowBQYDK2VwAyEA5h3mOcggUeL6eeRm9G6Wwyf2+Fg1GEkgj6CtMiNf988=
+                -----END PUBLIC KEY-----
+                """;
+        Map.of("{\"kty\":\"RSA\",\"e\":\"AQAB\",\"n\":\"yY4-_ieu5SdQXGvpw-_aTeMRjZrBiKGicYiGqTeH9Mza2P_ko8JgZ6tZj2FOFmK2z0duufW"
+                        + "fWfOHhWhEwJEN_6j-KyK2GRgbwU1azX_fqIefP8ei08b3qeIiqMRZx6c-DxiBL8BIz_uBak_GVktD5qlmxQ_MtxdlyT5gmW0bCvzETPF"
+                        + "_CUho_oyavS2KGvyI5gpzEgsRKxBALpaZh3S4mnWBgSVyHVqCUYVi0TgwZAZZHkEuJRYKN_Dn0EfwzQkrU1yRNRGAqtrQAHD-riUk71"
+                        + "GzD5B_gwBnmowDxuLqQAZrNT_q6y82JsbIPe58CqiJMCMuQ7vbsVdVv3DfuXdtyw\"}", rsa,
+                "{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"5h3mOcggUeL6eeRm9G6Wwyf2-Fg1GEkgj6CtMiNf988\"}", ed)
+                .forEach((jwk, pem) -> {
+                    assertThat(new String(Jwts.macSecret("HmacWithPublicKey", json(jwk)), StandardCharsets.US_ASCII))
+                            .isEqualTo(pem);
+                    assertThat(Jwts.macSecret("HmacWithPublicKeyDer", json(jwk))).isEqualTo(java.util.Base64.getMimeDecoder()
+                            .decode(pem.replaceAll("-----[A-Z ]+-----", "")));
+                });
+    }
+
+    /** A MAC keyed with the secret that a server and its storage share is a valid token, and no attack. */
+    @Test
+    void aSharedSecretHasNoPublicForm() {
+        JsonNode secret = json("{\"kty\":\"oct\",\"k\":\"c2VjcmV0LXNlY3JldC1zZWNyZXQtc2VjcmV0LXNlY3JldA\"}");
+        for (String fault : List.of("HmacWithPublicKey", "HmacWithPublicKeyDer", "HmacWithPublicKeyJwk")) {
+            assertThatThrownBy(() -> Jwts.macSecret(fault, secret)).as(fault).isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("is not public");
+        }
     }
 
     private static boolean passes(JsonNode body, String expectations) {

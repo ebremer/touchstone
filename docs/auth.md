@@ -26,7 +26,7 @@ says what each defect is.
 
 | Area | Tests | What they exercise |
 |---|---|---|
-| Storage authorization (`core/storage_authorization`) | 19 | The 401 challenge and the protected resource metadata it names (RFC 9728), the owner's access, a non-owner refused, and the access-token negative matrix: expired, not yet valid, issued in the future, wrong audience, wrong issuer, corrupted signature, unknown key, `alg: none`. |
+| Storage authorization (`core/storage_authorization`) | 20 | The 401 challenge and the protected resource metadata it names (RFC 9728), the owner's access, a non-owner refused, and the access-token negative matrix: expired, not yet valid, issued in the future, wrong audience, wrong issuer, corrupted signature, unknown key, `alg: none`, and HS256 keyed with the public key. |
 | Authorization server (`core/authorization_server`) | 9 | RFC 8414 metadata at `/.well-known/lws-configuration`, with the subject token and identifier types it lists, and RFC 8693 token exchange: a valid exchange, an unknown or missing resource, a missing subject token, and the storage accepting the token it issued. |
 | Access requests and grants (`access/manifest`) | 11 | The access grant and request services, the grant document and its extensions, an incomplete grant refused, revocation, a grant announced in its inbox, access requests and their cancellation. |
 | ODRL Access Profile (`access/odrl/manifest`) | 8 | The policies a grant carries: public and per-agent grants, and constraints, all of which must be satisfied. |
@@ -63,7 +63,9 @@ alice and bob send `Authorization: Bearer <token>`, from the first source that a
 
 A fault identity starts from its basis's token. Three faults need no key, so they apply
 to any target with real JWTs: a corrupted signature, `alg: none`, and a re-signature by a
-key nobody publishes. The others need `HarnessIssuedTokens`, except `Expired`, which
+key nobody publishes. Three more need only the public key, which the engine reads from the
+authorization server's `jwks_uri`: HS256 with a MAC keyed with that key, as PEM, as DER and as
+the JWK's text. The others need `HarnessIssuedTokens`, except `Expired`, which
 without it waits for a real token to expire, when that is at most ten minutes away.
 
 The subject credentials of the three suites are minted per test: for CID, a P-256 key
@@ -104,7 +106,7 @@ touchstone run --target secured-ref --targets targets-secured.yaml --module auth
 conformant: no MUST test failed or ended cantTell
 ```
 
-Leave out `--module` to run all 281 definitions against it.
+Leave out `--module` to run all 282 definitions against it.
 
 Key rotation during a session is tested at fixture level: after the authorization server
 retires its signing key, a token that was valid stops validating.

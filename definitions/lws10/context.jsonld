@@ -214,6 +214,8 @@
     "MissingAuthorizedParty":              "lwst:MissingAuthorizedParty",
     "UntrustedIssuer":                     "lwst:UntrustedIssuer",
     "Unsigned":                            "lwst:Unsigned",
-    "HmacWithPublicKey":                   "lwst:HmacWithPublicKey"
+    "HmacWithPublicKey":                   "lwst:HmacWithPublicKey",
+    "HmacWithPublicKeyDer":                "lwst:HmacWithPublicKeyDer",
+    "HmacWithPublicKeyJwk":                "lwst:HmacWithPublicKeyJwk"
   }
 }

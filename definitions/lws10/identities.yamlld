@@ -54,7 +54,8 @@ identities:
   # ------------------------------------------- access-token faults (storage validation)
   #
   # Derivable from a real token (no signing key needed): SignatureCorrupted, AlgNone,
-  # UnknownKeyId. Everything else is an otherwise-valid token and needs the harness to
+  # UnknownKeyId, and the three of HmacWithPublicKey, which need the public key that the
+  # authorization server publishes. Everything else is an otherwise-valid token and needs the harness to
   # hold the authorization server's signing key (HarnessIssuedTokens); a real server's
   # AS will not sign a broken token on request.
 
@@ -83,6 +84,27 @@ identities:
     kind: StorageAccessToken
     basis: alice
     fault: AlgNone
+
+  - id: "#alice-hmac-public-key"
+    type: Identity
+    label: alice's access token with a MAC keyed with the public key of its issuer, as PEM (HS256)
+    kind: StorageAccessToken
+    basis: alice
+    fault: HmacWithPublicKey
+
+  - id: "#alice-hmac-public-key-der"
+    type: Identity
+    label: alice's access token with a MAC keyed with the public key of its issuer, as DER (HS256)
+    kind: StorageAccessToken
+    basis: alice
+    fault: HmacWithPublicKeyDer
+
+  - id: "#alice-hmac-public-key-jwk"
+    type: Identity
+    label: alice's access token with a MAC keyed with the public key of its issuer, as JWK text (HS256)
+    kind: StorageAccessToken
+    basis: alice
+    fault: HmacWithPublicKeyJwk
 
   - id: "#alice-unknown-key"
     type: Identity
@@ -181,6 +203,13 @@ identities:
     kind: SubjectCredential
     basis: didkey
     fault: HmacWithPublicKey
+
+  - id: "#didkey-hmac-public-key-der"
+    type: Identity
+    label: did:key credential with a MAC keyed with the subject's public key as DER (HS256)
+    kind: SubjectCredential
+    basis: didkey
+    fault: HmacWithPublicKeyDer
 
   - id: "#didkey-expired"
     type: Identity
@@ -349,6 +378,20 @@ identities:
     kind: SubjectCredential
     basis: oidc
     fault: HmacWithPublicKey
+
+  - id: "#oidc-hmac-public-key-der"
+    type: Identity
+    label: ID Token with a MAC keyed with the provider's public key as DER (HS256)
+    kind: SubjectCredential
+    basis: oidc
+    fault: HmacWithPublicKeyDer
+
+  - id: "#oidc-hmac-public-key-jwk"
+    type: Identity
+    label: ID Token with a MAC keyed with the provider's public key as JWK text (HS256)
+    kind: SubjectCredential
+    basis: oidc
+    fault: HmacWithPublicKeyJwk
 
   - id: "#oidc-untrusted-issuer"
     type: Identity
@@ -686,6 +729,20 @@ identities:
     kind: SubjectCredential
     basis: cid
     fault: HmacWithPublicKey
+
+  - id: "#cid-hmac-public-key-der"
+    type: Identity
+    label: Self-issued credential with a MAC keyed with the subject's public key as DER (HS256)
+    kind: SubjectCredential
+    basis: cid
+    fault: HmacWithPublicKeyDer
+
+  - id: "#cid-hmac-public-key-jwk"
+    type: Identity
+    label: Self-issued credential with a MAC keyed with the subject's public key as JWK text (HS256)
+    kind: SubjectCredential
+    basis: cid
+    fault: HmacWithPublicKeyJwk
 
   - id: "#cid-claims-mismatch"
     type: Identity

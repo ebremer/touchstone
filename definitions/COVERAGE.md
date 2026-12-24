@@ -8,7 +8,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 
 ## Summary
 
-- **281 tests**: 205 MUST, 58 SHOULD, 18 MAY; 188 validation tests, 93 negative tests.
+- **282 tests**: 206 MUST, 58 SHOULD, 18 MAY; 188 validation tests, 94 negative tests.
 - **60 client rules** (`clients/`, judged by client sessions; OBSERVATION.md): 47 MUST, 9 SHOULD, 4 MAY. They cite 77 of the 100 requirements that bind a client or a receiver; the other 23 are not judged, each for a reason section 4 gives: 11 permissions a client cannot break, 6 obligations that do not show in what a client sends, 1 obligation no task of a session asks a client to meet, and 5 clauses that define a conformance class, which the session's verdict answers for (sections 4 and 5).
 - **311 catalog requirements** cited, 271 of the 298 that bind a server or an authorization server (section 4). For comparison, the retired `manifests/` covered 48 of 232.
 - **lws-test-suite:** all 27 of 27 tests are accounted for (table 1). The definitions change what those tests assert wherever it contradicts the drafts of 18 December 2026.
@@ -30,7 +30,7 @@ did:key suite was discontinued on 2026-09-29; its tests run under the CID suite.
 | `core/moving` | 22 | 15 | 7 | 0 |
 | `core/notifications` | 17 | 14 | 2 | 1 |
 | `core/pagination` | 5 | 4 | 1 | 0 |
-| `core/storage_authorization` | 19 | 19 | 0 | 0 |
+| `core/storage_authorization` | 20 | 20 | 0 | 0 |
 | `index/manifest` | 43 | 32 | 6 | 5 |
 | `notifications/webhook/manifest` | 12 | 8 | 2 | 2 |
 
@@ -405,6 +405,7 @@ Definitions with no lws-test-suite counterpart extend it. That is every test in 
 | `authz-expired-token-rejected` | Negative | MUST | Authentication | authz-expired-token-rejected |
 | `authz-token-bad-signature-rejected` | Negative | MUST | Authentication |  |
 | `authz-token-alg-none-rejected` | Negative | MUST | Authentication |  |
+| `authz-token-hmac-public-key-rejected` | Negative | MUST | Authentication |  |
 | `authz-token-unknown-key-rejected` | Negative | MUST | Authentication |  |
 | `authz-token-wrong-audience-rejected` | Negative | MUST | Authentication |  |
 | `authz-token-wrong-issuer-rejected` | Negative | MUST | Authentication |  |

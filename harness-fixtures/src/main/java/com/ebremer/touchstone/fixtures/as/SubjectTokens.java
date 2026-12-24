@@ -2,7 +2,6 @@ package com.ebremer.touchstone.fixtures.as;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.StringWriter;
 import java.math.BigInteger;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -44,8 +43,6 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.util.Base64URL;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import org.bouncycastle.util.io.pem.PemObject;
-import org.bouncycastle.util.io.pem.PemWriter;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -91,7 +88,7 @@ final class SubjectTokens {
     private volatile RefAuthorizationServer.Documents documents;
 
     /** The JWKS of each OpenID Provider met so far, when they are kept; see {@link RefAuthorizationServer#keepProviderKeys}. */
-    private volatile Map<String, JWKSet> providerKeys;
+    private volatile Map<String, String> providerKeys;
 
     /** Whether the server shows a defect on purpose (D-0117). */
     private final Predicate<RefAuthorizationServer.Defect> broken;
@@ -174,7 +171,7 @@ final class SubjectTokens {
         }
         if (decoded.length == 35 && (decoded[0] & 0xff) == 0x80 && decoded[1] == 0x24) {
             ECKey key = decompressP256(Arrays.copyOfRange(decoded, 2, 35));
-            verifyEs256(jwt, key);
+            verifyEs256(jwt, key, null);
         } else if (decoded.length == 34 && (decoded[0] & 0xff) == 0xed && decoded[1] == 0x01) {
             // The header says how the token is signed (RFC 7515 section 4.1.1), so one that names another
             // algorithm does not verify. EdDSA is RFC 8037's name, Ed25519 RFC 9864's.
@@ -254,15 +251,16 @@ final class SubjectTokens {
             }
         }
         JWK key;
+        String text = method.path("publicKeyJwk").toString();
         try {
-            key = JWK.parse(method.path("publicKeyJwk").toString());
+            key = JWK.parse(text);
         } catch (Exception e) {
             throw new Invalid("verification method " + methodId + " carries no usable publicKeyJwk");
         }
         if (!(key instanceof ECKey ec)) {
             throw new Invalid("verification method " + methodId + " is not a P-256 key");
         }
-        verifyEs256(jwt, ec);
+        verifyEs256(jwt, ec, text);
         return new Subject(subject, subject);
     }
 
@@ -353,13 +351,18 @@ final class SubjectTokens {
         if (!issuer.equals(discovery.path("issuer").asText())) {
             throw new Invalid("the OpenID Provider's discovery document names another issuer");
         }
-        JWKSet keys = providerKeys(discovery.path("jwks_uri").asText());
-        JWK key = keys.getKeyByKeyId(jwt.getHeader().getKeyID());
+        String text = providerKeys(discovery.path("jwks_uri").asText());
+        JWK key;
+        try {
+            key = JWKSet.parse(text).getKeyByKeyId(jwt.getHeader().getKeyID());
+        } catch (java.text.ParseException e) {
+            throw new Invalid("the OpenID Provider's JWKS does not parse");
+        }
         if (key == null) {
             throw new Invalid("the OpenID Provider publishes no key " + jwt.getHeader().getKeyID());
         }
         if (key instanceof ECKey ec) {
-            if (!macPassesForSignature(jwt, ec)) {
+            if (!macPassesForSignature(jwt, ec, jwk(text, ec.getKeyID()))) {
                 verifyEc(jwt, ec);
             }
         } else if (key instanceof RSAKey rsa) {
@@ -376,20 +379,31 @@ final class SubjectTokens {
         return new Subject(subject, client);
     }
 
-    private JWKSet providerKeys(String jwksUri) throws Invalid {
-        Map<String, JWKSet> kept = providerKeys;
-        JWKSet keys = kept == null ? null : kept.get(jwksUri);
+    /** The JWKS as the provider serves it, or as it did when this server keeps it. */
+    private String providerKeys(String jwksUri) throws Invalid {
+        Map<String, String> kept = providerKeys;
+        String keys = kept == null ? null : kept.get(jwksUri);
         if (keys == null) {
-            try {
-                keys = JWKSet.parse(fetchText(jwksUri, "application/json"));
-            } catch (java.text.ParseException e) {
-                throw new Invalid("the OpenID Provider's JWKS does not parse");
-            }
+            keys = fetchText(jwksUri, "application/json");
             if (kept != null) {
                 kept.put(jwksUri, keys);
             }
         }
         return keys;
+    }
+
+    /** The text of the key {@code kid} in a JWKS, without the whitespace around its members. */
+    private static String jwk(String jwks, String kid) throws Invalid {
+        try {
+            for (JsonNode key : JSON.readTree(jwks).path("keys")) {
+                if (kid.equals(key.path("kid").asText())) {
+                    return key.toString();
+                }
+            }
+        } catch (IOException e) {
+            throw new Invalid("the OpenID Provider's JWKS is not JSON");
+        }
+        return null;
     }
 
     private static boolean hasType(JsonNode type, String wanted) {
@@ -585,9 +599,13 @@ final class SubjectTokens {
         }
     }
 
-    /** The key is for ES256, whatever the token says it is signed with (RFC 8725 section 3.1). */
-    private void verifyEs256(SignedJWT jwt, ECKey key) throws Invalid {
-        if (macPassesForSignature(jwt, key)) {
+    /**
+     * The key is for ES256, whatever the token says it is signed with (RFC 8725 section 3.1).
+     *
+     * @param jwk the text of the JWK that gave the key, or null when none did
+     */
+    private void verifyEs256(SignedJWT jwt, ECKey key, String jwk) throws Invalid {
+        if (macPassesForSignature(jwt, key, jwk)) {
             return;
         }
         requireAlgorithm(jwt, JWSAlgorithm.ES256);
@@ -595,31 +613,25 @@ final class SubjectTokens {
     }
 
     /**
-     * Never, but for the broken twin that asks the token how to use the key, and so takes a MAC that anyone can
-     * compute from the public key.
+     * Never, but for the broken twins that ask the token how to use the key, and so take a MAC that anyone can
+     * compute from the public key, in the form in which the twin holds it.
      */
-    private boolean macPassesForSignature(SignedJWT jwt, ECKey key) throws Invalid {
-        if (!broken.test(RefAuthorizationServer.Defect.PUBLIC_KEY_TAKEN_AS_MAC_SECRET)
-                || !JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm())) {
+    private boolean macPassesForSignature(SignedJWT jwt, ECKey key, String jwk) throws Invalid {
+        MacSecret form = broken.test(RefAuthorizationServer.Defect.PUBLIC_KEY_TAKEN_AS_MAC_SECRET) ? MacSecret.PEM
+                : broken.test(RefAuthorizationServer.Defect.PUBLIC_KEY_DER_TAKEN_AS_MAC_SECRET) ? MacSecret.DER
+                : broken.test(RefAuthorizationServer.Defect.PUBLIC_JWK_TAKEN_AS_MAC_SECRET) ? MacSecret.JWK : null;
+        if (form == null || !JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm())) {
             return false;
         }
         try {
-            if (!jwt.verify(new MACVerifier(pem(key)))) {
+            byte[] secret = form.of(key.toECPublicKey(), jwk);
+            if (secret == null || !jwt.verify(new MACVerifier(secret))) {
                 throw new Invalid("the MAC does not verify");
             }
-        } catch (com.nimbusds.jose.JOSEException | IOException e) {
+        } catch (com.nimbusds.jose.JOSEException e) {
             throw new Invalid("the MAC cannot be checked: " + e.getMessage());
         }
         return true;
-    }
-
-    /** The key's PEM text, by a writer that is not the harness's. */
-    private static byte[] pem(ECKey key) throws com.nimbusds.jose.JOSEException, IOException {
-        StringWriter text = new StringWriter();
-        try (PemWriter out = new PemWriter(text)) {
-            out.writeObject(new PemObject("PUBLIC KEY", key.toECPublicKey().getEncoded()));
-        }
-        return text.toString().replace("\r\n", "\n").getBytes(StandardCharsets.US_ASCII);
     }
 
     private static void verifyEc(SignedJWT jwt, ECKey key) throws Invalid {

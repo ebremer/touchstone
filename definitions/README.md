@@ -1,7 +1,7 @@
 # LWS test definitions (YAML-LD)
 
-**Status: format version 0.24.0 (2026-12-23, DECISIONS.md D-0166), proposed, awaiting review;
-0.23.0 (D-0163), the same day, was approved by Erich;
+**Status: format version 0.25.0 (2026-12-23, DECISIONS.md D-0169), approved by Erich;
+0.24.0 (D-0166), the same day, awaits review; 0.23.0 (D-0163), the same day, was approved by Erich;
 0.22.0 (D-0133), 0.21.0 (D-0130) and 0.20.0 (D-0128) await review;
 0.19.0 (D-0122), 0.18.0 (D-0116) and 0.17.0 (D-0115), the same day, await review too; 0.16.0
 (D-0104, D-0105) was frozen at Gate D; 0.15.0 (D-0101) and 0.14.0 (D-0100) await review; 0.11.0
@@ -40,7 +40,7 @@ exist for three reasons:
    Every one of its 27 tests has a counterpart here. Where one of its tests contradicts
    the current draft, the counterpart is corrected rather than copied (COVERAGE.md,
    table 1).
-2. **Go further than it.** There are 281 definitions against its 27, covering the
+2. **Go further than it.** There are 282 definitions against its 27, covering the
    authorization server, access grants, conditional requests, linksets, moving resources
    between containers, byte ranges, pagination, the access-token negative matrix, notifications (discovery and the webhook
    suite), the search and type index services, and the OpenID Connect, CID (HTTPS and
@@ -50,7 +50,7 @@ exist for three reasons:
    contributed yet; that is a later, deliberate step.
 
 `touchstone run` executes them. Its engine (`harness-core`, D-0054) implements
-`EXECUTION.md`, and every build runs all 281 against the reference deployment in
+`EXECUTION.md`, and every build runs all 282 against the reference deployment in
 `harness-fixtures` and against its broken twins.
 
 ## Layout
@@ -379,6 +379,11 @@ These affect how tests are written, and are worth raising with the WG:
   fixture-level test in `harness-fixtures`.
 
 ## Format version
+
+Format version 0.25.0 (2026-12-23, D-0169, approved by Erich) adds the faults
+`HmacWithPublicKeyDer` and `HmacWithPublicKeyJwk`, which differ from `HmacWithPublicKey` in the form of
+the key that the MAC is keyed with, and lets an access token have all three (`EXECUTION.md` sections 5.2
+and 5.3). No older definition changes meaning.
 
 Format version 0.24.0 (2026-12-23, D-0166, proposed, awaiting review) lets a target pin the key the
 harness OpenID Provider signs with, which is otherwise new in every run (`EXECUTION.md` section

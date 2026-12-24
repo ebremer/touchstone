@@ -315,6 +315,12 @@ public enum Defect {
     NOT_BEFORE_UNCHECKED,
     /** An access token's {@code iat} is not checked. */
     ISSUED_AT_UNCHECKED,
+    /** An access token's {@code alg} decides how the key that signs it is used: with HS256, its PEM text is a secret. */
+    PUBLIC_KEY_TAKEN_AS_MAC_SECRET,
+    /** The same, by a storage that holds the key as DER. */
+    PUBLIC_KEY_DER_TAKEN_AS_MAC_SECRET,
+    /** The same, by a storage that holds the key as the text of its JWK. */
+    PUBLIC_JWK_TAKEN_AS_MAC_SECRET,
     /** A 401's Bearer challenge carries no realm parameter. */
     CHALLENGE_WITHOUT_REALM,
 

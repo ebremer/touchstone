@@ -246,10 +246,10 @@ entries:
       OpenID Connect Core section 3.1.3.7 lets an ID Token have a MAC, but keyed with the client's
       secret, which this key is not. The token is otherwise in order.
     note: >-
-      The MAC's key is the public key as PEM text, as OpenSSL writes it (EXECUTION.md section
-      5.3). A verifier can only be fooled by the form in which it holds the key itself, and one that
-      reads a JWKS may well hold another, such as the JWK's text or DER. So a pass shows that this
-      form is refused, and says nothing of those (D-0163, D-0168).
+      A verifier can only be fooled by the form in which it holds the key itself, so the MAC is
+      keyed with it in three, one in each step: as PEM text, as DER, and as the text of the JWK in
+      the provider's JWKS (EXECUTION.md section 5.3). A pass says nothing of a form that was not
+      tried (D-0163, D-0168, D-0169).
     status: Proposed
     level: MUST
     source:
@@ -279,7 +279,7 @@ entries:
             - pointer: /subject_identifier_types_supported
               optional: true
               hasValue: https
-      - label: exchange the defective credential
+      - label: exchange the credential whose MAC is keyed with the PEM text
         request:
           method: POST
           url: "${as.tokenEndpoint}"
@@ -287,6 +287,36 @@ entries:
             grant_type: urn:ietf:params:oauth:grant-type:token-exchange
             resource: "${as.resource}"
             subject_token: "${credential.oidc-hmac-public-key}"
+            subject_token_type: urn:ietf:params:oauth:token-type:id_token
+        response:
+          statusCode: 400
+          contentType: application/json
+          json:
+            - pointer: /error
+              equals: invalid_request
+      - label: exchange the credential whose MAC is keyed with the DER form of the key
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.oidc-hmac-public-key-der}"
+            subject_token_type: urn:ietf:params:oauth:token-type:id_token
+        response:
+          statusCode: 400
+          contentType: application/json
+          json:
+            - pointer: /error
+              equals: invalid_request
+      - label: exchange the credential whose MAC is keyed with the text of the key's JWK
+        request:
+          method: POST
+          url: "${as.tokenEndpoint}"
+          bodyForm:
+            grant_type: urn:ietf:params:oauth:grant-type:token-exchange
+            resource: "${as.resource}"
+            subject_token: "${credential.oidc-hmac-public-key-jwk}"
             subject_token_type: urn:ietf:params:oauth:token-type:id_token
         response:
           statusCode: 400

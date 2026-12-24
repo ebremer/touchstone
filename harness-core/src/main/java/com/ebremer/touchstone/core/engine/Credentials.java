@@ -178,7 +178,8 @@ final class Credentials {
         }
         String fault = id.fault();
         switch (fault) {
-            case "SignatureCorrupted", "AlgNone", "UnknownKeyId" -> {
+            case "SignatureCorrupted", "AlgNone", "UnknownKeyId",
+                    "HmacWithPublicKey", "HmacWithPublicKeyDer", "HmacWithPublicKeyJwk" -> {
                 String real = baseToken(id.basis(), scope).orElseThrow(() -> Unresolvable.inapplicable(
                         name + " needs a real " + id.basis() + " token to derive " + fault + " from, and the target"
                                 + " gives none"));
@@ -186,7 +187,8 @@ final class Credentials {
                     return Optional.of(switch (fault) {
                         case "SignatureCorrupted" -> Jwts.corruptSignature(real);
                         case "AlgNone" -> Jwts.algNone(real);
-                        default -> Jwts.resignWithUnknownKey(real);
+                        case "UnknownKeyId" -> Jwts.resignWithUnknownKey(real);
+                        default -> hmacWithPublishedKey(real, fault, name, scope);
                     });
                 } catch (IllegalArgumentException e) {
                     throw Unresolvable.inapplicable(id.basis() + "'s token is not a JWS, so " + fault
@@ -206,6 +208,49 @@ final class Credentials {
                 return Optional.of(mint(cidUrl(id.basis(), scope), fault, scope));
             }
         }
+    }
+
+    /**
+     * The HmacWithPublicKey faults on an access token: the key is the one the storage would verify it with, in the
+     * JWKS of the authorization server (5.2). It is public, so any target's token will do.
+     */
+    private String hmacWithPublishedKey(String token, String fault, String name, Scope scope) {
+        String kid = Jwts.decode(token).header().path("kid").asText(null);
+        String url;
+        try {
+            url = scope.resolve("as.jwksUri").asText();
+        } catch (Unresolvable e) {
+            throw Unresolvable.inapplicable(name + " needs the key that the authorization server publishes: "
+                    + e.getMessage());
+        }
+        JsonNode keys;
+        try {
+            Resp r = run.send(new Req("GET", URI.create(url), List.of(Http.header("Accept", "application/json")), null, null));
+            if (r.status() != 200) {
+                throw Unresolvable.cantTell("the JWKS at " + url + " answered " + r.status());
+            }
+            keys = Templates.JSON.readTree(r.body()).path("keys");
+        } catch (IOException | IllegalArgumentException e) {
+            throw Unresolvable.cantTell("cannot read the JWKS at " + url + ": " + e.getMessage());
+        }
+        JsonNode key = kid == null && keys.size() == 1 ? keys.get(0) : null;
+        for (JsonNode k : keys) {
+            if (key == null && kid != null && kid.equals(k.path("kid").asText(null))) {
+                key = k;
+            }
+        }
+        if (key == null) {
+            throw Unresolvable.inapplicable(name + " needs the key that verifies the token, and the JWKS at " + url
+                    + " has none for kid " + kid);
+        }
+        byte[] secret;
+        try {
+            secret = Jwts.macSecret(fault, key);
+        } catch (IllegalArgumentException e) {
+            throw Unresolvable.inapplicable(name + " needs a public key, and the one for kid " + kid + " in the JWKS at "
+                    + url + " is " + e.getMessage());
+        }
+        return Jwts.hmacWithPublicKey(token, secret);
     }
 
     /** Section 5.2, items 1 to 4, in that order of preference. */
@@ -448,8 +493,14 @@ final class Credentials {
                     header.put("kid", rogue.getKeyID());
                     signer = rogue;
                 }
-                case "SignatureCorrupted", "AlgNone", "UnknownKeyId", "HmacWithPublicKey" -> {
+                case "SignatureCorrupted", "AlgNone", "UnknownKeyId", "HmacWithPublicKey", "HmacWithPublicKeyDer" -> {
                     // applied to the signed token below
+                }
+                case "HmacWithPublicKeyJwk" -> {
+                    if (suite(base).equals("didkey")) {
+                        throw Unresolvable.cantTell("fault " + fault + " does not apply to a did:key subject, whose key no"
+                                + " document gives as a JWK");
+                    }
                 }
                 default -> throw Unresolvable.cantTell("fault " + fault + " does not apply to a JWT credential");
             }
@@ -462,7 +513,8 @@ final class Credentials {
             case "SignatureCorrupted" -> Jwts.corruptSignature(token);
             case "AlgNone" -> Jwts.algNone(token);
             case "UnknownKeyId" -> Jwts.resignWithUnknownKey(token);
-            case "HmacWithPublicKey" -> Jwts.hmacWithPublicKey(token, key);
+            case "HmacWithPublicKey", "HmacWithPublicKeyDer", "HmacWithPublicKeyJwk" ->
+                    Jwts.hmacWithPublicKey(token, Jwts.macSecret(fault, publicJwk(key)));
             default -> token;
         };
     }
