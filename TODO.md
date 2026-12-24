@@ -3,6 +3,59 @@
 What is open. An entry that is done is removed: `DECISIONS.md` has what was decided, and the history of this file the
 entry itself (the last version with every finished entry is the one of commit `5eb463b`).
 
+## 2026-12-24 — the MUST tests of `core/` against the drafts, at `9d010a6`
+
+All 116 were read against the core draft of 18 December and the OAuth Profile of 15 December, for tests that a server could fail
+while it obeys every MUST. Three readers who had not written them did so independently; each finding below was then checked
+against the text of the drafts and RFCs, and against the engine. Nothing is changed yet. The other 91 MUST tests (`access/`, `auth/`, `index/`,
+`notifications/`) are not read yet.
+
+A server that obeys the drafts fails these:
+
+- [ ] **102. Weak entity tags.** `ifMatch: current` sends a weak tag as it is, and RFC 9110 section 13.1.1 has `If-Match` never match one, so a server that
+  gives weak tags must answer 412. 38 of the 116 send `If-Match`; where a refusal is expected, the 412 passes for the wrong reason. Send no weak tag, and let
+  `conditional-get-stale-validator-200` and the tests that send `${etag}` apply to strong ones only. EXECUTION.md section 6, so a format change.
+- [ ] **103. `create-server-managed-links-protected`** wants 201 for a create with a forged `linkset` link. Core 8.1.1: an attempt to modify it
+  "MUST be rejected as such by the server". Accept a 4xx too.
+- [ ] **104. `deleteDataResource-unauthorized`** wants 401. Core 9.4: "the server MAY return 404 Not Found instead". Accept it, as `authz-non-owner-delete-rejected` does.
+- [ ] **105. `contained-resource-format-after-replace`** wants a PUT to change `text/csv` to `text/plain`. Core 9.3 has the type "generally consistent with
+  existing type", and RFC 9110 section 9.3.4 suggests 409 or 415 otherwise. Make the PUT a precondition.
+- [ ] **106. `move-notification`** wants `origin` and `target`, which core 10.2.2 lists as OPTIONAL, and one Move, which 9.5 has as a SHOULD.
+- [ ] **107. Relative references that a step captures.** `move-new-identifier-response` fails the draft's own example of the answer (9.5), whose `anchor` is
+  relative: the engine resolves one side of the comparison only. Captured references are also resolved against the target's base
+  URL, not the answer's (`move-container`). Engine and EXECUTION.md.
+- [ ] **108. Links on a 201 with an `anchor`.** The engine drops a `linkset` or `up` link whose anchor is the new resource, as if it were about
+  another, though that is the exact form (RFC 8288 section 3.2). `createContainer`, `createDataResource`, `create-server-managed-links-protected`,
+  `linkset-ready-at-create`. Engine and EXECUTION.md.
+- [ ] **109. A notification service with a realm of its own** must refuse the storage's token (OAuth 5.2.6.2), and eight tests want it accepted there:
+  `notification-service-challenge`, `subscription-create` and six that wait for a delivery, `move-notification` among them. The 401's `realm` tells.
+- [ ] **110. `subscription-after-revocation-refused` and `notification-stops-after-revocation`** fail where the grant service refuses the grant or has no
+  DELETE, which is only RECOMMENDED. Make the grant and the revocation preconditions, as their comments say they are.
+- [ ] **111. `discovery-move-capability`** allows only `DataResource` and `Container` in `appliesTo`. Core 5.1.3.1 says "such as".
+- [ ] **112. Storages that move some types only.** Five tests move a data resource on any `MoveResource`, also where `appliesTo` is `["Container"]`; and
+  `move-container-refused-without-container-support` applies where a second `MoveResource` has `Container`.
+- [ ] **113. `authz-expired-token-rejected`,** where the harness does not issue the tokens, waits for `exp` plus 60 s. OAuth 5.2.6.2 allows a clock skew and gives no
+  bound; 5 minutes is common.
+- [ ] **114. `authz-token-exchange-missing-resource`** wants `invalid_request`. RFC 8707 section 2 has `invalid_target` for a resource that is "missing". Accept both.
+
+**Erich: decide** on these, where the text can be read either way or the question is the level:
+
+- [ ] **115. `conditional-put-stale-if-match-412`** wants 412 as a MUST. Only 9.3's paragraph on linksets has the MUST, and the same tests for DELETE and
+  PATCH are SHOULD. That the refused PUT writes nothing is a MUST in any case.
+- [ ] **116. The 30 seconds a delivery may take.** No draft gives a limit, and a server that batches fails (Factoidal did, D-0112). *cantTell* when time runs out, or a longer wait.
+- [ ] **117. MUST tests on sentences without a keyword:** the scope of a subscription (two tests, D-0073), the refusal of a malformed one (two, D-0076), 401 and 403
+  outside DELETE (six), and `grant_types_supported`, which RFC 8414 has as OPTIONAL. Core 2.3 asks a server for the "MUST" statements, and also calls all of the text normative.
+- [ ] **118. Token endpoints that want client authentication,** which RFC 8693 section 2.1 leaves to the authorization server, fail four tests. A target cannot give the harness client credentials.
+
+Small, for servers that are allowed but unlikely:
+
+- [ ] **119.** Two members on one page wanted (`container-lws-profile-ld-json`, `delete-container-recursive-needs-every-member`); `Content-Range` with `*` for the length;
+  a linkset whose first context is another's (`read-links-from-linkset`); a root linkset alice may not read; plain Turtle for a request with the profile; a set of
+  one that is no array; an empty last page; 403 for the linkset of a deleted resource; the storage as an inbox; a did:key subject taken in another
+  form than a JWT, or mapped to an HTTPS `sub`. And one test too lenient: `patch-json-patch-atomic` sends no `If-Match`, so a 428 passes it.
+- [ ] **120. Quotations the drafts no longer have,** in the comments of `linkset-removed-with-resource`, `linkset-ready-at-create`, `delete-container-recursive-deep`, and in part
+  `containment-hierarchy-consistent` and `authz-non-owner-read-rejected`. What the tests ask still stands. `check.py` could look for every quotation.
+
 ## 2026-12-22 — a full code review, at `214bb58`
 
 Everything it found is fixed, but for the entries below. Not reviewed: whether each definition and catalog entry
