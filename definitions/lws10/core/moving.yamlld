@@ -1166,6 +1166,17 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${moved}"
       - label: point its up link at the other container, which is refused
         request:
           method: PATCH

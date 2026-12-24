@@ -95,11 +95,13 @@ entries:
   - id: "#pagination-next-page"
     type: ValidationTest
     name: pagination-next-page
-    label: Following rel="next" yields a further page of the same container, without the first page's members
+    label: Following rel="next" yields a further page of the same container, and the pages list every member
     comment: >-
       The next page is reached only through the URI the server gave. It is 200, still
-      carries rel="first", describes the same container, and does not repeat the first
-      member of page one.
+      carries rel="first", and describes the same container. Followed to the end, the pages list
+      all five members, which a server that answers the first page again never does. The draft
+      does not say that a member is on one page only, or that every page has one, so an overlap
+      and an empty page are no failure.
     status: Proposed
     level: MUST
     source:
@@ -145,7 +147,36 @@ entries:
           linkHeaders:
             - rel: first
             - rel: next
-      - label: read the first page, keeping its next link and its first member
+      - label: the pages, each reached from the one before, list all five members
+        pages: 20
+        request:
+          method: GET
+          url: "${paged}"
+          accept: "${media.lws}"
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${m1}"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${m2}"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${m3}"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${m4}"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${m5}"
+      - label: read the first page, keeping its next link
         request:
           method: GET
           url: "${paged}"
@@ -155,9 +186,6 @@ entries:
           linkHeaders:
             - rel: next
               capture: next
-          json:
-            - pointer: /items/0/id
-              captureIri: firstMember
       - label: the next page is another page of the same container
         request:
           method: GET
@@ -172,21 +200,18 @@ entries:
               equalsIri: "${paged}"
             - pointer: /items
               jsonType: array
-            - pointer: /items
-              none:
-                - pointer: /id
-                  equalsIri: "${firstMember}"
 
   - id: "#pagination-single-page"
     type: ValidationTest
     name: pagination-single-page
-    label: A paginated listing that holds every member on one page has neither rel="next" nor rel="prev"
+    label: A paginated listing that holds every member on one page has no rel="prev", nor a rel="next" that leads nowhere
     comment: >-
       A server may present a container as paginated (rel="first") even when all its
-      members fit on one page. That page is both the first and the last, so rel="prev"
-      ("MUST be omitted on the first page") and rel="next" ("MUST be omitted on the last
-      page") are both absent. Applies when the five-member container's paginated listing
-      carries all five.
+      members fit on one page. That page is the first, so rel="prev" ("MUST be omitted on the
+      first page") is absent. It is the last too, and then rel="next" ("MUST be omitted on the last
+      page") is absent, unless an empty page follows it, which the draft does not rule out. So a
+      next link is followed, and has to lead to a page. Applies when the five-member container's
+      paginated listing carries all five.
     status: Proposed
     level: MUST
     source:
@@ -233,7 +258,8 @@ entries:
           json:
             - pointer: /items/4
               exists: true
-      - label: the one page links neither forward nor back
+      - label: the page does not link back, and any next link leads to another page
+        pages: 20
         request:
           method: GET
           url: "${paged}"
@@ -241,10 +267,11 @@ entries:
         response:
           statusCode: 200
           linkHeaders:
-            - rel: next
-              absent: true
             - rel: prev
               absent: true
+          json:
+            - pointer: /items/4
+              exists: true
 
   - id: "#pagination-last-page"
     type: ValidationTest

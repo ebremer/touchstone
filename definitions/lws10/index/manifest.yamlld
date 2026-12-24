@@ -1350,6 +1350,7 @@ entries:
       - label: alice's search finds both (otherwise the server derives no declared type, and this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -1370,6 +1371,7 @@ entries:
       - label: bob's search finds only the one he may read, and counts one
         as: bob
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -1400,7 +1402,8 @@ entries:
       bob finds a resource through a grant; alice revokes it. "Once an authorization (such as an
        access grant) is revoked or narrowed, the affected types and resource URIs MUST NOT appear
        in any subsequent response": the very next search must omit it, since "the
-       eventual-consistency allowance ... MUST NOT be extended to authorization".
+       eventual-consistency allowance ... MUST NOT be extended to authorization". bob may still read another resource, since a server may
+       refuse the search to an agent who may read nothing.
     status: Proposed
     level: MUST
     source:
@@ -1423,6 +1426,11 @@ entries:
           linkHeaders:
             - rel: type
               href: "${test.container}#Alpha"
+        - dataResource: known
+          contentType: text/plain
+          body: bob may read this throughout
+          authorization:
+            read: [bob]
     steps:
       - label: grant bob read on the resource (otherwise this test does not apply)
         precondition: true
@@ -1634,8 +1642,9 @@ entries:
        from content (a MAY). Then, as type-search-authorization-filtered and
        type-index-omits-unreadable-type ask of a type from a Link header: bob, who may not read
        the resource, finds it in no search, and his type index does not list Alpha; once alice
-       grants him read, his search finds it, and his type index lists Alpha. The test does not
-       ask for Alpha in the item's type: items carry "its type, mirroring a container member",
+       grants him read, his search finds it, and his type index lists Alpha. bob may read
+       another resource throughout, since a server may refuse the services to an agent who may read
+       nothing. The test does not ask for Alpha in the item's type: items carry "its type, mirroring a container member",
        which a member's LWS class satisfies.
     status: Proposed
     level: MUST
@@ -1653,6 +1662,11 @@ entries:
         - dataResource: typed
           contentType: text/turtle
           body: "<> a <${test.container}#Alpha> ."
+        - dataResource: known
+          contentType: text/plain
+          body: bob may read this throughout
+          authorization:
+            read: [bob]
     steps:
       - label: alice's search finds the resource by the type its content states (otherwise the server derives no type from content, and this test does not apply)
         precondition: true
@@ -1931,6 +1945,7 @@ entries:
         request:
           method: DELETE
           url: "${one}"
+          ifMatch: current
         response:
           statusCode: "2xx"
       - label: "[Alpha] comes to omit it"
@@ -2130,9 +2145,11 @@ entries:
     comment: >-
       Search results are "paginated according to the standard LWS pagination model ... page URIs
        are conveyed in Link headers ... and are dereferenced to retrieve subsequent pages". Five
-       resources share type Alpha; when the search splits them into pages, the next page is 200
-       application/ld+json, holds data resources, as all five are, and does not repeat page one's
-       first item. Applies when the server's page holds fewer than five.
+       resources share type Alpha; when the search splits them into pages, the pages
+       hold all five between them, and the next page is a ContainerPage in the LWS profile, whose
+       items, if it has any, are data resources, as all five are. The drafts do not say that a
+       resource is on one page only, or that every page has one. Applies when the search has a next
+       page.
     status: Proposed
     level: MUST
     source:
@@ -2208,7 +2225,39 @@ entries:
           statusCode: 200
           linkHeaders:
             - rel: next
-      - label: read the first page, keeping its next link and its first item
+      - label: the pages, each reached from the one before, hold all five
+        poll: {within: 15, every: 3}
+        pages: 20
+        request:
+          method: QUERY
+          url: "${service.TypeSearchService}"
+          contentType: "${media.typeQuery}"
+          bodyJSON:
+            type: ["${test.container}#Alpha"]
+        response:
+          statusCode: 200
+          json:
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${m1}"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${m2}"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${m3}"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${m4}"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${m5}"
+      - label: read the first page, keeping its next link
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -2220,10 +2269,7 @@ entries:
           linkHeaders:
             - rel: next
               capture: next
-          json:
-            - pointer: /items/0/id
-              captureIri: firstItem
-      - label: the next page holds more data resources, not page one's first
+      - label: the next page is a page of data resources
         request:
           method: GET
           url: "${next}"
@@ -2235,17 +2281,9 @@ entries:
             - pointer: /type
               equals: ContainerPage
             - pointer: /items
-              some:
-                - pointer: /id
-                  jsonType: string
-            - pointer: /items
               every:
                 - pointer: /type
                   hasValue: DataResource
-            - pointer: /items
-              none:
-                - pointer: /id
-                  equalsIri: "${firstItem}"
 
   - id: "#type-search-relation-filter"
     type: ValidationTest
@@ -2305,6 +2343,17 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${one}"
       - label: add license LicenseOne to ${one} through its linkset (otherwise this test does not apply)
         precondition: true
         request:
@@ -2380,6 +2429,7 @@ entries:
       - label: "[Alpha] finds both resources (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -2406,6 +2456,17 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linksetOne
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linksetOne}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${one}"
       - label: add license LicenseOne to ${one} through its linkset (otherwise this test does not apply)
         precondition: true
         request:
@@ -2429,6 +2490,17 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linksetTwo
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linksetTwo}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${two}"
       - label: add license LicenseTwo to ${two} through its linkset (otherwise this test does not apply)
         precondition: true
         request:
@@ -2462,6 +2534,7 @@ entries:
                   equalsIri: "${one}"
       - label: license [[license one, license two]] finds both
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -2482,6 +2555,7 @@ entries:
                 - pointer: /id
                   equalsIri: "${two}"
       - label: license [license one, license two] finds neither
+        pages: 20
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -2552,6 +2626,7 @@ entries:
       - label: "[Alpha] finds both resources (otherwise the server derives no declared type, and this test does not apply)"
         precondition: true
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -2578,6 +2653,17 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${patched}"
       - label: add license LicenseOne to ${patched} through its linkset (otherwise this test does not apply)
         precondition: true
         request:
@@ -2595,6 +2681,7 @@ entries:
       - label: license [license] finds the linkset resource (otherwise license is not indexed, and this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -2611,6 +2698,7 @@ entries:
                   equalsIri: "${patched}"
       - label: license [license] comes to find the Link-header resource too
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -3021,6 +3109,7 @@ entries:
       - label: alice's SPARQL search for Alpha answers a ContainerPage naming both (otherwise this test does not apply)
         precondition: true
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: QUERY
           url: "${service.TypeSearchService}"
@@ -3041,6 +3130,7 @@ entries:
       - label: bob's finds only the one he may read, and counts one if it counts
         as: bob
         poll: {within: 60, every: 3}
+        pages: 20
         request:
           method: QUERY
           url: "${service.TypeSearchService}"

@@ -311,7 +311,7 @@ entries:
     comment: >-
       "Servers MUST support range requests per [RFC7233]". A server that ignores Range
       answers 200 with the whole entity, which is how a resumed download silently
-      restarts from zero.
+      restarts from zero. A server may leave the length open, "bytes 0-3/*" (RFC 9110 section 14.4).
     status: Proposed
     level: MUST
     source:
@@ -338,7 +338,7 @@ entries:
           statusCode: 206
           otherHeaders:
             - headerName: Content-Range
-              matches: '^bytes 0-3/10$'
+              matches: '^bytes 0-3/(10|\*)$'
           bodyMatches: '^0123$'
       - label: a suffix range yields the last bytes
         request:
@@ -577,7 +577,8 @@ entries:
       server "MUST NOT apply any of the changes". The patch replaces a member, then tests a
       value that does not match. A server that applies operations one by one and stops at
       the failure looks correct and leaves the first change behind. Any 4xx is accepted (RFC
-      5789 suggests 409 or 422); the resource must be unchanged.
+      5789 suggests 409 or 422); the resource must be unchanged. The patch carries the current
+      entity tag, so that a server that requires a condition has no other reason to refuse it.
     status: Proposed
     level: MUST
     source:
@@ -600,6 +601,7 @@ entries:
           method: PATCH
           url: "${created}"
           contentType: application/json-patch+json
+          ifMatch: current
           bodyJSON:
             - {op: replace, path: /title, value: second}
             - {op: test, path: /keep, value: false}
@@ -709,6 +711,7 @@ entries:
             - headerName: Allow
               present: true
       - label: nothing new appeared in the container
+        pages: 20
         request:
           method: GET
           url: "${test.container}"

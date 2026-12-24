@@ -95,5 +95,25 @@ public enum Choice {
     /** A subscription's notifications go out 45 seconds after the change: lws10-core section 10 gives no time for a delivery, and lets a server batch them. */
     DELIVERIES_TAKE_A_WHILE,
     /** A grant has effect 45 seconds after its creation: neither lws10-access nor lws10-odrl-profile says when it has to. */
-    GRANTS_TAKE_A_WHILE
+    GRANTS_TAKE_A_WHILE,
+    /** A listing and a search's answer have one entry a page: when a listing is split is "a server-determined threshold" (lws10-core section 11.1.3). */
+    ONE_ENTRY_A_PAGE,
+    /** The first page has one entry, and every other the last one of the page before and one more: no draft says that an entry is on one page only (lws10-core section 11.1.3). */
+    PAGES_OVERLAP,
+    /** A page has five entries, and an empty one comes last, as where a page is known to be the last only once it is read: no draft says that a page has entries. */
+    AN_EMPTY_PAGE_LAST,
+    /** A part of a data resource is answered without the whole's length, {@code bytes 0-3/*} (RFC 9110 section 14.4). */
+    RANGES_WITHOUT_A_LENGTH,
+    /** The first link context of a linkset is the description resource's, and the resource's own comes after it: the draft gives the contexts no order (lws10-core section 8). */
+    ANOTHER_CONTEXT_FIRST,
+    /** Nobody may read the metadata of the storage root: who may is the storage's policy. */
+    ROOT_METADATA_PRIVATE,
+    /** The linkset and the description of a resource that is gone are answered 403: access to them follows the resource, and there is none left to grant it (lws10-core section 9.6). */
+    METADATA_OF_NOTHING_FORBIDDEN,
+    /** A subscription that would deliver to the storage itself is refused with 400: no draft says which inboxes a server has to take. */
+    OWN_INBOX_REFUSED,
+    /** A PUT, PATCH or DELETE without a condition is refused with 428 (RFC 6585 section 3), as lws10-core section 9.5 lets a server do for a linkset. */
+    CONDITIONS_REQUIRED,
+    /** The index services refuse with 403 an agent who may read nothing in the storage, which tells it no more than an empty answer does (lws10-index section 8). */
+    ONLY_READERS_SEARCH
 }

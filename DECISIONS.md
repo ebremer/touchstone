@@ -7894,3 +7894,31 @@ without a client, and with one, by either method, they pass; the run with every 
 1. Whether the first effect of a grant should be *cantTell* too, and not only a delivery. An accepted grant that never works is a graver fault, and it looks the same.
 2. The secret is sent only where `origins` says. The alternative is to trust the token endpoint that the storage's own metadata names, which needs one setting less.
 3. The new ids of the 14 client rules.
+
+### D-0179 — servers that are allowed but unlikely, and refusals for another reason (proposed)
+2026-12-24. The small findings of the two readings (`TODO.md` 119 and 142). 36 tests change what they send or expect; the format, the levels and the number of tests (291) stay.
+
+**Tests that failed, or did not apply to, a server that obeys every MUST**
+- **Pages.** A server may split any listing, and the drafts do not say that an entry is on one page only or that every page has one. Six tests of `core/` and `oauth/` and five of `index/` that want, or rule out, more than one entry now read all pages. `pagination-next-page` and
+  `type-search-next-page` ask that the pages hold all five entries between them, in place of a second page that has entries and not the first one. `pagination-single-page` follows a next link, which has to lead to a page.
+- **A linkset whose first link context is not the resource's.** Twelve tests patch a link by its place, `/linkset/0/…`. They now read first that the resource's own context is there, as the tests of moves did, and do not apply where it is not.
+- **403** will do for the linkset and the description of a resource that is gone. The resource itself is still 404 or 410.
+- **The storage root's linkset** may be closed to alice, the length in a `Content-Range` may be `*`, and a server may refuse the storage's own URL as an inbox (`subscription-create` then does not apply; the delivery tests have the harness's).
+- **An agent who may read nothing** may be refused a search. In `type-search-content-types-identical` and `type-search-revoked-not-shown` bob may now read something else throughout.
+- **did:key subjects without JWTs.** Two tests asked the metadata for did:key alone; they now ask for the JWT type too, as the others did.
+
+**Refusals for another reason.** A server that wants every change to be conditional answers 428, which passed any test that takes a 4xx. `patch-json-patch-atomic`, `linkset-up-not-redirected`, `linkset-patch-stays-linkset` and the PUT of `access-grant-authenticated-agent` now send the current entity tag.
+So does the DELETE of `type-search-reflects-delete`, which failed such a server. Bob's writes to what he may not read stay without one, since he cannot ask for it.
+
+**Kept as they were, against the entry**
+- **Plain Turtle for a request with the profile** (`container-lws-profile-turtle`). Core 11.1.2: "If the server selects such a media type, the response MUST conform to the LWS profile, and its Content-Type MUST include the same profile parameter", and it "MUST NOT select such a media type" if it cannot. The media types it
+  speaks of are listed just before, Turtle among them, so a server without the profile in Turtle has to select another.
+- **A single value where the draft says "a set"** (`service`, `capability`, `conformsTo`, `appliesTo`). The same section writes "a string or a set of strings" where one value may stand alone. `asArray` stays with the access drafts, whose words are "a collection of one or more".
+
+**Left for the next change of the format**, in `TODO.md` 142: a create refused for its `rel="type"` link, and the `resource` of a token request.
+
+**How it is tested.** Ten more `Choice`s of the storage and one of the authorization server (`NO_JWT_CREDENTIALS`). With the definitions as they were, each of them failed at least one test; now none does. Every test's outcome was also compared, choice by choice, with that against the plain reference, which found
+`type-search-reflects-delete`, `pagination-single-page` and a precondition that read one page only. Three twins that break something and want conditions too (`CONDITIONAL_ONLY`) hold the tests to finding the fault behind a 428. No target server has been tried with it.
+
+**Review point.** The access token's `sub` still has to be the subject identifier of the credential. The OAuth Profile asks for "a URI identifying the agent" and does not say that it is the same one (`FEEDBACK.md` 18), so a server that names agents by URIs of its own fails `authz-token-exchange-valid` and the suites' tests of a valid
+credential. The harness cannot tell such a URI from another agent's, and an access token for the wrong agent is the graver fault. The alternative is to have the tests not apply where `sub` is another URI.

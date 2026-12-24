@@ -445,6 +445,9 @@ entries:
           json:
             - pointer: /subject_identifier_types_supported
               hasValue: did:key
+            - pointer: /subject_token_types_supported
+              optional: true
+              hasValue: urn:ietf:params:oauth:token-type:jwt
       - label: exchange a valid credential without naming a resource
         request:
           method: POST
@@ -527,6 +530,9 @@ entries:
           json:
             - pointer: /subject_identifier_types_supported
               hasValue: did:key
+            - pointer: /subject_token_types_supported
+              optional: true
+              hasValue: urn:ietf:params:oauth:token-type:jwt
       - label: obtain an access token for the storage
         request:
           method: POST

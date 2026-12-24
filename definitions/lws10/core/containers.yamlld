@@ -1080,7 +1080,7 @@ entries:
           url: "${leafLinkset}"
           accept: application/linkset+json
         response:
-          statusCode: [404, 410]
+          statusCode: [403, 404, 410]
       - label: the test container no longer lists the deleted container
         request:
           method: GET
@@ -1188,6 +1188,7 @@ entries:
         response:
           statusCode: 200
       - label: and the container still lists both
+        pages: 20
         request:
           method: GET
           url: "${box}"
@@ -1196,7 +1197,13 @@ entries:
           statusCode: 200
           json:
             - pointer: /items
-              count: 2
+              some:
+                - pointer: /id
+                  equalsIri: "${kept}"
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${deletable}"
 
   - id: "#containment-hierarchy-consistent"
     type: ValidationTest
@@ -1291,7 +1298,7 @@ entries:
       members are the context's terms (type, items, and each item's id and type), not expanded
       IRIs. Until that draft, the test compared this representation's RDF with that of
       application/lws+json, which the profile has replaced. The container holds a data resource
-      and a container, so items has members to read.
+      and a container, so items has members to read, on whichever page the server lists them.
     status: Proposed
     level: MUST
     source:
@@ -1317,6 +1324,7 @@ entries:
           statusCode: 200
           contentType: "${media.lws}"
       - label: its @context names the LWS context, and its members are that context's terms
+        pages: 20
         request:
           method: GET
           url: "${test.container}"
@@ -1330,8 +1338,6 @@ entries:
             - pointer: /type
               hasValue: Container
             - pointer: /items
-              count: 2
-            - pointer: /items
               every:
                 - pointer: /id
                   jsonType: string
@@ -1343,6 +1349,12 @@ entries:
                   equalsIri: "${note}"
                 - pointer: /type
                   hasValue: DataResource
+            - pointer: /items
+              some:
+                - pointer: /id
+                  equalsIri: "${inner}"
+                - pointer: /type
+                  hasValue: Container
 
   - id: "#container-lws-profile-turtle"
     type: ValidationTest
@@ -1438,6 +1450,7 @@ entries:
       - label: the listing shows bob the member he may read
         as: bob
         poll: {within: 30, every: 2, otherwise: cantTell}
+        pages: 20
         request:
           method: GET
           url: "${box}"
@@ -1451,6 +1464,7 @@ entries:
                   equalsIri: "${visible}"
       - label: bob's listing shows the member he may read, and core metadata for every member it shows
         as: bob
+        pages: 20
         request:
           method: GET
           url: "${box}"

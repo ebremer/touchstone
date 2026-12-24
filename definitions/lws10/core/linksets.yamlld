@@ -12,7 +12,10 @@ comment: >-
   follows the relation the server advertises. Section 8 fixes how the linkset is served,
   which of its links are the server's (linkset, describedby and the storage link are
   read-only; up and type are server-managed), how it is edited, and that each resource's
-  linkset and description resource are created and deleted with it (D-0130).
+  linkset and description resource are created and deleted with it (D-0130). JSON Patch names
+  a link by its place in the linkset, so a test that patches one first reads that the
+  resource's own link context comes first, as in the draft's examples, and does not apply
+  to a linkset that is laid out otherwise.
 specification:
   - https://www.w3.org/TR/2026/WD-lws10-core-20261218/
 entries:
@@ -236,6 +239,17 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${created}"
       - label: a PATCH without If-Match is applied, or refused with 428
         request:
           method: PATCH
@@ -256,7 +270,8 @@ entries:
     comment: >-
       The linkset resource "is only deleted when the primary resource is deleted", and with it: on a
       DELETE "the server deletes the resource, its metadata, and removes it from the parent
-      container". A linkset outliving its resource would describe nothing.
+      container". A linkset outliving its resource would describe nothing. A
+      server that decides access by the resource has nothing left to grant it by, so 403 will do.
     status: Proposed
     level: MUST
     source:
@@ -300,7 +315,7 @@ entries:
           url: "${linkset}"
           accept: application/linkset+json
         response:
-          statusCode: [404, 410]
+          statusCode: [403, 404, 410]
 
 
   - id: "#linkset-ready-at-create"
@@ -359,8 +374,9 @@ entries:
       and by one that does, since "The destination MUST be an existing container." Until the
       19 October 2026 draft a server could also accept the patch, and this test allowed it.
       The patch sets the up member of the first link context object (the resource's own,
-      since its link to its parent is part of its metadata). The resource's rel="up" must then
-      still name its real container, and nothing else, as containment requires.
+      since its link to its parent is part of its metadata). It carries the linkset's current
+      entity tag, so that a server that requires a condition refuses the change and not its form.
+      The resource's rel="up" must then still name its real container, and nothing else, as containment requires.
     status: Proposed
     level: MUST
     source:
@@ -387,11 +403,23 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${created}"
       - label: claim a parent that does not exist through the linkset, which is refused
         request:
           method: PATCH
           url: "${linkset}"
           contentType: application/json-patch+json
+          ifMatch: current
           bodyJSON:
             - op: add
               path: /linkset/0/up
@@ -449,6 +477,7 @@ entries:
           method: PATCH
           url: "${linkset}"
           contentType: application/json-patch+json
+          ifMatch: current
           bodyJSON:
             - op: replace
               path: /linkset
@@ -501,6 +530,17 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${created}"
       - label: patch a license link into it
         request:
           method: PATCH
@@ -634,6 +674,17 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${created}"
       - label: add a license link to the linkset (otherwise the server manages license itself, and this test does not apply)
         precondition: true
         request:
@@ -742,6 +793,17 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${created}"
       - label: add a license link to the linkset (otherwise the server manages license itself, and this test does not apply)
         precondition: true
         request:
@@ -857,6 +919,17 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: linkset
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${created}"
       - label: add a license link to the linkset (otherwise the server manages license itself, and this test does not apply)
         precondition: true
         request:
@@ -1195,8 +1268,8 @@ entries:
     comment: >-
       Every linkset holds one up link, "As an exception, the storage root's linkset resource
       MUST NOT contain that link" (section 8.1.2). Reading the storage root is the
-      deployment's grant, not the draft's, so a target where alice may not read it makes the
-      test inapplicable rather than failed.
+      deployment's grant, not the draft's, so a target where alice may not read it, or its
+      linkset, makes the test inapplicable rather than failed.
     status: Proposed
     level: MUST
     source:
@@ -1216,6 +1289,14 @@ entries:
           linkHeaders:
             - rel: linkset
               capture: rootLinkset
+      - label: and its linkset (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${rootLinkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
       - label: the root's own link context has no up link
         request:
           method: GET
@@ -1289,8 +1370,7 @@ entries:
       server" (section 8.1.1). Three patches, each conditional on the linkset's current
       entity tag: one points describedby elsewhere, one adds a second storage link, one
       removes the linkset link. Each is refused with a 4xx, and the linkset still holds the
-      links it held, each once. The first link context object is taken to be the
-      resource's own, as linkset-patch-json-patch does.
+      links it held, each once.
     status: Proposed
     level: MUST
     source:
@@ -1316,6 +1396,17 @@ entries:
               capture: linkset
             - rel: describedby
               capture: described
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${created}"
       - label: pointing describedby elsewhere is refused
         request:
           method: PATCH
@@ -1415,6 +1506,17 @@ entries:
               capture: linkset
             - rel: describedby
               capture: described
+      - label: the resource's own link context comes first in it (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: GET
+          url: "${linkset}"
+          accept: application/linkset+json
+        response:
+          statusCode: 200
+          json:
+            - pointer: /linkset/0/anchor
+              equalsIri: "${created}"
       - label: a license link is added to the linkset (otherwise this test does not apply)
         precondition: true
         request:
@@ -1522,7 +1624,8 @@ entries:
     comment: >-
       A description resource "is only deleted when the primary resource is deleted", and an
       auxiliary resource's "lifetime is bound to the primary resource" (sections 8.2 and 3).
-      A description outliving its resource would describe nothing.
+      A description outliving its resource would describe nothing. 403 will do, as in
+      linkset-removed-with-resource.
     status: Proposed
     level: MUST
     source:
@@ -1565,7 +1668,7 @@ entries:
           url: "${described}"
           accept: text/turtle
         response:
-          statusCode: [404, 410]
+          statusCode: [403, 404, 410]
 
   - id: "#discovery-exposed-metadata-capability"
     type: ValidationTest

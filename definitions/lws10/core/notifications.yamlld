@@ -69,9 +69,11 @@ entries:
       response "MUST use the application/ld+json; profile="https://www.w3.org/ns/lws/v1" media
       type" (application/lws+json until the 23 November 2026 draft, w3c/lws-protocol#307), so
       its Content-Type names the profile, and it carries type equal to the requested type and a
-      subscription URL. The inbox is the storage URI: a
-      public HTTPS URL the target will accept as a delivery target, and nothing in the
-      topic changes while the subscription lives, so nothing is delivered to it.
+      subscription URL. The inbox is the storage URI, a
+      public HTTPS URL that needs no server of the harness's, and nothing in the
+      topic changes while the subscription lives, so nothing is delivered to it. A server may
+      refuse to deliver to itself, though: one that takes no subscription with this inbox makes the
+      test inapplicable, and the delivery tests, whose inbox is the harness's, show whether it takes any.
     status: Proposed
     level: MUST
     source:
@@ -93,6 +95,23 @@ entries:
       advertises:
         service: [{type: NotificationService, subscriptionType: WebhookSubscription}]
     steps:
+      - label: the server takes a subscription that delivers to the storage URI (otherwise this test does not apply)
+        precondition: true
+        request:
+          method: POST
+          url: "${service.NotificationService}"
+          contentType: "${media.lws}"
+          bodyJSON:
+            "@context": ["https://www.w3.org/ns/lws/v1"]
+            type: WebhookSubscription
+            topic: ["${test.container}"]
+            inbox: "${storage}"
+        response:
+          statusCode: "2xx"
+          json:
+            - pointer: /subscription
+              optional: true
+              captureIri: probe
       - label: subscribe to the test container
         request:
           method: POST
@@ -119,6 +138,12 @@ entries:
         request:
           method: DELETE
           url: "${subscription}"
+        response:
+          statusCode: ["2xx", "4xx"]
+      - label: and the first one (tidying up, not judged)
+        request:
+          method: DELETE
+          url: "${probe}"
         response:
           statusCode: ["2xx", "4xx"]
 

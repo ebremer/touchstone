@@ -18,23 +18,15 @@ format 0.26.0 (D-0173); `LegalChoicesSelfTest` holds the tests to all of them. T
 
 - [ ] **Run the target servers with format 0.28.0** (D-0178). None has been tried since 0.25.0.
 
-Small, for servers that are allowed but unlikely:
-
-- [ ] **119.** Two members on one page wanted (`container-lws-profile-ld-json`, `delete-container-recursive-needs-every-member`); `Content-Range` with `*` for the length;
-  a linkset whose first context is another's (`read-links-from-linkset`); a root linkset alice may not read; plain Turtle for a request with the profile; a set of
-  one that is no array; an empty last page; 403 for the linkset of a deleted resource; the storage as an inbox; a did:key subject taken in another
-  form than a JWT, or mapped to an HTTPS `sub`. And one test too lenient: `patch-json-patch-atomic` sends no `If-Match`, so a 428 passes it.
-
 ## 2026-12-24 — the other 91 MUST tests against the drafts, at `1ee1da9`
 
 `access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), read as those of `core/` were. The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. The findings that
-needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175). Entry 119 above has what is small here too.
+needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175).
 
+Small, for servers that are allowed but unlikely, and for the next change of the format (D-0179):
 
-Small, for servers that are allowed but unlikely:
-
-- [ ] **142.** 403 for an agent without any grant that searches; a create refused because the server restricts the targets of `rel="type"` (core 8.1.2), which leaves most index tests at *cantTell*; a page that repeats an item of the last;
-  and, where alice has a static token, `resource` in every token request is the container of a test that is over and deleted.
+- [ ] **142.** A create refused because the server restricts the targets of `rel="type"` (core 8.1.2) leaves most index tests at *cantTell*: a prerequisite with `linkHeaders` that is answered 4xx should make
+  the test inapplicable (`EXECUTION.md` 4.3). And where alice has a static token, `resource` in every token request is the container of a test that is over and deleted: `${as.resource}` should come from the run root (section 3).
 
 ## 2026-12-22 — a full code review, at `214bb58`
 
