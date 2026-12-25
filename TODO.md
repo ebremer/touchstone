@@ -13,8 +13,9 @@ They are in `FEEDBACK.md`, for the working group; a test is to ask no more than 
 
 - [ ] **lws-drupal on Drupal 12.** Its `composer.json` and modules ask for `^11.3`; its commands, and the image's `entrypoint.sh`, are Drush's, and Drush 15
   leaves commands to Drupal's `dr`. First lws-drupal, then the image.
-- [ ] **lws-drupal answers some writes with 500 on Drupal 11.5** (D-0184). Drupal's database cache hides a deadlock, so lws-drupal does not run the
-  operation again. To fix in lws-drupal, and to report to Drupal if Erich wants that. Until then a run of lws-drupal may fail tests at random.
+- [ ] **lws-drupal answers some writes with 500 on Drupal 11.5, and loses some it reports as done** (D-0184). Drupal's database cache hides a deadlock,
+  so lws-drupal does not run the operation again. Fixed on its branch `fix/deadlocks-in-the-database-cache`: to merge, to pin here, and to put on vulcan;
+  and to report to Drupal if Erich wants that. Until then a run of lws-drupal may fail tests at random.
 - [ ] **Erich: decide** whether Halcyon in Rust (`ebremer/Halcyon`), which vulcan runs, becomes a target. Its repository is not public, so the image could
   not be built by others.
 
