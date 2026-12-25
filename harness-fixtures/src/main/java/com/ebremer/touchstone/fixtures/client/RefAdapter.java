@@ -115,6 +115,7 @@ public final class RefAdapter {
 
     private final ObjectMapper json = new ObjectMapper();
     private final Flaw flaw;
+    private final Duration replacementPause;
     private final HttpClient verifierHttp = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
             .connectTimeout(Duration.ofSeconds(5)).build();
     private RefHttp web;
@@ -128,8 +129,14 @@ public final class RefAdapter {
     private boolean queryFlawShown;
 
     public RefAdapter(Flaw flaw) {
+        this(flaw, Duration.ZERO);
+    }
+
+    /** The same, its client keeping a token that has replaced a refused one for this long ({@link RefHttp}). */
+    public RefAdapter(Flaw flaw, Duration replacementPause) {
         this.flaw = flaw;
-        this.web = new RefHttp(flaw);
+        this.replacementPause = replacementPause;
+        this.web = new RefHttp(flaw, replacementPause);
     }
 
     public static void main(String[] args) {
@@ -140,7 +147,12 @@ public final class RefAdapter {
 
     /** Runs the adapter on these streams until end of input or {@code shutdown} (PROTOCOL.md section 2). */
     public static void serve(InputStream in, OutputStream out, Flaw flaw) {
-        new RefAdapter(flaw).loop(in, out);
+        serve(in, out, flaw, Duration.ZERO);
+    }
+
+    /** The same, with {@link #RefAdapter(Flaw, Duration) a pause between replacements} of a refused token. */
+    public static void serve(InputStream in, OutputStream out, Flaw flaw, Duration replacementPause) {
+        new RefAdapter(flaw, replacementPause).loop(in, out);
     }
 
     private void loop(InputStream in, OutputStream out) {
@@ -268,7 +280,7 @@ public final class RefAdapter {
 
     private JsonNode configure(JsonNode args) throws Failure, IOException {
         JsonNode auth = args.path("auth");
-        web = new RefHttp(flaw);
+        web = new RefHttp(flaw, replacementPause);
         linksets.clear();
         ObjectNode result = json.createObjectNode();
         switch (auth.path("type").asText()) {

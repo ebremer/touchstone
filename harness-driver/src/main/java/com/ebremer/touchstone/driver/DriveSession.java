@@ -52,7 +52,8 @@ public final class DriveSession implements AutoCloseable {
     private final DriveRunner runner;
     private final DriveTracing tracing;
     private final ReentrantLock turn = new ReentrantLock(true);
-    private boolean reconfigured;
+    /** Whether the client is to be configured again before the next drive. */
+    private boolean stale;
     private volatile String broken;
     private volatile boolean closed;
 
@@ -198,8 +199,8 @@ public final class DriveSession implements AutoCloseable {
 
     /**
      * Runs one rule's drive (OBSERVATION.md section 12, step 3 of *Running*): configures the client
-     * again if a drive reconfigured it, or if it only takes a token, which the last drive may have had
-     * the session refuse; creates the drive's container through it, runs the drive, and waits for
+     * again if the last drive reconfigured it or had the session refuse its token, or if it only takes a
+     * token; creates the drive's container through it, runs the drive, and waits for
      * the session's deliveries.
      */
     public DriveNote drive(RuleDefinition rule) throws IOException, InterruptedException {
@@ -248,7 +249,7 @@ public final class DriveSession implements AutoCloseable {
         AdapterConnection client = main.connection();
         try {
             boolean bearer = auth.path("type").asText().equals("bearer");
-            if (reconfigured || bearer) {
+            if (stale || bearer) {
                 if (bearer) {
                     auth.put("token", session.token("alice"));
                 }
@@ -261,7 +262,7 @@ public final class DriveSession implements AutoCloseable {
                 if (again != null) {
                     return DriveNote.notStarted(rule.name(), "configuring the client again failed: " + again);
                 }
-                reconfigured = false;
+                stale = false;
             }
             ObjectNode made = JSON.createObjectNode().put("parent", root).put("slug", "drive-" + rule.name());
             Reply container = tracing.call(client, "create_container", made, options.operationTimeout());
@@ -270,7 +271,10 @@ public final class DriveSession implements AutoCloseable {
             }
             String inboxUrl = inbox == null ? "" : inbox.base() + rule.name() + "/";
             DriveNote note = runner.run(rule, container.result().path("location").asText(), inboxUrl);
-            reconfigured = rule.drive().stream().anyMatch(s -> "configure".equals(s.op()));
+            // A client may keep a token that has just replaced a refused one, refused or not, so as not to ask for
+            // one again and again; the next drive is not to meet that (D-0183).
+            stale = rule.drive().stream().anyMatch(s -> "configure".equals(s.op()))
+                    || rule.task() != null && "tokenExpired".equals(rule.task().arm());
             try (DriveTracing.Traced settling = tracing.part("wait for deliveries")) {
                 session.settleDeliveries(Duration.ofSeconds(10));
             }
@@ -302,7 +306,7 @@ public final class DriveSession implements AutoCloseable {
             }
             Reply r = tracing.call(main.connection(), op, args, options.operationTimeout());
             if (op.equals("configure")) {
-                reconfigured = true;
+                stale = true;
             }
             return r;
         } catch (BrokenAdapterException e) {

@@ -89,9 +89,21 @@ final class RefHttp {
     private boolean flawShown;
     /** The agents that have signed in at their OpenID Provider, by CID URL. */
     private final Set<String> signedIn = new HashSet<>();
+    /**
+     * For how long a token that has replaced a refused one is kept when it is refused in turn, as a client may
+     * do so that what is not permitted does not cost a token request each time. Zero: it is replaced at once.
+     */
+    private final Duration replacementPause;
+    /** When an agent's refused token was last replaced ({@link System#nanoTime}), by CID URL. */
+    private final Map<String, Long> replaced = new HashMap<>();
 
     RefHttp(Flaw flaw) {
+        this(flaw, Duration.ZERO);
+    }
+
+    RefHttp(Flaw flaw, Duration replacementPause) {
         this.flaw = flaw;
+        this.replacementPause = replacementPause;
     }
 
     Flaw flaw() {
@@ -222,9 +234,14 @@ final class RefHttp {
      */
     Reply send(String method, URI url, Agent as, String contentType, String body, String accept,
                Map<String, String> headers) throws IOException, InterruptedException {
-        Reply r = raw(method, url, as == null ? null : tokens.get(as.cidUrl()), contentType, body, accept, headers);
+        String presented = as == null ? null : tokens.get(as.cidUrl());
+        Reply r = raw(method, url, presented, contentType, body, accept, headers);
         if (r.status() != 401 || as == null || (as.key() == null && as.login() == null && as.assertions() == null
                 && !idTokens.containsKey(as.cidUrl()))) {
+            return r;
+        }
+        Long last = replaced.get(as.cidUrl());
+        if (presented != null && last != null && System.nanoTime() - last < replacementPause.toNanos()) {
             return r;
         }
         String challenge = r.header("WWW-Authenticate");
@@ -282,6 +299,9 @@ final class RefHttp {
             return raw(method, url, null, contentType, body, accept, headers);
         }
         tokens.put(as.cidUrl(), token);
+        if (presented != null) {
+            replaced.put(as.cidUrl(), System.nanoTime());
+        }
         return raw(method, url, token, contentType, body, accept, headers);
     }
 
