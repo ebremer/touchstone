@@ -9,7 +9,7 @@
 #   --no-build       use the images already built
 #   --no-cache       build every image from scratch, as on a machine that never built them
 #   --project <p>    the compose project, network and image prefix (default lws-local), so that this set can run
-#                    beside another, a deployment's included
+#                    beside another, a deployment's included; but one run at a time (README.md)
 #
 # DOCKER overrides the docker command (for example DOCKER="sudo docker").
 #
@@ -69,8 +69,9 @@ mkdir -p "$STATE" "$OUT/reports"
 log() { printf '\n== %s\n' "$*"; }
 # An empty file that only its owner reads, to put secrets in: an earlier run's may have been open to others.
 private() { ( umask 077; : > "$1" ); chmod 600 "$1"; }
+# Every service, whatever its profile: without --profile, "down" leaves Factoidal running, with its data (D-0181).
 compose() {
-  $DOCKER compose -p "$PROJECT" -f "$HERE/compose.yaml" -f "$HERE/compose.local.yaml" --env-file "$STATE/local.env" "$@"
+  $DOCKER compose --profile '*' -p "$PROJECT" -f "$HERE/compose.yaml" -f "$HERE/compose.local.yaml" --env-file "$STATE/local.env" "$@"
 }
 # The helper (tools/lws.mjs) in a Node.js container, on the project's network once it exists.
 tool() {
@@ -91,7 +92,7 @@ finish() {
   if [ $STARTED = 1 ]; then
     $DOCKER rm -f "$PROJECT-touchstone" >/dev/null 2>&1 || true   # the harness, when the script was interrupted
     if [ "$KEEP" = 1 ]; then
-      echo "the servers keep running; stop them with: $DOCKER compose -p $PROJECT down -v"
+      echo "the servers keep running; stop them with: $DOCKER compose --profile '*' -p $PROJECT down -v"
     else
       compose down -v --remove-orphans >/dev/null 2>&1 || true
     fi
