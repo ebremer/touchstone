@@ -9,14 +9,6 @@ They are in `FEEDBACK.md`, for the working group; a test is to ask no more than 
 
 - [ ] **Erich: decide** whether and how to post it. The deploy repo's `LWSWG.md` has longer write-ups of seven of the entries.
 
-## 2026-12-24 — the MUST tests against the drafts, at `9d010a6` and `1ee1da9`
-
-All 116 of `core/`, then `access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), were read for what a server could fail while it obeys every MUST (D-0172, D-0173). The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. The findings that
-needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175). What was small
-in both readings is fixed too (D-0179), and with format 0.29.0 (D-0180).
-
-- [ ] **Erich: decide** whether an access token's `sub` has to be the credential's own subject identifier (the review point of D-0179).
-
 ## 2026-12-22 — a full code review, at `214bb58`
 
 Everything it found is fixed, but for the entries below. Not reviewed: whether each definition and catalog entry
