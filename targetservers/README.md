@@ -14,14 +14,14 @@ below is reachable as soon as it starts. A second set can be published beside th
 
 | Target | Implementation | Built from (default) | Storage | Authorization server key |
 |---|---|---|---|---|
-| `halcyon` | Halcyon, module HalcyonLWS | [halcyon-project/Halcyon-java](https://github.com/halcyon-project/Halcyon-java) `master` `12fa214` | `/targets/halcyon/lws/` | in its LWS store (TDB2), not a file |
-| `lws-server` | lws-server | [ebremer/lws-server](https://github.com/ebremer/lws-server) `master` `b7ae53a` | `/targets/lws-server/` | `/data/lws-data/keys/oauth-es256.jwk` |
-| `sparq-lws` | sparq-lws-core, LWS 1.0 mode, built with the SAML suite (`--features authn-saml`) | [sparq-org/sparq](https://github.com/sparq-org/sparq) `main` `63b8861` | `/targets/sparq-lws/` (in memory) | `/data/as-key.json` |
+| `halcyon` | Halcyon, module HalcyonLWS | [halcyon-project/Halcyon-java](https://github.com/halcyon-project/Halcyon-java) `master` `0c2bbe0` | `/targets/halcyon/lws/` | in its LWS store (TDB2), not a file |
+| `lws-server` | lws-server | [ebremer/lws-server](https://github.com/ebremer/lws-server) `master` `6984292` | `/targets/lws-server/` | `/data/lws-data/keys/oauth-es256.jwk` |
+| `sparq-lws` | sparq-lws-core, LWS 1.0 mode, built with the SAML suite (`--features authn-saml`) | [sparq-org/sparq](https://github.com/sparq-org/sparq) `main` `1225eed` | `/targets/sparq-lws/` (in memory) | `/data/as-key.json` |
 | `css` | Community Solid Server with LWS | [jeswr/CommunitySolidServer PR #126](https://github.com/jeswr/CommunitySolidServer/pull/126) `ed404e9` | `/targets/css/touchstone/` | `/data/files/.internal/lws/keys/lws-jwks$.json` |
 | `lws-drupal` | lws-drupal (Drupal 11) | [ebremer/lws-drupal](https://github.com/ebremer/lws-drupal) `main` `8590416` | `/targets/lws-drupal/lws/touchstone/` | the newest `/data/private/lws_authz/keys/*.jwk` |
 | `lwsd` | lwsd (JavaScriptSolidServer with lwsd's lws plugin) | [linkedwebstorage/lwsd](https://github.com/linkedwebstorage/lwsd) `v0.0.7` `c7fb260` | `/targets/lwsd/` | `/data/as-key.json` |
 | `factoidal` | Factoidal, `factoidal lws-serve --authz` (Lean 4 compiled to wasm, in Node.js) | [danbri/factoidal-core](https://github.com/danbri/factoidal-core), as the npm package `@factoidal/core` 0.42.0 (tagged `v0.42.0`) | `/` of its own origin (see below) | a JWK Set: `factoidal authz-keys /data/as --private` |
-| `sai` | SAI-JS data server, **anonymous only**: its fork of the Community Solid Server with LWS and SAI's components, with allow-all authorization, data on disk and pods by path (D-0131) | [hackers4peace/sai-js](https://github.com/hackers4peace/sai-js) `main` `e99a2e2`, with [elf-pavlik/CommunitySolidServer](https://github.com/elf-pavlik/CommunitySolidServer) `lws-sai` `ed92249` | `/targets/sai/touchstone/` | none: it takes no credentials |
+| `sai` | SAI-JS data server, **anonymous only**: its fork of the Community Solid Server with LWS and SAI's components, with allow-all authorization, data on disk and pods by path (D-0131) | [hackers4peace/sai-js](https://github.com/hackers4peace/sai-js) `main` `effad82`, with [elf-pavlik/CommunitySolidServer](https://github.com/elf-pavlik/CommunitySolidServer) `lws-sai` `ed92249` | `/targets/sai/touchstone/` | none: it takes no credentials |
 
 The key paths are inside each container's `/data` volume. A deployment that lets Touchstone mint its own tokens
 (`HarnessIssuedTokens`) reads the key from there, for example with `docker compose exec`.

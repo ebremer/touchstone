@@ -6,7 +6,7 @@
 #   docker build --build-context source=/path/to/Halcyon targetservers/halcyon
 
 ARG HALCYON_REPO=https://github.com/halcyon-project/Halcyon-java.git
-ARG HALCYON_REF=12fa2149029cd7a50a90254b2058f3939024b145
+ARG HALCYON_REF=0c2bbe02e28f5161c495917cef1dbcbd21b02e71
 
 # ---- source ----
 FROM alpine/git:2.52.0 AS clone

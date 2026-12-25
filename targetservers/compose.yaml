@@ -123,7 +123,7 @@ services:
   # lws-drupal's database: MariaDB with READ COMMITTED, as Drupal's installer sets it. Not a target: it is on a
   # network of its own with lws-drupal, which the router is not on.
   lws-drupal-db:
-    image: mariadb:11.8.6
+    image: mariadb:11.8.10
     restart: unless-stopped
     networks: [lws-drupal]
     command: [--transaction-isolation=READ-COMMITTED, --max-allowed-packet=64M]
