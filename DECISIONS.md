@@ -8000,3 +8000,17 @@ Since lws-client `39782b1` the Rust client replaces a refused token at once, but
 **Erich approved it as drafted** (2026-12-24): one clause of `OBSERVATION.md` section 12, *Running*, step 3, which was frozen at Gate D. No format, schema, rule or protocol changes.
 
 **How it is tested.** The reference client can keep a replaced token for a given time (`RefAdapter`); with ten minutes it passes every rule in `DriverSelfTest`, and does not without the change. Against the real clients, in the clients image: all eleven lws-client languages 59/0/1, and Factoidal and SAI-JS as before.
+
+### D-0184 — lws-drupal on Drupal 11.5.1 answers some writes with 500, and loses some it reports as done
+2026-12-25. D-0182 has lws-drupal on Drupal 11.5.1 with every test as before. That was one run. On vulcan, with the same commit, four of five runs had one to five answers of 500, in different tests each time, one or more of them a MUST; the 14 runs kept from there with Drupal 11.4 or earlier had none. On this computer each of 5 runs, each with a new site, had 2 to 6 as well (2 of the 5 were conformant all the same), so neither vulcan nor the site's upgrade is the cause.
+
+**The cause.** With every failed query logged, each of the 4 failures of the last run followed error 1213 (a deadlock) of a write to `cache_entity` in the same request. The database then rolls the whole transaction back. Drupal 11.4.9's `DatabaseBackend` passed that error on, and lws-drupal ran the operation again (`StorageManager::transactional`).
+11.5.1's `setMultiple`, `deleteMultiple` and `invalidateMultiple` catch every exception, and repeat the query, which then succeeds outside any transaction. lws-drupal goes on without one until `addPostTransactionCallback` throws. By the code, what it writes in between stays, although the operation failed.
+MariaDB's `Innodb_deadlocks` stayed at 0 throughout, so it does not show this.
+
+**It also loses writes, which Touchstone did not show.** When the deadlock comes after the last callback, as in the update of the quota that ends a write, nothing throws, and the operation is reported as done. In a stress test of lws-drupal's own code, with 12 writers for a minute, 2,026 of 24,598 operations
+(1,020 creates, 969 replacements, 37 deletes) were reported as done and were not in the database, one for each deadlock in the cache. Touchstone tests one resource at a time, mostly, and would show this only as a resource that is missing later.
+
+**The fix** is in lws-drupal's `main` (`64ca385`), which the pin now names. The same stress test lost none of 23,096 operations, and 6 runs of Touchstone against it, each with a new site, had 31 deadlocks, no 500, and were all conformant. So were 5 runs of the pinned version, built from GitHub: 271 passed, 1 failed (a SHOULD), 0 cantTell, 19 inapplicable each time, and no 500.
+
+**What it means here.** The tests were right to fail: the server answered 500. The pin stays on Drupal 11.5.1, as Erich asked for the latest. D-0182's one run was not enough to show this, as the failures move from test to test.

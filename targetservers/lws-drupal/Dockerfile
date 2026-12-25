@@ -8,7 +8,7 @@
 #   docker build --build-context source=/path/to/lws-drupal targetservers/lws-drupal
 
 ARG LWS_DRUPAL_REPO=https://github.com/ebremer/lws-drupal.git
-ARG LWS_DRUPAL_REF=8590416edd1e8ac9a53cf55d9ea0dac436debb93
+ARG LWS_DRUPAL_REF=64ca385f8a46be00e3b89975b6c4797f20efe899
 
 # ---- source ----
 FROM alpine/git:2.52.0 AS clone

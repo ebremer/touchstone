@@ -13,6 +13,7 @@ They are in `FEEDBACK.md`, for the working group; a test is to ask no more than 
 
 - [ ] **lws-drupal on Drupal 12.** Its `composer.json` and modules ask for `^11.3`; its commands, and the image's `entrypoint.sh`, are Drush's, and Drush 15
   leaves commands to Drupal's `dr`. First lws-drupal, then the image.
+- [ ] **Erich: decide** whether to report to Drupal that 11.5's database cache hides a deadlock and goes on outside the transaction (D-0184).
 - [ ] **Erich: decide** whether Halcyon in Rust (`ebremer/Halcyon`), which vulcan runs, becomes a target. Its repository is not public, so the image could
   not be built by others.
 
