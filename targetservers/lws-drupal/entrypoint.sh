@@ -18,7 +18,8 @@ set -eu
 : "${LWS_PUBLIC_URL:?LWS_PUBLIC_URL must be the public base URL, e.g. https://host.example/targets/lws-drupal}"
 : "${LWS_OWNER:?LWS_OWNER must name the agent that controls the storage}"
 slug=${LWS_DRUPAL_STORAGE:-touchstone}
-drush() { runuser -u www-data -- /opt/drupal/vendor/bin/drush --root=/opt/drupal/web --uri="${LWS_PUBLIC_URL%/}" "$@"; }
+# Drupal's console, with the commands Drush 15 adds to it (updatedb, config:set), as the web server's user.
+dr() { runuser -u www-data -- /opt/drupal/vendor/bin/dr --no-interaction --url="${LWS_PUBLIC_URL%/}" "$@"; }
 
 if [ -n "${LWS_EXTRA_CA:-}" ]; then
   cp "$LWS_EXTRA_CA" /usr/local/share/ca-certificates/lws-extra-ca.crt && update-ca-certificates >/dev/null
@@ -42,25 +43,24 @@ until php -r '
   sleep 2
 done
 
-if [ "$(drush status --field=bootstrap 2>/dev/null)" != Successful ]; then
-  echo "installing Drupal and the LWS modules"
-  drush site:install minimal -y --site-name=lws-drupal --account-name=admin \
-    --account-pass="$(php -r 'echo bin2hex(random_bytes(16));')"
-  drush pm:install -y lws lws_authz lws_storage lws_index lws_notify
-  drush config:set -y --input-format=yaml lws_index.settings content_types.enabled true
-fi
+runuser -u www-data -- php /usr/local/lib/lws-drupal/install-site.php
 # A site an earlier image made gets what newer code needs (tables, settings); a new one has nothing to update.
-drush updatedb -y
-drush config:set -y lws.settings base_url "${LWS_PUBLIC_URL%/}"
-if ! drush lws:storage:list --format=csv --fields=slug 2>/dev/null | grep -qx "$slug"; then
-  drush lws:storage:create "$slug" --controller="$LWS_OWNER" --page-size="${LWS_PAGE_SIZE:-4}"
+dr updatedb
+if ! dr list --raw lws 2>/dev/null | grep -q '^lws:notify:'; then
+  echo "installing the LWS modules"
+  dr ex:install --yes lws,lws_authz,lws_storage,lws_index,lws_notify
+  dr config:set --input-format=yaml lws_index.settings content_types.enabled true
+fi
+dr config:set lws.settings base_url "${LWS_PUBLIC_URL%/}"
+if ! dr lws:storage:list --format=csv | cut -d, -f1 | grep -qx "$slug"; then
+  dr lws:storage:create "$slug" --controller="$LWS_OWNER" --page-size="${LWS_PAGE_SIZE:-4}"
 fi
 # The authorization server's first signing key, made now rather than at the first token, so that it can be read
 # (for HarnessIssuedTokens) before any token exchange.
 if ! ls /data/private/lws_authz/keys/*.jwk >/dev/null 2>&1; then
-  drush lws:key:rotate
+  dr lws:key:rotate
 fi
-drush cache:rebuild
+dr cache:rebuild
 
 php-fpm -F &
 nginx -g 'daemon off;' &
