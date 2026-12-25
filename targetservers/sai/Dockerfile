@@ -12,7 +12,7 @@
 # Neither the fork's dist/ nor sai-components is published, so both are built from source here.
 #   docker build --build-arg SAI_REF=<commit> targetservers/sai
 ARG SAI_REPO=https://github.com/hackers4peace/sai-js.git
-ARG SAI_REF=e99a2e2769ea3fbebc0f96860338d297edcfd26f
+ARG SAI_REF=effad82e7a23fa016390624f0a198bdb23a9953a
 ARG CSS_SAI_REPO=https://github.com/elf-pavlik/CommunitySolidServer.git
 # The commit sai-js's package-lock.json pins for @solid/community-server (branch lws-sai, 8.0.0-alpha.3).
 ARG CSS_SAI_REF=ed9224991944483b218e8a426d12142d9c5557d3

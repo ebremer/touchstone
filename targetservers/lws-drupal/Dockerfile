@@ -21,11 +21,11 @@ FROM scratch AS source
 COPY --from=clone /src/ /
 
 # ---- site ----
-# The official image's /opt/drupal is drupal/recommended-project with Drupal 11.4.9; the module joins it through a
+# The official image's /opt/drupal is drupal/recommended-project with Drupal 11.5.1; the module joins it through a
 # path repository (copied, not linked), with ebremer/lws-client at LWS_CLIENT_REF and Drush.
-FROM drupal:11.4.9-php8.4-fpm-trixie
+FROM drupal:11.5.1-php8.4-fpm-trixie
 ARG LWS_DRUPAL_REF
-ARG LWS_CLIENT_REF=c84506d10a8e6acc9529aa088d3dc5e9fc713f10
+ARG LWS_CLIENT_REF=9d532c480ab08d36e35b0fa0e2bb1a04c2141feb
 LABEL org.opencontainers.image.title="lws-drupal (LWS target server)" \
       org.opencontainers.image.source="https://github.com/ebremer/lws-drupal" \
       org.opencontainers.image.revision="${LWS_DRUPAL_REF}"
