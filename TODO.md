@@ -9,18 +9,9 @@ They are in `FEEDBACK.md`, for the working group; a test is to ask no more than 
 
 - [ ] **Erich: decide** whether and how to post it. The deploy repo's `LWSWG.md` has longer write-ups of seven of the entries.
 
-## 2026-12-24 — the MUST tests of `core/` against the drafts, at `9d010a6`
+## 2026-12-24 — the MUST tests against the drafts, at `9d010a6` and `1ee1da9`
 
-All 116 were read against the core draft of 18 December and the OAuth Profile of 15 December, for tests that a server could fail
-while it obeys every MUST. Three readers who had not written them did so independently; each finding below was then checked
-against the text of the drafts and RFCs, and against the engine. Eight are fixed without a change of the format (D-0172) and five with
-format 0.26.0 (D-0173); `LegalChoicesSelfTest` holds the tests to all of them. The other 91 MUST tests are read too, in the next section.
-
-- [ ] **Run the target servers with format 0.29.0** (D-0180). None has been tried since 0.25.0.
-
-## 2026-12-24 — the other 91 MUST tests against the drafts, at `1ee1da9`
-
-`access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), read as those of `core/` were. The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. The findings that
+All 116 of `core/`, then `access/` (15), `auth/` (36), `index/` (32) and `notifications/webhook` (8), were read for what a server could fail while it obeys every MUST (D-0172, D-0173). The 31 negative tests of `auth/` hold: RFC 8693 section 2.2.2 fixes what each asks. The findings that
 needed no change of the format are fixed, and five questions decided (D-0174); the others are in format 0.27.0 (D-0175). What was small
 in both readings is fixed too (D-0179), and with format 0.29.0 (D-0180).
 
@@ -31,8 +22,8 @@ in both readings is fixed too (D-0179), and with format 0.29.0 (D-0180).
 Everything it found is fixed, but for the entries below. Not reviewed: whether each definition and catalog entry
 says what its draft says. The Kotlin kit, the workflows and the target-server scripts were read, not run.
 
-- [ ] **Not yet seen running:** the Action's `artifact-name` on GitHub (D-0161); `run-all.sh` and `interop-all.sh` as they are
-  since D-0157, tried with a stand-in for `docker` only; lws-client's PHP job on GitHub since `9d532c4`.
+- [ ] **Not yet seen running:** the Action's `artifact-name` on GitHub (D-0161); `run-all.sh` and `interop-all.sh`
+  leaving out a server that does not build, start or answer (D-0157), tried with a stand-in for `docker` only; lws-client's PHP job on GitHub since `9d532c4`.
 
 ## 2026-12-19 — a run as an OpenTelemetry trace (D-0136)
 
@@ -52,8 +43,8 @@ says what its draft says. The Kotlin kit, the workflows and the target-server sc
 - [ ] **Waiting on upstream:** the Community Solid Server (PR #126), sparq-lws-core, lwsd and Factoidal (0.41.0)
   are still not on the drafts of 23 November or later; re-pin when they move. Factoidal's recursive DELETE removed
   members the agent may not delete (`delete-container-recursive-needs-every-member`, D-0120): worth reporting.
-- [ ] **Halcyon:** the MAY `type-search-safe` fails (a search moves the container's ETag), here and against
-  vulcan's own Halcyon; `docker-halcyon` passed it on 2 December. Halcyon's to look at.
+- [ ] **Halcyon:** the MAY `type-search-safe` failed (a search moved the container's ETag), here and against
+  vulcan's own Halcyon. Here it passed on 19 and 24 December; vulcan's has not been tried again.
 
 ## 2026-12-02 — the resource_metadata origin check, with a second origin (D-0126)
 

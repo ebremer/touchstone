@@ -148,12 +148,14 @@ no account, key or public address: everything a run needs is made for it.
   Where runs go in the storage root itself (sparq-lws-core, lws-drupal), `TS_REGISTER=storage` registers the target by
   its storage URL, and Touchstone finds the root in the storage description as a client would; the others are
   registered by the container (`baseUrl`).
-- `--keep` leaves the servers running; `--project <name>` runs a second set beside another (a deployment's, say);
+- `--keep` leaves the servers running; `--project <name>` runs a second set beside another (a deployment's, say), but
+  make one run at a time, on a machine with little else to do: three at once kept one disk so busy that requests timed out,
+  and 155 tests ended *cantTell* (D-0181);
   `--module <m>` runs part of the suite; `--no-build` uses the images already built, and `--no-cache` builds them all
   from scratch. Halcyon and lws-server take longest: without a way to mint an expired token,
   the expired-token test waits for a real one to expire.
 - **Exit status:** `0` when every target is conformant, `1` when every target was tested and one is not (the
-  Community Solid Server and sparq-lws-core, at their pinned commits), and `2` when a target could not be tested. A
+  Community Solid Server, Factoidal, lwsd, the SAI-JS data server and sparq-lws-core, at their pinned versions), and `2` when a target could not be tested. A
   target that does not build, start or take its test data is left out, and `summary.md` says so; the others are still
   tested. The servers stop however the run ends, unless it was given `--keep`.
 - **Time and space.** From a fresh clone, with nothing cached, it took 17 minutes on a large cloud VM (D-0096). The

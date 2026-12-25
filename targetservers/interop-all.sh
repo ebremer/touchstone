@@ -106,8 +106,9 @@ if [ -n "$LANGUAGES_JSON" ]; then
     > "$STATE/compose.extra-clients.yaml"
   EXTRA+=(-f "$STATE/compose.extra-clients.yaml")
 fi
+# Every service, whatever its profile: without --profile, "down" leaves Factoidal running, with its data (D-0181).
 compose() {
-  $DOCKER compose -p "$PROJECT" -f "$HERE/compose.yaml" -f "$HERE/compose.local.yaml" -f "$HERE/compose.interop.yaml" \
+  $DOCKER compose --profile '*' -p "$PROJECT" -f "$HERE/compose.yaml" -f "$HERE/compose.local.yaml" -f "$HERE/compose.interop.yaml" \
     "${EXTRA[@]}" --env-file "$STATE/local.env" "$@"
 }
 tool() {
@@ -132,7 +133,7 @@ finish() {
   if [ $STARTED = 1 ]; then
     $DOCKER rm -f "$PROJECT-scenario" >/dev/null 2>&1 || true   # the scenario, when the script was interrupted
     if [ "$KEEP" = 1 ]; then
-      echo "the servers and the clients keep running; stop them with: $DOCKER compose -p $PROJECT down -v"
+      echo "the servers and the clients keep running; stop them with: $DOCKER compose --profile '*' -p $PROJECT down -v"
     else
       compose down -v --remove-orphans >/dev/null 2>&1 || true
     fi
