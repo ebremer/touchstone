@@ -7958,3 +7958,31 @@ credential. The harness cannot tell such a URI from another agent's, and an acce
 **One run at a time.** The first try had three sets of servers at once. Each syncs its writes, the disk did not keep up, and 155 tests of Halcyon, lws-server and Factoidal ended *cantTell* with requests of 30 seconds and more. One after another, none did. A build beside a run of Factoidal alone cost it 8 verdicts as well. `targetservers/README.md` says so.
 
 **Every server is stopped.** Factoidal is in a compose profile, and `docker compose down` leaves out a service whose profile is not named. So `run-all.sh` and `interop-all.sh` left it running, with its data, for the next run under the same project name to start with. A container of 15 December was still there. Both name every profile now, and so does the command that `--keep` prints.
+
+### D-0182 — the servers and clients Touchstone tests, at their latest versions (24 December), and lws-drupal on Drupal 11.5.1
+2026-12-24. Erich asked for every server and client Touchstone tests to be at its latest version, and for the image of lws-drupal to have the latest Drupal. Each pin against its upstream that evening:
+
+| | Pinned before | Now |
+|---|---|---|
+| Halcyon (Java, `master`) | `12fa214` | `0c2bbe0`: HDF5's media type, in BeakGraph |
+| lws-server (`master`) | `b7ae53a` | `6984292`: nothing is left of deleted resources, and a connection closed after a refusal says so |
+| sparq (`main`) | `63b8861` | `1225eed`: 39 commits; its LWS crate's storage description, snapshots and restore |
+| SAI-JS (`main`) | `e99a2e2` | `effad82`: documentation and journeys; its fork of the Community Solid Server is still `ed92249` |
+| lws-client (clients image, lws-drupal) | `c84506d` | `9d532c4`: the Rust client's token requests and moves, arguments an adapter does not know, PHP's checks |
+| Drupal, in lws-drupal's image | 11.4.9 | 11.5.1, PHP 8.4 |
+| MariaDB, lws-drupal's database | 11.8.6 | 11.8.10 |
+
+Unchanged, being the latest: lws-drupal (`8590416`), the Community Solid Server (PR #126 `ed404e9`), Factoidal's server and client (0.42.0), SAI-JS's client libraries (1.0.0) and lwsd (`v0.0.7`, its newest tag and npm version; its branch still has only the two untagged fixes D-0120 named).
+
+**Not Drupal 12.** The newest Drupal is 12.0.1, of 16 December. lws-drupal asks for `^11.3`, so Composer does not install it there. In a trial, with that widened in a copy of lws-drupal, the image built (Drush 15.0.0 needs the unreleased 4.x of `chi-teck/drupal-code-generator` beside Drupal 12) but the site was never installed: Drush 15 runs no commands itself and points to
+Drupal's own `dr`, and both our `entrypoint.sh` and lws-drupal's commands (`lws:storage:create`, `lws:key:rotate`) are Drush's. Whether the modules work on Drupal 12 is not known. It is lws-drupal's to support first (`TODO.md`).
+
+**Halcyon in Rust is not among the targets.** vulcan has run `ebremer/Halcyon` since 16 December; the target `halcyon` is Halcyon-java. The other repository is not public, so an image that is built from source by anyone cannot have it yet (`TODO.md`).
+
+**Servers** (`run-all.sh`, run `20261225T004418Z`, format 0.29.0, 291 tests): lws-drupal 271/1/0/19, lws-server 267/1/0/23, Halcyon 264/1/0/26, sparq-lws-core 145/15/0/131, SAI-JS 67/15/3/206 (passed, failed, cantTell, inapplicable). Test for test the same as D-0181's.
+
+**Interop** (`interop-all.sh --factoidal-client --sai-client`, run `20261225T010513Z-interop`): 34 of 104 work, every cell as in D-0137. Factoidal's step for access documents ends *unsupported* where it ended *failed*, since its adapter says so now.
+
+**Clients** (`touchstone drive` in the clients image, with a second origin, 60 rules): nine lws-client languages 59/0/1, Factoidal 40/2/18 and SAI-JS 1/0/59, rule for rule as in D-0137. The Rust client and the component built from it had 27/1/32: they keep a token that has just replaced a refused one for 10 s, and the drives have tokens refused faster than that. D-0183 has the driver's answer to it.
+
+**Seen running for the first time** (D-0157): with the Drupal 12 image `run-all.sh` had a real server that does not answer. It said so, gave no verdict and ended with 2. It was the only target of that run, so leaving one out and going on with the others is still to be seen.

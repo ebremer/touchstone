@@ -9,13 +9,20 @@ They are in `FEEDBACK.md`, for the working group; a test is to ask no more than 
 
 - [ ] **Erich: decide** whether and how to post it. The deploy repo's `LWSWG.md` has longer write-ups of seven of the entries.
 
+## 2026-12-24 — the servers and clients at their latest versions (D-0182)
+
+- [ ] **lws-drupal on Drupal 12.** Its `composer.json` and modules ask for `^11.3`; its commands, and the image's `entrypoint.sh`, are Drush's, and Drush 15
+  leaves commands to Drupal's `dr`. First lws-drupal, then the image.
+- [ ] **Erich: decide** whether Halcyon in Rust (`ebremer/Halcyon`), which vulcan runs, becomes a target. Its repository is not public, so the image could
+  not be built by others.
+
 ## 2026-12-22 — a full code review, at `214bb58`
 
 Everything it found is fixed, but for the entries below. Not reviewed: whether each definition and catalog entry
 says what its draft says. The Kotlin kit, the workflows and the target-server scripts were read, not run.
 
 - [ ] **Not yet seen running:** the Action's `artifact-name` on GitHub (D-0161); `run-all.sh` and `interop-all.sh`
-  leaving out a server that does not build, start or answer (D-0157), tried with a stand-in for `docker` only; lws-client's PHP job on GitHub since `9d532c4`.
+  leaving out a server that does not build, start or answer and going on with the others (D-0157), tried with a stand-in for `docker` only; lws-client's PHP job on GitHub since `9d532c4`.
 
 ## 2026-12-19 — a run as an OpenTelemetry trace (D-0136)
 
@@ -36,7 +43,7 @@ says what its draft says. The Kotlin kit, the workflows and the target-server sc
   are still not on the drafts of 23 November or later; re-pin when they move. Factoidal's recursive DELETE removed
   members the agent may not delete (`delete-container-recursive-needs-every-member`, D-0120): worth reporting.
 - [ ] **Halcyon:** the MAY `type-search-safe` failed (a search moved the container's ETag), here and against
-  vulcan's own Halcyon. Here it passed on 19 and 24 December; vulcan's has not been tried again.
+  vulcan's own Halcyon. Here it passed on 19 December and twice on 24 December; vulcan's has not been tried again.
 
 ## 2026-12-02 — the resource_metadata origin check, with a second origin (D-0126)
 
