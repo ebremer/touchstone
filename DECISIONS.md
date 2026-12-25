@@ -7987,7 +7987,7 @@ Drupal's own `dr`, and both our `entrypoint.sh` and lws-drupal's commands (`lws:
 
 **Seen running for the first time** (D-0157): with the Drupal 12 image `run-all.sh` had a real server that does not answer. It said so, gave no verdict and ended with 2. It was the only target of that run, so leaving one out and going on with the others is still to be seen.
 
-### D-0183 — a driven client starts afresh after its token was refused (proposed)
+### D-0183 — a driven client starts afresh after its token was refused (approved)
 2026-12-24. lws-client's Rust client, and the component built from it, went from 59 rules passed to 27, with one failed and 32 not tried (D-0182). Three drives (`client-token-after-discovery-checks`, `client-token-after-metadata-check`, `client-token-after-metadata-origin-check`) arm `tokenExpired`: the session refuses the client's token, for good. The drives follow one another within a second or two.
 Since lws-client `39782b1` the Rust client replaces a refused token at once, but keeps the replacement if that is refused within 10 s, so that what is not permitted does not cost a token request each time. After the second refusal it went on with a refused token, and each drive that followed ended at its first create.
 
@@ -7997,6 +7997,6 @@ Since lws-client `39782b1` the Rust client replaces a refused token at once, but
 - *Not chosen:* a pause of 10 s before each of the three. It would fit this client only, and cost every client half a minute.
 - *Not chosen:* a session that takes a refused token again. A refused token stays refused at a real server, and `client-token-*` depend on the client getting a new one.
 
-**Needs Erich's approval:** one clause of `OBSERVATION.md` section 12, *Running*, step 3, which was frozen at Gate D. No format, schema, rule or protocol changes.
+**Erich approved it as drafted** (2026-12-24): one clause of `OBSERVATION.md` section 12, *Running*, step 3, which was frozen at Gate D. No format, schema, rule or protocol changes.
 
 **How it is tested.** The reference client can keep a replaced token for a given time (`RefAdapter`); with ten minutes it passes every rule in `DriverSelfTest`, and does not without the change. Against the real clients, in the clients image: all eleven lws-client languages 59/0/1, and Factoidal and SAI-JS as before.
