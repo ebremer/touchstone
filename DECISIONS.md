@@ -8000,3 +8000,12 @@ Since lws-client `39782b1` the Rust client replaces a refused token at once, but
 **Erich approved it as drafted** (2026-12-24): one clause of `OBSERVATION.md` section 12, *Running*, step 3, which was frozen at Gate D. No format, schema, rule or protocol changes.
 
 **How it is tested.** The reference client can keep a replaced token for a given time (`RefAdapter`); with ten minutes it passes every rule in `DriverSelfTest`, and does not without the change. Against the real clients, in the clients image: all eleven lws-client languages 59/0/1, and Factoidal and SAI-JS as before.
+
+### D-0184 — lws-drupal on Drupal 11.5.1 answers some writes with 500
+2026-12-25. D-0182 has lws-drupal on Drupal 11.5.1 with every test as before. That was one run. On vulcan, with the same commit, four of five runs had one to five answers of 500, in different tests each time, one or more of them a MUST; the 14 runs kept from there with Drupal 11.4 or earlier had none. On this computer each of 5 runs, each with a new site, had 2 to 6 as well (2 of the 5 were conformant all the same), so neither vulcan nor the site's upgrade is the cause.
+
+**The cause.** With every failed query logged, each of the 4 failures of the last run followed error 1213 (a deadlock) of a write to `cache_entity` in the same request. The database then rolls the whole transaction back. Drupal 11.4.9's `DatabaseBackend` passed that error on, and lws-drupal ran the operation again (`StorageManager::transactional`).
+11.5.1's `setMultiple`, `deleteMultiple` and `invalidateMultiple` catch every exception, and repeat the query, which then succeeds outside any transaction. lws-drupal goes on without one until `addPostTransactionCallback` throws. By the code, what it writes in between stays, although the operation failed; that was not looked for.
+MariaDB's `Innodb_deadlocks` stayed at 0 throughout, so it does not show this.
+
+**What it means here.** The tests are right to fail: the server answers 500. The pin stays on 11.5.1, as Erich asked for the latest Drupal, and a single run of lws-drupal can pass or fail until it is fixed, in lws-drupal or in Drupal (`TODO.md`).
