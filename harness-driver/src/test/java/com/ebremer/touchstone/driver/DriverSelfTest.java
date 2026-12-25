@@ -267,6 +267,19 @@ class DriverSelfTest {
         assertThat(outcomes(report.results(), Set.of("client-inbox-refuses-altered-body"))).containsOnly("passed");
     }
 
+    /**
+     * A client may keep a token that has just replaced a refused one, though it is refused in turn, rather than
+     * ask for one each time (D-0183). Three drives have the session refuse the client's token, one soon after another.
+     */
+    @Test
+    void aClientThatPausesBeforeItReplacesATokenAgainPassesEveryRule() throws Exception {
+        Driver.Report report = Driver.drive(inProcess(Flaw.NONE, null, Duration.ofMinutes(10)), service, RULES,
+                Driver.Options.defaults().withoutPauses());
+        assertThat(report.notes()).filteredOn(n -> n.status() != DriveNote.Status.COMPLETED
+                && n.status() != DriveNote.Status.NO_DRIVE).isEmpty();
+        assertThat(notPassed(report.results())).as(report.results().toPrettyString()).isEmpty();
+    }
+
     /** {@code null} means absent (driver/PROTOCOL.md section 4), and there is nothing to make a PUT conditional on. */
     @Test
     void aNullInAResultIsNotCaptured() throws Exception {
@@ -311,6 +324,11 @@ class DriverSelfTest {
 
     /** The same, each line the adapter writes changed on its way to the driver. */
     static AdapterLauncher inProcess(Flaw flaw, java.util.function.UnaryOperator<String> change) {
+        return inProcess(flaw, change, Duration.ZERO);
+    }
+
+    /** The same, the client keeping a token that has replaced a refused one for {@code replacementPause}. */
+    static AdapterLauncher inProcess(Flaw flaw, java.util.function.UnaryOperator<String> change, Duration replacementPause) {
         return () -> {
             try {
                 PipedInputStream adapterIn = new PipedInputStream(1 << 16);
@@ -319,7 +337,7 @@ class DriverSelfTest {
                 PipedOutputStream adapterOut = new PipedOutputStream(fromAdapter);
                 Thread adapter = Thread.ofPlatform().daemon().name("ref-adapter-" + flaw).start(() -> {
                     try (adapterOut) {
-                        RefAdapter.serve(adapterIn, change == null ? adapterOut : new Changed(adapterOut, change), flaw);
+                        RefAdapter.serve(adapterIn, change == null ? adapterOut : new Changed(adapterOut, change), flaw, replacementPause);
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }

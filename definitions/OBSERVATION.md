@@ -784,7 +784,7 @@ verdict on that notification, so its delivery has no answer, and no rule is trie
 2. configures the client as alice, with `cid` if its hello lists it, otherwise with `bearer` and a
    token from the session API; and sends `discover_storage` for `storage`;
 3. for each rule in scope, in manifest order: configures the client as in 2 again if the previous
-   drive reconfigured it, creates `drive.container` through the client, runs the drive, and waits
+   drive reconfigured it or its task armed `tokenExpired` (section 6.2), creates `drive.container` through the client, runs the drive, and waits
    until the session has no notification awaiting an inbox's answer, so that a fault a drive arms
    applies to that drive's own traffic. A client configured with `bearer` is configured again
    before every drive, with a new token: it cannot get one itself, and the session may have
