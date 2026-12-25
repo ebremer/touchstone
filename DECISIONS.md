@@ -8014,3 +8014,18 @@ MariaDB's `Innodb_deadlocks` stayed at 0 throughout, so it does not show this.
 **The fix** is in lws-drupal's `main` (`64ca385`), which the pin now names. The same stress test lost none of 23,096 operations, and 6 runs of Touchstone against it, each with a new site, had 31 deadlocks, no 500, and were all conformant. So were 5 runs of the pinned version, built from GitHub: 271 passed, 1 failed (a SHOULD), 0 cantTell, 19 inapplicable each time, and no 500.
 
 **What it means here.** The tests were right to fail: the server answered 500. The pin stays on Drupal 11.5.1, as Erich asked for the latest. D-0182's one run was not enough to show this, as the failures move from test to test.
+
+### D-0185 — lws-drupal on Drupal 12, and no longer on Drupal 11
+2026-12-25. Erich asked for the Drupal 11 version to go, as its support ends soon, and chose to have lws-drupal ported to Drupal 12 first. (11.3, the oldest the modules took, has had no support since 11 December 2026; 11.4 has it until April 2027, 11.5 until August.)
+
+**lws-drupal** asks for Drupal `^12` and PHP 8.5 from `9e67244` on; `64ca385` is its last version for Drupal 11. Drush 15, the only Drush for Drupal 12, has no `drush` command and does not find modules' commands, so lws-drupal's 30 are commands of Drupal's own console, `dr`, with the names and arguments they had. Its `DESIGN.md` §10 has the rest.
+
+**The image** is `drupal:12.0.1-php8.5-fpm-trixie`:
+- `entrypoint.sh` uses `dr`. Drush stays, at 15.0.0, for the two commands it adds: `updatedb` and `config:set`. It needs `chi-teck/drupal-code-generator` for Symfony 8, which has no release yet, so that is pinned to a commit (`CODE_GENERATOR_REF`).
+- `dr install` makes only sites on SQLite, so `install-site.php` installs the site into MariaDB with Drupal's own installer. It leaves a finished site alone, starts an install of its own that was interrupted again, and refuses any other database that has tables, which Drush emptied.
+- The database updates run before anything else asks the site a question, so that a site an earlier image made is upgraded at its first start.
+
+**Seen.** With the image built from lws-drupal's branch, 3 runs of Touchstone, each with a new site, gave what Drupal 11.5.1 gives: 271 passed, 1 failed (a SHOULD, `core/moving#move-preserves-identifier`), 0 cantTell, 19 inapplicable, conformant, and no 500 or 503. So did a run against a site that the 11.5.1 image had made and been tested on, after the new image took over its volumes: Drupal's updates ran without an error, and the storage and the signing key stayed.
+A second or third full run on one site within the hour can end in *cantTell*: lws-drupal takes 60 subscription requests an hour from one agent, and answers 429 to more. That is not new.
+
+**What stays.** Drupal 12.0.1's database cache hides deadlocks as 11.5's does (D-0184), so lws-drupal keeps its own: in a stress test of 25 seconds with 12 writers, 1,315 of 9,533 operations reported as done were lost without it, and none of 6,539 with it.
