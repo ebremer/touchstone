@@ -7935,3 +7935,26 @@ credential. The harness cannot tell such a URI from another agent's, and an acce
 
 **How it is tested.** `Choice`s `OTHER_TYPES_REFUSED` and `OTHER_TYPES_LEFT_OUT` of the storage; the second fails nothing but the SHOULD that types come from links. `RESOURCES_LOOKED_UP` of the authorization server, with a static token and one test at a time in `CredentialsSelfTest`: the engine as it was failed two MUST tests there.
 `RefusedLinksTest` has the engine's rule, with the cases that stay *cantTell*. No target server has been tried with it.
+
+### D-0181 — the target servers with format 0.29.0, and runs that stop every server (proposed)
+2026-12-24. The first run of all the target servers since 19 December, when the format was 0.22.0: with Touchstone `06b5e91`, and the servers at the versions they had then. No definition changes.
+
+| Target | Passed | Failed | cantTell | Inapplicable | MUST failed or cantTell | On 19 December |
+|---|---|---|---|---|---|---|
+| Halcyon | 264 | 1 | 0 | 26 | 0 | 0 |
+| lws-drupal | 271 | 1 | 0 | 19 | 0 | 0 |
+| lws-server | 267 | 1 | 0 | 23 | 0 | 0 |
+| sparq-lws-core | 145 | 15 | 0 | 131 | 14 | 19 |
+| SAI-JS | 67 | 15 | 3 | 206 | 16 | 15 |
+| Factoidal | 197 | 40 | 0 | 54 | 28 | 39 |
+| lwsd | 99 | 50 | 0 | 142 | 46 | 50 |
+| Community Solid Server | 98 | 48 | 11 | 134 | 51 | 55 |
+
+- **No test that a server passed on 19 December fails, or stopped applying.** The three conformant servers fail one SHOULD, `move-preserves-identifier`, as before.
+- **New tests found faults:** a plain PUT erases the links of the linkset (`linkset-unchanged-by-content-update`: the Community Solid Server, SAI-JS), a stale `If-Match` does not stop the DELETE of a container (lwsd), and an ID Token that is not for the client is accepted (`authn-oidc-audience-excludes-client`: sparq-lws-core, Factoidal).
+- **Tests that failed before and do not apply now:** those of access grants and requests, where the server advertises no such service that conforms to the ODRL profile, and those that need a subject at an `https` URI, which these targets' fixture host has not.
+- **Factoidal's 415 for a subscription** makes `subscription-create` inapplicable since D-0179; eleven MUST tests still fail for it.
+
+**One run at a time.** The first try had three sets of servers at once. Each syncs its writes, the disk did not keep up, and 155 tests of Halcyon, lws-server and Factoidal ended *cantTell* with requests of 30 seconds and more. One after another, none did. A build beside a run of Factoidal alone cost it 8 verdicts as well. `targetservers/README.md` says so.
+
+**Every server is stopped.** Factoidal is in a compose profile, and `docker compose down` leaves out a service whose profile is not named. So `run-all.sh` and `interop-all.sh` left it running, with its data, for the next run under the same project name to start with. A container of 19 December was still there. Both name every profile now, and so does the command that `--keep` prints.
