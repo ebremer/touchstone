@@ -7986,3 +7986,17 @@ Drupal's own `dr`, and both our `entrypoint.sh` and lws-drupal's commands (`lws:
 **Clients** (`touchstone drive` in the clients image, with a second origin, 60 rules): nine lws-client languages 59/0/1, Factoidal 40/2/18 and SAI-JS 1/0/59, rule for rule as in D-0137. The Rust client and the component built from it had 27/1/32: they keep a token that has just replaced a refused one for 10 s, and the drives have tokens refused faster than that. D-0183 has the driver's answer to it.
 
 **Seen running for the first time** (D-0157): with the Drupal 12 image `run-all.sh` had a real server that does not answer. It said so, gave no verdict and ended with 2. It was the only target of that run, so leaving one out and going on with the others is still to be seen.
+
+### D-0183 — a driven client starts afresh after its token was refused (proposed)
+2026-12-24. lws-client's Rust client, and the component built from it, went from 59 rules passed to 27, with one failed and 32 not tried (D-0182). Three drives (`client-token-after-discovery-checks`, `client-token-after-metadata-check`, `client-token-after-metadata-origin-check`) arm `tokenExpired`: the session refuses the client's token, for good. The drives follow one another within a second or two.
+Since lws-client `39782b1` the Rust client replaces a refused token at once, but keeps the replacement if that is refused within 10 s, so that what is not permitted does not cost a token request each time. After the second refusal it went on with a refused token, and each drive that followed ended at its first create.
+
+**The client may do that.** No text we know of in the drafts says when a client asks for another token. So the harness must not depend on it.
+
+**The rule.** The driver configures the client again after a drive whose task arms `tokenExpired`, as it does after a drive that has a `configure` step, and before every drive for a client that only takes a token. `configure` replaces the client and drops its token (`driver/PROTOCOL.md`). What a client does about its first refused token is still judged in each of the three drives.
+- *Not chosen:* a pause of 10 s before each of the three. It would fit this client only, and cost every client half a minute.
+- *Not chosen:* a session that takes a refused token again. A refused token stays refused at a real server, and `client-token-*` depend on the client getting a new one.
+
+**Needs Erich's approval:** one clause of `OBSERVATION.md` section 12, *Running*, step 3, which was frozen at Gate D. No format, schema, rule or protocol changes.
+
+**How it is tested.** The reference client can keep a replaced token for a given time (`RefAdapter`); with ten minutes it passes every rule in `DriverSelfTest`, and does not without the change. Against the real clients, in the clients image: all eleven lws-client languages 59/0/1, and Factoidal and SAI-JS as before.
