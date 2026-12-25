@@ -8011,6 +8011,6 @@ MariaDB's `Innodb_deadlocks` stayed at 0 throughout, so it does not show this.
 **It also loses writes, which Touchstone did not show.** When the deadlock comes after the last callback, as in the update of the quota that ends a write, nothing throws, and the operation is reported as done. In a stress test of lws-drupal's own code, with 12 writers for a minute, 2,026 of 24,598 operations
 (1,020 creates, 969 replacements, 37 deletes) were reported as done and were not in the database, one for each deadlock in the cache. Touchstone tests one resource at a time, mostly, and would show this only as a resource that is missing later.
 
-**The fix** is on lws-drupal's branch `fix/deadlocks-in-the-database-cache` (`d4ff04e`), not merged. The same stress test lost none of 23,096 operations, and 6 runs of Touchstone against it, each with a new site, had 31 deadlocks, no 500, and were all conformant.
+**The fix** is in lws-drupal's `main` (`64ca385`), which the pin now names. The same stress test lost none of 23,096 operations, and 6 runs of Touchstone against it, each with a new site, had 31 deadlocks, no 500, and were all conformant. So were 5 runs of the pinned version, built from GitHub: 271 passed, 1 failed (a SHOULD), 0 cantTell, 19 inapplicable each time, and no 500.
 
-**What it means here.** The tests are right to fail: the server answers 500. The pin stays on 11.5.1, as Erich asked for the latest Drupal, and a single run of lws-drupal can pass or fail until the pin has the fix (`TODO.md`).
+**What it means here.** The tests were right to fail: the server answered 500. The pin stays on Drupal 11.5.1, as Erich asked for the latest. D-0182's one run was not enough to show this, as the failures move from test to test.
