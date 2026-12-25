@@ -7895,8 +7895,8 @@ without a client, and with one, by either method, they pass; the run with every 
 2. The secret is sent only where `origins` says. The alternative is to trust the token endpoint that the storage's own metadata names, which needs one setting less.
 3. The new ids of the 14 client rules.
 
-### D-0179 — servers that are allowed but unlikely, and refusals for another reason (proposed)
-2026-12-24. The small findings of the two readings (`TODO.md` 119 and 142). 36 tests change what they send or expect; the format, the levels and the number of tests (291) stay.
+### D-0179 — servers that are allowed but unlikely, and refusals for another reason (approved)
+2026-12-24. The small findings of the two readings (`TODO.md` 119 and 142). 36 tests change what they send or expect; the format, the levels and the number of tests (291) stay. **Erich approved it as drafted, with its review point** (2026-12-24).
 
 **Tests that failed, or did not apply to, a server that obeys every MUST**
 - **Pages.** A server may split any listing, and the drafts do not say that an entry is on one page only or that every page has one. Six tests of `core/` and `oauth/` and five of `index/` that want, or rule out, more than one entry now read all pages. `pagination-next-page` and
@@ -7920,8 +7920,8 @@ So does the DELETE of `type-search-reflects-delete`, which failed such a server.
 **How it is tested.** Ten more `Choice`s of the storage and one of the authorization server (`NO_JWT_CREDENTIALS`). With the definitions as they were, each of them failed at least one test; now none does. Every test's outcome was also compared, choice by choice, with that against the plain reference, which found
 `type-search-reflects-delete`, `pagination-single-page` and a precondition that read one page only. Three twins that break something and want conditions too (`CONDITIONAL_ONLY`) hold the tests to finding the fault behind a 428. No target server has been tried with it.
 
-**Review point.** The access token's `sub` still has to be the subject identifier of the credential. The OAuth Profile asks for "a URI identifying the agent" and does not say that it is the same one (`FEEDBACK.md` 18), so a server that names agents by URIs of its own fails `authz-token-exchange-valid` and the suites' tests of a valid
-credential. The harness cannot tell such a URI from another agent's, and an access token for the wrong agent is the graver fault. The alternative is to have the tests not apply where `sub` is another URI.
+**Review point,** kept as drafted. The access token's `sub` still has to be the subject identifier of the credential. The OAuth Profile asks for "a URI identifying the agent" and does not say that it is the same one (`FEEDBACK.md` 18), so a server that names agents by URIs of its own fails `authz-token-exchange-valid` and the suites' tests of a valid
+credential. The harness cannot tell such a URI from another agent's, and an access token for the wrong agent is the graver fault. The alternative was to have the tests not apply where `sub` is another URI. The five target servers that issued a token to `authz-token-exchange-valid` all keep the credential's URI (D-0181).
 
 ### D-0180 — format 0.29.0: links a storage does not take, and a resource that is there for the whole run (approved)
 2026-12-24. The two cases D-0179 left for a change of the format (`TODO.md` 142). **Erich approved the format as drafted** (2026-12-24). `EXECUTION.md` and the schema's `$id` change, the rest of the schema, the context and the vocabulary do not. 291 server tests, as before.
